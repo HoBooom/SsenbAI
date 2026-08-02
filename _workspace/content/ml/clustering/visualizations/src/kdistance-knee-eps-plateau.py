@@ -15,12 +15,12 @@ from pathlib import Path
 import numpy as np
 from sklearn.neighbors import NearestNeighbors
 
-SRC = "/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/src"
+SRC = str(Path(__file__).resolve().parent)
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 import clusterviz as cv
 
-OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/frames/kdistance-knee-eps-plateau")
+OUT = Path(__file__).resolve().parent.parent / "frames" / "kdistance-knee-eps-plateau"
 
 # ---- 픽스처 정확 재현 (min_samples=5, brute euclidean) ----
 rng = np.random.default_rng(12)

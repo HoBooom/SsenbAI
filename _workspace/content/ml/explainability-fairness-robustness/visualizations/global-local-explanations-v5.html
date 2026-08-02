@@ -1,6 +1,6 @@
-<!-- Purpose: contrast the model's feature-to-prediction computation graph with a causal hypothesis graph over the same variables, showing why explanation is not causation. Data: hardcoded fixture, deterministic. No randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Prediction graph vs causal graph</title><style>
+<!-- DESIGN v3.1 · source-sha256=702eb793dadca64533e4b0656572c53f3d83ab00a17505c58abd77ba0455013b · Source note: Purpose: contrast the model's feature-to-prediction computation graph with a causal hypothesis graph over the same variables, showing why explanation is not causation. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>예측 그래프 대 인과 그래프</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -24,55 +24,79 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
 .cell .v{font-size:13.5px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.25}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-</style></head><body>
-<div class="kicker">Explanation is not causation</div>
-<h1>Prediction graph vs causal graph</h1>
-<div class="steps" id="tabs" role="group" aria-label="graph type"></div>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">설명은 인과가 아닙니다</div>
+<h1>예측 그래프 대 인과 그래프</h1>
+<div class="steps" id="tabs" role="group" aria-label="예측 그래프 대 인과 그래프 인터랙티브 시각자료"></div>
 <div class="legend">
-<span><span class="sw" style="background:var(--viz-primary-soft);border:1px solid var(--viz-ink)"></span>feature</span>
-<span><span class="sw" style="background:var(--viz-orange-soft);border:1px solid var(--viz-ink)"></span>outcome</span>
-<span><span class="sw" style="background:var(--viz-accent)"></span>confounder (hidden in the model)</span>
+<span><span class="sw" style="background:var(--viz-primary-soft);border:1px solid var(--viz-ink)"></span>특징</span>
+<span><span class="sw" style="background:var(--viz-orange-soft);border:1px solid var(--viz-ink)"></span>결과</span>
+<span><span class="sw" style="background:var(--viz-accent)"></span>교란 변수(모델에는 숨겨짐)</span>
 </div>
-<div class="stage"><svg viewBox="0 0 720 228" role="img" aria-label="same three variables with different arrow structures"><defs>
+<div class="stage"><svg viewBox="0 0 720 228" role="img" aria-label="예측 그래프 대 인과 그래프 인터랙티브 시각자료"><defs>
 <marker id="mi" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="var(--viz-ink)"/></marker>
 <marker id="ma" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="var(--viz-accent)"/></marker>
 </defs><g id="g"></g></svg></div>
 <div class="readout">
-<div class="cell"><div class="k">an arrow here means</div><div class="v" id="mean">-</div></div>
-<div class="cell"><div class="k">answers “what if we change job?”</div><div class="v" id="ans">-</div></div>
+<div class="cell"><div class="k">이 화살표의 의미</div><div class="v" id="mean">-</div></div>
+<div class="cell"><div class="k">‘직업을 바꾸면?’에 답합니까?</div><div class="v" id="ans">-</div></div>
 </div>
 <p class="note" id="story"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["Prediction graph", "Causal hypothesis graph"];(function(){
 function node(x,y,w,h,label,fill,stroke,dash){
  return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="'+fill+'" stroke="'+stroke+'" stroke-width="1.4"'+(dash?' stroke-dasharray="5 4"':'')+'/>'
  +'<text x="'+(x+w/2)+'" y="'+(y+h/2+4)+'" font-size="12.5" font-weight="700" text-anchor="middle" fill="var(--viz-ink)">'+label+'</text>';}
 function arrow(x1,y1,x2,y2,accent,dash){
  return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+(accent?'var(--viz-accent)':'var(--viz-ink)')+'" stroke-width="2"'+(dash?' stroke-dasharray="6 5"':'')+' marker-end="url(#'+(accent?'ma':'mi')+')"/>';}
 var STATES=[
- {btn:"Prediction graph",mean:"computed from (association)",ans:"NO: the model never saw an intervention",
-  note:"The model's graph only says job and education are inputs to the income prediction. It records association, not mechanism, so it cannot say what happens if someone changes jobs.",
-  draw:function(){return node(70,58,150,42,"job","var(--viz-primary-soft)","var(--viz-ink)")
-   +node(70,146,150,42,"education","var(--viz-primary-soft)","var(--viz-ink)")
-   +node(510,102,180,44,"income prediction","var(--viz-orange-soft)","var(--viz-ink)")
+ {btn:"예측 그래프",mean:"계산 관계(연관)",ans:"아니요: 모델은 개입 데이터를 본 적이 없음",
+  note:"특징에서 예측으로 가는 화살표가 계산 의존만 뜻함을 봅니다.",
+  draw:function(){return node(70,58,150,42,"직업","var(--viz-primary-soft)","var(--viz-ink)")
+   +node(70,146,150,42,"교육 수준","var(--viz-primary-soft)","var(--viz-ink)")
+   +node(510,102,180,44,"소득 예측","var(--viz-orange-soft)","var(--viz-ink)")
    +arrow(220,79,505,118)+arrow(220,167,505,130)
-   +'<text x="10" y="224" font-size="11" font-weight="700" fill="var(--viz-muted)">MODEL COMPUTATION GRAPH: feature to prediction</text>';}},
- {btn:"Causal hypothesis graph",mean:"causes (a hypothesis to test)",ans:"only if this graph and its assumptions hold",
-  note:"In the causal hypothesis, a confounder (region, period) drives job, education AND income at once. Same three variables, different arrows: importance in the left graph proves nothing about intervention in this one.",
-  draw:function(){return node(250,10,220,36,"confounder: region, period","var(--viz-accent-soft)","var(--viz-accent)",true)
-   +node(70,58,150,42,"job","var(--viz-primary-soft)","var(--viz-ink)")
-   +node(70,146,150,42,"education","var(--viz-primary-soft)","var(--viz-ink)")
-   +node(510,102,180,44,"actual income","var(--viz-orange-soft)","var(--viz-ink)")
+   +'<text x="10" y="224" font-size="11" font-weight="700" fill="var(--viz-muted)">모델 계산 그래프: 특징에서 예측으로</text>';}},
+ {btn:"인과 가설 그래프",mean:"검증할 인과 가설",ans:"그래프와 가정이 성립할 때만 가능",
+  note:"교란 변수와 정책 가정이 있어야 개입 질문을 시작할 수 있음을 봅니다.",
+  draw:function(){return node(250,10,220,36,"교란 변수: 지역·시기","var(--viz-accent-soft)","var(--viz-accent)",true)
+   +node(70,58,150,42,"직업","var(--viz-primary-soft)","var(--viz-ink)")
+   +node(70,146,150,42,"교육 수준","var(--viz-primary-soft)","var(--viz-ink)")
+   +node(510,102,180,44,"실제 소득","var(--viz-orange-soft)","var(--viz-ink)")
    +arrow(285,46,170,58,true,true)+arrow(305,46,175,146,true,true)+arrow(435,46,565,102,true,true)
    +arrow(220,79,505,118)+arrow(220,167,505,130)
-   +'<text x="10" y="224" font-size="11" font-weight="700" fill="var(--viz-muted)">CAUSAL HYPOTHESIS GRAPH: confounder acts on both sides</text>';}}];
-var tabs=document.getElementById('tabs');
-STATES.forEach(function(c,i){var b=document.createElement('button');b.textContent=c.btn;
+   +'<text x="10" y="224" font-size="11" font-weight="700" fill="var(--viz-muted)">인과 가설 그래프: 교란 변수가 양쪽에 작용</text>';}}];
+var tabs=document.getElementById("tabs");
+STATES.forEach(function(c,i){var b=document.createElement('button');b.textContent=c.btn;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
  b.setAttribute('aria-pressed',i===0?'true':'false');b.onclick=function(){render(i)};tabs.appendChild(b);});
 function render(k){
  tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===k?'true':'false')});
- document.getElementById('g').innerHTML=STATES[k].draw();
- document.getElementById('mean').textContent=STATES[k].mean;
- document.getElementById('ans').textContent=STATES[k].ans;
- document.getElementById('story').textContent=STATES[k].note;
+ document.getElementById("g").innerHTML=STATES[k].draw();
+ document.getElementById("mean").textContent=STATES[k].mean;
+ document.getElementById("ans").textContent=STATES[k].ans;
+ document.getElementById("story").textContent=STATES[k].note;
 }
-render(0);})();</script></body></html>
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="global-local-explanations-v5-state-1-description">원인: 예측 그래프 조건을 선택했습니다. 화면 변화: 특징에서 예측으로 가는 화살표가 계산 의존만 뜻함을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 예측 그래프 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="global-local-explanations-v5-state-2-description">원인: 인과 가설 그래프 조건을 선택했습니다. 화면 변화: 교란 변수와 정책 가정이 있어야 개입 질문을 시작할 수 있음을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 인과 가설 그래프 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Prediction graph vs causal graph", "states_en": ["Prediction graph", "Causal hypothesis graph"], "learner_strings_en": ["'+label+'", "';}\nfunction arrow(x1,y1,x2,y2,accent,dash){\n return '", "';}\nvar STATES=[\n {btn:\"Prediction graph\",mean:\"computed from (association)\",ans:\"NO: the model never saw an intervention\",\n  note:\"The model's graph only says job and education are inputs to the income prediction. It records association, not mechanism, so it cannot say what happens if someone changes jobs.\",\n  draw:function(){return node(70,58,150,42,\"job\",\"var(--viz-primary-soft)\",\"var(--viz-ink)\")\n   +node(70,146,150,42,\"education\",\"var(--viz-primary-soft)\",\"var(--viz-ink)\")\n   +node(510,102,180,44,\"income prediction\",\"var(--viz-orange-soft)\",\"var(--viz-ink)\")\n   +arrow(220,79,505,118)+arrow(220,167,505,130)\n   +'", "';}},\n {btn:\"Causal hypothesis graph\",mean:\"causes (a hypothesis to test)\",ans:\"only if this graph and its assumptions hold\",\n  note:\"In the causal hypothesis, a confounder (region, period) drives job, education AND income at once. Same three variables, different arrows: importance in the left graph proves nothing about intervention in this one.\",\n  draw:function(){return node(250,10,220,36,\"confounder: region, period\",\"var(--viz-accent-soft)\",\"var(--viz-accent)\",true)\n   +node(70,58,150,42,\"job\",\"var(--viz-primary-soft)\",\"var(--viz-ink)\")\n   +node(70,146,150,42,\"education\",\"var(--viz-primary-soft)\",\"var(--viz-ink)\")\n   +node(510,102,180,44,\"actual income\",\"var(--viz-orange-soft)\",\"var(--viz-ink)\")\n   +arrow(285,46,170,58,true,true)+arrow(305,46,175,146,true,true)+arrow(435,46,565,102,true,true)\n   +arrow(220,79,505,118)+arrow(220,167,505,130)\n   +'", "';}}];\nvar tabs=document.getElementById('tabs');\nSTATES.forEach(function(c,i){var b=document.createElement('button');b.textContent=c.btn;\n b.setAttribute('aria-pressed',i===0?'true':'false');b.onclick=function(){render(i)};tabs.appendChild(b);});\nfunction render(k){\n tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===k?'true':'false')});\n document.getElementById('g').innerHTML=STATES[k].draw();\n document.getElementById('mean').textContent=STATES[k].mean;\n document.getElementById('ans').textContent=STATES[k].ans;\n document.getElementById('story').textContent=STATES[k].note;\n}\nrender(0);})();", "(function(){\nfunction node(x,y,w,h,label,fill,stroke,dash){\n return '", "CAUSAL HYPOTHESIS GRAPH: confounder acts on both sides", "Causal hypothesis graph", "Explanation is not causation", "In the causal hypothesis, a confounder (region, period) drives job, education AND income at once. Same three variables, different arrows: importance in the left graph proves nothing about intervention in this one.", "Inter", "M0,0 L7,3 L0,6 z", "MODEL COMPUTATION GRAPH: feature to prediction", "NO: the model never saw an intervention", "Prediction graph", "Prediction graph vs causal graph", "Pretendard", "The model's graph only says job and education are inputs to the income prediction. It records association, not mechanism, so it cannot say what happens if someone changes jobs.", "actual income", "an arrow here means", "answers “what if we change job?”", "causes (a hypothesis to test)", "computed from (association)", "confounder (hidden in the model)", "confounder: region, period", "education", "feature", "graph type", "group", "income prediction", "job", "mean", "only if this graph and its assumptions hold", "outcome", "same three variables with different arrow structures", "width=device-width,initial-scale=1"], "source_sha256": "702eb793dadca64533e4b0656572c53f3d83ab00a17505c58abd77ba0455013b"}</script>
+<script type="application/json" id="viz-math">{"kind": "diagram", "fixture": {}, "claims": []}</script>
+
+<script>(function(){
+var states=[{"label": "예측 그래프", "description_id": "global-local-explanations-v5-state-1-description", "description": "원인: 예측 그래프 조건을 선택했습니다. 화면 변화: 특징에서 예측으로 가는 화살표가 계산 의존만 뜻함을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 예측 그래프 조건의 영향을 확인할 수 있습니다."}, {"label": "인과 가설 그래프", "description_id": "global-local-explanations-v5-state-2-description", "description": "원인: 인과 가설 그래프 조건을 선택했습니다. 화면 변화: 교란 변수와 정책 가정이 있어야 개입 질문을 시작할 수 있음을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 인과 가설 그래프 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"예측 그래프 vs 인과 그래프"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

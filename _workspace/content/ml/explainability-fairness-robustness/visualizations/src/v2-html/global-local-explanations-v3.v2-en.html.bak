@@ -1,0 +1,86 @@
+<!-- Purpose: local additive waterfall from the intercept to one row's final logit, showing the same global coefficients yield different contributions per row. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Local waterfall: intercept to logit</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.2}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Local explanation</div>
+<h1>From intercept to logit: one row's waterfall</h1>
+<div class="steps" id="tabs" role="group" aria-label="row"></div>
+<div class="legend">
+<span><span class="sw" style="background:var(--viz-primary)"></span>pushes logit up</span>
+<span><span class="sw" style="background:var(--viz-orange)"></span>pushes logit down</span>
+<span><span class="sw" style="background:var(--viz-accent)"></span>final logit</span>
+</div>
+<div class="stage"><svg viewBox="0 0 720 220" role="img" aria-label="additive contribution waterfall from intercept to final logit"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">largest contribution (f4)</div><div class="v" id="top">-</div></div>
+<div class="cell"><div class="k">final logit (sum of all bars)</div><div class="v" id="logit" style="color:var(--viz-accent)">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>(function(){
+var CASES=[
+ {name:"Row A: strong case",parts:[["intercept",-0.04],["f1",-0.27],["f2",0.16],["f3",-0.04],["f4",2.04]],
+  note:"Feature f4 has a large global coefficient and this row's value is far from baseline, so f4 alone adds +2.04 and drives the final logit to 1.85."},
+ {name:"Row B: near baseline",parts:[["intercept",-0.04],["f1",-0.04],["f2",0.02],["f3",-0.03],["f4",0.21]],
+  note:"Same model, same coefficients: this row sits near the baseline, so f4 contributes only +0.21 and the logit stays near 0.12. Local size = coefficient x this row's value."}];
+var tabs=document.getElementById('tabs');
+CASES.forEach(function(c,i){var b=document.createElement('button');b.textContent=c.name;
+ b.setAttribute('aria-pressed',i===0?'true':'false');b.onclick=function(){render(i)};tabs.appendChild(b);});
+function fmt(v){return (v>=0?'+':'')+v.toFixed(2);}
+function render(k){
+ tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===k?'true':'false')});
+ var parts=CASES[k].parts,cum=[],s=0;
+ parts.forEach(function(p){s+=p[1];cum.push(s);});
+ var total=s;
+ var vals=cum.concat([0,total]),mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);
+ var pad=(mx-mn)*0.10;mn-=pad;mx+=pad;
+ var T=16,H=170,L=42,W=668,slot=W/6,bw=74;
+ function Y(v){return T+(mx-v)/(mx-mn)*H;}
+ var g='';
+ // zero line (ink) with label
+ g+='<line x1="'+(L-6)+'" y1="'+Y(0)+'" x2="'+(L+W)+'" y2="'+Y(0)+'" stroke="var(--viz-ink)" stroke-width="1"/>';
+ g+='<text x="'+(L-10)+'" y="'+(Y(0)+4)+'" font-size="11" text-anchor="end" fill="var(--viz-muted)">0</text>';
+ var prev=0;
+ for(var i=0;i<6;i++){
+  var x=L+i*slot+(slot-bw)/2,isTotal=(i===5);
+  var from=isTotal?0:prev,to=isTotal?total:cum[i];
+  var y=Y(Math.max(from,to)),h=Math.max(3,Math.abs(Y(from)-Y(to)));
+  var fill=isTotal?'var(--viz-accent)':(i===0?'var(--viz-primary)':(parts[i][1]>=0?'var(--viz-primary)':'var(--viz-orange)'));
+  if(i===0&&parts[0][1]<0)fill='var(--viz-orange)';
+  g+='<rect x="'+x+'" y="'+y+'" width="'+bw+'" height="'+h+'" rx="2" fill="'+fill+'" opacity="0.88"/>';
+  // connector to next bar
+  if(!isTotal){var lvl=Y(cum[i]);
+   g+='<line x1="'+(x+bw)+'" y1="'+lvl+'" x2="'+(x+slot)+'" y2="'+lvl+'" stroke="var(--viz-hairline)" stroke-width="1.5"/>';}
+  var lab=isTotal?total.toFixed(2):fmt(parts[i][1]);
+  g+='<text x="'+(x+bw/2)+'" y="'+(y-6)+'" font-size="12" font-weight="900" text-anchor="middle" fill="'+(isTotal?'var(--viz-accent)':'var(--viz-ink)')+'">'+lab+'</text>';
+  g+='<text x="'+(x+bw/2)+'" y="214" font-size="11.5" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">'+(isTotal?'logit':parts[i][0])+'</text>';
+  if(!isTotal)prev=cum[i];
+ }
+ document.getElementById('g').innerHTML=g;
+ document.getElementById('top').textContent=fmt(parts[4][1]);
+ document.getElementById('logit').textContent=total.toFixed(2);
+ document.getElementById('story').textContent=CASES[k].note;
+}
+render(0);})();</script></body></html>

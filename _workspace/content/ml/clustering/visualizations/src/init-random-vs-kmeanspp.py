@@ -11,12 +11,12 @@
 import sys
 from pathlib import Path
 
-SRC = "/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/src"
+SRC = str(Path(__file__).resolve().parent)
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 import clusterviz as cv
 
-OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/frames/init-random-vs-kmeanspp")
+OUT = Path(__file__).resolve().parent.parent / "frames" / "init-random-vs-kmeanspp"
 
 # 결정론 하드코딩 점구름 — 3개의 느슨한 덩이(각 10점)
 BLOB1 = [[1.4, 2.1], [2.2, 1.6], [1.8, 2.8], [2.6, 2.3], [1.2, 1.5],

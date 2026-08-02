@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-SRC = "/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/src"
+SRC = str(Path(__file__).resolve().parent)
 sys.path.insert(0, SRC)
 import clusterviz as cv  # noqa: E402
 from matplotlib.patches import Rectangle  # noqa: E402

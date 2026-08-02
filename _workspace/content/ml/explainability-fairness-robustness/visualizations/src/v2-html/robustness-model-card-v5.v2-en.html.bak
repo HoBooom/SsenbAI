@@ -1,0 +1,76 @@
+<!-- Purpose: show that every model card claim (intended use, robustness, fairness) must link to a concrete evidence artifact, that expired evidence blocks the claim, and that missing evidence stays labeled UNKNOWN. Data: hardcoded fixture, deterministic; no randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Model card linked to evidence</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16.5px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:8px 10px}
+.cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Model card</div>
+<h1>Every claim linked to evidence</h1>
+<div class="steps" id="tabs" role="group" aria-label="card section"></div>
+<div class="stage"><svg viewBox="0 0 700 236" role="img" aria-label="model card sections linked to evidence artifacts"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">evidence artifact</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">evidence status</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">claim can publish?</div><div class="v" id="r2">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>(function(){
+var FIELDS=['intended use','robustness','fairness'];
+var ARTS=['report hash','data card','monitor query','runbook'];
+var LINK=[[0,0,true],[1,0,true],[2,1,false]]; /* field idx, artifact idx, valid */
+var CELLS=[['report hash','VALID','YES'],['report hash','VALID','YES'],['data card','EXPIRED','NO']];
+var NOTES=[
+ 'The intended-use claim points at a hashed evaluation report - anyone can re-run and re-check the exact claim.',
+ 'The robustness section links to the same stress-report hash: the numbers in the card are never free-floating text.',
+ 'The fairness evidence has expired, so the claim is blocked at the publish gate until the test is re-run. Fields with no evidence, like calibration here, stay labeled UNKNOWN - never silently blank.'];
+function box(x,y,w,label,fill,stroke,sw,tc,fw,dash){
+ return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="40" rx="3" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'"'+(dash?' stroke-dasharray="5 4"':'')+'/>'
+  +'<text x="'+(x+w/2)+'" y="'+(y+25)+'" font-size="12" text-anchor="middle" font-weight="'+fw+'" fill="'+tc+'">'+label+'</text>';}
+function render(k){
+ var L=LINK[k],FY=[26,82,138],AY=[16,72,128,184];
+ var g='<defs><marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="'+(L[2]?'var(--viz-primary-deep)':'var(--viz-accent)')+'"/></marker></defs>'
+  +'<text x="115" y="14" font-size="11" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">card section</text>'
+  +'<text x="577" y="10" font-size="11" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">evidence artifact</text>';
+ FIELDS.forEach(function(f,i){var sel=i===k;
+  g+=box(25,FY[i],180,f,sel?'var(--viz-primary-soft)':'var(--viz-paper)',sel?'var(--viz-primary)':'var(--viz-ink)',sel?2:1,'var(--viz-ink)',sel?'800':'600',false);});
+ g+=box(25,194,180,'calibration: UNKNOWN','var(--viz-paper)','var(--viz-hairline)',1.5,'var(--viz-muted)','600',true);
+ ARTS.forEach(function(a,i){var tgt=i===L[1];
+  g+=box(480,AY[i],195,a,'var(--viz-paper)',tgt?(L[2]?'var(--viz-primary)':'var(--viz-accent)'):'var(--viz-hairline)',tgt?2:1.5,tgt?'var(--viz-ink)':'var(--viz-muted)',tgt?'800':'600',false);});
+ var y1=FY[k]+20,y2=AY[L[1]]+20;
+ g+='<line x1="205" y1="'+y1+'" x2="474" y2="'+y2+'" stroke="'+(L[2]?'var(--viz-primary-deep)':'var(--viz-accent)')+'" stroke-width="2.5" marker-end="url(#ah)"'+(L[2]?'':' stroke-dasharray="6 5"')+'/>';
+ if(!L[2])g+='<text x="340" y="'+((y1+y2)/2-8)+'" font-size="11.5" font-weight="900" text-anchor="middle" fill="var(--viz-accent)">EXPIRED</text>';
+ document.getElementById('g').innerHTML=g;
+ document.getElementById('r0').textContent=CELLS[k][0];
+ var s=document.getElementById('r1');s.textContent=CELLS[k][1];
+ s.style.color=L[2]?'var(--viz-green)':'var(--viz-accent)';
+ var p=document.getElementById('r2');p.textContent=CELLS[k][2];
+ p.style.color=L[2]?'var(--viz-green)':'var(--viz-accent)';
+ document.getElementById('story').textContent=NOTES[k];
+}
+var t=document.getElementById('tabs');
+['intended use','robustness','fairness (expired)'].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;
+ b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i);
+  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});
+render(0);})();</script></body></html>

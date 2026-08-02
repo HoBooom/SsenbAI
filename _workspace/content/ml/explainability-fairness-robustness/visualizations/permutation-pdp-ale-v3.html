@@ -1,6 +1,6 @@
-<!-- Purpose: show how two correlated features mask each other under single-column permutation and how grouped permutation reveals their shared signal. Data source: hardcoded fixture, deterministic. No randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Correlated feature masking</title><style>
+<!-- DESIGN v3.1 · source-sha256=3418eaf97ed5a850d923665440dec7e2c9ffd225c902db802ef7b0e55e09447d · Source note: Purpose: show how two correlated features mask each other under single-column permutation and how grouped permutation reveals their shared signal. Data source: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>상관 특징의 마스킹</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -22,49 +22,82 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
 .cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-</style></head><body>
-<div class="kicker">Explainability &middot; grouped permutation</div>
-<h1>Correlated features mask each other</h1>
-<div class="steps" id="tabs" role="group" aria-label="which columns get shuffled"></div>
-<div class="stage"><svg viewBox="0 0 720 208" role="img" aria-label="held-out accuracy drop for shuffling A alone, B alone, and A plus B together"><g id="g"></g></svg></div>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">설명 가능성 &middot; 묶음 순열 중요도</div>
+<h1>상관 특징의 마스킹</h1>
+<div class="steps" id="tabs" role="group" aria-label="상관 특징의 마스킹 인터랙티브 시각자료"></div>
+<div class="stage"><svg viewBox="0 0 720 208" role="img" aria-label="상관 특징의 마스킹 인터랙티브 시각자료"><g id="g"></g></svg></div>
 <div class="readout">
-<div class="cell"><div class="k">drop (selected set)</div><div class="v" id="r1">-</div></div>
-<div class="cell"><div class="k">sum of solo drops</div><div class="v" id="r2">0.276</div></div>
-<div class="cell"><div class="k">grouped A+B drop</div><div class="v" id="r3">0.348</div></div>
+<div class="cell"><div class="k">선택 집합의 감소량</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">개별 감소량의 합</div><div class="v" id="r2">0.276</div></div>
+<div class="cell"><div class="k">A+B 묶음 감소</div><div class="v" id="r3">0.348</div></div>
 </div>
 <p class="note" id="story"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["Shuffle A only", "Shuffle B only", "Shuffle A + B"];(function(){
 /* A and B are strongly correlated copies of the same signal */
-var BARS=[["A only",0.136],["B only",0.140],["A + B together",0.348]];
+var BARS=[["A만",0.136],["B만",0.140],["A+B 함께",0.348]];
 var SOLOSUM=0.276;                                 /* 0.136 + 0.140 */
 var NOTES=[
- "Shuffling A alone breaks only A's copy of the signal — correlated B still carries it, so held-out accuracy falls by just 0.136. The model quietly re-routes through B.",
- "Same masking in reverse: with B shuffled, A substitutes and the drop stays small at 0.140. Solo importances of correlated features are both understated.",
- "Shuffling A and B together removes the shared signal entirely: the drop is 0.348, more than the sum of the solo drops (0.276). Grouped permutation is how you see what a correlated pair really carries."];
+ "B가 같은 신호를 대신해 감소가 0.136에 머뭅니다.",
+ "A가 대신해 감소가 0.140에 머뭅니다.",
+ "두 열을 함께 끊으면 감소가 0.348로 커집니다."];
 var Y0=176,K=345,CX=[160,380,600],W=120;
 function render(k){
  var g="";
- g+='<text x="60" y="18" font-size="12" font-weight="700" fill="var(--viz-muted)">held-out accuracy drop &middot; solo shuffles vs grouped shuffle</text>';
+ g+='<text x="60" y="18" font-size="12" font-weight="700" fill="var(--viz-muted)">평가용 정확도 감소 &middot; 개별 섞기 대 묶음 섞기</text>';
  g+='<line x1="60" y1="'+Y0+'" x2="700" y2="'+Y0+'" stroke="var(--viz-ink)" stroke-width="1.5"/>'
   +'<text x="54" y="'+(Y0+4)+'" font-size="11" font-weight="600" text-anchor="end" fill="var(--viz-muted)">0</text>';
  var ySum=Y0-SOLOSUM*K;
  g+='<line x1="520" y1="'+ySum.toFixed(1)+'" x2="676" y2="'+ySum.toFixed(1)+'" stroke="var(--viz-ink)" stroke-width="1.5" stroke-dasharray="5 4"/>'
-  +'<text x="680" y="'+(ySum+4).toFixed(1)+'" font-size="10.5" font-weight="700" fill="var(--viz-ink)">solo</text>'
-  +'<text x="680" y="'+(ySum+16).toFixed(1)+'" font-size="10.5" font-weight="700" fill="var(--viz-ink)">sum</text>';
+  +'<text x="680" y="'+(ySum+4).toFixed(1)+'" font-size="10.5" font-weight="700" fill="var(--viz-ink)">개별</text>'
+  +'<text x="680" y="'+(ySum+16).toFixed(1)+'" font-size="10.5" font-weight="700" fill="var(--viz-ink)">합</text>';
  for(var i=0;i<3;i++){
   var v=BARS[i][1],h=v*K,x=CX[i]-W/2,on=(i===k);
   g+='<rect x="'+x+'" y="'+(Y0-h).toFixed(1)+'" width="'+W+'" height="'+h.toFixed(1)+'" rx="2" fill="'+(on?'var(--viz-accent)':'var(--viz-cream)')+'" stroke="'+(on?'var(--viz-accent)':'var(--viz-hairline)')+'" stroke-width="1" opacity="'+(on?'0.9':'1')+'"/>'
    +'<text x="'+CX[i]+'" y="'+(Y0-h-8).toFixed(1)+'" font-size="12.5" font-weight="900" text-anchor="middle" fill="'+(on?'var(--viz-accent)':'var(--viz-muted)')+'" style="font-variant-numeric:tabular-nums">'+v.toFixed(3)+'</text>'
    +'<text x="'+CX[i]+'" y="'+(Y0+21)+'" font-size="12.5" font-weight="'+(on?'800':'600')+'" text-anchor="middle" fill="'+(on?'var(--viz-ink)':'var(--viz-muted)')+'">'+BARS[i][0]+'</text>';
  }
- document.getElementById('g').innerHTML=g;
- document.getElementById('r1').textContent=BARS[k][1].toFixed(3);
- document.getElementById('story').textContent=NOTES[k];
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("r1").textContent=BARS[k][1].toFixed(3);
+ document.getElementById("story").textContent=NOTES[k];
 }
-var t=document.getElementById('tabs');
-["Shuffle A only","Shuffle B only","Shuffle A + B"].forEach(function(l,i){
- var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');
+var t=document.getElementById("tabs");
+["A만 섞기","B만 섞기","A+B 묶음"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");b.setAttribute('aria-pressed',i===0?'true':'false');
  b.onclick=function(){t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')});render(i)};
  t.appendChild(b)});
 render(0);
-})();</script></body></html>
+})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="permutation-pdp-ale-v3-state-1-description">원인: A만 섞기 조건을 선택했습니다. 화면 변화: B가 같은 신호를 대신해 감소가 0.136에 머뭅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 A만 섞기 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="permutation-pdp-ale-v3-state-2-description">원인: B만 섞기 조건을 선택했습니다. 화면 변화: A가 대신해 감소가 0.140에 머뭅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 B만 섞기 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="permutation-pdp-ale-v3-state-3-description">원인: A+B 묶음 조건을 선택했습니다. 화면 변화: 두 열을 함께 끊으면 감소가 0.348로 커집니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 A+B 묶음 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Correlated features mask each other", "states_en": ["Shuffle A only", "Shuffle B only", "Shuffle A + B"], "learner_strings_en": ["'+BARS[i][0]+'", "'+v.toFixed(3)+'", "';\n for(var i=0;i", "';\n g+='", "';\n var ySum=Y0-SOLOSUM*K;\n g+='", "';\n }\n document.getElementById('g').innerHTML=g;\n document.getElementById('r1').textContent=BARS[k][1].toFixed(3);\n document.getElementById('story').textContent=NOTES[k];\n}\nvar t=document.getElementById('tabs');\n[\"Shuffle A only\",\"Shuffle B only\",\"Shuffle A + B\"].forEach(function(l,i){\n var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');\n b.onclick=function(){t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')});render(i)};\n t.appendChild(b)});\nrender(0);\n})();", "(function(){\n/* A and B are strongly correlated copies of the same signal */\nvar BARS=[[\"A only\",0.136],[\"B only\",0.140],[\"A + B together\",0.348]];\nvar SOLOSUM=0.276;                                 /* 0.136 + 0.140 */\nvar NOTES=[\n \"Shuffling A alone breaks only A's copy of the signal — correlated B still carries it, so held-out accuracy falls by just 0.136. The model quietly re-routes through B.\",\n \"Same masking in reverse: with B shuffled, A substitutes and the drop stays small at 0.140. Solo importances of correlated features are both understated.\",\n \"Shuffling A and B together removes the shared signal entirely: the drop is 0.348, more than the sum of the solo drops (0.276). Grouped permutation is how you see what a correlated pair really carries.\"];\nvar Y0=176,K=345,CX=[160,380,600],W=120;\nfunction render(k){\n var g=\"\";\n g+='", "A + B together", "A only", "B only", "Correlated feature masking", "Correlated features mask each other", "Explainability · grouped permutation", "Inter", "Pretendard", "Same masking in reverse: with B shuffled, A substitutes and the drop stays small at 0.140. Solo importances of correlated features are both understated.", "Shuffle A + B", "Shuffle A only", "Shuffle B only", "Shuffling A alone breaks only A's copy of the signal — correlated B still carries it, so held-out accuracy falls by just 0.136. The model quietly re-routes through B.", "Shuffling A and B together removes the shared signal entirely: the drop is 0.348, more than the sum of the solo drops (0.276). Grouped permutation is how you see what a correlated pair really carries.", "drop (selected set)", "group", "grouped A+B drop", "held-out accuracy drop for shuffling A alone, B alone, and A plus B together", "held-out accuracy drop · solo shuffles vs grouped shuffle", "solo", "sum", "sum of solo drops", "which columns get shuffled", "width=device-width,initial-scale=1"], "source_sha256": "3418eaf97ed5a850d923665440dec7e2c9ffd225c902db802ef7b0e55e09447d"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"solo_drops": [0.136, 0.14]}, "claims": [{"id": "solo-drop-sum", "shown_as": "상관 특징 두 개의 개별 감소량 합", "js": "VIZMATH.sum(solo_drops)", "ref": "sum(solo_drops)", "value": 0.276, "tol": 1e-09, "in_asset": "0.276"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+function mean(xs){return sum(xs)/xs.length;}
+function countInBin(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function worstBandGap(ys,x,slope,intercept,band){var center=intercept+slope*x;return Math.max.apply(null,ys.map(function(y){return Math.max(0,Math.abs(y-center)-band);}));}
+function roundedShiftMargin(points,shift){function f(x,y){return y-(387-(414/540)*(x-210));}var margins=[];points.forEach(function(p){if(f(p[0],p[1])<0)margins.push(-f(p[0]+shift,p[1]));});return Math.round(mean(margins));}
+return {sum:sum,mean:mean,countInBin:countInBin,worstBandGap:worstBandGap,roundedShiftMargin:roundedShiftMargin};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "A만 섞기", "description_id": "permutation-pdp-ale-v3-state-1-description", "description": "원인: A만 섞기 조건을 선택했습니다. 화면 변화: B가 같은 신호를 대신해 감소가 0.136에 머뭅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 A만 섞기 조건의 영향을 확인할 수 있습니다."}, {"label": "B만 섞기", "description_id": "permutation-pdp-ale-v3-state-2-description", "description": "원인: B만 섞기 조건을 선택했습니다. 화면 변화: A가 대신해 감소가 0.140에 머뭅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 B만 섞기 조건의 영향을 확인할 수 있습니다."}, {"label": "A+B 묶음", "description_id": "permutation-pdp-ale-v3-state-3-description", "description": "원인: A+B 묶음 조건을 선택했습니다. 화면 변화: 두 열을 함께 끊으면 감소가 0.348로 커집니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 A+B 묶음 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"상관 특징의 마스킹"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

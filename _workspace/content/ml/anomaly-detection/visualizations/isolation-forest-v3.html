@@ -1,0 +1,430 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>원시 점수에서 알림까지의 축 변환</title>
+<!-- DESIGN v3.1 migration. Fixture, seed, state count/order and learning intent are preserved from render_all.v2-frames.py.bak. -->
+<style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}body{margin:0;padding:14px;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);-webkit-font-smoothing:antialiased}
+.kicker{margin:0 0 4px;color:var(--viz-accent);font-size:11px;font-weight:800;letter-spacing:.08em}h1{margin:0 0 7px;font-size:18px;line-height:1.3}.purpose{margin:0 0 10px;color:var(--viz-ink-70);font-size:12.5px;line-height:1.5}
+.steps{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}.steps button{border:1px solid var(--viz-ink);border-radius:var(--viz-radius-btn);background:var(--viz-paper);color:var(--viz-ink);padding:6px 11px;font:700 12px var(--viz-font);cursor:pointer}.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);background:var(--viz-paper);overflow:hidden}.frame{display:none}.frame.on{display:block}.frame svg{display:block;width:100%;height:auto}.story{display:none;min-height:42px;margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--viz-primary);background:var(--viz-primary-soft);font-size:12.5px;line-height:1.55}.story.on{display:block}.boundary{margin:8px 0 0;color:var(--viz-muted);font-size:11.5px;line-height:1.5}.boundary strong{color:var(--viz-accent)}
+@media(max-width:480px){body{padding:10px}h1{font-size:16px}.purpose,.story{font-size:11.5px}.steps button{font-size:11px;padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<p class="kicker" data-en="chapter 14 · anomaly detection">14장 · 이상탐지와 희귀 사건</p>
+<h1 data-en="isolation-forest-v3">원시 점수에서 알림까지의 축 변환</h1>
+<p class="purpose">상태를 바꾸며 무엇이 고정되고 어떤 운영 판단이 달라지는지 확인합니다.</p>
+<div class="steps" role="group" aria-label="시각자료 상태"><button type="button" data-state="row-normal" aria-pressed="true" data-en="normal row">정상 행</button><button type="button" data-state="row-outlier" aria-pressed="false" data-en="outlier row">외곽 행</button></div>
+<div class="stage"><div class="frame on" data-state="row-normal"><svg role="img" aria-label="정상 행의 높은 raw score가 decision 0 위에 놓인 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="isolation-forest-v3-row-normal-figure_1">
+  <g id="isolation-forest-v3-row-normal-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="isolation-forest-v3-row-normal-axes_1">
+   <g id="isolation-forest-v3-row-normal-patch_2">
+    <path d="M 304.40094 129.6
+Q 442.798621 129.6 578.736627 129.6
+" clip-path="url(#isolation-forest-v3-row-normal-p1d96caeb3b)" style="fill: none; stroke: var(--viz-accent); stroke-width: 2.2; stroke-linecap: round"/>
+    <path d="M 571.536627 126
+L 578.736627 129.6
+L 571.536627 133.2
+z
+" clip-path="url(#isolation-forest-v3-row-normal-p1d96caeb3b)" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-width: 2.2; stroke-linecap: round"/>
+   </g>
+   <g id="isolation-forest-v3-row-normal-line2d_1">
+    <path d="M 252 432
+L 252 115.2
+" clip-path="url(#isolation-forest-v3-row-normal-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v3-row-normal-line2d_2">
+    <path d="M 633.6 432
+L 633.6 115.2
+" clip-path="url(#isolation-forest-v3-row-normal-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v3-row-normal-line2d_3">
+    <path d="M 571.392 268.281015
+L 681.984 268.281015
+" clip-path="url(#isolation-forest-v3-row-normal-p1d96caeb3b)" style="fill: none; stroke: var(--viz-green); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v3-row-normal-text_1">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="32.304492" transform="rotate(-0 460.8 32.304492)">원시 점수에서 offset을 빼 결정 점수로 바꿉니다</text>
+   </g>
+   <g id="isolation-forest-v3-row-normal-text_2">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="252" y="93.6" transform="rotate(-0 252 93.6)">원시 score_samples</text>
+   </g>
+   <g id="isolation-forest-v3-row-normal-text_3">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="633.6" y="93.6" transform="rotate(-0 633.6 93.6)">decision_function</text>
+   </g>
+   <g id="isolation-forest-v3-row-normal-text_4">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-green)" x="655.2" y="272.188485" transform="rotate(-0 655.2 272.188485)">decision = 0</text>
+   </g>
+   <g id="isolation-forest-v3-row-normal-text_5">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="468" transform="rotate(-0 460.8 468)">x=0.00  원시=-0.393  기준 이동값(기준 이동값(offset))=-0.584  decision=0.191  라벨(라벨(label))=1</text>
+   </g>
+   <g id="isolation-forest-v3-row-normal-PathCollection_1">
+    <defs>
+     <path id="isolation-forest-v3-row-normal-m9acd8ddcc5" d="M 0 4.1833
+C 1.109424 4.1833 2.173559 3.742521 2.95804 2.95804
+C 3.742521 2.173559 4.1833 1.109424 4.1833 0
+C 4.1833 -1.109424 3.742521 -2.173559 2.95804 -2.95804
+C 2.173559 -3.742521 1.109424 -4.1833 0 -4.1833
+C -1.109424 -4.1833 -2.173559 -3.742521 -2.95804 -2.95804
+C -3.742521 -2.173559 -4.1833 -1.109424 -4.1833 0
+C -4.1833 1.109424 -3.742521 2.173559 -2.95804 2.95804
+C -2.173559 3.742521 -1.109424 4.1833 0 4.1833
+z
+" style="stroke: var(--viz-accent)"/>
+    </defs>
+    <g clip-path="url(#isolation-forest-v3-row-normal-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-normal-m9acd8ddcc5" x="252" y="129.6" style="fill: var(--viz-accent); stroke: var(--viz-accent)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-normal-PathCollection_2">
+    <g clip-path="url(#isolation-forest-v3-row-normal-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-normal-m9acd8ddcc5" x="633.6" y="129.6" style="fill: var(--viz-accent); stroke: var(--viz-accent)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-normal-PathCollection_3">
+    <defs>
+     <path id="isolation-forest-v3-row-normal-m2cfe58b300" d="M 0 2.738613
+C 0.726289 2.738613 1.422928 2.450055 1.936492 1.936492
+C 2.450055 1.422928 2.738613 0.726289 2.738613 0
+C 2.738613 -0.726289 2.450055 -1.422928 1.936492 -1.936492
+C 1.422928 -2.450055 0.726289 -2.738613 0 -2.738613
+C -0.726289 -2.738613 -1.422928 -2.450055 -1.936492 -1.936492
+C -2.450055 -1.422928 -2.738613 -0.726289 -2.738613 0
+C -2.738613 0.726289 -2.450055 1.422928 -1.936492 1.936492
+C -1.422928 2.450055 -0.726289 2.738613 0 2.738613
+z
+" style="stroke: var(--viz-faint)"/>
+    </defs>
+    <g clip-path="url(#isolation-forest-v3-row-normal-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-normal-m2cfe58b300" x="252" y="145.053026" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-normal-PathCollection_4">
+    <g clip-path="url(#isolation-forest-v3-row-normal-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-normal-m2cfe58b300" x="633.6" y="145.053026" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-normal-PathCollection_5">
+    <g clip-path="url(#isolation-forest-v3-row-normal-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-normal-m2cfe58b300" x="252" y="147.657928" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-normal-PathCollection_6">
+    <g clip-path="url(#isolation-forest-v3-row-normal-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-normal-m2cfe58b300" x="633.6" y="147.657928" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-normal-PathCollection_7">
+    <g clip-path="url(#isolation-forest-v3-row-normal-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-normal-m2cfe58b300" x="252" y="203.55552" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-normal-PathCollection_8">
+    <g clip-path="url(#isolation-forest-v3-row-normal-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-normal-m2cfe58b300" x="633.6" y="203.55552" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-normal-PathCollection_9">
+    <g clip-path="url(#isolation-forest-v3-row-normal-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-normal-m2cfe58b300" x="252" y="246.949731" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-normal-PathCollection_10">
+    <g clip-path="url(#isolation-forest-v3-row-normal-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-normal-m2cfe58b300" x="633.6" y="246.949731" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-normal-PathCollection_11">
+    <g clip-path="url(#isolation-forest-v3-row-normal-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-normal-m2cfe58b300" x="252" y="129.6" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-normal-PathCollection_12">
+    <g clip-path="url(#isolation-forest-v3-row-normal-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-normal-m2cfe58b300" x="633.6" y="129.6" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-normal-PathCollection_13">
+    <g clip-path="url(#isolation-forest-v3-row-normal-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-normal-m2cfe58b300" x="252" y="129.6" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-normal-PathCollection_14">
+    <g clip-path="url(#isolation-forest-v3-row-normal-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-normal-m2cfe58b300" x="633.6" y="129.6" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-normal-PathCollection_15">
+    <g clip-path="url(#isolation-forest-v3-row-normal-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-normal-m2cfe58b300" x="252" y="417.6" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-normal-PathCollection_16">
+    <g clip-path="url(#isolation-forest-v3-row-normal-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-normal-m2cfe58b300" x="633.6" y="417.6" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="isolation-forest-v3-row-normal-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-state="row-outlier"><svg role="img" aria-label="외곽 행의 낮은 raw score가 decision 0 아래(-1)로 내려간 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="isolation-forest-v3-row-outlier-figure_1">
+  <g id="isolation-forest-v3-row-outlier-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="isolation-forest-v3-row-outlier-axes_1">
+   <g id="isolation-forest-v3-row-outlier-patch_2">
+    <path d="M 304.40094 417.6
+Q 442.798621 417.6 578.736627 417.6
+" clip-path="url(#isolation-forest-v3-row-outlier-p1d96caeb3b)" style="fill: none; stroke: var(--viz-accent); stroke-width: 2.2; stroke-linecap: round"/>
+    <path d="M 571.536627 414
+L 578.736627 417.6
+L 571.536627 421.2
+z
+" clip-path="url(#isolation-forest-v3-row-outlier-p1d96caeb3b)" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-width: 2.2; stroke-linecap: round"/>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-line2d_1">
+    <path d="M 252 432
+L 252 115.2
+" clip-path="url(#isolation-forest-v3-row-outlier-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-line2d_2">
+    <path d="M 633.6 432
+L 633.6 115.2
+" clip-path="url(#isolation-forest-v3-row-outlier-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-line2d_3">
+    <path d="M 571.392 268.281015
+L 681.984 268.281015
+" clip-path="url(#isolation-forest-v3-row-outlier-p1d96caeb3b)" style="fill: none; stroke: var(--viz-green); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-text_1">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="32.304492" transform="rotate(-0 460.8 32.304492)">원시 점수에서 offset을 빼 결정 점수로 바꿉니다</text>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-text_2">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="252" y="93.6" transform="rotate(-0 252 93.6)">원시 score_samples</text>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-text_3">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="633.6" y="93.6" transform="rotate(-0 633.6 93.6)">decision_function</text>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-text_4">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-green)" x="655.2" y="272.188485" transform="rotate(-0 655.2 272.188485)">decision = 0</text>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-text_5">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="468" transform="rotate(-0 460.8 468)">x=3.00  원시=-0.789  기준 이동값(기준 이동값(offset))=-0.584  decision=-0.205  라벨(라벨(label))=-1</text>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-PathCollection_1">
+    <defs>
+     <path id="isolation-forest-v3-row-outlier-m2cfe58b300" d="M 0 2.738613
+C 0.726289 2.738613 1.422928 2.450055 1.936492 1.936492
+C 2.450055 1.422928 2.738613 0.726289 2.738613 0
+C 2.738613 -0.726289 2.450055 -1.422928 1.936492 -1.936492
+C 1.422928 -2.450055 0.726289 -2.738613 0 -2.738613
+C -0.726289 -2.738613 -1.422928 -2.450055 -1.936492 -1.936492
+C -2.450055 -1.422928 -2.738613 -0.726289 -2.738613 0
+C -2.738613 0.726289 -2.450055 1.422928 -1.936492 1.936492
+C -1.422928 2.450055 -0.726289 2.738613 0 2.738613
+z
+" style="stroke: var(--viz-faint)"/>
+    </defs>
+    <g clip-path="url(#isolation-forest-v3-row-outlier-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-outlier-m2cfe58b300" x="252" y="129.6" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-PathCollection_2">
+    <g clip-path="url(#isolation-forest-v3-row-outlier-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-outlier-m2cfe58b300" x="633.6" y="129.6" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-PathCollection_3">
+    <g clip-path="url(#isolation-forest-v3-row-outlier-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-outlier-m2cfe58b300" x="252" y="145.053026" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-PathCollection_4">
+    <g clip-path="url(#isolation-forest-v3-row-outlier-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-outlier-m2cfe58b300" x="633.6" y="145.053026" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-PathCollection_5">
+    <g clip-path="url(#isolation-forest-v3-row-outlier-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-outlier-m2cfe58b300" x="252" y="147.657928" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-PathCollection_6">
+    <g clip-path="url(#isolation-forest-v3-row-outlier-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-outlier-m2cfe58b300" x="633.6" y="147.657928" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-PathCollection_7">
+    <g clip-path="url(#isolation-forest-v3-row-outlier-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-outlier-m2cfe58b300" x="252" y="203.55552" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-PathCollection_8">
+    <g clip-path="url(#isolation-forest-v3-row-outlier-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-outlier-m2cfe58b300" x="633.6" y="203.55552" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-PathCollection_9">
+    <g clip-path="url(#isolation-forest-v3-row-outlier-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-outlier-m2cfe58b300" x="252" y="246.949731" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-PathCollection_10">
+    <g clip-path="url(#isolation-forest-v3-row-outlier-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-outlier-m2cfe58b300" x="633.6" y="246.949731" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-PathCollection_11">
+    <g clip-path="url(#isolation-forest-v3-row-outlier-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-outlier-m2cfe58b300" x="252" y="129.6" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-PathCollection_12">
+    <g clip-path="url(#isolation-forest-v3-row-outlier-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-outlier-m2cfe58b300" x="633.6" y="129.6" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-PathCollection_13">
+    <g clip-path="url(#isolation-forest-v3-row-outlier-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-outlier-m2cfe58b300" x="252" y="129.6" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-PathCollection_14">
+    <g clip-path="url(#isolation-forest-v3-row-outlier-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-outlier-m2cfe58b300" x="633.6" y="129.6" style="fill: var(--viz-faint); stroke: var(--viz-faint)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-PathCollection_15">
+    <defs>
+     <path id="isolation-forest-v3-row-outlier-m9acd8ddcc5" d="M 0 4.1833
+C 1.109424 4.1833 2.173559 3.742521 2.95804 2.95804
+C 3.742521 2.173559 4.1833 1.109424 4.1833 0
+C 4.1833 -1.109424 3.742521 -2.173559 2.95804 -2.95804
+C 2.173559 -3.742521 1.109424 -4.1833 0 -4.1833
+C -1.109424 -4.1833 -2.173559 -3.742521 -2.95804 -2.95804
+C -3.742521 -2.173559 -4.1833 -1.109424 -4.1833 0
+C -4.1833 1.109424 -3.742521 2.173559 -2.95804 2.95804
+C -2.173559 3.742521 -1.109424 4.1833 0 4.1833
+z
+" style="stroke: var(--viz-accent)"/>
+    </defs>
+    <g clip-path="url(#isolation-forest-v3-row-outlier-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-outlier-m9acd8ddcc5" x="252" y="417.6" style="fill: var(--viz-accent); stroke: var(--viz-accent)"/>
+    </g>
+   </g>
+   <g id="isolation-forest-v3-row-outlier-PathCollection_16">
+    <g clip-path="url(#isolation-forest-v3-row-outlier-p1d96caeb3b)">
+     <use xlink:href="#isolation-forest-v3-row-outlier-m9acd8ddcc5" x="633.6" y="417.6" style="fill: var(--viz-accent); stroke: var(--viz-accent)"/>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="isolation-forest-v3-row-outlier-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div><p class="story on" data-state="row-normal"><strong>관찰</strong> — 정상 행의 높은 raw score가 decision 0 위에 놓인 상태</p><p class="story" data-state="row-outlier"><strong>관찰</strong> — 외곽 행의 낮은 raw score가 decision 0 아래(-1)로 내려간 상태</p>
+<p class="boundary"><strong>해석 경계</strong> — 표시된 이상 점수는 고장 확률이 아니라 조사 순위를 위한 신호입니다. 고정 seed로 학습한 scikit-learn IsolationForest의 raw score·offset·decision을 측정했습니다. AI4I가 언급되면 실제 공장 이력이 아닌 CC BY 4.0 합성 데이터로 읽습니다.</p>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"raw": [-0.39348906496055625, -0.41472852187916043, -0.4183088374643895, -0.49513744558283546, -0.5547807455445658, -0.39348906496055625, -0.39348906496055625, -0.7893315059310385], "offset": -0.5840995905928749}, "claims": [{"id": "normal_decision", "shown_as": "normal_decision", "js": "raw[0]-offset", "ref": "raw[0]-offset", "value": 0.19061052563231862, "tol": 1e-12, "in_asset": "decision=0.191"}, {"id": "outlier_decision", "shown_as": "outlier_decision", "js": "raw[7]-offset", "ref": "raw[7]-offset", "value": -0.20523191533816365, "tol": 1e-12, "in_asset": "decision=-0.205"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+  function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+  function mean(xs){return sum(xs)/xs.length;}
+  function countGe(xs,t){return xs.filter(function(x){return x>=t;}).length;}
+  function countLe(xs,t){return xs.filter(function(x){return x<=t;}).length;}
+  function countLt(xs,t){return xs.filter(function(x){return x<t;}).length;}
+  function episodes(xs,t,c){var hs=[],last=-1e9; xs.forEach(function(x,i){
+    if(x>=t && i-last>=c){hs.push(i);last=i;}}); return hs.length;}
+  function colMean(a,j){return mean(a.map(function(r){return r[j];}));}
+  function sqdist(a,b){return sum(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+  function standardized(rows){var d=rows[0].length, mu=[],sd=[];
+    for(var j=0;j<d;j++){mu[j]=mean(rows.map(function(r){return r[j];}));
+      sd[j]=Math.sqrt(mean(rows.map(function(r){var z=r[j]-mu[j];return z*z;})));}
+    return rows.map(function(r){return r.map(function(x,j){return (x-mu[j])/sd[j];});});}
+  function kthDistance(points,probe,k){var ds=points.map(function(p){return Math.sqrt(sqdist(p,probe));});
+    ds.sort(function(a,b){return a-b;}); return ds[Math.min(k,ds.length-1)];}
+  function topIndices(scores,k){return scores.map(function(x,i){return [x,i];})
+    .sort(function(a,b){return b[0]-a[0];}).slice(0,k).map(function(x){return x[1];});}
+  function caught(labels,scores,k){return sum(topIndices(scores,k).map(function(i){return labels[i];}));}
+  function precision(labels,scores,k){return caught(labels,scores,k)/k;}
+  function recall(labels,scores,k){return caught(labels,scores,k)/sum(labels);}
+  function kthDesc(xs,k){var a=xs.slice().sort(function(a,b){return b-a;});return a[k-1];}
+  function argmin(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[m])m=i;return m;}
+  function argmax(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]>xs[m])m=i;return m;}
+  function bestAlerts(alerts,tp,totalFaults,missCost,capacity){var bi=-1,bc=Infinity;
+    alerts.forEach(function(a,i){if(a<=capacity){var c=a+(totalFaults-tp[i])*missCost;
+      if(c<bc){bc=c;bi=i;}}});return alerts[bi];}
+  function lof(lrd,neighbors,target){return mean(neighbors[target].map(function(i){return lrd[i];}))/lrd[target];}
+  function wilsonWidth(p,n,z){var den=1+z*z/n;
+    var half=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/den;return 2*half;}
+  function uniqueCount(xs){return new Set(xs).size;}
+  function minutes(a,b){return b-a;}
+  function windowFault(windows,i){return windows[i].slice(2).reduce(function(a,b){return a+b;},0);}
+  function ocsvmDecision(m){var q=m.probe.map(function(x,j){return (x-m.mean[j])/m.scale[j];});
+    var s=m.intercept; for(var i=0;i<m.support.length;i++){
+      s+=m.coef[i]*Math.exp(-m.gamma*sqdist(q,m.support[i]));} return s;}
+  return {sum:sum,mean:mean,countGe:countGe,countLe:countLe,countLt:countLt,
+    episodes:episodes,colMean:colMean,sqdist:sqdist,standardized:standardized,
+    kthDistance:kthDistance,caught:caught,precision:precision,recall:recall,
+    kthDesc:kthDesc,argmin:argmin,argmax:argmax,bestAlerts:bestAlerts,lof:lof,
+    wilsonWidth:wilsonWidth,uniqueCount:uniqueCount,minutes:minutes,
+    windowFault:windowFault,ocsvmDecision:ocsvmDecision};
+})();
+if(typeof module!=='undefined')module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll('.steps button'),fs=document.querySelectorAll('.frame'),ss=document.querySelectorAll('.story');bs.forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.state;bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});fs.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)});ss.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)})})})})();</script>
+</body></html>

@@ -1,0 +1,136 @@
+{
+  "id": "k-epsilon-stability",
+  "title": "k·epsilon·초기값·cluster stability",
+  "body": {
+    "katex": false,
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — “k나 ε의 어느 범위가 우연이 아니라 반복 가능한 구조를 만드는가?”를 심의할 때 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 한 축씩 바꾸고 ARI·support·noise를 기록합니다. 안정성은 필요 조건일 뿐 행동 효과가 아닙니다.\n>\n> <span data-color=\"emphasis\">**왜 배우나요?**</span> — 최고 내부 점수 하나가 seed·표본·기간 변화에 무너질 수 있기 때문입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 먼저 안정성을 성공 기준으로 바꿉니다"
+      },
+      {
+        "type": "text",
+        "body_md": "정답이 없으므로 후보 선택은 최고 점수 찾기가 아닙니다. seed·20% 제외·기간 이동에서 support와 co-membership이 얼마나 유지되는지 먼저 정합니다. 임계값은 행동 위험과 재검토 비용에 맞춰 사람이 정합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 원인을 알 수 있게 한 축씩 흔듭니다"
+      },
+      {
+        "type": "text",
+        "body_md": "k·ε·seed·기간을 함께 바꾸면 원인을 찾을 수 없습니다. transformer·metric·행 순서·코드를 고정하고 한 축만 바꾼 뒤 ARI·support·noise를 같은 표에 남깁니다."
+      },
+      {
+        "type": "visual",
+        "viz": "parameter-to-partition-map",
+        "caption": "손잡이 하나가 support·noise·경계를 바꿉니다",
+        "body_md": "버튼으로 상태를 바꾸며 **설정과 표본이 분할에 미치는 영향**의 판단 근거를 비교합니다.\n\n**[군집 수 k]** — 중앙 data snapshot에서 k 손잡이만 바꿨을 때 partition 카드와 통제 항목이 강조된 상태\n\n**[반경 ε]** — eps 손잡이만 바꿨을 때 support·noise 변화와 고정해야 할 항목이 강조된 상태\n\n**[초기값]** — initial seed 손잡이만 바꿨을 때 초기화 민감도가 강조된 상태\n\n**[표본 기간]** — sample window 손잡이만 바꿨을 때 표본 구성 민감도가 강조된 상태"
+      },
+      {
+        "type": "text",
+        "body_md": "### k는 여러 증거가 함께 버티는 구간에서 고릅니다"
+      },
+      {
+        "type": "text",
+        "body_md": "inertia는 k가 커질수록 작아지기 쉽고 silhouette도 선택한 기하 안의 값입니다. 최소 support·seed·기간 재현·사람이 설명할 수 있는 프로필 차이를 함께 보고 실패 후보를 보류합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "k-candidate-evidence-board",
+        "caption": "한 지표가 좋아도 다른 지표가 반려할 수 있습니다",
+        "body_md": "버튼으로 상태를 바꾸며 **군집 수 후보 증거판**의 판단 근거를 비교합니다.\n\n**[k=2]** — k 후보 행과 inertia·silhouette·support·stability 네 열의 심의 표에서 k=2 행이 강조되고 PASS/REVIEW/REJECT가 표시된 상태\n\n**[k=3]** — k=3 행이 강조되어 지표 조합과 작은 support 경고가 표시된 상태\n\n**[k=4]** — k=4 행이 강조되어 한 지표가 좋아도 support·stability가 낮으면 승인 불가임을 보여 주는 상태"
+      },
+      {
+        "type": "text",
+        "body_md": "### ε는 한 점보다 평탄한 구간을 봅니다"
+      },
+      {
+        "type": "text",
+        "body_md": "ε=0.12는 noise 12개, 0.25와 0.45는 3개이며 뒤 두 분할의 ARI는 1.0입니다. 이 plateau는 후보 근거일 뿐, 원행의 이웃 구조를 확인하기 전에는 `chosen_eps=None`입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "kdistance-knee-eps-plateau",
+        "caption": "knee 후보와 실제 partition 변화 구간을 잇습니다",
+        "body_md": "버튼으로 상태를 바꾸며 **k-distance와 안정적인 반경 구간**의 판단 근거를 비교합니다.\n\n**[ε=0.12]** — 위 정렬 k-distance 곡선과 아래 eps=0.12에서 cluster 2·noise 12·support [21,30]가 표시된 상태\n\n**[ε=0.25]** — eps=0.25에서 noise 3·support [30,30]으로 바뀌고 이전 대비 adjacent ARI 0.772가 표시된 상태\n\n**[ε=0.45]** — eps=0.45에서 eps=0.25와 같은 partition(adjacent ARI 1.0)인 plateau가 표시된 상태"
+      },
+      {
+        "type": "text",
+        "body_md": "### seed와 부분표본은 다른 실패 원인을 드러냅니다"
+      },
+      {
+        "type": "text",
+        "body_md": "seed 쌍 ARI는 초기화 민감성, 80% 부분표본 ARI는 데이터 구성 민감성을 보여 줍니다. 두 축을 분리해야 재수집·전처리·알고리즘 변경 중 다음 조치를 고를 수 있습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "seed-subsample-stability-matrix",
+        "caption": "초기화 불안정과 표본 불안정은 다른 축입니다",
+        "body_md": "버튼으로 상태를 바꾸며 **초기값·부분표본 안정성**의 판단 근거를 비교합니다.\n\n**[초기값 행렬]** — 네 seed 쌍 ARI 행렬에서 최솟값 0.869~최댓값 1.0의 셀 숫자가 표시된 상태\n\n**[부분표본 비교]** — 90행 base와 72행 keep mask subsample의 prediction ARI 1.0 matching 표가 표시된 상태"
+      },
+      {
+        "type": "text",
+        "body_md": "### 안정성을 통과해도 행동 게이트는 남습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "반복되는 분할은 재현성을 말할 뿐 유용성·공정성·효과를 증명하지 않습니다. 데이터·seed·시간 게이트 뒤에 사람 심의와 무작위 홀드아웃을 둡니다."
+      },
+      {
+        "type": "visual",
+        "viz": "stability-to-action-gate",
+        "caption": "안정성은 필요조건이지 충분조건이 아닙니다",
+        "body_md": "버튼으로 상태를 바꾸며 **안정성에서 행동까지의 승인 게이트**의 판단 근거를 비교합니다.\n\n**[데이터 게이트]** — schema/data gate가 강조되어 data hash·transform 고정 조건이 표시된 상태\n\n**[초기값 게이트]** — seed와 sample gate가 강조되어 permutation-invariant 재현 조건이 표시된 상태\n\n**[시간 게이트]** — time holdout gate가 강조되어 기간 밖 profile 재현 조건이 표시된 상태\n\n**[행동 게이트]** — action experiment gate가 강조되어 안정성 통과 뒤에도 실험 전 고객 조치 금지가 표시된 상태"
+      },
+      {
+        "type": "collapse",
+        "title": "더 살펴보기 — 안정성 임계값을 정하는 법",
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "저위험 탐색과 고객 행동은 같은 임계값을 쓸 필요가 없습니다. 영향이 큰 행동일수록 더 긴 기간 재현, 충분한 최소 support, 보호 지표와 홀드아웃을 요구할 수 있습니다. 임계값·예외·재심 조건을 버전된 심의 문서에 남겨 사후에 기준을 바꾸지 않습니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### 코드로 확인하기"
+      },
+      {
+        "type": "text",
+        "body_md": "첫 셀은 네 seed와 80% 부분표본의 안정성을 행렬·표로 만듭니다. 둘째 셀은 ε 세 점의 support·noise·ARI를 측정하고 선택을 보류합니다. 다음 절은 거래 계보와 행동 승인으로 이어집니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 흔한 오해"
+      },
+      {
+        "type": "text",
+        "body_md": "ARI 1.0도 비교한 fixture에서 같은 분할이라는 뜻뿐입니다. seed 안정성과 부분표본 안정성을 섞지 않습니다. 안정성은 사람 검토 자격이지 운영 승인 자체가 아닙니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 마무리"
+      },
+      {
+        "type": "text",
+        "body_md": "> **한 줄 정리** — 후보는 최고 점수가 아니라 통제된 변화에서 분할이 버티는 구간으로 고르고, 행동 효과는 별도 사람 심의와 홀드아웃에서 확인합니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-k-epsilon-stability-situation",
+    "nb-k-epsilon-stability-approach",
+    "nb-k-epsilon-stability-structure",
+    "nb-k-epsilon-stability-prompt",
+    "ml-12-05-kmeans-stability",
+    "nb-k-epsilon-stability-bridge",
+    "ml-12-05-eps-stability",
+    "nb-k-epsilon-stability-reading",
+    "nb-k-epsilon-stability-pitfalls"
+  ]
+}

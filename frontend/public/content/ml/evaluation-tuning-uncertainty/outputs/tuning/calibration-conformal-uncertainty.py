@@ -45,7 +45,7 @@ def calibrated_probability(method, rows=None):
     return model.predict_proba(X_test)[:, 1]
 
 
-# ---- 표: 보정 매핑의 유연도 손잡이 (calibration 750행 전부 사용) ----
+# ---- 표: 보정 매핑의 유연도 조정값 (calibration 750행 전부 사용) ----
 raw = base.predict_proba(X_test)[:, 1]
 print("setting     mean_p   brier     auc  distinct_p")
 rows = [("none", raw), ("sigmoid", calibrated_probability("sigmoid")),
@@ -63,7 +63,7 @@ for rows_used in (100, 250, 750):
     print(f"{rows_used:<18}{sigmoid_brier:>13.3f}{isotonic_brier:>16.3f}")
 print()
 
-# ---- 표 밖에서 인용하는 값: 기본 모델 깊이는 전부 좋아지기만 합니다(손잡이 아님) ----
+# ---- 표 밖에서 인용하는 값: 기본 모델 깊이는 전부 좋아지기만 합니다(조정값 아님) ----
 print("base_max_depth   raw_brier  calibrated_brier     auc")
 for depth in (3, 6, 12):
     model = RandomForestClassifier(n_estimators=60, max_depth=depth, random_state=0, n_jobs=1)

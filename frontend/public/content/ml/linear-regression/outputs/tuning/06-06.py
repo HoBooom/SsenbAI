@@ -1,7 +1,7 @@
 # 검증 환경: python 3.13.3 · scikit-learn 1.9.0 · numpy 2.5.1 · pandas 3.0.3 (tools/viz/.venv)
-"""6.6 손잡이 판정 근거 — 이 절에는 `-tuning` 셀을 만들지 않았습니다.
+"""6.6 `-tuning` 판정 근거 — 이 절에는 `-tuning` 셀을 만들지 않았습니다.
 
-이 절의 손잡이 `alpha`는 실습 ②(ml-04-06-lasso-path)가 이미 네 값으로 돌립니다.
+이 절의 조정 후보 `alpha`는 실습 ②(ml-04-06-lasso-path)가 이미 네 값으로 돌립니다.
 남은 후보 `l1_ratio`를 같은 fixture·같은 cv로 돌려 본 기록입니다.
 nb-06-06-reading 말미의 한 줄이 인용하는 수치를 찍습니다.
 실행: tools/viz/.venv/bin/python outputs/tuning/06-06.py
@@ -54,7 +54,7 @@ print(pd.DataFrame(report).to_string(index=False))
 print("cv_rmse가 한 방향으로만 좋아지고, 끝점 l1_ratio=1.0은 Lasso(alpha=1.0)와 같은 모델입니다.")
 print("실습 ② 표의 alpha=1.0 줄(cv_rmse 11.749 · nonzero 7)과 같은 값이어야 맞습니다.")
 
-print("\n=== 표준화를 빼면 이 손잡이는 아예 돌지 않습니다 ===")
+print("\n=== 표준화를 빼면 이 조정값은 효과를 내지 않습니다 ===")
 for l1_ratio in (0.1, 0.5, 0.9):
     model = ElasticNet(alpha=1.0, l1_ratio=l1_ratio, max_iter=100000).fit(X, y)
     print(f"l1_ratio {l1_ratio}  train_rmse "

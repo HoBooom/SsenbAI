@@ -24,7 +24,7 @@ export function FormulaDisplay({
   pathPrefix?: string;
 }) {
   return (
-    <div className="relative text-center">
+    <div className="relative min-w-0 max-w-full text-center">
       {pathPrefix && <LockBadge label="공식" />}
       {/* 긴 공식은 카드 안에서만 가로 스크롤한다. KaTeX의 숨김 MathML 폭이
           좁은 화면의 문서 전체를 밀어내지 않도록 이 래퍼가 경계를 맡는다. */}

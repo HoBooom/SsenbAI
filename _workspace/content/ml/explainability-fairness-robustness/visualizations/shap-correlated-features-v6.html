@@ -1,6 +1,6 @@
-<!-- Purpose: mark the evidence boundary between this course's SIMULATED additive attributions (linear model, NumPy/sklearn) and a real run of the `shap` package, which is NOT installed here and would require version, explainer, masker and background provenance. Data: hardcoded fixture, deterministic. No randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Simulated principle vs missing package</title><style>
+<!-- DESIGN v3.1 · source-sha256=8a7ad720cab2c874c14721e06b05166aa1abfcfb220dd9a8807a271dddfeb5bf · Source note: Purpose: mark the evidence boundary between this course's SIMULATED additive attributions (linear model, NumPy/sklearn) and a real run of the `shap` package, which is NOT installed here and would require version, explainer, masker and background provenance. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>시뮬레이션과 미설치 패키지 경계</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -23,29 +23,33 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .v{font-size:17px;font-weight:900;line-height:1.15}
 .cell .v.txt{font-size:12.5px;font-weight:800}
 .note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
-</style></head><body>
-<div class="kicker">SHAP &middot; Evidence boundary</div>
-<h1>Simulated principle vs the real <span style="font-family:ui-monospace,monospace">shap</span> package</h1>
-<div class="steps" id="tabs" role="group" aria-label="artifact"></div>
-<div class="stage"><svg viewBox="0 0 720 206" role="img" aria-label="two zones: artifacts simulated in this course versus the not-installed shap package"><g id="g"></g></svg></div>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">SHAP &middot; 근거 경계</div>
+<h1>시뮬레이션과 미설치 패키지 경계</h1>
+<div class="steps" id="tabs" role="group" aria-label="시뮬레이션과 미설치 패키지 경계 인터랙티브 시각자료"></div>
+<div class="stage"><svg viewBox="0 0 720 206" role="img" aria-label="시뮬레이션과 미설치 패키지 경계 인터랙티브 시각자료"><g id="g"></g></svg></div>
 <div class="readout">
-<div class="cell"><div class="k">kind</div><div class="v txt" id="rKind">-</div></div>
-<div class="cell"><div class="k">in current outputs?</div><div class="v" id="rIn">-</div></div>
-<div class="cell"><div class="k">computed with</div><div class="v txt" id="rTool">-</div></div>
-<div class="cell"><div class="k">allowed claim</div><div class="v txt" id="rClaim">-</div></div>
+<div class="cell"><div class="k">구분</div><div class="v txt" id="rKind">-</div></div>
+<div class="cell"><div class="k">현재 출력에 있습니까?</div><div class="v" id="rIn">-</div></div>
+<div class="cell"><div class="k">계산 도구</div><div class="v txt" id="rTool">-</div></div>
+<div class="cell"><div class="k">허용 주장</div><div class="v txt" id="rClaim">-</div></div>
 </div>
 <p class="note" id="story"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["linear simulation", "permutation masking", "shap explainer"];(function(){
 var SC=[
- {label:"linear simulation",kind:"concept demo",inn:"YES",tool:"NumPy arithmetic",claim:"explains baseline dependence",
-  story:"The course computes phi = w * (x - background mean) for a LINEAR model. It demonstrates the additive principle with teaching numbers - it is not output of the shap package."},
- {label:"permutation masking",kind:"concept demo",inn:"YES",tool:"sklearn permutation",claim:"explains correlated substitution",
-  story:"Permutation importance drops when a correlated twin can stand in. Also computed with installed tools (sklearn) - still a concept demo, not a SHAP run."},
- {label:"shap explainer",kind:"real execution",inn:"NO",tool:"shap (NOT installed)",claim:"must not be claimed as run",
-  story:"A shap.Explainer object does not exist in this environment. A real run must ship evidence: shap version, explainer class, masker choice, and background data provenance. Claiming it ran here blocks publication."}
+ {label:"선형 시뮬레이션",kind:"개념 시연",inn:"예",tool:"NumPy 산술",claim:"기준 의존성을 설명",
+  story:"NumPy 산술로 기준 의존만 설명합니다."},
+ {label:"순열 마스킹",kind:"개념 시연",inn:"예",tool:"sklearn 순열 중요도",claim:"상관 대체를 설명",
+  story:"sklearn 순열 중요도로 상관 대체만 설명합니다."},
+ {label:"SHAP 설명기",kind:"실제 실행",inn:"아니요",tool:"shap (미설치)",claim:"실행했다고 주장하면 안 됨",
+  story:"패키지가 미설치라 실제 실행 근거가 없음을 명시합니다."}
 ];
-var t=document.getElementById('tabs');
-SC.forEach(function(s,i){var b=document.createElement('button');b.textContent=s.label;
+var t=document.getElementById("tabs");
+SC.forEach(function(s,i){var b=document.createElement('button');b.textContent=s.label;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
  b.onclick=function(){render(i);
   t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
  t.appendChild(b);});
@@ -59,24 +63,44 @@ function box(x,y,w,h,title,sub,active,missing){
 function render(k){
  var g='';
  g+='<rect x="10" y="26" width="428" height="128" rx="3" fill="var(--viz-cream)" stroke="var(--viz-hairline)"/>'
-  +'<text x="22" y="18" font-size="10.5" font-weight="800" letter-spacing="1" fill="var(--viz-muted)">SIMULATED IN THIS COURSE &middot; RUNS HERE</text>'
+  +'<text x="22" y="18" font-size="10.5" font-weight="800" letter-spacing="1" fill="var(--viz-muted)">이 과정에서 시뮬레이션 · 여기서 실행됨</text>'
   +'<rect x="478" y="26" width="232" height="128" rx="3" fill="var(--viz-accent-soft)" stroke="var(--viz-accent)" stroke-dasharray="5 4"/>'
-  +'<text x="478" y="18" font-size="10.5" font-weight="800" letter-spacing="1" fill="var(--viz-accent)">REAL shap &middot; NOT INSTALLED</text>'
+  +'<text x="478" y="18" font-size="10.5" font-weight="800" letter-spacing="1" fill="var(--viz-accent)">실제 shap &middot; 미설치</text>'
   +'<line x1="458" y1="8" x2="458" y2="170" stroke="var(--viz-ink)" stroke-width="1.6" stroke-dasharray="3 4"/>'
-  +'<text x="458" y="186" font-size="10.5" text-anchor="middle" font-weight="800" fill="var(--viz-ink)">evidence boundary</text>';
- g+=box(26,52,196,64,'linear attribution','phi = w &middot; (x - bg mean)',k===0);
- g+=box(236,52,188,64,'permutation masking','sklearn, correlated drop',k===1);
- g+=box(492,52,204,64,'shap.Explainer object','needs version + masker + bg',k===2);
- g+='<text x="26" y="140" font-size="10.5" fill="var(--viz-muted)" font-weight="600">teaching fixtures, deterministic, reproducible in the notebook</text>'
-  +'<text x="492" y="140" font-size="10.5" fill="var(--viz-accent)" font-weight="700">no object = no run = no claim</text>';
- document.getElementById('g').innerHTML=g;
+  +'<text x="458" y="186" font-size="10.5" text-anchor="middle" font-weight="800" fill="var(--viz-ink)">근거 경계</text>';
+ g+=box(26,52,196,64,'선형 기여 계산','phi = w &middot; (x - 배경 평균)',k===0);
+ g+=box(236,52,188,64,'순열 마스킹','sklearn, 상관 감소',k===1);
+ g+=box(492,52,204,64,'shap.Explainer 객체','버전·마스커·배경 데이터가 필요',k===2);
+ g+='<text x="26" y="140" font-size="10.5" fill="var(--viz-muted)" font-weight="600">교육용 fixture · 결정론적 · notebook에서 재현 가능</text>'
+  +'<text x="492" y="140" font-size="10.5" fill="var(--viz-accent)" font-weight="700">객체 없음 = 실행 없음 = 주장 금지</text>';
+ document.getElementById("g").innerHTML=g;
  var s=SC[k];
- document.getElementById('rKind').textContent=s.kind;
- var rIn=document.getElementById('rIn');
+ document.getElementById("rKind").textContent=s.kind;
+ var rIn=document.getElementById("rIn");
  rIn.textContent=s.inn;
- rIn.style.color=s.inn==='NO'?'var(--viz-accent)':'var(--viz-ink)';
- document.getElementById('rTool').textContent=s.tool;
- document.getElementById('rClaim').textContent=s.claim;
- document.getElementById('story').textContent=s.story;
+ rIn.style.color=s.inn==='아니요'?'var(--viz-accent)':'var(--viz-ink)';
+ document.getElementById("rTool").textContent=s.tool;
+ document.getElementById("rClaim").textContent=s.claim;
+ document.getElementById("story").textContent=s.story;
 }
-render(0);})();</script></body></html>
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="shap-correlated-features-v6-state-1-description">원인: 선형 시뮬레이션 조건을 선택했습니다. 화면 변화: NumPy 산술로 기준 의존만 설명합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 선형 시뮬레이션 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="shap-correlated-features-v6-state-2-description">원인: 순열 마스킹 조건을 선택했습니다. 화면 변화: sklearn 순열 중요도로 상관 대체만 설명합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 순열 마스킹 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="shap-correlated-features-v6-state-3-description">원인: SHAP 설명기 조건을 선택했습니다. 화면 변화: 패키지가 미설치라 실제 실행 근거가 없음을 명시합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 SHAP 설명기 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Simulated principle vs the real <span style=\"font-family:ui-monospace,monospace\">shap<\/span> package", "states_en": ["linear simulation", "permutation masking", "shap explainer"], "learner_strings_en": ["'+sub+'", "'+title+'", "';\n document.getElementById('g').innerHTML=g;\n var s=SC[k];\n document.getElementById('rKind').textContent=s.kind;\n var rIn=document.getElementById('rIn');\n rIn.textContent=s.inn;\n rIn.style.color=s.inn==='NO'?'var(--viz-accent)':'var(--viz-ink)';\n document.getElementById('rTool').textContent=s.tool;\n document.getElementById('rClaim').textContent=s.claim;\n document.getElementById('story').textContent=s.story;\n}\nrender(0);})();", "';\n g+=box(26,52,196,64,'linear attribution','phi = w · (x - bg mean)',k===0);\n g+=box(236,52,188,64,'permutation masking','sklearn, correlated drop',k===1);\n g+=box(492,52,204,64,'shap.Explainer object','needs version + masker + bg',k===2);\n g+='", "';\n}\nfunction render(k){\n var g='';\n g+='", "(function(){\nvar SC=[\n {label:\"linear simulation\",kind:\"concept demo\",inn:\"YES\",tool:\"NumPy arithmetic\",claim:\"explains baseline dependence\",\n  story:\"The course computes phi = w * (x - background mean) for a LINEAR model. It demonstrates the additive principle with teaching numbers - it is not output of the shap package.\"},\n {label:\"permutation masking\",kind:\"concept demo\",inn:\"YES\",tool:\"sklearn permutation\",claim:\"explains correlated substitution\",\n  story:\"Permutation importance drops when a correlated twin can stand in. Also computed with installed tools (sklearn) - still a concept demo, not a SHAP run.\"},\n {label:\"shap explainer\",kind:\"real execution\",inn:\"NO\",tool:\"shap (NOT installed)\",claim:\"must not be claimed as run\",\n  story:\"A shap.Explainer object does not exist in this environment. A real run must ship evidence: shap version, explainer class, masker choice, and background data provenance. Claiming it ran here blocks publication.\"}\n];\nvar t=document.getElementById('tabs');\nSC.forEach(function(s,i){var b=document.createElement('button');b.textContent=s.label;\n b.onclick=function(){render(i);\n  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};\n t.appendChild(b);});\nt.querySelectorAll('button')[0].setAttribute('aria-pressed','true');\nfunction box(x,y,w,h,title,sub,active,missing){\n return '", "A shap.Explainer object does not exist in this environment. A real run must ship evidence: shap version, explainer class, masker choice, and background data provenance. Claiming it ran here blocks publication.", "Inter", "NO", "NumPy arithmetic", "Permutation importance drops when a correlated twin can stand in. Also computed with installed tools (sklearn) - still a concept demo, not a SHAP run.", "Pretendard", "REAL shap · NOT INSTALLED", "SHAP · Evidence boundary", "SIMULATED IN THIS COURSE · RUNS HERE", "Simulated principle vs missing package", "Simulated principle vs the real", "The course computes phi = w * (x - background mean) for a LINEAR model. It demonstrates the additive principle with teaching numbers - it is not output of the shap package.", "YES", "allowed claim", "artifact", "computed with", "concept demo", "evidence boundary", "explains baseline dependence", "explains correlated substitution", "font-family:ui-monospace,monospace", "group", "in current outputs?", "kind", "linear attribution", "linear simulation", "must not be claimed as run", "needs version + masker + bg", "no object = no run = no claim", "package", "permutation masking", "rClaim", "rIn", "rKind", "rTool", "real execution", "shap", "shap (NOT installed)", "shap explainer", "shap.Explainer object", "sklearn permutation", "sklearn, correlated drop", "teaching fixtures, deterministic, reproducible in the notebook", "two zones: artifacts simulated in this course versus the not-installed shap package", "v txt", "width=device-width,initial-scale=1"], "source_sha256": "8a7ad720cab2c874c14721e06b05166aa1abfcfb220dd9a8807a271dddfeb5bf"}</script>
+<script type="application/json" id="viz-math">{"kind": "diagram", "fixture": {}, "claims": []}</script>
+
+<script>(function(){
+var states=[{"label": "선형 시뮬레이션", "description_id": "shap-correlated-features-v6-state-1-description", "description": "원인: 선형 시뮬레이션 조건을 선택했습니다. 화면 변화: NumPy 산술로 기준 의존만 설명합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 선형 시뮬레이션 조건의 영향을 확인할 수 있습니다."}, {"label": "순열 마스킹", "description_id": "shap-correlated-features-v6-state-2-description", "description": "원인: 순열 마스킹 조건을 선택했습니다. 화면 변화: sklearn 순열 중요도로 상관 대체만 설명합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 순열 마스킹 조건의 영향을 확인할 수 있습니다."}, {"label": "SHAP 설명기", "description_id": "shap-correlated-features-v6-state-3-description", "description": "원인: SHAP 설명기 조건을 선택했습니다. 화면 변화: 패키지가 미설치라 실제 실행 근거가 없음을 명시합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 SHAP 설명기 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"시뮬레이션과 미설치 패키지 경계"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

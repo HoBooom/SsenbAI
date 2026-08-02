@@ -1,5 +1,5 @@
 # 검증 환경: python 3.13.3 · scikit-learn 1.9.0 · pandas 3.0.3 (tools/viz/.venv)
-"""4.4 손잡이 돌리기 재현 — nb-target-encoding-leakage-tuning의 표를 그대로 찍습니다.
+"""4.4 `-tuning` 재현 재현 — nb-target-encoding-leakage-tuning의 표를 그대로 찍습니다.
 
 ml-10-03-crossfit과 같은 6행·같은 KFold(3, shuffle=True, random_state=42)에서
 smoothing 상수 m만 바꿉니다. naive 열은 m이 닿지 않는 열이라 함께 찍어 대조합니다.

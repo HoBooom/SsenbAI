@@ -1,0 +1,1216 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>같은 목적지, 다른 걸음 수와 비용</title>
+<!-- DESIGN v3.1 migration: unchanged legacy fixture/state set; deterministic inline SVG. -->
+<style>
+:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+.stage{min-width:0;max-width:100%}
+.frame{display:none;min-width:0;width:100%;max-width:100%;box-sizing:border-box}.frame.on{display:block}
+.frame svg{width:100%;max-width:100%;height:auto}
+h1,.steps button,.state-description,.math-equivalent{overflow-wrap:anywhere;word-break:normal}
+.steps button{min-width:0;max-width:100%;white-space:normal;text-align:center}
+.state-description{display:none}.state-description.on{display:block}
+.desktop-story{margin:0}.mobile-flow{display:none}
+.mobile-state{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--viz-ink)}
+.mobile-sequence{display:grid;gap:9px;counter-reset:mobile-step}
+.mobile-step{position:relative;border:1px solid var(--viz-hairline);border-left:3px solid var(--viz-primary);border-radius:var(--viz-radius-panel);padding:9px 10px;background:var(--viz-paper)}
+.mobile-step+.mobile-step::before{content:"↓";position:absolute;top:-18px;left:11px;color:var(--viz-muted);font-size:13px;font-weight:900}
+.mobile-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-primary);margin-bottom:4px}
+.mobile-step p{margin:0;font-size:13px;line-height:1.55;color:var(--viz-ink)}
+.mobile-decision{border-left-color:var(--viz-accent);background:var(--viz-cream)}
+.mobile-decision .mobile-key{color:var(--viz-accent)}
+.mobile-receipt{margin-top:12px;border:1px solid var(--viz-ink);border-radius:var(--viz-radius-panel);padding:10px;background:var(--viz-paper)}
+.mobile-receipt h2{font-size:14px;line-height:1.4;margin:0 0 7px}
+.receipt-formula{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:7px 8px;background:var(--viz-cream);font-size:13px;line-height:1.45}
+.receipt-formula math{font-size:14px}.receipt-formula span{font-weight:800;font-variant-numeric:tabular-nums}
+.receipt-weights{display:flex;gap:6px 10px;flex-wrap:wrap;margin:0 0 7px;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}.receipt-weights span{width:100%;font-weight:800;color:var(--viz-muted)}.receipt-weights strong{font-size:13px}
+.receipt-rows{display:grid}.receipt-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;row-gap:1px;padding:5px 2px;border-top:1px solid var(--viz-hairline);font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+.receipt-row:first-child{border-top:0}.receipt-label{grid-column:1;grid-row:1;font-weight:800}.receipt-expression{grid-column:1;grid-row:2;color:var(--viz-muted);font-size:12px;overflow-wrap:anywhere}.receipt-row strong{grid-column:2;grid-row:1/3;align-self:center;font-size:14px;text-align:right}
+.receipt-total{border-top-color:var(--viz-ink);color:var(--viz-accent)}
+.mobile-evidence-board{margin-top:7px;border-top:1px solid var(--viz-hairline);padding-top:6px}
+.mobile-evidence-board h3{font-size:13px;line-height:1.4;margin:0 0 3px}
+.evidence-order{font-size:12px!important;line-height:1.35!important;color:var(--viz-muted)!important;margin:0 0 5px!important}
+.evidence-row{display:grid;grid-template-columns:54px minmax(0,1fr);gap:6px;border-top:1px solid var(--viz-hairline);padding:3px 0}.evidence-row:first-of-type{border-top:0}
+.evidence-row-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-muted)}
+.evidence-items{display:block;min-width:0;font-size:12px;line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.evidence-item{display:inline;font-size:12px;line-height:1.4}.evidence-item+.evidence-item::before{content:" · ";color:var(--viz-muted)}
+.has-evidence .mobile-state{margin-bottom:5px;font-size:12px;line-height:1.35}
+.has-evidence .mobile-sequence{gap:4px}
+.has-evidence .mobile-step{padding:5px 7px}
+.has-evidence .mobile-step+.mobile-step::before{display:none}
+.has-evidence .mobile-step:not(:nth-child(2)){display:grid;grid-template-columns:70px minmax(0,1fr);gap:5px}
+.has-evidence .mobile-key{margin-bottom:2px}
+.has-evidence .mobile-step:not(:nth-child(2)) .mobile-key{margin:0}
+.has-evidence .mobile-step p{font-size:12px;line-height:1.4}
+.has-evidence .mobile-evidence-board{margin-top:4px;padding-top:4px}
+.has-evidence .mobile-evidence-board h3{margin-bottom:1px}
+.has-evidence .evidence-order{margin-bottom:3px!important}
+.math-equivalent{border-left:3px solid var(--viz-primary);padding:8px 10px;margin:10px 0;color:var(--viz-muted);font-size:13px;line-height:1.65}
+@media(max-width:510px){.stage{display:none}.desktop-story{display:none}.mobile-flow{display:block}.note{margin-top:0}.receipt-asset .math-equivalent{display:none}}
+@media(max-width:260px){body{padding-inline:10px}.steps{gap:6px}.steps button{padding:6px 9px}.has-evidence .evidence-row{display:block}.has-evidence .evidence-row-key{display:inline;margin-right:6px}.has-evidence .evidence-items{display:inline}}
+</style></head><body>
+<p class="kicker">잔차 부스팅</p>
+<h1>같은 목적지, 다른 걸음 수와 비용</h1>
+<div class="steps" role="group" aria-label="같은 목적지, 다른 걸음 수와 비용 상태 선택"><button type="button" data-s="eta-large" data-en="eta 0.50" aria-pressed="false" aria-describedby="ml-09-01-lr-tree-contract-eta-large-description">기술 값 — eta 0.50</button><button type="button" data-s="eta-mid" data-en="eta 0.25" aria-pressed="true" aria-describedby="ml-09-01-lr-tree-contract-eta-mid-description">기술 값 — eta 0.25</button><button type="button" data-s="eta-small" data-en="eta 0.10" aria-pressed="false" aria-describedby="ml-09-01-lr-tree-contract-eta-small-description">기술 값 — eta 0.10</button></div>
+<div class="stage" role="region" aria-label="같은 목적지, 다른 걸음 수와 비용 시각자료"><div class="frame" data-s="eta-large"><svg role="img" aria-label="같은 목적지, 다른 걸음 수와 비용 — 기술 값 — eta-large" aria-describedby="ml-09-01-lr-tree-contract-eta-large-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="eta-large-figure_1">
+  <g id="eta-large-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="eta-large-axes_1">
+   <g id="eta-large-line2d_1">
+    <path d="M 172.8 403.2
+L 835.2 403.2
+" clip-path="url(#eta-large-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="eta-large-line2d_2">
+    <path d="M 172.8 403.2
+L 172.8 109.44
+" clip-path="url(#eta-large-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="eta-large-line2d_3">
+    <path d="M 172.8 413.28
+L 172.8 403.2
+" clip-path="url(#eta-large-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="eta-large-line2d_4">
+    <path d="M 283.2 413.28
+L 283.2 403.2
+" clip-path="url(#eta-large-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="eta-large-line2d_5">
+    <path d="M 393.6 413.28
+L 393.6 403.2
+" clip-path="url(#eta-large-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="eta-large-line2d_6">
+    <path d="M 504 413.28
+L 504 403.2
+" clip-path="url(#eta-large-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="eta-large-line2d_7">
+    <path d="M 614.4 413.28
+L 614.4 403.2
+" clip-path="url(#eta-large-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="eta-large-line2d_8">
+    <path d="M 724.8 413.28
+L 724.8 403.2
+" clip-path="url(#eta-large-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="eta-large-line2d_9">
+    <path d="M 835.2 413.28
+L 835.2 403.2
+" clip-path="url(#eta-large-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="eta-large-line2d_10">
+    <path d="M 172.8 144
+L 835.2 144
+" clip-path="url(#eta-large-p1d96caeb3b)" style="fill: none; stroke-dasharray: 7.2,5.4; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 1.8"/>
+   </g>
+   <g id="eta-large-line2d_11">
+    <path d="M 504 403.2
+L 504 109.44
+" clip-path="url(#eta-large-p1d96caeb3b)" style="fill: none; stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: var(--viz-muted); stroke-width: 2"/>
+   </g>
+   <g id="eta-large-line2d_12">
+    <path d="M 172.8 403.2
+L 200.4 403.2
+L 200.4 331.2
+L 228 331.2
+L 228 277.2
+L 255.6 277.2
+L 255.6 236.7
+L 283.2 236.7
+L 283.2 206.325
+L 310.8 206.325
+L 310.8 183.54375
+L 338.4 183.54375
+L 338.4 166.457812
+L 366 166.457812
+L 366 153.643359
+L 393.6 153.643359
+L 393.6 144.03252
+L 421.2 144.03252
+L 421.2 136.82439
+L 448.8 136.82439
+L 448.8 131.418292
+L 476.4 131.418292
+L 476.4 127.363719
+L 504 127.363719
+L 504 124.322789
+L 531.6 124.322789
+L 531.6 122.042092
+L 559.2 122.042092
+L 559.2 120.331569
+L 586.8 120.331569
+L 586.8 119.048677
+L 614.4 119.048677
+L 614.4 118.086508
+L 642 118.086508
+L 642 117.364881
+L 669.6 117.364881
+L 669.6 116.823661
+L 697.2 116.823661
+L 697.2 116.417745
+L 724.8 116.417745
+L 724.8 116.113309
+L 752.4 116.113309
+L 752.4 115.884982
+L 780 115.884982
+L 780 115.713736
+L 807.6 115.713736
+L 807.6 115.585302
+L 835.2 115.585302
+L 835.2 115.488977
+" clip-path="url(#eta-large-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="eta-large-line2d_13">
+    <path d="M 172.8 403.2
+L 200.4 403.2
+L 200.4 374.4
+L 228 374.4
+L 228 348.48
+L 255.6 348.48
+L 255.6 325.152
+L 283.2 325.152
+L 283.2 304.1568
+L 310.8 304.1568
+L 310.8 285.26112
+L 338.4 285.26112
+L 338.4 268.255008
+L 366 268.255008
+L 366 252.949507
+L 393.6 252.949507
+L 393.6 239.174556
+L 421.2 239.174556
+L 421.2 226.777101
+L 448.8 226.777101
+L 448.8 215.619391
+L 476.4 215.619391
+L 476.4 205.577452
+L 504 205.577452
+L 504 196.539707
+L 531.6 196.539707
+L 531.6 188.405736
+L 559.2 188.405736
+L 559.2 181.085162
+L 586.8 181.085162
+L 586.8 174.496646
+L 614.4 174.496646
+L 614.4 168.566981
+L 642 168.566981
+L 642 163.230283
+L 669.6 163.230283
+L 669.6 158.427255
+L 697.2 158.427255
+L 697.2 154.104529
+L 724.8 154.104529
+L 724.8 150.214077
+L 752.4 150.214077
+L 752.4 146.712669
+L 780 146.712669
+L 780 143.561402
+L 807.6 143.561402
+L 807.6 140.725262
+L 835.2 140.725262
+L 835.2 138.172736
+" clip-path="url(#eta-large-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="eta-large-patch_2">
+    <path d="M 532.8 392.4
+L 892.8 392.4
+L 892.8 284.4
+L 532.8 284.4
+z
+" clip-path="url(#eta-large-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="eta-large-text_1">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="172.8" y="430.726875" transform="rotate(-0 172.8 430.726875)">0</text>
+   </g>
+   <g id="eta-large-text_2">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="283.2" y="430.726875" transform="rotate(-0 283.2 430.726875)">4</text>
+   </g>
+   <g id="eta-large-text_3">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="393.6" y="430.726875" transform="rotate(-0 393.6 430.726875)">8</text>
+   </g>
+   <g id="eta-large-text_4">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="504" y="430.726875" transform="rotate(-0 504 430.726875)">12</text>
+   </g>
+   <g id="eta-large-text_5">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="614.4" y="430.726875" transform="rotate(-0 614.4 430.726875)">16</text>
+   </g>
+   <g id="eta-large-text_6">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="724.8" y="430.726875" transform="rotate(-0 724.8 430.726875)">20</text>
+   </g>
+   <g id="eta-large-text_7">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="835.2" y="430.726875" transform="rotate(-0 835.2 430.726875)">24</text>
+   </g>
+   <g id="eta-large-text_8">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="158.4" y="406.246875" transform="rotate(-0 158.4 406.246875)">0.0</text>
+   </g>
+   <g id="eta-large-text_9">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="158.4" y="262.246875" transform="rotate(-0 158.4 262.246875)">0.5</text>
+   </g>
+   <g id="eta-large-text_10">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="158.4" y="118.246875" transform="rotate(-0 158.4 118.246875)">1.0</text>
+   </g>
+   <g id="eta-large-text_11">
+    <!-- 트리(tree) 개수 $n$ -->
+    <g style="fill: var(--viz-ink)" transform="translate(453.32 457.8)">
+     <text>
+      <tspan x="0" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">트</tspan>
+      <tspan x="12.099609" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">리</tspan>
+      <tspan x="24.199219" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">(</tspan>
+      <tspan x="29.654297" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">t</tspan>
+      <tspan x="34.835938" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">r</tspan>
+      <tspan x="40.291016" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">e</tspan>
+      <tspan x="48.330078" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">e</tspan>
+      <tspan x="56.369141" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">)</tspan>
+      <tspan x="61.824219" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="65.050781" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">개</tspan>
+      <tspan x="77.150391" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">수</tspan>
+      <tspan x="89.25" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="92.476562" y="-0.8125" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">n</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-large-text_12">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="111.6" y="161.700781" transform="rotate(-0 111.6 161.700781)">누적</text>
+   </g>
+   <g id="eta-large-text_13">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="111.6" y="190.500781" transform="rotate(-0 111.6 190.500781)">보정량</text>
+   </g>
+   <g id="eta-large-text_14">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="200.4" y="130.020781" transform="rotate(-0 200.4 130.020781)">목표 ~ 0.9</text>
+   </g>
+   <g id="eta-large-text_15">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="511.2" y="107.939063" transform="rotate(-0 511.2 107.939063)">서빙 한도(budget)</text>
+   </g>
+   <g id="eta-large-text_16">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="283.2" y="166.994688" transform="rotate(-0 283.2 166.994688)">n = 4</text>
+   </g>
+   <g id="eta-large-text_17">
+    <!-- $\eta$      trees   서빙 -->
+    <g style="fill: var(--viz-muted)" transform="translate(550.8 305.88)">
+     <text>
+      <tspan x="0" y="-0.53125" style="font-style: oblique; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">η</tspan>
+      <tspan x="7.605469" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="10.617188" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="13.628906" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="16.640625" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="19.652344" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="22.664062" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="25.675781" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">t</tspan>
+      <tspan x="29.753906" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">r</tspan>
+      <tspan x="33.949219" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">e</tspan>
+      <tspan x="40.582031" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">e</tspan>
+      <tspan x="47.214844" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">s</tspan>
+      <tspan x="53.167969" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="56.179688" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="59.191406" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="62.203125" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">서</tspan>
+      <tspan x="72.574219" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">빙</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-large-text_18">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="550.8" y="331.366875" transform="rotate(-0 550.8 331.366875)">0.50   ~ 4    적합</text>
+   </g>
+   <g id="eta-large-text_19">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="550.8" y="355.846875" transform="rotate(-0 550.8 355.846875)">0.25   ~ 9    적합</text>
+   </g>
+   <g id="eta-large-text_20">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="550.8" y="380.754375" transform="rotate(-0 550.8 380.754375)">0.10   ~22    초과 한도(budget)</text>
+   </g>
+   <g id="eta-large-text_21">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="47.010156" transform="rotate(-0 460.8 47.010156)">같은 목적지, 다른 걸음 수와 비용</text>
+   </g>
+   <g id="eta-large-text_22">
+    <text style="font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="87.216797" transform="rotate(-0 460.8 87.216797)">같은 목표 보정량, 매우 다른 트리(tree) 예산</text>
+   </g>
+   <g id="eta-large-line2d_14">
+    <path d="M 172.8 403.2
+L 200.4 403.2
+L 200.4 259.2
+L 228 259.2
+L 228 187.2
+L 255.6 187.2
+L 255.6 151.2
+L 283.2 151.2
+L 283.2 133.2
+L 310.8 133.2
+L 310.8 124.2
+L 338.4 124.2
+L 338.4 119.7
+L 366 119.7
+L 366 117.45
+L 393.6 117.45
+L 393.6 116.325
+L 421.2 116.325
+L 421.2 115.7625
+L 448.8 115.7625
+L 448.8 115.48125
+L 476.4 115.48125
+L 476.4 115.340625
+L 504 115.340625
+L 504 115.270312
+L 531.6 115.270312
+L 531.6 115.235156
+L 559.2 115.235156
+L 559.2 115.217578
+L 586.8 115.217578
+L 586.8 115.208789
+L 614.4 115.208789
+L 614.4 115.204395
+L 642 115.204395
+L 642 115.202197
+L 669.6 115.202197
+L 669.6 115.201099
+L 697.2 115.201099
+L 697.2 115.200549
+L 724.8 115.200549
+L 724.8 115.200275
+L 752.4 115.200275
+L 752.4 115.200137
+L 780 115.200137
+L 780 115.200069
+L 807.6 115.200069
+L 807.6 115.200034
+L 835.2 115.200034
+L 835.2 115.200017
+" clip-path="url(#eta-large-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 3.2; stroke-linecap: square"/>
+   </g>
+   <g id="eta-large-text_23">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.676719" transform="rotate(-0 460.8 496.676719)">상태를 바꾸며 같은 목적지, 다른 걸음 수와 비용의 판단 차이를 확인합니다.</text>
+   </g>
+   <g id="eta-large-patch_3">
+    <path d="M 283.2 144.72
+C 286.25514 144.72 289.18556 143.50618 291.34587 141.34587
+C 293.50618 139.18556 294.72 136.25514 294.72 133.2
+C 294.72 130.14486 293.50618 127.21444 291.34587 125.05413
+C 289.18556 122.89382 286.25514 121.68 283.2 121.68
+C 280.14486 121.68 277.21444 122.89382 275.05413 125.05413
+C 272.89382 127.21444 271.68 130.14486 271.68 133.2
+C 271.68 136.25514 272.89382 139.18556 275.05413 141.34587
+C 277.21444 143.50618 280.14486 144.72 283.2 144.72
+z
+" clip-path="url(#eta-large-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="eta-large-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame on" data-s="eta-mid"><svg role="img" aria-label="같은 목적지, 다른 걸음 수와 비용 — eta-중간" aria-describedby="ml-09-01-lr-tree-contract-eta-mid-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="eta-mid-figure_1">
+  <g id="eta-mid-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="eta-mid-axes_1">
+   <g id="eta-mid-line2d_1">
+    <path d="M 172.8 403.2
+L 835.2 403.2
+" clip-path="url(#eta-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="eta-mid-line2d_2">
+    <path d="M 172.8 403.2
+L 172.8 109.44
+" clip-path="url(#eta-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="eta-mid-line2d_3">
+    <path d="M 172.8 413.28
+L 172.8 403.2
+" clip-path="url(#eta-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="eta-mid-line2d_4">
+    <path d="M 283.2 413.28
+L 283.2 403.2
+" clip-path="url(#eta-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="eta-mid-line2d_5">
+    <path d="M 393.6 413.28
+L 393.6 403.2
+" clip-path="url(#eta-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="eta-mid-line2d_6">
+    <path d="M 504 413.28
+L 504 403.2
+" clip-path="url(#eta-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="eta-mid-line2d_7">
+    <path d="M 614.4 413.28
+L 614.4 403.2
+" clip-path="url(#eta-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="eta-mid-line2d_8">
+    <path d="M 724.8 413.28
+L 724.8 403.2
+" clip-path="url(#eta-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="eta-mid-line2d_9">
+    <path d="M 835.2 413.28
+L 835.2 403.2
+" clip-path="url(#eta-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="eta-mid-line2d_10">
+    <path d="M 172.8 144
+L 835.2 144
+" clip-path="url(#eta-mid-p1d96caeb3b)" style="fill: none; stroke-dasharray: 7.2,5.4; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 1.8"/>
+   </g>
+   <g id="eta-mid-line2d_11">
+    <path d="M 504 403.2
+L 504 109.44
+" clip-path="url(#eta-mid-p1d96caeb3b)" style="fill: none; stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: var(--viz-muted); stroke-width: 2"/>
+   </g>
+   <g id="eta-mid-line2d_12">
+    <path d="M 172.8 403.2
+L 200.4 403.2
+L 200.4 259.2
+L 228 259.2
+L 228 187.2
+L 255.6 187.2
+L 255.6 151.2
+L 283.2 151.2
+L 283.2 133.2
+L 310.8 133.2
+L 310.8 124.2
+L 338.4 124.2
+L 338.4 119.7
+L 366 119.7
+L 366 117.45
+L 393.6 117.45
+L 393.6 116.325
+L 421.2 116.325
+L 421.2 115.7625
+L 448.8 115.7625
+L 448.8 115.48125
+L 476.4 115.48125
+L 476.4 115.340625
+L 504 115.340625
+L 504 115.270312
+L 531.6 115.270312
+L 531.6 115.235156
+L 559.2 115.235156
+L 559.2 115.217578
+L 586.8 115.217578
+L 586.8 115.208789
+L 614.4 115.208789
+L 614.4 115.204395
+L 642 115.204395
+L 642 115.202197
+L 669.6 115.202197
+L 669.6 115.201099
+L 697.2 115.201099
+L 697.2 115.200549
+L 724.8 115.200549
+L 724.8 115.200275
+L 752.4 115.200275
+L 752.4 115.200137
+L 780 115.200137
+L 780 115.200069
+L 807.6 115.200069
+L 807.6 115.200034
+L 835.2 115.200034
+L 835.2 115.200017
+" clip-path="url(#eta-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="eta-mid-line2d_13">
+    <path d="M 172.8 403.2
+L 200.4 403.2
+L 200.4 374.4
+L 228 374.4
+L 228 348.48
+L 255.6 348.48
+L 255.6 325.152
+L 283.2 325.152
+L 283.2 304.1568
+L 310.8 304.1568
+L 310.8 285.26112
+L 338.4 285.26112
+L 338.4 268.255008
+L 366 268.255008
+L 366 252.949507
+L 393.6 252.949507
+L 393.6 239.174556
+L 421.2 239.174556
+L 421.2 226.777101
+L 448.8 226.777101
+L 448.8 215.619391
+L 476.4 215.619391
+L 476.4 205.577452
+L 504 205.577452
+L 504 196.539707
+L 531.6 196.539707
+L 531.6 188.405736
+L 559.2 188.405736
+L 559.2 181.085162
+L 586.8 181.085162
+L 586.8 174.496646
+L 614.4 174.496646
+L 614.4 168.566981
+L 642 168.566981
+L 642 163.230283
+L 669.6 163.230283
+L 669.6 158.427255
+L 697.2 158.427255
+L 697.2 154.104529
+L 724.8 154.104529
+L 724.8 150.214077
+L 752.4 150.214077
+L 752.4 146.712669
+L 780 146.712669
+L 780 143.561402
+L 807.6 143.561402
+L 807.6 140.725262
+L 835.2 140.725262
+L 835.2 138.172736
+" clip-path="url(#eta-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="eta-mid-patch_2">
+    <path d="M 532.8 392.4
+L 892.8 392.4
+L 892.8 284.4
+L 532.8 284.4
+z
+" clip-path="url(#eta-mid-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="eta-mid-text_1">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="172.8" y="430.726875" transform="rotate(-0 172.8 430.726875)">0</text>
+   </g>
+   <g id="eta-mid-text_2">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="283.2" y="430.726875" transform="rotate(-0 283.2 430.726875)">4</text>
+   </g>
+   <g id="eta-mid-text_3">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="393.6" y="430.726875" transform="rotate(-0 393.6 430.726875)">8</text>
+   </g>
+   <g id="eta-mid-text_4">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="504" y="430.726875" transform="rotate(-0 504 430.726875)">12</text>
+   </g>
+   <g id="eta-mid-text_5">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="614.4" y="430.726875" transform="rotate(-0 614.4 430.726875)">16</text>
+   </g>
+   <g id="eta-mid-text_6">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="724.8" y="430.726875" transform="rotate(-0 724.8 430.726875)">20</text>
+   </g>
+   <g id="eta-mid-text_7">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="835.2" y="430.726875" transform="rotate(-0 835.2 430.726875)">24</text>
+   </g>
+   <g id="eta-mid-text_8">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="158.4" y="406.246875" transform="rotate(-0 158.4 406.246875)">0.0</text>
+   </g>
+   <g id="eta-mid-text_9">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="158.4" y="262.246875" transform="rotate(-0 158.4 262.246875)">0.5</text>
+   </g>
+   <g id="eta-mid-text_10">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="158.4" y="118.246875" transform="rotate(-0 158.4 118.246875)">1.0</text>
+   </g>
+   <g id="eta-mid-text_11">
+    <!-- 트리(tree) 개수 $n$ -->
+    <g style="fill: var(--viz-ink)" transform="translate(453.32 457.8)">
+     <text>
+      <tspan x="0" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">트</tspan>
+      <tspan x="12.099609" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">리</tspan>
+      <tspan x="24.199219" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">(</tspan>
+      <tspan x="29.654297" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">t</tspan>
+      <tspan x="34.835938" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">r</tspan>
+      <tspan x="40.291016" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">e</tspan>
+      <tspan x="48.330078" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">e</tspan>
+      <tspan x="56.369141" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">)</tspan>
+      <tspan x="61.824219" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="65.050781" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">개</tspan>
+      <tspan x="77.150391" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">수</tspan>
+      <tspan x="89.25" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="92.476562" y="-0.8125" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">n</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-mid-text_12">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="111.6" y="161.700781" transform="rotate(-0 111.6 161.700781)">누적</text>
+   </g>
+   <g id="eta-mid-text_13">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="111.6" y="190.500781" transform="rotate(-0 111.6 190.500781)">보정량</text>
+   </g>
+   <g id="eta-mid-text_14">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="200.4" y="130.020781" transform="rotate(-0 200.4 130.020781)">목표 ~ 0.9</text>
+   </g>
+   <g id="eta-mid-text_15">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="511.2" y="107.939063" transform="rotate(-0 511.2 107.939063)">서빙 한도(budget)</text>
+   </g>
+   <g id="eta-mid-text_16">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="421.2" y="170.619077" transform="rotate(-0 421.2 170.619077)">n = 9</text>
+   </g>
+   <g id="eta-mid-text_17">
+    <!-- $\eta$      trees   서빙 -->
+    <g style="fill: var(--viz-muted)" transform="translate(550.8 305.88)">
+     <text>
+      <tspan x="0" y="-0.53125" style="font-style: oblique; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">η</tspan>
+      <tspan x="7.605469" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="10.617188" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="13.628906" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="16.640625" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="19.652344" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="22.664062" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="25.675781" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">t</tspan>
+      <tspan x="29.753906" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">r</tspan>
+      <tspan x="33.949219" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">e</tspan>
+      <tspan x="40.582031" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">e</tspan>
+      <tspan x="47.214844" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">s</tspan>
+      <tspan x="53.167969" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="56.179688" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="59.191406" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="62.203125" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">서</tspan>
+      <tspan x="72.574219" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">빙</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-mid-text_18">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="550.8" y="331.366875" transform="rotate(-0 550.8 331.366875)">0.50   ~ 4    적합</text>
+   </g>
+   <g id="eta-mid-text_19">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="550.8" y="355.846875" transform="rotate(-0 550.8 355.846875)">0.25   ~ 9    적합</text>
+   </g>
+   <g id="eta-mid-text_20">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="550.8" y="380.754375" transform="rotate(-0 550.8 380.754375)">0.10   ~22    초과 한도(budget)</text>
+   </g>
+   <g id="eta-mid-text_21">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="47.010156" transform="rotate(-0 460.8 47.010156)">같은 목적지, 다른 걸음 수와 비용</text>
+   </g>
+   <g id="eta-mid-text_22">
+    <text style="font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="87.216797" transform="rotate(-0 460.8 87.216797)">같은 목표 보정량, 매우 다른 트리(tree) 예산</text>
+   </g>
+   <g id="eta-mid-line2d_14">
+    <path d="M 172.8 403.2
+L 200.4 403.2
+L 200.4 331.2
+L 228 331.2
+L 228 277.2
+L 255.6 277.2
+L 255.6 236.7
+L 283.2 236.7
+L 283.2 206.325
+L 310.8 206.325
+L 310.8 183.54375
+L 338.4 183.54375
+L 338.4 166.457812
+L 366 166.457812
+L 366 153.643359
+L 393.6 153.643359
+L 393.6 144.03252
+L 421.2 144.03252
+L 421.2 136.82439
+L 448.8 136.82439
+L 448.8 131.418292
+L 476.4 131.418292
+L 476.4 127.363719
+L 504 127.363719
+L 504 124.322789
+L 531.6 124.322789
+L 531.6 122.042092
+L 559.2 122.042092
+L 559.2 120.331569
+L 586.8 120.331569
+L 586.8 119.048677
+L 614.4 119.048677
+L 614.4 118.086508
+L 642 118.086508
+L 642 117.364881
+L 669.6 117.364881
+L 669.6 116.823661
+L 697.2 116.823661
+L 697.2 116.417745
+L 724.8 116.417745
+L 724.8 116.113309
+L 752.4 116.113309
+L 752.4 115.884982
+L 780 115.884982
+L 780 115.713736
+L 807.6 115.713736
+L 807.6 115.585302
+L 835.2 115.585302
+L 835.2 115.488977
+" clip-path="url(#eta-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 3.2; stroke-linecap: square"/>
+   </g>
+   <g id="eta-mid-text_23">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.676719" transform="rotate(-0 460.8 496.676719)">상태를 바꾸며 같은 목적지, 다른 걸음 수와 비용의 판단 차이를 확인합니다.</text>
+   </g>
+   <g id="eta-mid-patch_3">
+    <path d="M 421.2 148.34439
+C 424.25514 148.34439 427.18556 147.13057 429.34587 144.97026
+C 431.50618 142.80995 432.72 139.879529 432.72 136.82439
+C 432.72 133.76925 431.50618 130.83883 429.34587 128.67852
+C 427.18556 126.51821 424.25514 125.30439 421.2 125.30439
+C 418.14486 125.30439 415.21444 126.51821 413.05413 128.67852
+C 410.89382 130.83883 409.68 133.76925 409.68 136.82439
+C 409.68 139.879529 410.89382 142.80995 413.05413 144.97026
+C 415.21444 147.13057 418.14486 148.34439 421.2 148.34439
+z
+" clip-path="url(#eta-mid-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="eta-mid-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-s="eta-small"><svg role="img" aria-label="같은 목적지, 다른 걸음 수와 비용 — eta-작은" aria-describedby="ml-09-01-lr-tree-contract-eta-small-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="eta-small-figure_1">
+  <g id="eta-small-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="eta-small-axes_1">
+   <g id="eta-small-line2d_1">
+    <path d="M 172.8 403.2
+L 835.2 403.2
+" clip-path="url(#eta-small-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="eta-small-line2d_2">
+    <path d="M 172.8 403.2
+L 172.8 109.44
+" clip-path="url(#eta-small-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="eta-small-line2d_3">
+    <path d="M 172.8 413.28
+L 172.8 403.2
+" clip-path="url(#eta-small-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="eta-small-line2d_4">
+    <path d="M 283.2 413.28
+L 283.2 403.2
+" clip-path="url(#eta-small-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="eta-small-line2d_5">
+    <path d="M 393.6 413.28
+L 393.6 403.2
+" clip-path="url(#eta-small-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="eta-small-line2d_6">
+    <path d="M 504 413.28
+L 504 403.2
+" clip-path="url(#eta-small-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="eta-small-line2d_7">
+    <path d="M 614.4 413.28
+L 614.4 403.2
+" clip-path="url(#eta-small-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="eta-small-line2d_8">
+    <path d="M 724.8 413.28
+L 724.8 403.2
+" clip-path="url(#eta-small-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="eta-small-line2d_9">
+    <path d="M 835.2 413.28
+L 835.2 403.2
+" clip-path="url(#eta-small-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="eta-small-line2d_10">
+    <path d="M 172.8 144
+L 835.2 144
+" clip-path="url(#eta-small-p1d96caeb3b)" style="fill: none; stroke-dasharray: 7.2,5.4; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 1.8"/>
+   </g>
+   <g id="eta-small-line2d_11">
+    <path d="M 504 403.2
+L 504 109.44
+" clip-path="url(#eta-small-p1d96caeb3b)" style="fill: none; stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: var(--viz-muted); stroke-width: 2"/>
+   </g>
+   <g id="eta-small-line2d_12">
+    <path d="M 172.8 403.2
+L 200.4 403.2
+L 200.4 259.2
+L 228 259.2
+L 228 187.2
+L 255.6 187.2
+L 255.6 151.2
+L 283.2 151.2
+L 283.2 133.2
+L 310.8 133.2
+L 310.8 124.2
+L 338.4 124.2
+L 338.4 119.7
+L 366 119.7
+L 366 117.45
+L 393.6 117.45
+L 393.6 116.325
+L 421.2 116.325
+L 421.2 115.7625
+L 448.8 115.7625
+L 448.8 115.48125
+L 476.4 115.48125
+L 476.4 115.340625
+L 504 115.340625
+L 504 115.270312
+L 531.6 115.270312
+L 531.6 115.235156
+L 559.2 115.235156
+L 559.2 115.217578
+L 586.8 115.217578
+L 586.8 115.208789
+L 614.4 115.208789
+L 614.4 115.204395
+L 642 115.204395
+L 642 115.202197
+L 669.6 115.202197
+L 669.6 115.201099
+L 697.2 115.201099
+L 697.2 115.200549
+L 724.8 115.200549
+L 724.8 115.200275
+L 752.4 115.200275
+L 752.4 115.200137
+L 780 115.200137
+L 780 115.200069
+L 807.6 115.200069
+L 807.6 115.200034
+L 835.2 115.200034
+L 835.2 115.200017
+" clip-path="url(#eta-small-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="eta-small-line2d_13">
+    <path d="M 172.8 403.2
+L 200.4 403.2
+L 200.4 331.2
+L 228 331.2
+L 228 277.2
+L 255.6 277.2
+L 255.6 236.7
+L 283.2 236.7
+L 283.2 206.325
+L 310.8 206.325
+L 310.8 183.54375
+L 338.4 183.54375
+L 338.4 166.457812
+L 366 166.457812
+L 366 153.643359
+L 393.6 153.643359
+L 393.6 144.03252
+L 421.2 144.03252
+L 421.2 136.82439
+L 448.8 136.82439
+L 448.8 131.418292
+L 476.4 131.418292
+L 476.4 127.363719
+L 504 127.363719
+L 504 124.322789
+L 531.6 124.322789
+L 531.6 122.042092
+L 559.2 122.042092
+L 559.2 120.331569
+L 586.8 120.331569
+L 586.8 119.048677
+L 614.4 119.048677
+L 614.4 118.086508
+L 642 118.086508
+L 642 117.364881
+L 669.6 117.364881
+L 669.6 116.823661
+L 697.2 116.823661
+L 697.2 116.417745
+L 724.8 116.417745
+L 724.8 116.113309
+L 752.4 116.113309
+L 752.4 115.884982
+L 780 115.884982
+L 780 115.713736
+L 807.6 115.713736
+L 807.6 115.585302
+L 835.2 115.585302
+L 835.2 115.488977
+" clip-path="url(#eta-small-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="eta-small-patch_2">
+    <path d="M 532.8 392.4
+L 892.8 392.4
+L 892.8 284.4
+L 532.8 284.4
+z
+" clip-path="url(#eta-small-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="eta-small-text_1">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="172.8" y="430.726875" transform="rotate(-0 172.8 430.726875)">0</text>
+   </g>
+   <g id="eta-small-text_2">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="283.2" y="430.726875" transform="rotate(-0 283.2 430.726875)">4</text>
+   </g>
+   <g id="eta-small-text_3">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="393.6" y="430.726875" transform="rotate(-0 393.6 430.726875)">8</text>
+   </g>
+   <g id="eta-small-text_4">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="504" y="430.726875" transform="rotate(-0 504 430.726875)">12</text>
+   </g>
+   <g id="eta-small-text_5">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="614.4" y="430.726875" transform="rotate(-0 614.4 430.726875)">16</text>
+   </g>
+   <g id="eta-small-text_6">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="724.8" y="430.726875" transform="rotate(-0 724.8 430.726875)">20</text>
+   </g>
+   <g id="eta-small-text_7">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="835.2" y="430.726875" transform="rotate(-0 835.2 430.726875)">24</text>
+   </g>
+   <g id="eta-small-text_8">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="158.4" y="406.246875" transform="rotate(-0 158.4 406.246875)">0.0</text>
+   </g>
+   <g id="eta-small-text_9">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="158.4" y="262.246875" transform="rotate(-0 158.4 262.246875)">0.5</text>
+   </g>
+   <g id="eta-small-text_10">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="158.4" y="118.246875" transform="rotate(-0 158.4 118.246875)">1.0</text>
+   </g>
+   <g id="eta-small-text_11">
+    <!-- 트리(tree) 개수 $n$ -->
+    <g style="fill: var(--viz-ink)" transform="translate(453.32 457.8)">
+     <text>
+      <tspan x="0" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">트</tspan>
+      <tspan x="12.099609" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">리</tspan>
+      <tspan x="24.199219" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">(</tspan>
+      <tspan x="29.654297" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">t</tspan>
+      <tspan x="34.835938" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">r</tspan>
+      <tspan x="40.291016" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">e</tspan>
+      <tspan x="48.330078" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">e</tspan>
+      <tspan x="56.369141" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">)</tspan>
+      <tspan x="61.824219" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="65.050781" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">개</tspan>
+      <tspan x="77.150391" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">수</tspan>
+      <tspan x="89.25" y="-0.8125" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="92.476562" y="-0.8125" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">n</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-small-text_12">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="111.6" y="161.700781" transform="rotate(-0 111.6 161.700781)">누적</text>
+   </g>
+   <g id="eta-small-text_13">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="111.6" y="190.500781" transform="rotate(-0 111.6 190.500781)">보정량</text>
+   </g>
+   <g id="eta-small-text_14">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="200.4" y="130.020781" transform="rotate(-0 200.4 130.020781)">목표 ~ 0.9</text>
+   </g>
+   <g id="eta-small-text_15">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="511.2" y="107.939063" transform="rotate(-0 511.2 107.939063)">서빙 한도(budget)</text>
+   </g>
+   <g id="eta-small-text_16">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="780" y="124.076089" transform="rotate(-0 780 124.076089)">n = 22</text>
+   </g>
+   <g id="eta-small-text_17">
+    <!-- $\eta$      trees   서빙 -->
+    <g style="fill: var(--viz-muted)" transform="translate(550.8 305.88)">
+     <text>
+      <tspan x="0" y="-0.53125" style="font-style: oblique; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">η</tspan>
+      <tspan x="7.605469" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="10.617188" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="13.628906" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="16.640625" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="19.652344" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="22.664062" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="25.675781" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">t</tspan>
+      <tspan x="29.753906" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">r</tspan>
+      <tspan x="33.949219" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">e</tspan>
+      <tspan x="40.582031" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">e</tspan>
+      <tspan x="47.214844" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">s</tspan>
+      <tspan x="53.167969" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="56.179688" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="59.191406" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="62.203125" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">서</tspan>
+      <tspan x="72.574219" y="-0.53125" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-muted)">빙</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-small-text_18">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="550.8" y="331.366875" transform="rotate(-0 550.8 331.366875)">0.50   ~ 4    적합</text>
+   </g>
+   <g id="eta-small-text_19">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="550.8" y="355.846875" transform="rotate(-0 550.8 355.846875)">0.25   ~ 9    적합</text>
+   </g>
+   <g id="eta-small-text_20">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="550.8" y="380.819062" transform="rotate(-0 550.8 380.819062)">0.10   ~22    초과 한도(budget)</text>
+   </g>
+   <g id="eta-small-text_21">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="47.010156" transform="rotate(-0 460.8 47.010156)">같은 목적지, 다른 걸음 수와 비용</text>
+   </g>
+   <g id="eta-small-text_22">
+    <text style="font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="87.216797" transform="rotate(-0 460.8 87.216797)">같은 목표 보정량, 매우 다른 트리(tree) 예산</text>
+   </g>
+   <g id="eta-small-line2d_14">
+    <path d="M 172.8 403.2
+L 200.4 403.2
+L 200.4 374.4
+L 228 374.4
+L 228 348.48
+L 255.6 348.48
+L 255.6 325.152
+L 283.2 325.152
+L 283.2 304.1568
+L 310.8 304.1568
+L 310.8 285.26112
+L 338.4 285.26112
+L 338.4 268.255008
+L 366 268.255008
+L 366 252.949507
+L 393.6 252.949507
+L 393.6 239.174556
+L 421.2 239.174556
+L 421.2 226.777101
+L 448.8 226.777101
+L 448.8 215.619391
+L 476.4 215.619391
+L 476.4 205.577452
+L 504 205.577452
+L 504 196.539707
+L 531.6 196.539707
+L 531.6 188.405736
+L 559.2 188.405736
+L 559.2 181.085162
+L 586.8 181.085162
+L 586.8 174.496646
+L 614.4 174.496646
+L 614.4 168.566981
+L 642 168.566981
+L 642 163.230283
+L 669.6 163.230283
+L 669.6 158.427255
+L 697.2 158.427255
+L 697.2 154.104529
+L 724.8 154.104529
+L 724.8 150.214077
+L 752.4 150.214077
+L 752.4 146.712669
+L 780 146.712669
+L 780 143.561402
+L 807.6 143.561402
+L 807.6 140.725262
+L 835.2 140.725262
+L 835.2 138.172736
+" clip-path="url(#eta-small-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 3.2; stroke-linecap: square"/>
+   </g>
+   <g id="eta-small-text_23">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.676719" transform="rotate(-0 460.8 496.676719)">상태를 바꾸며 같은 목적지, 다른 걸음 수와 비용의 판단 차이를 확인합니다.</text>
+   </g>
+   <g id="eta-small-patch_3">
+    <path d="M 780 155.081402
+C 783.05514 155.081402 785.98556 153.867582 788.14587 151.707272
+C 790.30618 149.546962 791.52 146.616542 791.52 143.561402
+C 791.52 140.506262 790.30618 137.575842 788.14587 135.415532
+C 785.98556 133.255222 783.05514 132.041402 780 132.041402
+C 776.94486 132.041402 774.01444 133.255222 771.85413 135.415532
+C 769.69382 137.575842 768.48 140.506262 768.48 143.561402
+C 768.48 146.616542 769.69382 149.546962 771.85413 151.707272
+C 774.01444 153.867582 776.94486 155.081402 780 155.081402
+z
+" clip-path="url(#eta-small-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="eta-small-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div>
+<div class="note" id="state-descriptions" aria-live="polite"><div class="state-description" id="ml-09-01-lr-tree-contract-eta-large-description" data-s="eta-large" hidden><p class="desktop-story">원인: 학습률 0.50으로 한 트리의 기여를 크게 반영하기 때문입니다. 화면: 목표 0.9에 적은 단계로 도달하는 굵은 경로가 표시됩니다. 판단: 트리 수는 줄지만 갱신이 거칠 수 있음을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>기술 값 — eta 0.50</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>학습률 0.50으로 한 트리의 기여를 크게 반영하기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>목표 0.9에 적은 단계로 도달하는 굵은 경로가 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">1.0 · 목표 ~ 0.9</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">누적</span><span class="evidence-item">n = 4</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">0.50 ~ 4 적합</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 4</span><div class="evidence-items"><span class="evidence-item">0.25 ~ 9 적합</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 5</span><div class="evidence-items"><span class="evidence-item">0.10 ~22 초과 한도(budget)</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>트리 수는 줄지만 갱신이 거칠 수 있음을 확인할 수 있습니다.</p></div></div></div></div><div class="state-description on" id="ml-09-01-lr-tree-contract-eta-mid-description" data-s="eta-mid"><p class="desktop-story">원인: 학습률 0.25로 기여도를 절반 수준으로 조절하기 때문입니다. 화면: 목표까지 더 촘촘한 중간 단계 경로가 표시됩니다. 판단: 학습률과 트리 수를 함께 심의해야 함을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>기술 값 — eta 0.25</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>학습률 0.25로 기여도를 절반 수준으로 조절하기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>목표까지 더 촘촘한 중간 단계 경로가 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">1.0 · 목표 ~ 0.9</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">누적</span><span class="evidence-item">n = 9</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">0.50 ~ 4 적합</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 4</span><div class="evidence-items"><span class="evidence-item">0.25 ~ 9 적합</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 5</span><div class="evidence-items"><span class="evidence-item">0.10 ~22 초과 한도(budget)</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>학습률과 트리 수를 함께 심의해야 함을 확인할 수 있습니다.</p></div></div></div></div><div class="state-description" id="ml-09-01-lr-tree-contract-eta-small-description" data-s="eta-small" hidden><p class="desktop-story">원인: 학습률 0.10으로 보폭을 작게 제한하기 때문입니다. 화면: 12단계 예산 안에서 가장 많은 점이 표시됩니다. 판단: 안정적인 보폭이 더 큰 트리 예산과 지연을 요구할 수 있음을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>기술 값 — eta 0.10</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>학습률 0.10으로 보폭을 작게 제한하기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>12단계 예산 안에서 가장 많은 점이 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">1.0 · 목표 ~ 0.9</span><span class="evidence-item">n = 22</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">0.50 ~ 4 적합</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">0.25 ~ 9 적합</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 4</span><div class="evidence-items"><span class="evidence-item">0.10 ~22 초과 한도(budget)</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>안정적인 보폭이 더 큰 트리 예산과 지연을 요구할 수 있음을 확인할 수 있습니다.</p></div></div></div></div></div>
+<p class="math-equivalent" aria-label="수식과 수치의 텍스트 표현"><strong>수치 확인</strong> — eta=0.1이 목표에 처음 도달하는 트리 수을 fixture에서 다시 계산한 기준값은 22입니다.</p>
+<script type="application/json" id="viz-language-en">{"title_en": "같은 목적지, 다른 걸음 수와 비용", "section_en": "residual-boosting", "states": [{"id": "eta-large", "label_en": "eta 0.50", "alt_en": "eta 0.50 reaches the 0.9 target band in few trees but with coarse steps."}, {"id": "eta-mid", "label_en": "eta 0.25", "alt_en": "eta 0.25 needs more trees to reach the same target band."}, {"id": "eta-small", "label_en": "eta 0.10", "alt_en": "eta 0.10 needs the most trees, pressing against the n=12 serving-budget line."}], "learner_strings_en": ["$\\eta$      trees   serving", "0.10   ~22    over budget", "0.25   ~ 9    fits", "0.50   ~ 4    fits", "correction", "cumulative", "eta 0.10", "eta 0.25", "eta 0.50", "eta-large", "eta-mid", "eta-small", "n = 22", "n = 4", "n = 9", "same target correction, very different tree budgets", "serving budget", "target ~ 0.9", "tree count $n$"], "legacy_source": "src/ml-09-01-lr-tree-contract.py"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"eta": 0.1, "target": 0.9, "max_round": 24}, "claims": [{"id": "target-round", "shown_as": "eta=0.1이 목표에 처음 도달하는 트리 수", "js": "VIZMATH.firstRound(eta,target,max_round)", "ref": "min([n for n in range(1,max_round+1) if 1-(1-eta)**n >= target])", "value": 22, "tol": 1e-09, "in_asset": "22"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function mean(xs){return xs.reduce(function(a,b){return a+b;},0)/xs.length;}
+function mse(a,b){return mean(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+function sigmoid(z){return 1/(1+Math.exp(-z));}
+function firstRound(eta,target,maxRound){for(var n=1;n<=maxRound;n++){if(1-Math.pow(1-eta,n)>=target)return n;}return null;}
+function gain(gl,hl,gr,hr,lam,gamma){var s=function(g,h){return g*g/(h+lam);};return .5*(s(gl,hl)+s(gr,hr)-s(gl+gr,hl+hr))-gamma;}
+function bestHistGain(gs,hs,lam){var best=-Infinity;for(var k=0;k<gs.length-1;k++){var gl=gs.slice(0,k+1).reduce(function(a,b){return a+b;},0),hl=hs.slice(0,k+1).reduce(function(a,b){return a+b;},0),gr=gs.slice(k+1).reduce(function(a,b){return a+b;},0),hr=hs.slice(k+1).reduce(function(a,b){return a+b;},0);best=Math.max(best,gain(gl,hl,gr,hr,lam,0));}return best;}
+function binCount(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function smoothedRate(pos,total,prior){return (pos+prior)/(total+2*prior);}
+function argmin1(xs){var k=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[k])k=i;return k+1;}
+function stopRound(losses,patience,minDelta){var best=Infinity,stale=0;for(var i=0;i<losses.length;i++){if(losses[i]<best-minDelta){best=losses[i];stale=0;}else{stale++;if(stale>=patience)return i+1;}}return losses.length;}
+function bestFeasibleTrees(rows,cap,floor){var ok=rows.filter(function(r){return r[0]<=cap&&r[1]>=floor;});ok.sort(function(a,b){return b[1]-a[1];});return ok[0][2];}
+function psi(ref,live){var sr=ref.reduce(function(a,b){return a+b;},0),sl=live.reduce(function(a,b){return a+b;},0),z=0;for(var i=0;i<ref.length;i++){var p=ref[i]/sr,q=live[i]/sl;z+=(q-p)*Math.log(q/p);}return z;}
+return {mean:mean,mse:mse,sigmoid:sigmoid,firstRound:firstRound,gain:gain,bestHistGain:bestHistGain,binCount:binCount,smoothedRate:smoothedRate,argmin1:argmin1,stopRound:stopRound,bestFeasibleTrees:bestFeasibleTrees,psi:psi};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll(".steps button"),fs=document.querySelectorAll(".frame"),ds=document.querySelectorAll(".state-description");bs.forEach(function(b){b.onclick=function(){bs.forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false");});fs.forEach(function(f){f.classList.toggle("on",f.dataset.s===b.dataset.s);});ds.forEach(function(d){var active=d.dataset.s===b.dataset.s;d.classList.toggle("on",active);d.hidden=!active;});};});})();</script>
+</body></html>

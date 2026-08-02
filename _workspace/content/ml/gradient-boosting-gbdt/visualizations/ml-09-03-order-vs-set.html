@@ -1,0 +1,688 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>가짜 순서 $1&lt;2&lt;3$ 대 순서 없는 집합</title>
+<!-- DESIGN v3.1 migration: unchanged legacy fixture/state set; deterministic inline SVG. -->
+<style>
+:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+.stage{min-width:0;max-width:100%}
+.frame{display:none;min-width:0;width:100%;max-width:100%;box-sizing:border-box}.frame.on{display:block}
+.frame svg{width:100%;max-width:100%;height:auto}
+h1,.steps button,.state-description,.math-equivalent{overflow-wrap:anywhere;word-break:normal}
+.steps button{min-width:0;max-width:100%;white-space:normal;text-align:center}
+.state-description{display:none}.state-description.on{display:block}
+.desktop-story{margin:0}.mobile-flow{display:none}
+.mobile-state{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--viz-ink)}
+.mobile-sequence{display:grid;gap:9px;counter-reset:mobile-step}
+.mobile-step{position:relative;border:1px solid var(--viz-hairline);border-left:3px solid var(--viz-primary);border-radius:var(--viz-radius-panel);padding:9px 10px;background:var(--viz-paper)}
+.mobile-step+.mobile-step::before{content:"↓";position:absolute;top:-18px;left:11px;color:var(--viz-muted);font-size:13px;font-weight:900}
+.mobile-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-primary);margin-bottom:4px}
+.mobile-step p{margin:0;font-size:13px;line-height:1.55;color:var(--viz-ink)}
+.mobile-decision{border-left-color:var(--viz-accent);background:var(--viz-cream)}
+.mobile-decision .mobile-key{color:var(--viz-accent)}
+.mobile-receipt{margin-top:12px;border:1px solid var(--viz-ink);border-radius:var(--viz-radius-panel);padding:10px;background:var(--viz-paper)}
+.mobile-receipt h2{font-size:14px;line-height:1.4;margin:0 0 7px}
+.receipt-formula{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:7px 8px;background:var(--viz-cream);font-size:13px;line-height:1.45}
+.receipt-formula math{font-size:14px}.receipt-formula span{font-weight:800;font-variant-numeric:tabular-nums}
+.receipt-weights{display:flex;gap:6px 10px;flex-wrap:wrap;margin:0 0 7px;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}.receipt-weights span{width:100%;font-weight:800;color:var(--viz-muted)}.receipt-weights strong{font-size:13px}
+.receipt-rows{display:grid}.receipt-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;row-gap:1px;padding:5px 2px;border-top:1px solid var(--viz-hairline);font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+.receipt-row:first-child{border-top:0}.receipt-label{grid-column:1;grid-row:1;font-weight:800}.receipt-expression{grid-column:1;grid-row:2;color:var(--viz-muted);font-size:12px;overflow-wrap:anywhere}.receipt-row strong{grid-column:2;grid-row:1/3;align-self:center;font-size:14px;text-align:right}
+.receipt-total{border-top-color:var(--viz-ink);color:var(--viz-accent)}
+.mobile-evidence-board{margin-top:7px;border-top:1px solid var(--viz-hairline);padding-top:6px}
+.mobile-evidence-board h3{font-size:13px;line-height:1.4;margin:0 0 3px}
+.evidence-order{font-size:12px!important;line-height:1.35!important;color:var(--viz-muted)!important;margin:0 0 5px!important}
+.evidence-row{display:grid;grid-template-columns:54px minmax(0,1fr);gap:6px;border-top:1px solid var(--viz-hairline);padding:3px 0}.evidence-row:first-of-type{border-top:0}
+.evidence-row-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-muted)}
+.evidence-items{display:block;min-width:0;font-size:12px;line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.evidence-item{display:inline;font-size:12px;line-height:1.4}.evidence-item+.evidence-item::before{content:" · ";color:var(--viz-muted)}
+.has-evidence .mobile-state{margin-bottom:5px;font-size:12px;line-height:1.35}
+.has-evidence .mobile-sequence{gap:4px}
+.has-evidence .mobile-step{padding:5px 7px}
+.has-evidence .mobile-step+.mobile-step::before{display:none}
+.has-evidence .mobile-step:not(:nth-child(2)){display:grid;grid-template-columns:70px minmax(0,1fr);gap:5px}
+.has-evidence .mobile-key{margin-bottom:2px}
+.has-evidence .mobile-step:not(:nth-child(2)) .mobile-key{margin:0}
+.has-evidence .mobile-step p{font-size:12px;line-height:1.4}
+.has-evidence .mobile-evidence-board{margin-top:4px;padding-top:4px}
+.has-evidence .mobile-evidence-board h3{margin-bottom:1px}
+.has-evidence .evidence-order{margin-bottom:3px!important}
+.math-equivalent{border-left:3px solid var(--viz-primary);padding:8px 10px;margin:10px 0;color:var(--viz-muted);font-size:13px;line-height:1.65}
+@media(max-width:510px){.stage{display:none}.desktop-story{display:none}.mobile-flow{display:block}.note{margin-top:0}.receipt-asset .math-equivalent{display:none}}
+@media(max-width:260px){body{padding-inline:10px}.steps{gap:6px}.steps button{padding:6px 9px}.has-evidence .evidence-row{display:block}.has-evidence .evidence-row-key{display:inline;margin-right:6px}.has-evidence .evidence-items{display:inline}}
+</style></head><body>
+<p class="kicker">LightGBM leaf-wise 성장</p>
+<h1>가짜 순서 $1&lt;2&lt;3$ 대 순서 없는 집합</h1>
+<div class="steps" role="group" aria-label="가짜 순서 $1&lt;2&lt;3$ 대 순서 없는 집합 상태 선택"><button type="button" data-s="as-numeric" data-en="가짜 순서" aria-pressed="true" aria-describedby="ml-09-03-order-vs-set-as-numeric-description">가짜 순서</button><button type="button" data-s="as-category" data-en="집합" aria-pressed="false" aria-describedby="ml-09-03-order-vs-set-as-category-description">집합</button></div>
+<div class="stage" role="region" aria-label="가짜 순서 $1&lt;2&lt;3$ 대 순서 없는 집합 시각자료"><div class="frame on" data-s="as-numeric"><svg role="img" aria-label="가짜 순서 $1&lt;2&lt;3$ 대 순서 없는 집합 — 로 처리-수치형" aria-describedby="ml-09-03-order-vs-set-as-numeric-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="as-numeric-figure_1">
+  <g id="as-numeric-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="as-numeric-axes_1">
+   <g id="as-numeric-line2d_1">
+    <path d="M 86.4 216
+L 388.8 216
+" clip-path="url(#as-numeric-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="as-numeric-line2d_2">
+    <path d="M 129.6 223.2
+L 129.6 208.8
+" clip-path="url(#as-numeric-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="as-numeric-line2d_3">
+    <path d="M 237.6 223.2
+L 237.6 208.8
+" clip-path="url(#as-numeric-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="as-numeric-line2d_4">
+    <path d="M 345.6 223.2
+L 345.6 208.8
+" clip-path="url(#as-numeric-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="as-numeric-line2d_5">
+    <path d="M 183.6 252
+L 183.6 158.4
+" clip-path="url(#as-numeric-p1d96caeb3b)" style="fill: none; stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: var(--viz-primary); stroke-width: 2"/>
+   </g>
+   <g id="as-numeric-line2d_6">
+    <path d="M 291.6 252
+L 291.6 158.4
+" clip-path="url(#as-numeric-p1d96caeb3b)" style="fill: none; stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: var(--viz-primary); stroke-width: 2"/>
+   </g>
+   <g id="as-numeric-line2d_7">
+    <path d="M 57.6 324
+L 864 324
+" clip-path="url(#as-numeric-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="as-numeric-patch_2">
+    <path d="M 28.8 302.4
+L 446.4 302.4
+L 446.4 115.2
+L 28.8 115.2
+z
+" clip-path="url(#as-numeric-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 3; stroke-linejoin: miter"/>
+   </g>
+   <g id="as-numeric-patch_3">
+    <path d="M 475.2 302.4
+L 892.8 302.4
+L 892.8 115.2
+L 475.2 115.2
+z
+" clip-path="url(#as-numeric-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-muted); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="as-numeric-patch_4">
+    <path d="M 93.6 201.6
+L 165.6 201.6
+L 165.6 158.4
+L 93.6 158.4
+z
+" clip-path="url(#as-numeric-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="as-numeric-patch_5">
+    <path d="M 201.6 201.6
+L 273.6 201.6
+L 273.6 158.4
+L 201.6 158.4
+z
+" clip-path="url(#as-numeric-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="as-numeric-patch_6">
+    <path d="M 309.6 201.6
+L 381.6 201.6
+L 381.6 158.4
+L 309.6 158.4
+z
+" clip-path="url(#as-numeric-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="as-numeric-patch_7">
+    <path d="M 489.6 216
+L 604.8 216
+L 604.8 151.2
+L 489.6 151.2
+z
+" clip-path="url(#as-numeric-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="as-numeric-patch_8">
+    <path d="M 626.4 216
+L 741.6 216
+L 741.6 151.2
+L 626.4 151.2
+z
+" clip-path="url(#as-numeric-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="as-numeric-patch_9">
+    <path d="M 763.2 216
+L 878.4 216
+L 878.4 151.2
+L 763.2 151.2
+z
+" clip-path="url(#as-numeric-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="as-numeric-text_1">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="237.6" y="140.354688" transform="rotate(-0 237.6 140.354688)">로 처리 수치형 코드</text>
+   </g>
+   <g id="as-numeric-text_2">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="684" y="140.962812" transform="rotate(-0 684 140.962812)">로 처리 범주(category) 집합</text>
+   </g>
+   <g id="as-numeric-text_3">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="129.6" y="179.488594" transform="rotate(-0 129.6 179.488594)">1</text>
+   </g>
+   <g id="as-numeric-text_4">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="129.6" y="239.398984" transform="rotate(-0 129.6 239.398984)">기술 값 — payg</text>
+   </g>
+   <g id="as-numeric-text_5">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="237.6" y="179.488594" transform="rotate(-0 237.6 179.488594)">2</text>
+   </g>
+   <g id="as-numeric-text_6">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="237.6" y="238.952969" transform="rotate(-0 237.6 238.952969)">기술 값 — contract</text>
+   </g>
+   <g id="as-numeric-text_7">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="345.6" y="179.488594" transform="rotate(-0 345.6 179.488594)">3</text>
+   </g>
+   <g id="as-numeric-text_8">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="345.6" y="238.952969" transform="rotate(-0 345.6 238.952969)">미등록</text>
+   </g>
+   <g id="as-numeric-text_9">
+    <!-- $1 &lt; 2 &lt; 3$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(204.825 155.008594)">
+     <text>
+      <tspan x="0" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">1</tspan>
+      <tspan x="12.46582" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">&lt;</tspan>
+      <tspan x="27.956543" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">2</tspan>
+      <tspan x="40.422363" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">&lt;</tspan>
+      <tspan x="55.913086" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">3</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="as-numeric-text_10">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="183.6" y="266.059062" transform="rotate(-0 183.6 266.059062)">경계 1.5</text>
+   </g>
+   <g id="as-numeric-text_11">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="291.6" y="266.059062" transform="rotate(-0 291.6 266.059062)">경계 2.5</text>
+   </g>
+   <g id="as-numeric-text_12">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="237.6" y="288.444922" transform="rotate(-0 237.6 288.444922)">거리가 순서를 암시함 (잘못된)</text>
+   </g>
+   <g id="as-numeric-text_13">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="547.2" y="179.213437" transform="rotate(-0 547.2 179.213437)">기술 값 — payg</text>
+   </g>
+   <g id="as-numeric-text_14">
+    <text style="font-weight: 700; font-size: 9px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="547.2" y="202.445156" transform="rotate(-0 547.2 202.445156)">코드 1</text>
+   </g>
+   <g id="as-numeric-text_15">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="684" y="178.726875" transform="rotate(-0 684 178.726875)">기술 값 — contract</text>
+   </g>
+   <g id="as-numeric-text_16">
+    <text style="font-weight: 700; font-size: 9px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="684" y="202.445156" transform="rotate(-0 684 202.445156)">코드 2</text>
+   </g>
+   <g id="as-numeric-text_17">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="820.8" y="178.726875" transform="rotate(-0 820.8 178.726875)">미등록</text>
+   </g>
+   <g id="as-numeric-text_18">
+    <text style="font-weight: 700; font-size: 9px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="820.8" y="202.445156" transform="rotate(-0 820.8 202.445156)">코드 3 / 미등록</text>
+   </g>
+   <g id="as-numeric-text_19">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="684" y="248.038984" transform="rotate(-0 684 248.038984)">{ payg, contract, 미등록 }  -- 없음 순서</text>
+   </g>
+   <g id="as-numeric-text_20">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="684" y="269.192969" transform="rotate(-0 684 269.192969)">모든 부분집합을 분할할 수 있음</text>
+   </g>
+   <g id="as-numeric-text_21">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-primary)" x="57.6" y="349.154688" transform="rotate(-0 57.6 349.154688)">가능한 분할: 순서 임곗값 2개</text>
+   </g>
+   <g id="as-numeric-text_22">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="86.4" y="381.580312" transform="rotate(-0 86.4 381.580312)">payg  |  contract, 미등록      (코드 &lt;= 1.5)</text>
+   </g>
+   <g id="as-numeric-text_23">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="86.4" y="410.380313" transform="rotate(-0 86.4 410.380313)">payg, contract  |  미등록      (코드 &lt;= 2.5)</text>
+   </g>
+   <g id="as-numeric-text_24">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="86.4" y="442.832812" transform="rotate(-0 86.4 442.832812)">contract 분리할 수 없음 -- 잘못된 순서 가림 a split</text>
+   </g>
+   <g id="as-numeric-text_25">
+    <!-- 가짜 순서 $1&lt;2&lt;3$ 대 순서 없는 집합 -->
+    <g style="fill: var(--viz-ink)" transform="translate(270.05 45.994531)">
+     <text>
+      <tspan x="0" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">가</tspan>
+      <tspan x="21.606445" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">짜</tspan>
+      <tspan x="43.212891" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="48.974609" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">순</tspan>
+      <tspan x="70.581055" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">서</tspan>
+      <tspan x="92.1875" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="207.043457" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="212.805176" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">대</tspan>
+      <tspan x="234.411621" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="240.17334" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">순</tspan>
+      <tspan x="261.779785" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">서</tspan>
+      <tspan x="283.38623" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="289.147949" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">없</tspan>
+      <tspan x="310.754395" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">는</tspan>
+      <tspan x="332.36084" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="338.122559" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">집</tspan>
+      <tspan x="359.729004" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">합</tspan>
+      <tspan x="97.949219" y="-0.875" style="font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">1</tspan>
+      <tspan x="118.725586" y="-0.875" style="font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">&lt;</tspan>
+      <tspan x="144.543457" y="-0.875" style="font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">2</tspan>
+      <tspan x="165.319824" y="-0.875" style="font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">&lt;</tspan>
+      <tspan x="191.137695" y="-0.875" style="font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">3</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="as-numeric-text_26">
+    <text style="font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="87.142969" transform="rotate(-0 460.8 87.142969)">요금제 코드:  payg=1  contract=2  미등록=3</text>
+   </g>
+   <g id="as-numeric-text_27">
+    <!-- 상태를 바꾸며 가짜 순서 $1&lt;2&lt;3$ 대 순서 없는 집합의 판단 차이를 확인합니다. -->
+    <g style="fill: var(--viz-ink)" transform="translate(241.07 496.060937)">
+     <text>
+      <tspan x="0" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">상</tspan>
+      <tspan x="12.099609" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">태</tspan>
+      <tspan x="24.199219" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">를</tspan>
+      <tspan x="36.298828" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="39.525391" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">바</tspan>
+      <tspan x="51.625" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">꾸</tspan>
+      <tspan x="63.724609" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">며</tspan>
+      <tspan x="75.824219" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="79.050781" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">가</tspan>
+      <tspan x="91.150391" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">짜</tspan>
+      <tspan x="103.25" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="106.476562" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">순</tspan>
+      <tspan x="118.576172" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">서</tspan>
+      <tspan x="130.675781" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="194.995117" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="198.22168" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">대</tspan>
+      <tspan x="210.321289" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="213.547852" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">순</tspan>
+      <tspan x="225.647461" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">서</tspan>
+      <tspan x="237.74707" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="240.973633" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">없</tspan>
+      <tspan x="253.073242" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">는</tspan>
+      <tspan x="265.172852" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="268.399414" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">집</tspan>
+      <tspan x="280.499023" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">합</tspan>
+      <tspan x="292.598633" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">의</tspan>
+      <tspan x="304.698242" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="307.924805" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">판</tspan>
+      <tspan x="320.024414" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">단</tspan>
+      <tspan x="332.124023" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="335.350586" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">차</tspan>
+      <tspan x="347.450195" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">이</tspan>
+      <tspan x="359.549805" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">를</tspan>
+      <tspan x="371.649414" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="374.875977" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">확</tspan>
+      <tspan x="386.975586" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">인</tspan>
+      <tspan x="399.075195" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">합</tspan>
+      <tspan x="411.174805" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">니</tspan>
+      <tspan x="423.274414" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">다</tspan>
+      <tspan x="435.374023" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">.</tspan>
+      <tspan x="133.902344" y="-0.71875" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">1</tspan>
+      <tspan x="145.537109" y="-0.71875" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">&lt;</tspan>
+      <tspan x="159.995117" y="-0.71875" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">2</tspan>
+      <tspan x="171.629883" y="-0.71875" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">&lt;</tspan>
+      <tspan x="186.087891" y="-0.71875" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">3</tspan>
+     </text>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="as-numeric-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-s="as-category"><svg role="img" aria-label="가짜 순서 $1&lt;2&lt;3$ 대 순서 없는 집합 — 로 처리-범주(category)" aria-describedby="ml-09-03-order-vs-set-as-category-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="as-category-figure_1">
+  <g id="as-category-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="as-category-axes_1">
+   <g id="as-category-line2d_1">
+    <path d="M 86.4 216
+L 388.8 216
+" clip-path="url(#as-category-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="as-category-line2d_2">
+    <path d="M 129.6 223.2
+L 129.6 208.8
+" clip-path="url(#as-category-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="as-category-line2d_3">
+    <path d="M 237.6 223.2
+L 237.6 208.8
+" clip-path="url(#as-category-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="as-category-line2d_4">
+    <path d="M 345.6 223.2
+L 345.6 208.8
+" clip-path="url(#as-category-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="as-category-line2d_5">
+    <path d="M 183.6 252
+L 183.6 158.4
+" clip-path="url(#as-category-p1d96caeb3b)" style="fill: none; stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: var(--viz-muted); stroke-width: 2"/>
+   </g>
+   <g id="as-category-line2d_6">
+    <path d="M 291.6 252
+L 291.6 158.4
+" clip-path="url(#as-category-p1d96caeb3b)" style="fill: none; stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: var(--viz-muted); stroke-width: 2"/>
+   </g>
+   <g id="as-category-line2d_7">
+    <path d="M 57.6 324
+L 864 324
+" clip-path="url(#as-category-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="as-category-patch_2">
+    <path d="M 28.8 302.4
+L 446.4 302.4
+L 446.4 115.2
+L 28.8 115.2
+z
+" clip-path="url(#as-category-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-muted); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="as-category-patch_3">
+    <path d="M 475.2 302.4
+L 892.8 302.4
+L 892.8 115.2
+L 475.2 115.2
+z
+" clip-path="url(#as-category-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 3; stroke-linejoin: miter"/>
+   </g>
+   <g id="as-category-patch_4">
+    <path d="M 93.6 201.6
+L 165.6 201.6
+L 165.6 158.4
+L 93.6 158.4
+z
+" clip-path="url(#as-category-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="as-category-patch_5">
+    <path d="M 201.6 201.6
+L 273.6 201.6
+L 273.6 158.4
+L 201.6 158.4
+z
+" clip-path="url(#as-category-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="as-category-patch_6">
+    <path d="M 309.6 201.6
+L 381.6 201.6
+L 381.6 158.4
+L 309.6 158.4
+z
+" clip-path="url(#as-category-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="as-category-patch_7">
+    <path d="M 489.6 216
+L 604.8 216
+L 604.8 151.2
+L 489.6 151.2
+z
+" clip-path="url(#as-category-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="as-category-patch_8">
+    <path d="M 626.4 216
+L 741.6 216
+L 741.6 151.2
+L 626.4 151.2
+z
+" clip-path="url(#as-category-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="as-category-patch_9">
+    <path d="M 763.2 216
+L 878.4 216
+L 878.4 151.2
+L 763.2 151.2
+z
+" clip-path="url(#as-category-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="as-category-text_1">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="237.6" y="140.354688" transform="rotate(-0 237.6 140.354688)">로 처리 수치형 코드</text>
+   </g>
+   <g id="as-category-text_2">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="684" y="140.962812" transform="rotate(-0 684 140.962812)">로 처리 범주(category) 집합</text>
+   </g>
+   <g id="as-category-text_3">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="129.6" y="179.488594" transform="rotate(-0 129.6 179.488594)">1</text>
+   </g>
+   <g id="as-category-text_4">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="129.6" y="239.398984" transform="rotate(-0 129.6 239.398984)">기술 값 — payg</text>
+   </g>
+   <g id="as-category-text_5">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="237.6" y="179.488594" transform="rotate(-0 237.6 179.488594)">2</text>
+   </g>
+   <g id="as-category-text_6">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="237.6" y="238.952969" transform="rotate(-0 237.6 238.952969)">기술 값 — contract</text>
+   </g>
+   <g id="as-category-text_7">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="345.6" y="179.488594" transform="rotate(-0 345.6 179.488594)">3</text>
+   </g>
+   <g id="as-category-text_8">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="345.6" y="238.952969" transform="rotate(-0 345.6 238.952969)">미등록</text>
+   </g>
+   <g id="as-category-text_9">
+    <!-- $1 &lt; 2 &lt; 3$ -->
+    <g style="fill: var(--viz-muted)" transform="translate(204.825 155.008594)">
+     <text>
+      <tspan x="0" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">1</tspan>
+      <tspan x="12.46582" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">&lt;</tspan>
+      <tspan x="27.956543" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">2</tspan>
+      <tspan x="40.422363" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">&lt;</tspan>
+      <tspan x="55.913086" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">3</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="as-category-text_10">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="183.6" y="266.059062" transform="rotate(-0 183.6 266.059062)">경계 1.5</text>
+   </g>
+   <g id="as-category-text_11">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="291.6" y="266.059062" transform="rotate(-0 291.6 266.059062)">경계 2.5</text>
+   </g>
+   <g id="as-category-text_12">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="237.6" y="288.444922" transform="rotate(-0 237.6 288.444922)">거리가 순서를 암시함 (잘못된)</text>
+   </g>
+   <g id="as-category-text_13">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="547.2" y="179.213437" transform="rotate(-0 547.2 179.213437)">기술 값 — payg</text>
+   </g>
+   <g id="as-category-text_14">
+    <text style="font-weight: 700; font-size: 9px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="547.2" y="202.445156" transform="rotate(-0 547.2 202.445156)">코드 1</text>
+   </g>
+   <g id="as-category-text_15">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="684" y="178.726875" transform="rotate(-0 684 178.726875)">기술 값 — contract</text>
+   </g>
+   <g id="as-category-text_16">
+    <text style="font-weight: 700; font-size: 9px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="684" y="202.445156" transform="rotate(-0 684 202.445156)">코드 2</text>
+   </g>
+   <g id="as-category-text_17">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="820.8" y="178.726875" transform="rotate(-0 820.8 178.726875)">미등록</text>
+   </g>
+   <g id="as-category-text_18">
+    <text style="font-weight: 700; font-size: 9px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="820.8" y="202.445156" transform="rotate(-0 820.8 202.445156)">코드 3 / 미등록</text>
+   </g>
+   <g id="as-category-text_19">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="684" y="248.038984" transform="rotate(-0 684 248.038984)">{ payg, contract, 미등록 }  -- 없음 순서</text>
+   </g>
+   <g id="as-category-text_20">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="684" y="269.192969" transform="rotate(-0 684 269.192969)">모든 부분집합을 분할할 수 있음</text>
+   </g>
+   <g id="as-category-text_21">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-primary)" x="57.6" y="349.762812" transform="rotate(-0 57.6 349.762812)">가능한 분할: 범주(category) 부분집합 (3)</text>
+   </g>
+   <g id="as-category-text_22">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="86.4" y="377.980312" transform="rotate(-0 86.4 377.980312)">{payg}      |  {contract, 미등록}</text>
+   </g>
+   <g id="as-category-text_23">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="86.4" y="406.780312" transform="rotate(-0 86.4 406.780312)">{contract}  |  {payg, 미등록}    &lt;- 아님 순서화 가능</text>
+   </g>
+   <g id="as-category-text_24">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="86.4" y="435.580312" transform="rotate(-0 86.4 435.580312)">{미등록}   |  {payg, contract}</text>
+   </g>
+   <g id="as-category-text_25">
+    <!-- 가짜 순서 $1&lt;2&lt;3$ 대 순서 없는 집합 -->
+    <g style="fill: var(--viz-ink)" transform="translate(270.05 45.994531)">
+     <text>
+      <tspan x="0" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">가</tspan>
+      <tspan x="21.606445" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">짜</tspan>
+      <tspan x="43.212891" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="48.974609" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">순</tspan>
+      <tspan x="70.581055" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">서</tspan>
+      <tspan x="92.1875" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="207.043457" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="212.805176" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">대</tspan>
+      <tspan x="234.411621" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="240.17334" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">순</tspan>
+      <tspan x="261.779785" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">서</tspan>
+      <tspan x="283.38623" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="289.147949" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">없</tspan>
+      <tspan x="310.754395" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">는</tspan>
+      <tspan x="332.36084" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="338.122559" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">집</tspan>
+      <tspan x="359.729004" y="-0.875" style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">합</tspan>
+      <tspan x="97.949219" y="-0.875" style="font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">1</tspan>
+      <tspan x="118.725586" y="-0.875" style="font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">&lt;</tspan>
+      <tspan x="144.543457" y="-0.875" style="font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">2</tspan>
+      <tspan x="165.319824" y="-0.875" style="font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">&lt;</tspan>
+      <tspan x="191.137695" y="-0.875" style="font-size: 25px; font-family:var(--viz-font); fill: var(--viz-ink)">3</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="as-category-text_26">
+    <text style="font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="87.142969" transform="rotate(-0 460.8 87.142969)">요금제 코드:  payg=1  contract=2  미등록=3</text>
+   </g>
+   <g id="as-category-text_27">
+    <!-- 상태를 바꾸며 가짜 순서 $1&lt;2&lt;3$ 대 순서 없는 집합의 판단 차이를 확인합니다. -->
+    <g style="fill: var(--viz-ink)" transform="translate(241.07 496.060937)">
+     <text>
+      <tspan x="0" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">상</tspan>
+      <tspan x="12.099609" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">태</tspan>
+      <tspan x="24.199219" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">를</tspan>
+      <tspan x="36.298828" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="39.525391" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">바</tspan>
+      <tspan x="51.625" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">꾸</tspan>
+      <tspan x="63.724609" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">며</tspan>
+      <tspan x="75.824219" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="79.050781" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">가</tspan>
+      <tspan x="91.150391" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">짜</tspan>
+      <tspan x="103.25" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="106.476562" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">순</tspan>
+      <tspan x="118.576172" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">서</tspan>
+      <tspan x="130.675781" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="194.995117" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="198.22168" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">대</tspan>
+      <tspan x="210.321289" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="213.547852" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">순</tspan>
+      <tspan x="225.647461" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">서</tspan>
+      <tspan x="237.74707" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="240.973633" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">없</tspan>
+      <tspan x="253.073242" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">는</tspan>
+      <tspan x="265.172852" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="268.399414" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">집</tspan>
+      <tspan x="280.499023" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">합</tspan>
+      <tspan x="292.598633" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">의</tspan>
+      <tspan x="304.698242" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="307.924805" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">판</tspan>
+      <tspan x="320.024414" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">단</tspan>
+      <tspan x="332.124023" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="335.350586" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">차</tspan>
+      <tspan x="347.450195" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">이</tspan>
+      <tspan x="359.549805" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">를</tspan>
+      <tspan x="371.649414" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)"> </tspan>
+      <tspan x="374.875977" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">확</tspan>
+      <tspan x="386.975586" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">인</tspan>
+      <tspan x="399.075195" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">합</tspan>
+      <tspan x="411.174805" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">니</tspan>
+      <tspan x="423.274414" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">다</tspan>
+      <tspan x="435.374023" y="-0.71875" style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">.</tspan>
+      <tspan x="133.902344" y="-0.71875" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">1</tspan>
+      <tspan x="145.537109" y="-0.71875" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">&lt;</tspan>
+      <tspan x="159.995117" y="-0.71875" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">2</tspan>
+      <tspan x="171.629883" y="-0.71875" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">&lt;</tspan>
+      <tspan x="186.087891" y="-0.71875" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">3</tspan>
+     </text>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="as-category-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div>
+<div class="note" id="state-descriptions" aria-live="polite"><div class="state-description on" id="ml-09-03-order-vs-set-as-numeric-description" data-s="as-numeric"><p class="desktop-story">원인: 범주 코드를 숫자로 취급해 1&lt;2&lt;3이라는 가짜 순서를 만들기 때문입니다. 화면: 임곗값 기준의 연속 분할만 표시됩니다. 판단: 가운데 범주만 따로 떼는 집합 분할을 표현하지 못함을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>가짜 순서</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>범주 코드를 숫자로 취급해 1&lt;2&lt;3이라는 가짜 순서를 만들기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>임곗값 기준의 연속 분할만 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">요금제 코드: payg=1 contract=2 미등록=3</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">로 처리 수치형 코드 · 1&lt;2&lt;3</span><span class="evidence-item">로 처리 범주(category) 집합</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">경계 1.5</span><span class="evidence-item">경계 2.5</span><span class="evidence-item">모든 부분집합을 분할할 수 있음</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 4</span><div class="evidence-items"><span class="evidence-item">가능한 분할: 순서 임곗값 2개</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 5</span><div class="evidence-items"><span class="evidence-item">payg | contract, 미등록 (코드 &lt;= 1.5)</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 6</span><div class="evidence-items"><span class="evidence-item">payg, contract | 미등록 (코드 &lt;= 2.5)</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>가운데 범주만 따로 떼는 집합 분할을 표현하지 못함을 확인할 수 있습니다.</p></div></div></div></div><div class="state-description" id="ml-09-03-order-vs-set-as-category-description" data-s="as-category" hidden><p class="desktop-story">원인: 세 코드를 순서 없는 범주(category) 집합으로 선언하기 때문입니다. 화면: 부분집합 후보와 가운데 범주 분리가 표시됩니다. 판단: 범주형 분할은 숫자 크기가 아니라 집합 조합을 비교함을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>집합</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>세 코드를 순서 없는 범주(category) 집합으로 선언하기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>부분집합 후보와 가운데 범주 분리가 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">요금제 코드: payg=1 contract=2 미등록=3</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">가능한 분할: 범주(category) 부분집합 (3)</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>범주형 분할은 숫자 크기가 아니라 집합 조합을 비교함을 확인할 수 있습니다.</p></div></div></div></div></div>
+
+<script type="application/json" id="viz-language-en">{"title_en": "가짜 순서 $1<2<3$ 대 순서 없는 집합", "section_en": "lightgbm-leaf-wise", "states": [{"id": "as-numeric", "label_en": "가짜 순서", "alt_en": "Treating category codes as numbers imposes a false order 1<2<3, allowing only threshold splits."}, {"id": "as-category", "label_en": "집합", "alt_en": "Treating them as a set {payg, contract} plus unknown allows subset splits and isolates the middle category."}], "learner_strings_en": ["AS CATEGORY SET", "AS NUMERIC CODE", "Tariff Plan code:  payg=1  contract=2  unknown=3", "any subset can split", "as-category", "as-numeric", "code 1", "code 2", "code 3 / unseen", "contract", "contract cannot be isolated -- false order hides a split", "cut 1.5", "cut 2.5", "distance implies order (false)", "payg", "payg  |  contract, unknown      (code <= 1.5)", "payg, contract  |  unknown      (code <= 2.5)", "possible splits: category subsets (3)", "possible splits: ordered thresholds (2)", "unknown", "{ payg, contract, unknown }  -- no order", "{contract}  |  {payg, unknown}    <- not orderable", "{payg}      |  {contract, unknown}", "{unknown}   |  {payg, contract}", "원인: 세 코드를 순서 없는 category 집합으로 선언하기 때문입니다. 화면: 부분집합 후보와 가운데 범주 분리가 표시됩니다. 판단: 범주형 분할은 숫자 크기가 아니라 집합 조합을 비교함을 확인할 수 있습니다."], "legacy_source": "src/ml-09-03-order-vs-set.py"}</script>
+<script type="application/json" id="viz-math">{"kind": "diagram", "fixture": {}, "claims": []}</script>
+<script>(function(){var bs=document.querySelectorAll(".steps button"),fs=document.querySelectorAll(".frame"),ds=document.querySelectorAll(".state-description");bs.forEach(function(b){b.onclick=function(){bs.forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false");});fs.forEach(function(f){f.classList.toggle("on",f.dataset.s===b.dataset.s);});ds.forEach(function(d){var active=d.dataset.s===b.dataset.s;d.classList.toggle("on",active);d.hidden=!active;});};});})();</script>
+</body></html>

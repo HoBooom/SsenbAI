@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""14장 이상탐지 — 전체 31개 viz(14.1~14.6) 렌더 + index.json 생성.
-part A: 14.1~14.3 (15개) · part B: 14.4~14.6 (16개).
-프레임 내 한글 금지(영문·수식·숫자만) · 1280×720 고정 · 결정론. Korean 해설은 concept.visual.body_md.
+"""14장 이상탐지 — 전체 31개 DESIGN v3.1 HTML 렌더 + index 생성.
+
+v2 frames 원본은 ``render_all.v2-frames.py.bak``과 기존 ``frames/``에 보존합니다.
+fixture·seed·상태 수·상태 순서는 동결하고, SVG와 한국어 UI로만 이관합니다.
 실행: tools/viz/.venv/bin/python render_all.py
 """
 import json
@@ -12,7 +13,7 @@ from sklearn.neighbors import LocalOutlierFactor, NearestNeighbors
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import OneClassSVM
-from _common import (blank_ax, chart_fig, save, box, arrow, CANVAS, INK, PRIMARY,
+from _common import (blank_ax, chart_fig, save, box, arrow, write_interactive, tr, CANVAS, INK, PRIMARY,
                      PRIMARY_FILL, ORANGE, ORANGE_FILL, GREEN, GREEN_FILL, RED,
                      RED_FILL, MUTED, FAINT)
 import matplotlib.pyplot as plt
@@ -20,16 +21,24 @@ from matplotlib.patches import Rectangle, Circle, FancyArrowPatch
 
 ITEMS = []
 def reg(viz_id, title, section, states):
-    ITEMS.append({"id": viz_id, "title": title, "type": "frames", "bound_section": section,
-        "frames": {"default_state": states[0][0], "aspect_ratio": "16:9",
-                   "source": "src/render_all.py", "renderer": "matplotlib",
-                   "states": [{"id": s, "label": l, "frame": f"frames/{viz_id}/{s}.webp", "alt": a}
-                              for s, l, a in states]}})
+    title = tr(title)
+    write_interactive(viz_id, title, section, states)
+    ITEMS.append({
+        "id": viz_id,
+        "title": title,
+        "type": "interactive",
+        "bound_section": section,
+        "asset": f"{viz_id}.html",
+        "sandbox": {
+            "iframe_attrs": "allow-scripts",
+            "csp": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'",
+            "max_height_px": 820,
+        },
+        "design_tokens": "inherit",
+    })
 
 def savechart(fig, vid, state):
-    (Path(__file__).resolve().parent.parent / "frames" / vid).mkdir(parents=True, exist_ok=True)
-    fig.savefig(Path(__file__).resolve().parent.parent / "frames" / vid / f"{state}.webp", dpi=100, facecolor=CANVAS)
-    plt.close(fig)
+    save(fig, vid, state)
 
 # ==================================================== 14.1 defining-anomalies
 def da_v1():
@@ -412,10 +421,15 @@ def lof_v4():
     for state, gamma in [("gamma-low", 0.1), ("gamma-mid", 0.5), ("gamma-high", 3.0)]:
         oc = make_pipeline(StandardScaler(), OneClassSVM(kernel="rbf", gamma=gamma, nu=0.1)).fit(Xtr)
         Z = oc.decision_function(grid).reshape(xx.shape)
+        probe = np.array([[4.0, 4.0]])
+        probe_decision = float(oc.decision_function(probe)[0])
         fig = chart_fig(); ax = fig.add_axes([0.08, 0.1, 0.84, 0.78])
         ax.contourf(xx, yy, Z, levels=[Z.min(), 0, Z.max()], colors=[RED_FILL, PRIMARY_FILL], alpha=0.7)
         ax.contour(xx, yy, Z, levels=[0], colors=[INK], linewidths=2)
         ax.scatter(Xtr[:, 0], Xtr[:, 1], s=22, facecolor=INK, edgecolor="none")
+        ax.scatter(probe[:, 0], probe[:, 1], s=90, marker="x", color=RED, linewidths=2.4, zorder=6)
+        ax.text(3.9, 4.55, f"probe [4, 4]\ndecision={probe_decision:.3f}", ha="right",
+                fontsize=11, color=RED, fontweight="bold")
         ax.set_xticks([]); ax.set_yticks([]); ax.set_xlim(-3, 5); ax.set_ylim(-3, 5)
         ax.set_title(f"OCSVM RBF normal boundary  (gamma = {gamma}, nu = 0.1)", fontsize=16, color=INK, fontweight="bold")
         savechart(fig, vid, state)
@@ -868,7 +882,7 @@ def sor_v2():
     vid = "sensor-anomaly-ops-review-v2"
     fixtures = {
         "valid": ("normal request", None, "pass -> detector", GREEN),
-        "unit-error": ("torque = 4500 (rad/s?)", "E_UNIT: out of range", "quarantine", RED),
+        "unit-error": ("torque = 4500 (rad/s?)", "E_UNIT: outside 0..1000 Nm contract", "quarantine", RED),
         "timestamp-reversal": ("ts < previous ts", "E_TSORDER: reversed", "quarantine", RED),
         "missing-sensor": ("torque = null", "E_MISSING: null field", "quarantine", RED),
     }

@@ -15,12 +15,12 @@ from pathlib import Path
 
 import numpy as np
 
-SRC = "/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/src"
+SRC = str(Path(__file__).resolve().parent)
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 import clusterviz as cv
 
-OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/frames/likelihood-complexity-review")
+OUT = Path(__file__).resolve().parent.parent / "frames" / "likelihood-complexity-review"
 
 K = np.array([1, 2, 3, 4, 5])
 # 정성적(도식) 곡선 — 벤치마크 수치 아님, 0..1 임의 단위

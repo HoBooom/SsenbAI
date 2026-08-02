@@ -1,6 +1,6 @@
-<!-- Equalized odds in ROC space: two groups have different ROC curves, so any common (FPR, TPR) target forces group-specific thresholds or randomization. Data: hardcoded fixture, deterministic. No randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Equalized odds in ROC space</title><style>
+<!-- DESIGN v3.1 · source-sha256=d3f91b89361d4459ffeb4a18aa334a48d15da56f08917ed8cf2c5f739c621494 · Source note: Equalized odds in ROC space: two groups have different ROC curves, so any common (FPR, TPR) target forces group-specific thresholds or randomization. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>ROC 공간의 오차 균등</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -24,39 +24,43 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
 .cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-</style></head><body>
-<p class="kicker">Equalized odds</p>
-<h1>One (FPR, TPR) target, two different ROC curves</h1>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<p class="kicker">오차 균등(TPR·FPR)</p>
+<h1>ROC 공간의 오차 균등</h1>
 <div class="steps" id="tabs" role="group"></div>
 <div class="legend">
-<span><span class="sw" style="background:var(--viz-primary)"></span>ROC group A</span>
-<span><span class="sw" style="background:var(--viz-orange)"></span>ROC group B</span>
-<span><span class="sw" style="background:var(--viz-accent)"></span>common target</span>
+<span><span class="sw" style="background:var(--viz-primary)"></span>ROC 집단 A</span>
+<span><span class="sw" style="background:var(--viz-orange)"></span>ROC 집단 B</span>
+<span><span class="sw" style="background:var(--viz-accent)"></span>공통 목표</span>
 </div>
-<div class="stage"><svg viewBox="0 0 700 212" role="img" aria-label="ROC curves of two groups with a common FPR TPR target point"><g id="g"></g></svg></div>
+<div class="stage"><svg viewBox="0 0 700 212" role="img" aria-label="ROC 공간의 오차 균등 인터랙티브 시각자료"><g id="g"></g></svg></div>
 <div class="readout">
-<div class="cell"><div class="k">target FPR</div><div class="v" id="tf">-</div></div>
-<div class="cell"><div class="k">target TPR</div><div class="v" id="tt">-</div></div>
-<div class="cell"><div class="k">A curve @ target FPR</div><div class="v" id="ca">-</div></div>
-<div class="cell"><div class="k">B curve @ target FPR</div><div class="v" id="cb">-</div></div>
+<div class="cell"><div class="k">목표 FPR</div><div class="v" id="tf">-</div></div>
+<div class="cell"><div class="k">목표 TPR</div><div class="v" id="tt">-</div></div>
+<div class="cell"><div class="k">A 곡선 @ 목표 FPR</div><div class="v" id="ca">-</div></div>
+<div class="cell"><div class="k">B 곡선 @ 목표 FPR</div><div class="v" id="cb">-</div></div>
 </div>
 <p class="note" id="story"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["conservative", "neutral", "aggressive"];(function(){
 var F=[0,0.05,0.12,0.22,0.35,0.5,0.7,1];
 var A=[0,0.35,0.55,0.70,0.82,0.90,0.96,1];
 var B=[0,0.315,0.495,0.63,0.738,0.81,0.864,0.90];
 var STEPS=[
- {label:"conservative",f:0.12,t:0.52,ca:0.55,cb:0.50,
-  story:"Conservative target (FPR 0.12, TPR 0.52): at this FPR the curves give A 0.55 but B only 0.50. To land both groups on the same point, B needs a looser rule or randomization between thresholds - one shared cutoff cannot do it."},
- {label:"neutral",f:0.22,t:0.63,ca:0.70,cb:0.63,
-  story:"Neutral target (FPR 0.22, TPR 0.63): B's curve passes through it, but A's curve is above at 0.70 - A must be operated below its own curve, giving up achievable recall to satisfy the constraint."},
- {label:"aggressive",f:0.35,t:0.74,ca:0.82,cb:0.74,
-  story:"Aggressive target (FPR 0.35, TPR 0.74): more recall for everyone, but everyone also pays the higher FPR, and A still sacrifices 0.08 of achievable TPR. Equalized odds is a constraint you pay for, not a knob you turn for free."}];
+ {label:"보수적 목표",f:0.12,t:0.52,ca:0.55,cb:0.50,
+  story:"낮은 FPR 목표에서 두 ROC의 TPR 차이를 봅니다."},
+ {label:"중간 목표",f:0.22,t:0.63,ca:0.70,cb:0.63,
+  story:"공통 목표에 도달하려면 집단별 임곗값이 다름을 봅니다."},
+ {label:"공격적 목표",f:0.35,t:0.74,ca:0.82,cb:0.74,
+  story:"더 높은 TPR의 대가로 FPR이 커짐을 봅니다."}];
 var X0=60,Y0=186,W=360,H=170;
 function px(f){return X0+f*W}function py(t){return Y0-t*H}
 function poly(ts){var p=[];for(var i=0;i<F.length;i++)p.push(px(F[i])+','+py(ts[i]));return p.join(' ')}
-function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
- var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
+function tabs(labels,cb){var t=document.getElementById("tabs");labels.forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");b.onclick=function(){cb(i);
  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
  t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
 tabs(STEPS.map(function(s){return s.label}),render);
@@ -78,18 +82,47 @@ function render(k){
  +'<line x1="'+(px(s.f)-10)+'" y1="'+py(s.ca)+'" x2="'+(px(s.f)+10)+'" y2="'+py(s.ca)+'" stroke="var(--viz-primary)" stroke-width="2.5"/>'
  +'<line x1="'+(px(s.f)-10)+'" y1="'+py(s.cb)+'" x2="'+(px(s.f)+10)+'" y2="'+py(s.cb)+'" stroke="var(--viz-orange)" stroke-width="2.5"/>'
  +'<circle cx="'+px(s.f)+'" cy="'+py(s.t)+'" r="8.5" fill="var(--viz-accent)" stroke="#fff" stroke-width="2"/>';
- g+='<text x="455" y="60" font-size="12" font-weight="900" fill="var(--viz-accent)">target FPR '+s.f.toFixed(2)+' - TPR '+s.t.toFixed(2)+'</text>'
- +'<text x="455" y="84" font-size="11.5" font-weight="700" fill="var(--viz-primary)">A curve here: TPR '+s.ca.toFixed(2)+'</text>'
- +'<text x="455" y="104" font-size="11.5" font-weight="700" fill="var(--viz-orange)">B curve here: TPR '+s.cb.toFixed(2)+'</text>'
- +'<text x="455" y="134" font-size="11" font-weight="600" fill="var(--viz-muted)">one shared score cutoff cannot</text>'
- +'<text x="455" y="150" font-size="11" font-weight="600" fill="var(--viz-muted)">put both groups on this point:</text>'
- +'<text x="455" y="166" font-size="11" font-weight="600" fill="var(--viz-muted)">group-specific thresholds or</text>'
- +'<text x="455" y="182" font-size="11" font-weight="600" fill="var(--viz-muted)">randomization is required.</text>';
- document.getElementById('g').innerHTML=g;
- document.getElementById('tf').textContent=s.f.toFixed(2);
- document.getElementById('tt').textContent=s.t.toFixed(2);
- document.getElementById('ca').textContent=s.ca.toFixed(2);
- document.getElementById('cb').textContent=s.cb.toFixed(2);
- document.getElementById('story').textContent=s.story;
+ g+='<text x="455" y="60" font-size="12" font-weight="900" fill="var(--viz-accent)">목표 FPR '+s.f.toFixed(2)+' - TPR '+s.t.toFixed(2)+'</text>'
+ +'<text x="455" y="84" font-size="11.5" font-weight="700" fill="var(--viz-primary)">A 현재 곡선의 TPR '+s.ca.toFixed(2)+'</text>'
+ +'<text x="455" y="104" font-size="11.5" font-weight="700" fill="var(--viz-orange)">B 현재 곡선의 TPR '+s.cb.toFixed(2)+'</text>'
+ +'<text x="455" y="134" font-size="11" font-weight="600" fill="var(--viz-muted)">하나의 공통 점수 임곗값으로는</text>'
+ +'<text x="455" y="150" font-size="11" font-weight="600" fill="var(--viz-muted)">두 집단을 이 점에 함께 놓을 수 없습니다:</text>'
+ +'<text x="455" y="166" font-size="11" font-weight="600" fill="var(--viz-muted)">집단별 임곗값 또는</text>'
+ +'<text x="455" y="182" font-size="11" font-weight="600" fill="var(--viz-muted)">무작위화가 필요합니다.</text>';
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("tf").textContent=s.f.toFixed(2);
+ document.getElementById("tt").textContent=s.t.toFixed(2);
+ document.getElementById("ca").textContent=s.ca.toFixed(2);
+ document.getElementById("cb").textContent=s.cb.toFixed(2);
+ document.getElementById("story").textContent=s.story;
 }
-render(0);})();</script></body></html>
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="fairness-metrics-tradeoff-v4-state-1-description">원인: 보수적 목표 조건을 선택했습니다. 화면 변화: 낮은 FPR 목표에서 두 ROC의 TPR 차이를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 보수적 목표 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="fairness-metrics-tradeoff-v4-state-2-description">원인: 중간 목표 조건을 선택했습니다. 화면 변화: 공통 목표에 도달하려면 집단별 임곗값이 다름을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 중간 목표 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="fairness-metrics-tradeoff-v4-state-3-description">원인: 공격적 목표 조건을 선택했습니다. 화면 변화: 더 높은 TPR의 대가로 FPR이 커짐을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 공격적 목표 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "One (FPR, TPR) target, two different ROC curves", "states_en": ["conservative", "neutral", "aggressive"], "learner_strings_en": ["';\n document.getElementById('g').innerHTML=g;\n document.getElementById('tf').textContent=s.f.toFixed(2);\n document.getElementById('tt').textContent=s.t.toFixed(2);\n document.getElementById('ca').textContent=s.ca.toFixed(2);\n document.getElementById('cb').textContent=s.cb.toFixed(2);\n document.getElementById('story').textContent=s.story;\n}\nrender(0);})();", "';\n g+='", "(function(){\nvar F=[0,0.05,0.12,0.22,0.35,0.5,0.7,1];\nvar A=[0,0.35,0.55,0.70,0.82,0.90,0.96,1];\nvar B=[0,0.315,0.495,0.63,0.738,0.81,0.864,0.90];\nvar STEPS=[\n {label:\"conservative\",f:0.12,t:0.52,ca:0.55,cb:0.50,\n  story:\"Conservative target (FPR 0.12, TPR 0.52): at this FPR the curves give A 0.55 but B only 0.50. To land both groups on the same point, B needs a looser rule or randomization between thresholds - one shared cutoff cannot do it.\"},\n {label:\"neutral\",f:0.22,t:0.63,ca:0.70,cb:0.63,\n  story:\"Neutral target (FPR 0.22, TPR 0.63): B's curve passes through it, but A's curve is above at 0.70 - A must be operated below its own curve, giving up achievable recall to satisfy the constraint.\"},\n {label:\"aggressive\",f:0.35,t:0.74,ca:0.82,cb:0.74,\n  story:\"Aggressive target (FPR 0.35, TPR 0.74): more recall for everyone, but everyone also pays the higher FPR, and A still sacrifices 0.08 of achievable TPR. Equalized odds is a constraint you pay for, not a knob you turn for free.\"}];\nvar X0=60,Y0=186,W=360,H=170;\nfunction px(f){return X0+f*W}function py(t){return Y0-t*H}\nfunction poly(ts){var p=[];for(var i=0;i", "- TPR", "A", "A curve @ target FPR", "A curve here: TPR '+s.ca.toFixed(2)+'", "Aggressive target (FPR 0.35, TPR 0.74): more recall for everyone, but everyone also pays the higher FPR, and A still sacrifices 0.08 of achievable TPR. Equalized odds is a constraint you pay for, not a knob you turn for free.", "B", "B curve @ target FPR", "B curve here: TPR '+s.cb.toFixed(2)+'", "Conservative target (FPR 0.12, TPR 0.52): at this FPR the curves give A 0.55 but B only 0.50. To land both groups on the same point, B needs a looser rule or randomization between thresholds - one shared cutoff cannot do it.", "Equalized odds", "Equalized odds in ROC space", "FPR", "Inter", "Neutral target (FPR 0.22, TPR 0.63): B's curve passes through it, but A's curve is above at 0.70 - A must be operated below its own curve, giving up achievable recall to satisfy the constraint.", "One (FPR, TPR) target, two different ROC curves", "Pretendard", "ROC curves of two groups with a common FPR TPR target point", "ROC group A", "ROC group B", "TPR", "common target", "group", "group-specific thresholds or", "neutral", "one shared score cutoff cannot", "put both groups on this point:", "randomization is required.", "target FPR", "target FPR '+s.f.toFixed(2)+' - TPR '+s.t.toFixed(2)+'", "target TPR", "width=device-width,initial-scale=1"], "source_sha256": "d3f91b89361d4459ffeb4a18aa334a48d15da56f08917ed8cf2c5f739c621494"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"fprs": [0, 0.05, 0.12, 0.22, 0.35, 0.5, 0.7, 1], "group_a_tpr": [0, 0.35, 0.55, 0.7, 0.82, 0.9, 0.96, 1], "target_fpr": 0.35}, "claims": [{"id": "group-a-tpr-at-aggressive-target", "shown_as": "FPR 0.35에서 집단 A 곡선의 TPR", "js": "group_a_tpr[fprs.indexOf(target_fpr)]", "ref": "group_a_tpr[fprs.index(target_fpr)]", "value": 0.82, "tol": 1e-09, "in_asset": "0.82"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+function mean(xs){return sum(xs)/xs.length;}
+function countInBin(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function worstBandGap(ys,x,slope,intercept,band){var center=intercept+slope*x;return Math.max.apply(null,ys.map(function(y){return Math.max(0,Math.abs(y-center)-band);}));}
+function roundedShiftMargin(points,shift){function f(x,y){return y-(387-(414/540)*(x-210));}var margins=[];points.forEach(function(p){if(f(p[0],p[1])<0)margins.push(-f(p[0]+shift,p[1]));});return Math.round(mean(margins));}
+return {sum:sum,mean:mean,countInBin:countInBin,worstBandGap:worstBandGap,roundedShiftMargin:roundedShiftMargin};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "보수적 목표", "description_id": "fairness-metrics-tradeoff-v4-state-1-description", "description": "원인: 보수적 목표 조건을 선택했습니다. 화면 변화: 낮은 FPR 목표에서 두 ROC의 TPR 차이를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 보수적 목표 조건의 영향을 확인할 수 있습니다."}, {"label": "중간 목표", "description_id": "fairness-metrics-tradeoff-v4-state-2-description", "description": "원인: 중간 목표 조건을 선택했습니다. 화면 변화: 공통 목표에 도달하려면 집단별 임곗값이 다름을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 중간 목표 조건의 영향을 확인할 수 있습니다."}, {"label": "공격적 목표", "description_id": "fairness-metrics-tradeoff-v4-state-3-description", "description": "원인: 공격적 목표 조건을 선택했습니다. 화면 변화: 더 높은 TPR의 대가로 FPR이 커짐을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 공격적 목표 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"ROC 공간의 오차 균등"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

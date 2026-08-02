@@ -1,0 +1,1136 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>상위 k건 큐와 포착 밀도</title>
+<!-- DESIGN v3.1 migration. Fixture, seed, state count/order and learning intent are preserved from render_all.v2-frames.py.bak. -->
+<style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}body{margin:0;padding:14px;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);-webkit-font-smoothing:antialiased}
+.kicker{margin:0 0 4px;color:var(--viz-accent);font-size:11px;font-weight:800;letter-spacing:.08em}h1{margin:0 0 7px;font-size:18px;line-height:1.3}.purpose{margin:0 0 10px;color:var(--viz-ink-70);font-size:12.5px;line-height:1.5}
+.steps{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}.steps button{border:1px solid var(--viz-ink);border-radius:var(--viz-radius-btn);background:var(--viz-paper);color:var(--viz-ink);padding:6px 11px;font:700 12px var(--viz-font);cursor:pointer}.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);background:var(--viz-paper);overflow:hidden}.frame{display:none}.frame.on{display:block}.frame svg{display:block;width:100%;height:auto}.story{display:none;min-height:42px;margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--viz-primary);background:var(--viz-primary-soft);font-size:12.5px;line-height:1.55}.story.on{display:block}.boundary{margin:8px 0 0;color:var(--viz-muted);font-size:11.5px;line-height:1.5}.boundary strong{color:var(--viz-accent)}
+@media(max-width:480px){body{padding:10px}h1{font-size:16px}.purpose,.story{font-size:11.5px}.steps button{font-size:11px;padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<p class="kicker" data-en="chapter 14 · anomaly detection">14장 · 이상탐지와 희귀 사건</p>
+<h1 data-en="evaluation-scarce-labels-v2">상위 k건 큐와 포착 밀도</h1>
+<p class="purpose">상태를 바꾸며 무엇이 고정되고 어떤 운영 판단이 달라지는지 확인합니다.</p>
+<div class="steps" role="group" aria-label="시각자료 상태"><button type="button" data-state="k5" aria-pressed="true" data-en="k=5">상위 5건</button><button type="button" data-state="k10" aria-pressed="false" data-en="k=10">상위 10건</button><button type="button" data-state="k20" aria-pressed="false" data-en="k=20">상위 20건</button></div>
+<div class="stage"><div class="frame on" data-state="k5"><svg role="img" aria-label="작은 k에서 precision이 높고 이미 recall 1.0에 도달한 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="evaluation-scarce-labels-v2-k5-figure_1">
+  <g id="evaluation-scarce-labels-v2-k5-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="evaluation-scarce-labels-v2-k5-axes_1">
+   <g id="evaluation-scarce-labels-v2-k5-patch_2">
+    <path d="M 114.2784 99.896944
+L 462.6432 99.896944
+L 462.6432 86.423602
+L 114.2784 86.423602
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k5-peef785f37f)" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-patch_3">
+    <path d="M 114.2784 117.674271
+L 462.6432 117.674271
+L 462.6432 104.200929
+L 114.2784 104.200929
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k5-peef785f37f)" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-patch_4">
+    <path d="M 114.2784 135.451598
+L 462.6432 135.451598
+L 462.6432 121.978256
+L 114.2784 121.978256
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k5-peef785f37f)" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-patch_5">
+    <path d="M 114.2784 153.228925
+L 462.6432 153.228925
+L 462.6432 139.755582
+L 114.2784 139.755582
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k5-peef785f37f)" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-patch_6">
+    <path d="M 114.2784 171.006252
+L 462.6432 171.006252
+L 462.6432 157.532909
+L 114.2784 157.532909
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k5-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-patch_7">
+    <path d="M 114.2784 188.783579
+L 462.6432 188.783579
+L 462.6432 175.310236
+L 114.2784 175.310236
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k5-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-patch_8">
+    <path d="M 114.2784 206.560905
+L 462.6432 206.560905
+L 462.6432 193.087563
+L 114.2784 193.087563
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k5-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-patch_9">
+    <path d="M 114.2784 224.338232
+L 462.6432 224.338232
+L 462.6432 210.86489
+L 114.2784 210.86489
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k5-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-patch_10">
+    <path d="M 114.2784 242.115559
+L 462.6432 242.115559
+L 462.6432 228.642217
+L 114.2784 228.642217
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k5-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-patch_11">
+    <path d="M 114.2784 259.892886
+L 462.6432 259.892886
+L 462.6432 246.419543
+L 114.2784 246.419543
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k5-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-patch_12">
+    <path d="M 114.2784 277.670213
+L 462.6432 277.670213
+L 462.6432 264.19687
+L 114.2784 264.19687
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k5-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-patch_13">
+    <path d="M 114.2784 295.44754
+L 462.6432 295.44754
+L 462.6432 281.974197
+L 114.2784 281.974197
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k5-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-patch_14">
+    <path d="M 114.2784 313.224866
+L 462.6432 313.224866
+L 462.6432 299.751524
+L 114.2784 299.751524
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k5-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-patch_15">
+    <path d="M 114.2784 331.002193
+L 462.6432 331.002193
+L 462.6432 317.528851
+L 114.2784 317.528851
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k5-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-patch_16">
+    <path d="M 114.2784 348.77952
+L 462.6432 348.77952
+L 462.6432 335.306178
+L 114.2784 335.306178
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k5-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-patch_17">
+    <path d="M 114.2784 366.556847
+L 462.6432 366.556847
+L 462.6432 353.083504
+L 114.2784 353.083504
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k5-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-patch_18">
+    <path d="M 114.2784 384.334174
+L 462.6432 384.334174
+L 462.6432 370.860831
+L 114.2784 370.860831
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k5-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-patch_19">
+    <path d="M 114.2784 402.1115
+L 462.6432 402.1115
+L 462.6432 388.638158
+L 114.2784 388.638158
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k5-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-patch_20">
+    <path d="M 114.2784 419.888827
+L 462.6432 419.888827
+L 462.6432 406.415485
+L 114.2784 406.415485
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k5-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-patch_21">
+    <path d="M 114.2784 437.666154
+L 462.6432 437.666154
+L 462.6432 424.192812
+L 114.2784 424.192812
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k5-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-line2d_1">
+    <path d="M 94.9248 173.158244
+L 481.9968 173.158244
+" clip-path="url(#evaluation-scarce-labels-v2-k5-peef785f37f)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_1">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="96.712519" transform="rotate(-0 133.632 96.712519)">e01</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_2">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="96.712519" transform="rotate(-0 288.4608 96.712519)">점수(점수(score)) 0.98</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_3">
+    <text style="font-weight: 700; font-size: 9px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-accent)" x="423.936" y="96.357295" transform="rotate(-0 423.936 96.357295)">고장(고장(fault))</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_4">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="114.489846" transform="rotate(-0 133.632 114.489846)">e04</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_5">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="114.489846" transform="rotate(-0 288.4608 114.489846)">점수(점수(score)) 0.91</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_6">
+    <text style="font-weight: 700; font-size: 9px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-accent)" x="423.936" y="114.134621" transform="rotate(-0 423.936 114.134621)">고장(고장(fault))</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_7">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="132.267173" transform="rotate(-0 133.632 132.267173)">e07</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_8">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="132.267173" transform="rotate(-0 288.4608 132.267173)">점수(점수(score)) 0.82</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_9">
+    <text style="font-weight: 700; font-size: 9px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-accent)" x="423.936" y="131.911948" transform="rotate(-0 423.936 131.911948)">고장(고장(fault))</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_10">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="150.0445" transform="rotate(-0 133.632 150.0445)">e12</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_11">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="150.0445" transform="rotate(-0 288.4608 150.0445)">점수(점수(score)) 0.76</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_12">
+    <text style="font-weight: 700; font-size: 9px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-accent)" x="423.936" y="149.689275" transform="rotate(-0 423.936 149.689275)">고장(고장(fault))</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_13">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="167.821827" transform="rotate(-0 133.632 167.821827)">e02</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_14">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="167.821827" transform="rotate(-0 288.4608 167.821827)">점수(점수(score)) 0.72</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_15">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="185.599153" transform="rotate(-0 133.632 185.599153)">e08</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_16">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="185.599153" transform="rotate(-0 288.4608 185.599153)">점수(점수(score)) 0.61</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_17">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="203.37648" transform="rotate(-0 133.632 203.37648)">e09</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_18">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="203.37648" transform="rotate(-0 288.4608 203.37648)">점수(점수(score)) 0.55</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_19">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="221.153807" transform="rotate(-0 133.632 221.153807)">e05</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_20">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="221.153807" transform="rotate(-0 288.4608 221.153807)">점수(점수(score)) 0.50</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_21">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="238.931134" transform="rotate(-0 133.632 238.931134)">e10</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_22">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="238.931134" transform="rotate(-0 288.4608 238.931134)">점수(점수(score)) 0.48</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_23">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="256.708461" transform="rotate(-0 133.632 256.708461)">e06</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_24">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="256.708461" transform="rotate(-0 288.4608 256.708461)">점수(점수(score)) 0.42</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_25">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="274.485788" transform="rotate(-0 133.632 274.485788)">e11</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_26">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="274.485788" transform="rotate(-0 288.4608 274.485788)">점수(점수(score)) 0.39</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_27">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="292.263114" transform="rotate(-0 133.632 292.263114)">e00</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_28">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="292.263114" transform="rotate(-0 288.4608 292.263114)">점수(점수(score)) 0.30</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_29">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="310.040441" transform="rotate(-0 133.632 310.040441)">e13</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_30">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="310.040441" transform="rotate(-0 288.4608 310.040441)">점수(점수(score)) 0.28</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_31">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="327.817768" transform="rotate(-0 133.632 327.817768)">e14</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_32">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="327.817768" transform="rotate(-0 288.4608 327.817768)">점수(점수(score)) 0.25</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_33">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="345.595095" transform="rotate(-0 133.632 345.595095)">e03</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_34">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="345.595095" transform="rotate(-0 288.4608 345.595095)">점수(점수(score)) 0.20</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_35">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="363.372422" transform="rotate(-0 133.632 363.372422)">e15</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_36">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="363.372422" transform="rotate(-0 288.4608 363.372422)">점수(점수(score)) 0.18</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_37">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="381.149749" transform="rotate(-0 133.632 381.149749)">e16</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_38">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="381.149749" transform="rotate(-0 288.4608 381.149749)">점수(점수(score)) 0.15</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_39">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="398.927075" transform="rotate(-0 133.632 398.927075)">e17</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_40">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="398.927075" transform="rotate(-0 288.4608 398.927075)">점수(점수(score)) 0.12</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_41">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="416.704402" transform="rotate(-0 133.632 416.704402)">e18</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_42">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="416.704402" transform="rotate(-0 288.4608 416.704402)">점수(점수(score)) 0.08</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_43">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="434.481729" transform="rotate(-0 133.632 434.481729)">e19</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_44">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="434.481729" transform="rotate(-0 288.4608 434.481729)">점수(점수(score)) 0.05</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_45">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); fill: var(--viz-ink)" transform="translate(89.86592 160.029606) rotate(-90)">상위 5건</text>
+   </g>
+  </g>
+  <g id="evaluation-scarce-labels-v2-k5-axes_2">
+   <g id="evaluation-scarce-labels-v2-k5-text_46">
+    <text style="font-weight: 700; font-size: 18px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="700.416" y="103.26528" transform="rotate(-0 700.416 103.26528)">k = 5</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_47">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-accent)" transform="translate(700.416 155.615965)">포착한 고장</text>
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-accent)" transform="translate(700.416 172.31616)">4 / 4</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_48">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(700.416 238.818614)">정밀도(정밀도(precision))@5</text>
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(700.416 256.71168)">0.800</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_49">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-green)" transform="translate(700.416 323.214134)">재현율(재현율(recall))@5</text>
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-green)" transform="translate(700.416 341.1072)">1.000</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k5-text_50">
+    <text style="font-size: 11px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(700.416 391.587236)">k가 커질수록:</text>
+    <text style="font-size: 11px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(700.416 404.708818)">재현율(재현율(recall)) holds,</text>
+    <text style="font-size: 11px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(700.416 417.8304)">정밀도(정밀도(precision)) falls</text>
+   </g>
+  </g>
+  <g id="evaluation-scarce-labels-v2-k5-text_51">
+   <text style="font-weight: 700; font-size: 16px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="36.288" transform="rotate(-0 460.8 36.288)">점수(점수(score))-ordered 검토 queue (top = 가장 비정상)</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="evaluation-scarce-labels-v2-k5-peef785f37f">
+   <rect x="36.864" y="72.576" width="645.12" height="383.616"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-state="k10"><svg role="img" aria-label="k를 키워도 recall은 유지되고 precision만 떨어진 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="evaluation-scarce-labels-v2-k10-figure_1">
+  <g id="evaluation-scarce-labels-v2-k10-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="evaluation-scarce-labels-v2-k10-axes_1">
+   <g id="evaluation-scarce-labels-v2-k10-patch_2">
+    <path d="M 114.2784 99.896944
+L 462.6432 99.896944
+L 462.6432 86.423602
+L 114.2784 86.423602
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k10-peef785f37f)" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-patch_3">
+    <path d="M 114.2784 117.674271
+L 462.6432 117.674271
+L 462.6432 104.200929
+L 114.2784 104.200929
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k10-peef785f37f)" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-patch_4">
+    <path d="M 114.2784 135.451598
+L 462.6432 135.451598
+L 462.6432 121.978256
+L 114.2784 121.978256
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k10-peef785f37f)" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-patch_5">
+    <path d="M 114.2784 153.228925
+L 462.6432 153.228925
+L 462.6432 139.755582
+L 114.2784 139.755582
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k10-peef785f37f)" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-patch_6">
+    <path d="M 114.2784 171.006252
+L 462.6432 171.006252
+L 462.6432 157.532909
+L 114.2784 157.532909
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k10-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-patch_7">
+    <path d="M 114.2784 188.783579
+L 462.6432 188.783579
+L 462.6432 175.310236
+L 114.2784 175.310236
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k10-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-patch_8">
+    <path d="M 114.2784 206.560905
+L 462.6432 206.560905
+L 462.6432 193.087563
+L 114.2784 193.087563
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k10-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-patch_9">
+    <path d="M 114.2784 224.338232
+L 462.6432 224.338232
+L 462.6432 210.86489
+L 114.2784 210.86489
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k10-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-patch_10">
+    <path d="M 114.2784 242.115559
+L 462.6432 242.115559
+L 462.6432 228.642217
+L 114.2784 228.642217
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k10-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-patch_11">
+    <path d="M 114.2784 259.892886
+L 462.6432 259.892886
+L 462.6432 246.419543
+L 114.2784 246.419543
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k10-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-patch_12">
+    <path d="M 114.2784 277.670213
+L 462.6432 277.670213
+L 462.6432 264.19687
+L 114.2784 264.19687
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k10-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-patch_13">
+    <path d="M 114.2784 295.44754
+L 462.6432 295.44754
+L 462.6432 281.974197
+L 114.2784 281.974197
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k10-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-patch_14">
+    <path d="M 114.2784 313.224866
+L 462.6432 313.224866
+L 462.6432 299.751524
+L 114.2784 299.751524
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k10-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-patch_15">
+    <path d="M 114.2784 331.002193
+L 462.6432 331.002193
+L 462.6432 317.528851
+L 114.2784 317.528851
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k10-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-patch_16">
+    <path d="M 114.2784 348.77952
+L 462.6432 348.77952
+L 462.6432 335.306178
+L 114.2784 335.306178
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k10-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-patch_17">
+    <path d="M 114.2784 366.556847
+L 462.6432 366.556847
+L 462.6432 353.083504
+L 114.2784 353.083504
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k10-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-patch_18">
+    <path d="M 114.2784 384.334174
+L 462.6432 384.334174
+L 462.6432 370.860831
+L 114.2784 370.860831
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k10-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-patch_19">
+    <path d="M 114.2784 402.1115
+L 462.6432 402.1115
+L 462.6432 388.638158
+L 114.2784 388.638158
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k10-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-patch_20">
+    <path d="M 114.2784 419.888827
+L 462.6432 419.888827
+L 462.6432 406.415485
+L 114.2784 406.415485
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k10-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-patch_21">
+    <path d="M 114.2784 437.666154
+L 462.6432 437.666154
+L 462.6432 424.192812
+L 114.2784 424.192812
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k10-peef785f37f)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-line2d_1">
+    <path d="M 94.9248 262.044878
+L 481.9968 262.044878
+" clip-path="url(#evaluation-scarce-labels-v2-k10-peef785f37f)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_1">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="96.712519" transform="rotate(-0 133.632 96.712519)">e01</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_2">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="96.712519" transform="rotate(-0 288.4608 96.712519)">점수(점수(score)) 0.98</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_3">
+    <text style="font-weight: 700; font-size: 9px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-accent)" x="423.936" y="96.357295" transform="rotate(-0 423.936 96.357295)">고장(고장(fault))</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_4">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="114.489846" transform="rotate(-0 133.632 114.489846)">e04</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_5">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="114.489846" transform="rotate(-0 288.4608 114.489846)">점수(점수(score)) 0.91</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_6">
+    <text style="font-weight: 700; font-size: 9px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-accent)" x="423.936" y="114.134621" transform="rotate(-0 423.936 114.134621)">고장(고장(fault))</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_7">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="132.267173" transform="rotate(-0 133.632 132.267173)">e07</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_8">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="132.267173" transform="rotate(-0 288.4608 132.267173)">점수(점수(score)) 0.82</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_9">
+    <text style="font-weight: 700; font-size: 9px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-accent)" x="423.936" y="131.911948" transform="rotate(-0 423.936 131.911948)">고장(고장(fault))</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_10">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="150.0445" transform="rotate(-0 133.632 150.0445)">e12</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_11">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="150.0445" transform="rotate(-0 288.4608 150.0445)">점수(점수(score)) 0.76</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_12">
+    <text style="font-weight: 700; font-size: 9px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-accent)" x="423.936" y="149.689275" transform="rotate(-0 423.936 149.689275)">고장(고장(fault))</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_13">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="167.821827" transform="rotate(-0 133.632 167.821827)">e02</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_14">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="167.821827" transform="rotate(-0 288.4608 167.821827)">점수(점수(score)) 0.72</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_15">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="185.599153" transform="rotate(-0 133.632 185.599153)">e08</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_16">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="185.599153" transform="rotate(-0 288.4608 185.599153)">점수(점수(score)) 0.61</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_17">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="203.37648" transform="rotate(-0 133.632 203.37648)">e09</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_18">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="203.37648" transform="rotate(-0 288.4608 203.37648)">점수(점수(score)) 0.55</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_19">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="221.153807" transform="rotate(-0 133.632 221.153807)">e05</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_20">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="221.153807" transform="rotate(-0 288.4608 221.153807)">점수(점수(score)) 0.50</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_21">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="238.931134" transform="rotate(-0 133.632 238.931134)">e10</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_22">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="238.931134" transform="rotate(-0 288.4608 238.931134)">점수(점수(score)) 0.48</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_23">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="256.708461" transform="rotate(-0 133.632 256.708461)">e06</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_24">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="256.708461" transform="rotate(-0 288.4608 256.708461)">점수(점수(score)) 0.42</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_25">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="274.485788" transform="rotate(-0 133.632 274.485788)">e11</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_26">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="274.485788" transform="rotate(-0 288.4608 274.485788)">점수(점수(score)) 0.39</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_27">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="292.263114" transform="rotate(-0 133.632 292.263114)">e00</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_28">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="292.263114" transform="rotate(-0 288.4608 292.263114)">점수(점수(score)) 0.30</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_29">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="310.040441" transform="rotate(-0 133.632 310.040441)">e13</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_30">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="310.040441" transform="rotate(-0 288.4608 310.040441)">점수(점수(score)) 0.28</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_31">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="327.817768" transform="rotate(-0 133.632 327.817768)">e14</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_32">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="327.817768" transform="rotate(-0 288.4608 327.817768)">점수(점수(score)) 0.25</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_33">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="345.595095" transform="rotate(-0 133.632 345.595095)">e03</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_34">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="345.595095" transform="rotate(-0 288.4608 345.595095)">점수(점수(score)) 0.20</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_35">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="363.372422" transform="rotate(-0 133.632 363.372422)">e15</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_36">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="363.372422" transform="rotate(-0 288.4608 363.372422)">점수(점수(score)) 0.18</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_37">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="381.149749" transform="rotate(-0 133.632 381.149749)">e16</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_38">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="381.149749" transform="rotate(-0 288.4608 381.149749)">점수(점수(score)) 0.15</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_39">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="398.927075" transform="rotate(-0 133.632 398.927075)">e17</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_40">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="398.927075" transform="rotate(-0 288.4608 398.927075)">점수(점수(score)) 0.12</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_41">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="416.704402" transform="rotate(-0 133.632 416.704402)">e18</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_42">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="416.704402" transform="rotate(-0 288.4608 416.704402)">점수(점수(score)) 0.08</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_43">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="434.481729" transform="rotate(-0 133.632 434.481729)">e19</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_44">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="434.481729" transform="rotate(-0 288.4608 434.481729)">점수(점수(score)) 0.05</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_45">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); fill: var(--viz-ink)" transform="translate(89.86592 207.73511) rotate(-90)">상위 10건</text>
+   </g>
+  </g>
+  <g id="evaluation-scarce-labels-v2-k10-axes_2">
+   <g id="evaluation-scarce-labels-v2-k10-text_46">
+    <text style="font-weight: 700; font-size: 18px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="700.416" y="103.26528" transform="rotate(-0 700.416 103.26528)">k = 10</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_47">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-accent)" transform="translate(700.416 155.615965)">포착한 고장</text>
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-accent)" transform="translate(700.416 172.31616)">4 / 4</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_48">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(700.416 238.818614)">정밀도(정밀도(precision))@10</text>
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(700.416 256.71168)">0.400</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_49">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-green)" transform="translate(700.416 323.214134)">재현율(재현율(recall))@10</text>
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-green)" transform="translate(700.416 341.1072)">1.000</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k10-text_50">
+    <text style="font-size: 11px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(700.416 391.587236)">k가 커질수록:</text>
+    <text style="font-size: 11px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(700.416 404.708818)">재현율(재현율(recall)) holds,</text>
+    <text style="font-size: 11px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(700.416 417.8304)">정밀도(정밀도(precision)) falls</text>
+   </g>
+  </g>
+  <g id="evaluation-scarce-labels-v2-k10-text_51">
+   <text style="font-weight: 700; font-size: 16px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="36.288" transform="rotate(-0 460.8 36.288)">점수(점수(score))-ordered 검토 queue (top = 가장 비정상)</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="evaluation-scarce-labels-v2-k10-peef785f37f">
+   <rect x="36.864" y="72.576" width="645.12" height="383.616"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-state="k20"><svg role="img" aria-label="전체를 검토해 recall은 그대로이고 precision이 가장 낮은 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="evaluation-scarce-labels-v2-k20-figure_1">
+  <g id="evaluation-scarce-labels-v2-k20-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="evaluation-scarce-labels-v2-k20-axes_1">
+   <g id="evaluation-scarce-labels-v2-k20-patch_2">
+    <path d="M 114.2784 99.896944
+L 462.6432 99.896944
+L 462.6432 86.423602
+L 114.2784 86.423602
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k20-peef785f37f)" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-patch_3">
+    <path d="M 114.2784 117.674271
+L 462.6432 117.674271
+L 462.6432 104.200929
+L 114.2784 104.200929
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k20-peef785f37f)" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-patch_4">
+    <path d="M 114.2784 135.451598
+L 462.6432 135.451598
+L 462.6432 121.978256
+L 114.2784 121.978256
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k20-peef785f37f)" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-patch_5">
+    <path d="M 114.2784 153.228925
+L 462.6432 153.228925
+L 462.6432 139.755582
+L 114.2784 139.755582
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k20-peef785f37f)" style="fill: var(--viz-accent-soft); stroke: var(--viz-accent); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-patch_6">
+    <path d="M 114.2784 171.006252
+L 462.6432 171.006252
+L 462.6432 157.532909
+L 114.2784 157.532909
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k20-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-patch_7">
+    <path d="M 114.2784 188.783579
+L 462.6432 188.783579
+L 462.6432 175.310236
+L 114.2784 175.310236
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k20-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-patch_8">
+    <path d="M 114.2784 206.560905
+L 462.6432 206.560905
+L 462.6432 193.087563
+L 114.2784 193.087563
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k20-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-patch_9">
+    <path d="M 114.2784 224.338232
+L 462.6432 224.338232
+L 462.6432 210.86489
+L 114.2784 210.86489
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k20-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-patch_10">
+    <path d="M 114.2784 242.115559
+L 462.6432 242.115559
+L 462.6432 228.642217
+L 114.2784 228.642217
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k20-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-patch_11">
+    <path d="M 114.2784 259.892886
+L 462.6432 259.892886
+L 462.6432 246.419543
+L 114.2784 246.419543
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k20-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-patch_12">
+    <path d="M 114.2784 277.670213
+L 462.6432 277.670213
+L 462.6432 264.19687
+L 114.2784 264.19687
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k20-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-patch_13">
+    <path d="M 114.2784 295.44754
+L 462.6432 295.44754
+L 462.6432 281.974197
+L 114.2784 281.974197
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k20-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-patch_14">
+    <path d="M 114.2784 313.224866
+L 462.6432 313.224866
+L 462.6432 299.751524
+L 114.2784 299.751524
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k20-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-patch_15">
+    <path d="M 114.2784 331.002193
+L 462.6432 331.002193
+L 462.6432 317.528851
+L 114.2784 317.528851
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k20-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-patch_16">
+    <path d="M 114.2784 348.77952
+L 462.6432 348.77952
+L 462.6432 335.306178
+L 114.2784 335.306178
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k20-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-patch_17">
+    <path d="M 114.2784 366.556847
+L 462.6432 366.556847
+L 462.6432 353.083504
+L 114.2784 353.083504
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k20-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-patch_18">
+    <path d="M 114.2784 384.334174
+L 462.6432 384.334174
+L 462.6432 370.860831
+L 114.2784 370.860831
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k20-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-patch_19">
+    <path d="M 114.2784 402.1115
+L 462.6432 402.1115
+L 462.6432 388.638158
+L 114.2784 388.638158
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k20-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-patch_20">
+    <path d="M 114.2784 419.888827
+L 462.6432 419.888827
+L 462.6432 406.415485
+L 114.2784 406.415485
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k20-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-patch_21">
+    <path d="M 114.2784 437.666154
+L 462.6432 437.666154
+L 462.6432 424.192812
+L 114.2784 424.192812
+z
+" clip-path="url(#evaluation-scarce-labels-v2-k20-peef785f37f)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 1.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-line2d_1">
+    <path d="M 94.9248 439.818146
+L 481.9968 439.818146
+" clip-path="url(#evaluation-scarce-labels-v2-k20-peef785f37f)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_1">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="96.712519" transform="rotate(-0 133.632 96.712519)">e01</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_2">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="96.712519" transform="rotate(-0 288.4608 96.712519)">점수(점수(score)) 0.98</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_3">
+    <text style="font-weight: 700; font-size: 9px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-accent)" x="423.936" y="96.357295" transform="rotate(-0 423.936 96.357295)">고장(고장(fault))</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_4">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="114.489846" transform="rotate(-0 133.632 114.489846)">e04</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_5">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="114.489846" transform="rotate(-0 288.4608 114.489846)">점수(점수(score)) 0.91</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_6">
+    <text style="font-weight: 700; font-size: 9px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-accent)" x="423.936" y="114.134621" transform="rotate(-0 423.936 114.134621)">고장(고장(fault))</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_7">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="132.267173" transform="rotate(-0 133.632 132.267173)">e07</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_8">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="132.267173" transform="rotate(-0 288.4608 132.267173)">점수(점수(score)) 0.82</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_9">
+    <text style="font-weight: 700; font-size: 9px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-accent)" x="423.936" y="131.911948" transform="rotate(-0 423.936 131.911948)">고장(고장(fault))</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_10">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="150.0445" transform="rotate(-0 133.632 150.0445)">e12</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_11">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="150.0445" transform="rotate(-0 288.4608 150.0445)">점수(점수(score)) 0.76</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_12">
+    <text style="font-weight: 700; font-size: 9px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-accent)" x="423.936" y="149.689275" transform="rotate(-0 423.936 149.689275)">고장(고장(fault))</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_13">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="167.821827" transform="rotate(-0 133.632 167.821827)">e02</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_14">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="167.821827" transform="rotate(-0 288.4608 167.821827)">점수(점수(score)) 0.72</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_15">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="185.599153" transform="rotate(-0 133.632 185.599153)">e08</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_16">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="185.599153" transform="rotate(-0 288.4608 185.599153)">점수(점수(score)) 0.61</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_17">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="203.37648" transform="rotate(-0 133.632 203.37648)">e09</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_18">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="203.37648" transform="rotate(-0 288.4608 203.37648)">점수(점수(score)) 0.55</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_19">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="221.153807" transform="rotate(-0 133.632 221.153807)">e05</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_20">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="221.153807" transform="rotate(-0 288.4608 221.153807)">점수(점수(score)) 0.50</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_21">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="238.931134" transform="rotate(-0 133.632 238.931134)">e10</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_22">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="238.931134" transform="rotate(-0 288.4608 238.931134)">점수(점수(score)) 0.48</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_23">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="256.708461" transform="rotate(-0 133.632 256.708461)">e06</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_24">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="256.708461" transform="rotate(-0 288.4608 256.708461)">점수(점수(score)) 0.42</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_25">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="274.485788" transform="rotate(-0 133.632 274.485788)">e11</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_26">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="274.485788" transform="rotate(-0 288.4608 274.485788)">점수(점수(score)) 0.39</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_27">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="292.263114" transform="rotate(-0 133.632 292.263114)">e00</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_28">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="292.263114" transform="rotate(-0 288.4608 292.263114)">점수(점수(score)) 0.30</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_29">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="310.040441" transform="rotate(-0 133.632 310.040441)">e13</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_30">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="310.040441" transform="rotate(-0 288.4608 310.040441)">점수(점수(score)) 0.28</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_31">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="327.817768" transform="rotate(-0 133.632 327.817768)">e14</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_32">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="327.817768" transform="rotate(-0 288.4608 327.817768)">점수(점수(score)) 0.25</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_33">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="345.595095" transform="rotate(-0 133.632 345.595095)">e03</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_34">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="345.595095" transform="rotate(-0 288.4608 345.595095)">점수(점수(score)) 0.20</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_35">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="363.372422" transform="rotate(-0 133.632 363.372422)">e15</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_36">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="363.372422" transform="rotate(-0 288.4608 363.372422)">점수(점수(score)) 0.18</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_37">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="381.149749" transform="rotate(-0 133.632 381.149749)">e16</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_38">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="381.149749" transform="rotate(-0 288.4608 381.149749)">점수(점수(score)) 0.15</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_39">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="398.927075" transform="rotate(-0 133.632 398.927075)">e17</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_40">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="398.927075" transform="rotate(-0 288.4608 398.927075)">점수(점수(score)) 0.12</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_41">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="416.704402" transform="rotate(-0 133.632 416.704402)">e18</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_42">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="416.704402" transform="rotate(-0 288.4608 416.704402)">점수(점수(score)) 0.08</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_43">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="133.632" y="434.481729" transform="rotate(-0 133.632 434.481729)">e19</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_44">
+    <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="288.4608" y="434.481729" transform="rotate(-0 288.4608 434.481729)">점수(점수(score)) 0.05</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_45">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); fill: var(--viz-ink)" transform="translate(89.86592 297.541901) rotate(-90)">상위 20건</text>
+   </g>
+  </g>
+  <g id="evaluation-scarce-labels-v2-k20-axes_2">
+   <g id="evaluation-scarce-labels-v2-k20-text_46">
+    <text style="font-weight: 700; font-size: 18px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="700.416" y="103.26528" transform="rotate(-0 700.416 103.26528)">k = 20</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_47">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-accent)" transform="translate(700.416 155.615965)">포착한 고장</text>
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-accent)" transform="translate(700.416 172.31616)">4 / 4</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_48">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(700.416 238.818614)">정밀도(정밀도(precision))@20</text>
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)" transform="translate(700.416 256.71168)">0.200</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_49">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-green)" transform="translate(700.416 323.214134)">재현율(재현율(recall))@20</text>
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-green)" transform="translate(700.416 341.1072)">1.000</text>
+   </g>
+   <g id="evaluation-scarce-labels-v2-k20-text_50">
+    <text style="font-size: 11px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(700.416 391.587236)">k가 커질수록:</text>
+    <text style="font-size: 11px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(700.416 404.708818)">재현율(재현율(recall)) holds,</text>
+    <text style="font-size: 11px; font-family:var(--viz-font); fill: var(--viz-muted)" transform="translate(700.416 417.8304)">정밀도(정밀도(precision)) falls</text>
+   </g>
+  </g>
+  <g id="evaluation-scarce-labels-v2-k20-text_51">
+   <text style="font-weight: 700; font-size: 16px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="36.288" transform="rotate(-0 460.8 36.288)">점수(점수(score))-ordered 검토 queue (top = 가장 비정상)</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="evaluation-scarce-labels-v2-k20-peef785f37f">
+   <rect x="36.864" y="72.576" width="645.12" height="383.616"/>
+  </clipPath>
+ </defs>
+</svg></div></div><p class="story on" data-state="k5"><strong>관찰</strong> — 작은 k에서 precision이 높고 이미 recall 1.0에 도달한 상태</p><p class="story" data-state="k10"><strong>관찰</strong> — k를 키워도 recall은 유지되고 precision만 떨어진 상태</p><p class="story" data-state="k20"><strong>관찰</strong> — 전체를 검토해 recall은 그대로이고 precision이 가장 낮은 상태</p>
+<p class="boundary"><strong>해석 경계</strong> — 표시된 이상 점수는 고장 확률이 아니라 조사 순위를 위한 신호입니다. 교육용 결정론 fixture의 수치와 정책 가정을 사용했습니다. AI4I가 언급되면 실제 공장 이력이 아닌 CC BY 4.0 합성 데이터로 읽습니다.</p>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"labels": [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], "scores": [0.3, 0.98, 0.72, 0.2, 0.91, 0.5, 0.42, 0.82, 0.61, 0.55, 0.48, 0.39, 0.76, 0.28, 0.25, 0.18, 0.15, 0.12, 0.08, 0.05]}, "claims": [{"id": "caught_k5", "shown_as": "caught_k5", "js": "VIZMATH.caught(labels,scores,5)", "ref": "sum([labels[i] for i in sorted(range(len(scores)), key=lambda i: -scores[i])[:5]])", "value": 4.0, "tol": 1e-09, "in_asset": "4 / 4"}, {"id": "precision_k5", "shown_as": "precision_k5", "js": "VIZMATH.precision(labels,scores,5)", "ref": "sum([labels[i] for i in sorted(range(len(scores)), key=lambda i: -scores[i])[:5]])/5", "value": 0.8, "tol": 1e-09, "in_asset": "0.800"}, {"id": "recall_k5", "shown_as": "recall_k5", "js": "VIZMATH.recall(labels,scores,5)", "ref": "sum([labels[i] for i in sorted(range(len(scores)), key=lambda i: -scores[i])[:5]])/sum(labels)", "value": 1.0, "tol": 1e-09, "in_asset": "1.000"}, {"id": "caught_k10", "shown_as": "caught_k10", "js": "VIZMATH.caught(labels,scores,10)", "ref": "sum([labels[i] for i in sorted(range(len(scores)), key=lambda i: -scores[i])[:10]])", "value": 4.0, "tol": 1e-09, "in_asset": "4 / 4"}, {"id": "precision_k10", "shown_as": "precision_k10", "js": "VIZMATH.precision(labels,scores,10)", "ref": "sum([labels[i] for i in sorted(range(len(scores)), key=lambda i: -scores[i])[:10]])/10", "value": 0.4, "tol": 1e-09, "in_asset": "0.400"}, {"id": "recall_k10", "shown_as": "recall_k10", "js": "VIZMATH.recall(labels,scores,10)", "ref": "sum([labels[i] for i in sorted(range(len(scores)), key=lambda i: -scores[i])[:10]])/sum(labels)", "value": 1.0, "tol": 1e-09, "in_asset": "1.000"}, {"id": "caught_k20", "shown_as": "caught_k20", "js": "VIZMATH.caught(labels,scores,20)", "ref": "sum([labels[i] for i in sorted(range(len(scores)), key=lambda i: -scores[i])[:20]])", "value": 4.0, "tol": 1e-09, "in_asset": "4 / 4"}, {"id": "precision_k20", "shown_as": "precision_k20", "js": "VIZMATH.precision(labels,scores,20)", "ref": "sum([labels[i] for i in sorted(range(len(scores)), key=lambda i: -scores[i])[:20]])/20", "value": 0.2, "tol": 1e-09, "in_asset": "0.200"}, {"id": "recall_k20", "shown_as": "recall_k20", "js": "VIZMATH.recall(labels,scores,20)", "ref": "sum([labels[i] for i in sorted(range(len(scores)), key=lambda i: -scores[i])[:20]])/sum(labels)", "value": 1.0, "tol": 1e-09, "in_asset": "1.000"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+  function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+  function mean(xs){return sum(xs)/xs.length;}
+  function countGe(xs,t){return xs.filter(function(x){return x>=t;}).length;}
+  function countLe(xs,t){return xs.filter(function(x){return x<=t;}).length;}
+  function countLt(xs,t){return xs.filter(function(x){return x<t;}).length;}
+  function episodes(xs,t,c){var hs=[],last=-1e9; xs.forEach(function(x,i){
+    if(x>=t && i-last>=c){hs.push(i);last=i;}}); return hs.length;}
+  function colMean(a,j){return mean(a.map(function(r){return r[j];}));}
+  function sqdist(a,b){return sum(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+  function standardized(rows){var d=rows[0].length, mu=[],sd=[];
+    for(var j=0;j<d;j++){mu[j]=mean(rows.map(function(r){return r[j];}));
+      sd[j]=Math.sqrt(mean(rows.map(function(r){var z=r[j]-mu[j];return z*z;})));}
+    return rows.map(function(r){return r.map(function(x,j){return (x-mu[j])/sd[j];});});}
+  function kthDistance(points,probe,k){var ds=points.map(function(p){return Math.sqrt(sqdist(p,probe));});
+    ds.sort(function(a,b){return a-b;}); return ds[Math.min(k,ds.length-1)];}
+  function topIndices(scores,k){return scores.map(function(x,i){return [x,i];})
+    .sort(function(a,b){return b[0]-a[0];}).slice(0,k).map(function(x){return x[1];});}
+  function caught(labels,scores,k){return sum(topIndices(scores,k).map(function(i){return labels[i];}));}
+  function precision(labels,scores,k){return caught(labels,scores,k)/k;}
+  function recall(labels,scores,k){return caught(labels,scores,k)/sum(labels);}
+  function kthDesc(xs,k){var a=xs.slice().sort(function(a,b){return b-a;});return a[k-1];}
+  function argmin(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[m])m=i;return m;}
+  function argmax(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]>xs[m])m=i;return m;}
+  function bestAlerts(alerts,tp,totalFaults,missCost,capacity){var bi=-1,bc=Infinity;
+    alerts.forEach(function(a,i){if(a<=capacity){var c=a+(totalFaults-tp[i])*missCost;
+      if(c<bc){bc=c;bi=i;}}});return alerts[bi];}
+  function lof(lrd,neighbors,target){return mean(neighbors[target].map(function(i){return lrd[i];}))/lrd[target];}
+  function wilsonWidth(p,n,z){var den=1+z*z/n;
+    var half=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/den;return 2*half;}
+  function uniqueCount(xs){return new Set(xs).size;}
+  function minutes(a,b){return b-a;}
+  function windowFault(windows,i){return windows[i].slice(2).reduce(function(a,b){return a+b;},0);}
+  function ocsvmDecision(m){var q=m.probe.map(function(x,j){return (x-m.mean[j])/m.scale[j];});
+    var s=m.intercept; for(var i=0;i<m.support.length;i++){
+      s+=m.coef[i]*Math.exp(-m.gamma*sqdist(q,m.support[i]));} return s;}
+  return {sum:sum,mean:mean,countGe:countGe,countLe:countLe,countLt:countLt,
+    episodes:episodes,colMean:colMean,sqdist:sqdist,standardized:standardized,
+    kthDistance:kthDistance,caught:caught,precision:precision,recall:recall,
+    kthDesc:kthDesc,argmin:argmin,argmax:argmax,bestAlerts:bestAlerts,lof:lof,
+    wilsonWidth:wilsonWidth,uniqueCount:uniqueCount,minutes:minutes,
+    windowFault:windowFault,ocsvmDecision:ocsvmDecision};
+})();
+if(typeof module!=='undefined')module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll('.steps button'),fs=document.querySelectorAll('.frame'),ss=document.querySelectorAll('.story');bs.forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.state;bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});fs.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)});ss.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)})})})})();</script>
+</body></html>

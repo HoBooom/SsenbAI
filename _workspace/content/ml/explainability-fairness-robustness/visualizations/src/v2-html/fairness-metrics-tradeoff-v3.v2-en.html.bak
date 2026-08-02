@@ -1,0 +1,79 @@
+<!-- TPR gap denominator anatomy: TPR = TP / actual positives; with only 8 actual positives per group the gap between groups jumps and even flips sign as the threshold moves. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>TPR gap denominator anatomy</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<p class="kicker">Equal opportunity, under the hood</p>
+<h1>TPR gap anatomy: the denominator is only 8 people</h1>
+<div class="steps" id="tabs" role="group"></div>
+<div class="legend">
+<span><span class="sw" style="background:var(--viz-primary)"></span>group A caught (TP)</span>
+<span><span class="sw" style="background:var(--viz-orange)"></span>group B caught (TP)</span>
+<span><span class="sw" style="background:var(--viz-cream);border:1px solid var(--viz-hairline)"></span>missed (FN)</span>
+</div>
+<div class="stage"><svg viewBox="0 0 700 170" role="img" aria-label="actual positives of both groups as squares, caught versus missed"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">group A TPR (TP / 8)</div><div class="v" id="ta">-</div></div>
+<div class="cell"><div class="k">group B TPR (TP / 8)</div><div class="v" id="tb">-</div></div>
+<div class="cell"><div class="k">TPR gap A - B</div><div class="v" id="gap">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>(function(){
+var POS=8;
+var STEPS=[
+ {label:"low threshold",a:6,b:7,
+  story:"Low threshold: A catches 6/8 (TPR 0.75), B catches 7/8 (TPR 0.88). Gap -0.13: B looks ahead."},
+ {label:"mid threshold",a:5,b:4,
+  story:"Mid threshold: A 5/8 (0.62) vs B 4/8 (0.50). The gap flips sign to +0.12 - one threshold step reversed which group looks disadvantaged, because each person is worth 0.125 of TPR."},
+ {label:"high threshold",a:3,b:2,
+  story:"High threshold: A 3/8 (0.38) vs B 2/8 (0.25), gap +0.13. With denominators this small, a TPR gap is noisy - report the raw counts behind the rates, not the rates alone."}];
+function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
+ t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
+tabs(STEPS.map(function(s){return s.label}),render);
+function pool(x0,caught,fill,name,tpr){
+ var g='<text x="'+x0+'" y="30" font-size="12" font-weight="800" fill="var(--viz-ink)">'+name+' - actual positives: 8</text>';
+ for(var i=0;i<POS;i++){
+  var col=i%4,row=i<4?0:1,x=x0+col*44,y=44+row*44,on=i<caught;
+  g+='<rect x="'+x+'" y="'+y+'" width="36" height="36" rx="3" fill="'+(on?fill:'var(--viz-cream)')+'" stroke="'+(on?'var(--viz-ink)':'var(--viz-hairline)')+'" stroke-width="1.5" style="transition:fill .25s"/>';
+ }
+ g+='<text x="'+x0+'" y="152" font-size="12.5" font-weight="800" fill="var(--viz-ink)">TP '+caught+' / 8  -&gt;  TPR '+tpr+'</text>';
+ return g;}
+function render(k){
+ var s=STEPS[k],ta=s.a/POS,tb=s.b/POS,gap=ta-tb;
+ var g=pool(30,s.a,'var(--viz-primary)','Group A',ta.toFixed(2))
+  +pool(400,s.b,'var(--viz-orange)','Group B',tb.toFixed(2));
+ g+='<text x="298" y="100" font-size="12" font-weight="900" text-anchor="middle" fill="var(--viz-accent)">gap</text>'
+ +'<text x="298" y="118" font-size="14" font-weight="900" text-anchor="middle" fill="var(--viz-accent)">'+(gap>=0?'+':'')+gap.toFixed(2)+'</text>';
+ document.getElementById('g').innerHTML=g;
+ document.getElementById('ta').textContent=ta.toFixed(2)+' ('+s.a+'/8)';
+ document.getElementById('tb').textContent=tb.toFixed(2)+' ('+s.b+'/8)';
+ var ge=document.getElementById('gap');
+ ge.textContent=(gap>=0?'+':'')+gap.toFixed(2);
+ ge.style.color='var(--viz-accent)';
+ document.getElementById('story').textContent=s.story;
+}
+render(0);})();</script></body></html>

@@ -1,0 +1,163 @@
+{
+  "id": "learning-rate-early-stopping",
+  "title": "learning rate·tree 수·early stopping·튜닝",
+  "body": {
+    "katex": true,
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 부스팅이 언제 더 나아지지 않는지 validation으로 판단하고, 성능·학습 비용·서빙 지연을 함께 만족하는 tree 수를 정할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — learning rate는 한 트리의 수정량, tree 수는 수정 횟수이므로 둘을 하나의 계약으로 튜닝합니다. 이번 절에서는 이 모델·기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 이 모델을 실제 문제에 끼워 넣는 4단계\n\n1. **어떤 상황, 어떤 문제인가** — 정형 데이터에서 높은 성능이 필요하고 결측·비선형·상호작용을 트리 부스팅으로 다루고 싶을 때 씁니다.\n2. **데이터 전처리** — fold 안에서 범주·결측·타깃 통계를 처리하고 불균형·시간 분할·서빙 schema를 먼저 고정합니다.\n3. **모델 파이프라인** — XGBoost·LightGBM·CatBoost 계열을 learning rate, tree 수, early stopping, calibration과 함께 비교합니다.\n4. **배포 시 고려할 점** — tree count·model size·thread·latency, missing route, 범주 drift, threshold 재보정, rollback 계약을 감시합니다.\n\n> <span data-color=\"muted\">이 흐름은 모델을 배운 뒤 실제 문제에서 어디에 끼워 넣는지 확인하기 위한 고정 학습 장치입니다. 절 안의 시각자료와 코드 실습은 이 네 단계 중 어느 판단을 보여주는지 연결해 읽습니다.</span>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 작은 한 걸음은 더 많은 걸음을 필요로 합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "`learning_rate=0.05`는 새 트리가 제안한 수정의 5%만 반영한다는 뜻입니다. 한 단계가 보수적이어서 validation 곡선이 부드러워질 수 있지만 필요한 tree가 늘어납니다. 반대로 큰 학습률은 빠르게 움직이지만 좋은 구간을 넘어서거나 작은 잔차에 과도하게 반응할 수 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 튜닝은 모델 설정보다 평가 계약으로 시작합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "이탈 예측에서 validation metric을 accuracy로 정하면 양성 15.7%를 놓치는 모델이 괜찮아 보일 수 있습니다. 전체 순위 품질이 필요하면 PR-AUC·ROC-AUC, 확률 품질이 필요하면 logloss·Brier·reliability, 캠페인 상위 5%만 대상이라면 precision@budget·recall@budget·lift를 봅니다."
+      },
+      {
+        "type": "text",
+        "body_md": "하나의 metric만으로 모든 업무 실패를 대신하지 않습니다. 선택 metric 하나를 early stopping의 기준으로 고정하고, 나머지 안전·슬라이스·지연 지표는 최종 심의 게이트로 분리합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### train은 계속 나아지고 validation은 되돌아올 수 있습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "boosting round가 늘어나면 train loss는 대체로 계속 줄어듭니다. 그러나 validation loss는 일정 단계 후 평탄해지거나 올라갈 수 있습니다. 트리가 일반적 규칙 대신 train의 작은 잡음·희귀 조합을 수정하기 시작했다는 신호입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-05-train-val-divergence",
+        "body_md": "이 그림은 train loss 하락과 validation 일반화가 다른 증거임을 이해시킵니다. validation loss `[.681,.642,.615,.604,.603,.605,.607,.606]`과 patience 2를 고정한 채 round 상태를 넘기면 최적 점·stale count·정지 선이 바뀝니다. 5번째가 best이고 6·7번째가 개선하지 않아 7번째에 멈춘다는 점을 관찰하세요.",
+        "caption": "train은 내려가도 validation은 되돌아옵니다"
+      },
+      {
+        "type": "text",
+        "body_md": "### patience와 min delta는 소음을 다루는 계약입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "validation metric은 round마다 완벽하게 단조하지 않습니다. `patience=1`이면 잠시 나빠진 한 번에 초기 정지할 수 있고, 너무 크면 개선 없는 트리를 오래 더합니다. `min_delta`는 얼마나 줄어야 실질적 개선으로 볼지 정합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "두 값은 데이터 크기·metric 분산·양성 수·산업 비용에 따라 다릅니다. 공식 예시 값을 무조건 복사하지 않고, 고정 split의 round trace와 반복 실험에서 합리적인 범위를 선택합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-05-patience-state-machine",
+        "body_md": "이 그림은 조기 정지가 곡선을 눈대중으로 보는 규칙이 아니라 상태 전이임을 이해시킵니다. patience 2, min delta 0.0005, 앞의 loss trace를 고정한 채 next round에 따라 best·best round·stale·state가 바뀝니다. best model은 stop round 7이 아니라 best round 5의 상태라는 점을 관찰하세요.",
+        "caption": "improved → stale+1 → stop 상태 기계"
+      },
+      {
+        "type": "text",
+        "body_md": "### early stopping은 validation으로만 합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "test를 `eval_set`에 넣으면 매 round의 선택이 test 정보에 반응합니다. 모델이 test label로 gradient를 계산하지 않더라도 tree 수를 고르는 데 사용했으므로 test는 이미 validation이 됩니다. 최종 test는 feature·setting·threshold·calibration·slice 규칙이 잠긴 뒤 한 번 열어 보고합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "XGBoost의 sklearn interface는 자동 split을 하지 않고 `eval_set`을 받습니다. 그러므로 train·validation·test 분리의 책임은 사용자에게 있습니다. 시간 문제에서는 랜덤 split이 아니라 cutoff·gap을 고정합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-05-partition-keys",
+        "body_md": "이 그림은 early stopping이 validation 선택이며 test와 분리되어야 함을 이해시킵니다. partition 세 개, best round 5, stop round 7, 최종 한 번 평가 규칙을 고정한 채 학습 단계에 따라 train·validation 화살표는 변하지만 test 금고는 잠긴 상태를 유지합니다. test가 `eval_set`에 연결되는 순간 최종 보고의 독립성이 사라진다는 점을 관찰하세요.",
+        "caption": "train 기어 · validation 스위치 · test 금고"
+      },
+      {
+        "type": "text",
+        "body_md": "### cross-validation과 early stopping의 tree 수를 다룹니다"
+      },
+      {
+        "type": "text",
+        "body_md": "각 cross-validation fold에서 early stopping을 하면 best round가 다를 수 있습니다. fold별로 트리 수가 다른 모델을 평균하는 실험은 하이퍼파라미터·training budget을 함께 바꾸어 비교합니다. 공식 XGBoost 가이드는 CV 후 선택한 설정으로 다시 학습하며 early stopping을 사용하는 접근을 설명합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "현업에서는 fold best round의 중앙값·분포를 보고, 최종 train+validation 재학습 방식을 미리 정합니다. 재학습에서 라벨 누수와 preprocessing 누수를 다시 검사하고, 최종 tree 수·best iteration·data hash를 manifest에 남깁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 튜닝 순서는 가설을 분리합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "먼저 데이터·split·metric·baseline·thread budget을 고정합니다. 다음으로 tree 복잡도(depth, leaves, child support), 그다음으로 row·column subsampling·regularization, 마지막으로 learning rate·round budget을 조율하는 것이 해석하기 쉬운 흐름입니다. 이 순서는 절대 법칙이 아니라 한 번에 변하는 가설을 줄이는 운영 전략입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "탐색 결과는 최고 점수 한 개만 남기지 않습니다. 설정·best round·validation mean·variability·model size·batch latency·slice metric·calibration을 표로 남겨 비슷한 점수에서 더 작고 안정적인 모델을 선택할 수 있게 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-05-tuning-ladder",
+        "body_md": "이 그림은 무작위 탐색 목록이 아니라 어느 실패 가설을 다루는지 이해시킵니다. 다섯 단계·승인 증거 열·rollback 화살표를 고정한 채 실패 유형을 선택하면 추가로 조사할 단계와 지표가 바뀝니다. validation 과적합이 해결되지 않았는데 learning rate만 줄이면 tree 수·비용만 늘 수 있다는 점을 관찰하세요.",
+        "caption": "data → complexity → sampling → rate → serving 사다리"
+      },
+      {
+        "type": "text",
+        "body_md": "### 서빙 budget이 튜닝 공간을 정합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "tree 2,000개가 validation에서 조금 더 좋아도 요청 지연 제한을 넘거나 메모리를 과도하게 쓰면 제품 후보가 아닙니다. batch 캠페인은 총 throughput·완료 시간, 실시간 엔드포인트는 p50·p95·p99 지연·cold start·memory를 봅니다."
+      },
+      {
+        "type": "text",
+        "body_md": "이 절에서는 하드웨어가 다른 속도 수치를 제시하지 않습니다. 대신 팀이 정한 배포 타겟에서 model size·tree count·batch 크기·thread를 고정해 실측하고, 같은 성능 범위에서 단순한 후보를 선택합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-05-pareto-latency",
+        "body_md": "이 그림은 최고 validation 점수가 자동으로 최고 제품 후보가 아님을 이해시킵니다. 후보 A/B/C의 예시 좌표, latency 상한, score 하한을 고정한 채 batch·realtime 배포 모드를 전환하면 살아남는 후보와 지표 라벨이 바뀝니다. budget 선 밖의 최고 점수 후보는 배포할 수 없다는 점을 관찰하세요.",
+        "caption": "validation × latency Pareto 판"
+      },
+      {
+        "type": "text",
+        "body_md": "### UCI 시점과 정지 규칙을 함께 잠급니다"
+      },
+      {
+        "type": "text",
+        "body_md": "Iranian Churn의 feature는 1~9개월 집계, 10~12개월은 planning gap, label은 12개월 말입니다. 그러므로 validation은 예측 시점에 가능한 feature로만 만들어야 합니다. `Status`가 현업에서 정확히 언제 갱신되는지 증거가 없어 이 장에서는 제외합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "UCI CSV에 개인별 캘린더 timestamp가 없으므로 실제 시계열 backtest를 재현할 수 없습니다. 이 데이터의 랜덤 층화 split 결과로 2026년의 시간 일반화를 주장하지 않습니다. 운영 시스템에서는 복수 기준일 backtest로 best round가 안정적인지 확인합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 2026 프롬프트와 하네스"
+      },
+      {
+        "type": "text",
+        "body_md": "AI 코딩 도구에 주는 요청에는 objective·metric·learning rate·tree 복잡도·round cap·patience·validation partition·seed·thread·latency budget을 넣습니다. test 사용 금지, split 전 feature fitting 금지, 허위 성능 수치 생성 금지를 출력 스키마의 거절 조건으로 적습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "하네스는 설정 필드의 완전성, `eval_partition=validation`, test 미사용, seed·thread 고정, 설정 세트 하나만 실행되었는지를 검사합니다. 실제 튜닝 결과를 받으면 요청 ID·data hash·code commit·environment lock·stdout·artifact hash를 하나의 run record로 묶습니다. 승인은 사람이 내립니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — learning rate·tree 수는 한 쌍이고, early stopping은 validation에서 선택하는 상태 규칙이며, test와 서빙 budget을 독립 게이트로 지켜야 합니다."
+      }
+    ]
+  }
+}

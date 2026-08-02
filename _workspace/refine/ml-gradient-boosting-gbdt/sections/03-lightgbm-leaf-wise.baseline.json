@@ -1,0 +1,163 @@
+{
+  "id": "lightgbm-leaf-wise",
+  "title": "LightGBM — leaf-wise 성장·속도·과적합",
+  "body": {
+    "katex": true,
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 많은 행·특징의 표 데이터를 histogram으로 요약하고, 모든 leaf 중 손실을 가장 많이 줄일 곳을 먼저 나누는 부스팅을 설계할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — LightGBM은 각 depth를 고르게 채우기보다 현재 leaf 전체 중 gain이 가장 큰 leaf를 먼저 분할합니다. 이번 절에서는 이 모델·기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 이 모델을 실제 문제에 끼워 넣는 4단계\n\n1. **어떤 상황, 어떤 문제인가** — 정형 데이터에서 높은 성능이 필요하고 결측·비선형·상호작용을 트리 부스팅으로 다루고 싶을 때 씁니다.\n2. **데이터 전처리** — fold 안에서 범주·결측·타깃 통계를 처리하고 불균형·시간 분할·서빙 schema를 먼저 고정합니다.\n3. **모델 파이프라인** — XGBoost·LightGBM·CatBoost 계열을 learning rate, tree 수, early stopping, calibration과 함께 비교합니다.\n4. **배포 시 고려할 점** — tree count·model size·thread·latency, missing route, 범주 drift, threshold 재보정, rollback 계약을 감시합니다.\n\n> <span data-color=\"muted\">이 흐름은 모델을 배운 뒤 실제 문제에서 어디에 끼워 넣는지 확인하기 위한 고정 학습 장치입니다. 절 안의 시각자료와 코드 실습은 이 네 단계 중 어느 판단을 보여주는지 연결해 읽습니다.</span>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 가장 깊은 곳이 아니라 가장 이득이 큰 곳을 나눕니다"
+      },
+      {
+        "type": "text",
+        "body_md": "level-wise 성장은 현재 depth의 여러 노드를 함께 확장해 대칭적인 모양을 만드는 경향이 있습니다. leaf-wise 성장은 현재 모든 leaf의 후보 gain을 비교해 한 곳만 먼저 나눕니다. 같은 leaf 수라면 훈련 손실을 빠르게 줄일 수 있지만, 특정 가지가 깊게 파고들어 작은 표본에 맞출 수 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 현재 위치는 활발하지만 조건부입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "LightGBM은 2026년에도 대규모 표 데이터의 효율적인 GBDT 선택지로 **활발히 사용**됩니다. 공식 문서는 histogram binning, leaf-wise 성장, sparse optimization, missing·categorical support, early stopping을 제공합니다. 그러나 속도와 성능은 행 수·특징 수·sparsity·thread·bin·하드웨어에 의존하므로 라이브러리 이름만으로 순위를 정하지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "이 절은 LightGBM 패키지를 실행하지 않습니다. 학습 런타임에 패키지가 없기 때문에 공식 설계를 하드코딩한 작은 gain 표·histogram으로 관찰하고 출력에 `library_executed False`를 명시합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### level-wise와 leaf-wise의 스케줄이 다릅니다"
+      },
+      {
+        "type": "text",
+        "body_md": "root를 나눈 뒤 왼쪽 gain이 0.18, 오른쪽 gain이 0.61이라면 leaf-wise는 오른쪽을 먼저 선택합니다. 다음 단계에서도 모든 현재 leaf의 gain을 다시 비교합니다. 최근에 생긴 자식만 계속 나누는 규칙이 아니라 전역 우선순위 큐에 가깝습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-03-growth-schedules",
+        "body_md": "이 그림은 level-wise의 depth 단위 확장과 leaf-wise의 gain 우선 확장을 이해시킵니다. root·leaf 이름·gain 숫자·총 분할 수를 고정한 채 round 버튼을 누르면 다음에 나눠질 leaf와 트리 모양이 바뀝니다. 같은 세 번의 분할도 leaf-wise에서는 한 가지가 더 깊어질 수 있다는 점을 관찰하세요.",
+        "caption": "대칭 성장 대 gain 우선 성장"
+      },
+      {
+        "type": "text",
+        "body_md": "### gain 우선은 함수 공간의 탐욕적 이동입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "각 leaf를 “이 구역을 한 번 더 나누면 validation에서도 반복될 규칙을 얻을까?”라는 후보로 보면 leaf-wise 성장은 현재 훈련 손실을 가장 많이 줄이는 후보를 즉시 선택하는 탐욕적 이동입니다. 최적의 전체 트리를 미리 열거하는 것은 아닙니다."
+      },
+      {
+        "type": "text",
+        "body_md": "이 직관은 수식의 gain 크기를 경사로, leaf를 현재 서 있는 지점으로 보면 쉬워집니다. 가장 가파른 경사를 택하지만, 그 경사가 작은 집단의 소음으로 만들어졌다면 새 행에서 반복되지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-03-leaf-priority-queue",
+        "body_md": "이 그림은 leaf-wise가 현재 모든 leaf를 다시 비교한다는 점을 이해시킵니다. 세 round의 gain 사전을 고정한 채 round와 새 자식에 따라 카드 순서와 선택 표시가 바뀝니다. 두 번째 선택은 root/R의 자식이지만 세 번째에는 root/L이 다시 선택된다는 점을 관찰하세요.",
+        "caption": "leaf gain 우선순위 큐"
+      },
+      {
+        "type": "text",
+        "body_md": "### `num_leaves`는 주요 복잡도 손잡이입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "`num_leaves`는 한 트리가 가질 수 있는 leaf 수를 제어합니다. level-wise의 `max_depth=d`라면 완전 이진 트리의 상한을 $2^d$로 떠올릴 수 있지만, leaf-wise 트리는 같은 leaf 수에서 특정 가지가 더 깊어질 수 있습니다. 공식 튜닝 문서도 단순히 `num_leaves=2^max_depth`로 맞추는 것을 권하지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "`min_data_in_leaf`는 작은 표본에 맞춘 leaf를 직접 제약하는 핵심 손잡이입니다. `max_depth`는 보조 상한, `min_gain_to_split`는 실질적 이득 임계, feature·row subsampling은 상관·분산과 계산량을 다룹니다. 검증 곡선과 leaf support를 함께 보지 않고 `num_leaves`만 키우지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-03-small-leaf-warning",
+        "body_md": "이 그림은 깊이보다 leaf support가 작은 규칙의 재현 위험을 이해시킵니다. 총 120행·leaf 6개·support 값을 고정한 채 `min_data_in_leaf` 상태를 바꾸면 분할 가능한 leaf가 바뀝니다. train 3행만 담은 완벽한 leaf는 validation에 행이 없거나 패턴이 반복되지 않을 수 있다는 점을 관찰하세요.",
+        "caption": "작은 표본 leaf 경고 지도"
+      },
+      {
+        "type": "text",
+        "body_md": "### histogram은 값을 bin 통계로 압축합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "연속값을 소수점 그대로 정렬해 모든 경계를 스캔하는 대신 일정 개수의 bin으로 압축하고 gradient·hessian 합을 bin별로 모읍니다. 공식 문서에서는 bin 수가 행 수보다 훨씬 작아 탐색·메모리 비용을 줄이는 설계로 설명합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "bin 수를 줄이면 후보 경계가 적어지지만 가까운 값의 차이도 사라집니다. 따라서 속도 개선은 정확도 무손실 보증이 아닙니다. validation 지표·안정성·메모리를 같은 실험 예산에서 확인합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-03-raw-to-bin",
+        "body_md": "이 그림은 histogram이 어떤 통계를 보존하고 어떤 경계를 합치는지 이해시킵니다. UCI 실제 24행 값과 `[0,1000,3000,6000,10000,20000]` 경계를 고정한 채 상태를 넘기면 원시 점, bin support, churn rate 라벨이 바뀝니다. 층화 24행의 bin rate는 원본 양성률을 대표하지 않고 계산 구조만 보여준다는 점을 관찰하세요.",
+        "caption": "원시 값 → bin support → churn rate"
+      },
+      {
+        "type": "text",
+        "body_md": "### 결측과 0의 계약을 서빙까지 지켜야 합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "LightGBM 공식 advanced topics에 따르면 missing handling은 기본으로 켜져 있고, Python에서는 기본 missing으로 `NaN`을 사용합니다. `zero_as_missing=false`일 때 0은 실제 0입니다. `zero_as_missing=true`로 바꾸면 sparse 미표시 값과 0도 missing으로 다뤄지므로 학습·서빙에서 같은 규칙을 고정해야 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "Iranian Churn의 호출 0회·SMS 0건은 실제 행동일 수 있습니다. UCI는 결측이 없다고 기술하므로 이 절의 histogram에서 0을 missing으로 바꾸지 않습니다. 운영 스토어가 누락을 0으로 채우면 스토어 계약을 먼저 고칩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 범주형은 의미 없는 순서를 만들지 않습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "LightGBM은 범주형 특징을 정수 code로 받고 일부 후보 분할을 범주 집합으로 다룰 수 있습니다. 공식 문서는 pandas categorical code 추출, `int32`, 음수를 missing으로 처리하는 계약을 설명합니다. 숫자 code 2가 1보다 두 배 큰 요금제라는 뜻이 아닙니다."
+      },
+      {
+        "type": "text",
+        "body_md": "category vocabulary·unknown 처리·dtype·feature 순서를 manifest에 남깁니다. `Tariff Plan=1/2`를 숫자형 연속값처럼 넘기는 선택과 categorical로 지정하는 선택은 검증 실험으로 비교하되, test를 선택에 쓰지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-03-order-vs-set",
+        "body_md": "이 그림은 정수 code가 저장 표현이지 업무 순서가 아님을 이해시킵니다. 범주 이름·code mapping·unknown 토큰을 고정한 채 연속 해석·categorical 지정 상태를 전환하면 가능한 분할이 바뀝니다. category code 간 거리를 업무 의미로 해석하면 잘못된 순서를 만든다는 점을 관찰하세요.",
+        "caption": "가짜 순서 $1<2<3$ 대 순서 없는 집합"
+      },
+      {
+        "type": "text",
+        "body_md": "### 속도는 검증 제약 안에서 측정합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "새 도구를 선택할 때 속도 하나만 비교하지 않습니다. 같은 train·validation partition, 같은 feature, 같은 metric, 같은 early stopping 규칙, 같은 CPU thread·메모리 budget을 고정합니다. 학습 시간과 함께 best iteration의 트리 크기, batch 추론 지연, 메모리, probability calibration, slice 오류를 보고합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "이 절의 실습은 LightGBM 벤치마크가 아닙니다. 패키지가 없는 환경에서 실행 수치를 지어내지 않고, leaf 선택·histogram 계약만 결정론적으로 관찰합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 2026 프롬프트와 하네스"
+      },
+      {
+        "type": "text",
+        "body_md": "AI 코딩 도구에는 설치 여부부터 묻고, 설치되어 있지 않으면 가상 실행결과를 작성하지 말라고 제약합니다. 제안 스키마에 `num_leaves`, `min_data_in_leaf`, `max_depth`, `min_gain_to_split`, `max_bin`, `use_missing`, `zero_as_missing`, categorical feature, seed, thread를 필수로 받습니다. 각 값의 업무 가설을 한 문장으로 붙입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "하네스는 패키지가 있는 별도 환경에서만 공식 estimator를 호출해야 합니다. 실행할 때는 warning·stderr, feature schema, categorical vocabulary, missing/zero semantics, best iteration, 반복 출력을 검사합니다. 현재 콘텐츠 게이트는 `library_executed False`를 요구하여 미설치 런타임의 허위 성공을 차단합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — LightGBM의 leaf-wise·histogram 설계는 훈련 손실을 효율적으로 줄일 수 있지만, `num_leaves`·leaf support·missing·category 계약을 검증하지 않으면 작은 규칙에 깊게 과적합할 수 있습니다."
+      }
+    ]
+  }
+}

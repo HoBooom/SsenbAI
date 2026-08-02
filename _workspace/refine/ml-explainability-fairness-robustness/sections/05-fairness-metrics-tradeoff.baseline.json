@@ -1,0 +1,220 @@
+{
+  "id": "fairness-metrics-tradeoff",
+  "title": "fairness 지표와 trade-off",
+  "body": {
+    "katex": true,
+    "citations": [
+      "UCI-Adult"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 의사결정 맥락에 맞는 인구통계 동등성(demographic parity)·기회 균등(equal opportunity)·오차 균등(equalized odds)·calibration 관점을 비교하고, 충돌하는 요구를 사람 심의로 결정할 때 쓰입니다. 처음 배우는 분은 이 부분을 '모델 코드를 쓰기 전에 어떤 판단을 해야 하는가'로 읽으면 됩니다. 현업에서는 이 개념이 문제 정의, 데이터 준비, 평가 기준, 운영 점검을 같은 언어로 맞추는 출발점이 됩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 선택률·TPR·FPR·calibration 중 무엇을 같게 할지는 행동·레이블 적합성·피해 유형·법적 맥락에 따라 달라집니다. 이번 절에서는 핵심 개념, 필요한 이유, 데이터와 모델 흐름에서의 역할을 순서대로 봅니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**주경로와 심화**</span> — 주경로는 'fairness 지표 선택은 기술이 아니라 가치 판단을 포함합니다'·'demographic parity는 선택률을 비교합니다'·'equal opportunity는 실제 양성의 포착률을 비교합니다'·'지표는 법적·윤리적 증명이 아닙니다'(공정성 지표 선택은 가치 판단·demographic parity·equal opportunity·지표는 법적 증명이 아님)입니다. '(심화) equalized odds는 TPR과 FPR을 함께 비교합니다'·'(심화) calibration과 오차 균등은 기저율에서 충돌할 수 있습니다'·'(심화) 집단별 threshold는 완화책이자 새 정책입니다'는 **심화**이며, 핵심은 '지표 하나로 공정성을 증명할 수 없다'는 감각입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### fairness 지표 선택은 기술이 아니라 가치 판단을 포함합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "지표 격차가 작다고 공정한 시스템이 증명되지 않고, 격차가 크다고 원인이 모델이라고 단정할 수 없습니다. 상류의 접근성, 레이블, 정책, 자원 배분을 함께 검토합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "fairness-metrics-tradeoff-v1",
+        "caption": "상황에 따라 맞는 지표가 다릅니다",
+        "body_md": "이 그림은 배분·선별·위험 점수 사용 사례에서 DP·TPR·FPR·calibration으로 이어지는 결정 지도를 보여 줍니다.\n\n사용 사례와 피해 유형을 선택하면 알맞은 관점이 강조됩니다.\n\n하나의 지표가 모든 상황의 기본 정답이 아니라는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### demographic parity는 선택률을 비교합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "집단 간 선택률이 같은지 봅니다. 레이블을 쓰지 않아 결과 접근을 관찰하지만, 실제 자격·기저율·레이블 편향과 무관하게 같음을 요구하는 규범적 선택입니다."
+      },
+      {
+        "type": "formula",
+        "katex": "P(\\hat Y = 1 \\mid A = a)",
+        "note": "집단 $a$에서 양성으로 예측될 비율(선택률)",
+        "plain": "집단마다 '뽑히는 비율'이 같은지를 봅니다",
+        "vars": [
+          {
+            "sym": "\\hat Y",
+            "meaning": "모델의 예측(양성=1)"
+          },
+          {
+            "sym": "A",
+            "meaning": "민감 속성(집단)"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "선택률 격차가 0이어도 TPR·FPR 차이를 숨길 수 있습니다. 비율의 분자·분모와 그 행동의 의미를 함께 적습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "fairness-metrics-tradeoff-v2",
+        "caption": "같은 선택률, 다른 오류",
+        "body_md": "이 그림은 A/B의 선택률을 50%로 유지하면서 TP·FP 구성이 다른 두 혼동행렬을 보여 줍니다.\n\nTP/FP 배분을 전환하면 오류 구조가 바뀝니다.\n\nDP 차이가 0인데도 TPR·FPR 차이가 남는다는 점을 관찰하세요. 이 원리는 실습 `ml-15-05-fairness-gaps`와 연결됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### equal opportunity는 실제 양성의 포착률을 비교합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "집단별 TPR이 같은지 봅니다. 이로운 결과를 놓치는 피해가 중심이며, 레이블이 적절한 정답이라는 가정을 가집니다. 과거 레이블이 차별적이라면 그 레이블에 대한 균등만으로는 충분하지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "Adult의 소득 레이블은 1994년 인구조사의 사회·경제 구조가 낳은 결과입니다. 이를 능력·자격의 진실로 두고 equal opportunity만 맞춘다고 공정성이 증명되지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "fairness-metrics-tradeoff-v3",
+        "caption": "TPR의 분모는 실제 양성입니다",
+        "body_md": "이 그림은 A/B의 실제 양성 풀에서 잡아낸 TP와 놓친 FN을 블록으로 비교합니다.\n\nthreshold를 이동하면 두 집단의 TP/FN 구성이 바뀝니다.\n\nTPR 격차는 threshold에 따라 변하며 음성 쪽 오류는 직접 제한하지 않는다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### (심화) equalized odds는 TPR과 FPR을 함께 비교합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "실제 양성과 음성 양쪽에서 예측 비율을 같게 하려 합니다. 두 제약을 동시에 맞추려면 집단별 threshold나 무작위화 결정이 필요할 수 있고, 정확도·calibration·개인 일관성과 충돌할 수 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "사후 처리(post-processing)는 점수 모델을 바꾸지 않고도 행동을 집단별로 다르게 만들 수 있습니다. 법적·윤리적 허용과 운영 투명성을 심의합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "fairness-metrics-tradeoff-v4",
+        "caption": "ROC 공간에서 공통 지점을 찾습니다",
+        "body_md": "이 그림은 A/B의 ROC 곡선과, 두 곡선에서 함께 가능한 TPR·FPR 지점, threshold·무작위화 설명을 보여 줍니다.\n\n공통 목표 지점을 선택하면 각 집단의 threshold가 표시됩니다.\n\n정확한 지점이 각 곡선에 없으면 무작위화나 성능 손실이 생길 수 있다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### (심화) calibration과 오차 균등은 기저율에서 충돌할 수 있습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "집단별로 calibrated된 점수는 같은 점수에서 결과 빈도가 같다는 뜻입니다. 기저율과 모델 정확도가 집단별로 다르면, calibration과 equalized odds를 동시에 완벽히 만족하기 어려운 조건이 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "이 상충을 모델 결함 하나로 숨기지 않고 지표 집합·레이블 가정·비용을 공개합니다. '모든 fairness 지표 통과'라는 모호한 주장을 금지합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "fairness-metrics-tradeoff-v5",
+        "caption": "세 요구를 동시에 만족하기 어렵습니다",
+        "body_md": "이 그림은 calibration, 오차 균등(TPR/FPR), 예측 정확도라는 세 꼭짓점과 후보 모델의 위치를 삼각형으로 보여 줍니다.\n\nthreshold·calibration 매핑을 조절하면 후보 위치가 이동합니다.\n\n한 지표의 개선이 다른 지표·효용을 악화시킬 수 있다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### (심화) 집단별 threshold는 완화책이자 새 정책입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "집단별 threshold로 TPR 격차를 줄일 수 있지만 선택률·FPR·개인 결정이 바뀝니다. 민감 속성의 서빙 사용·대리 변수·결측·오분류, 법, 사용자 소통을 함께 검토해야 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "공통 threshold와 대안 정책의 모든 집단 지표·support·비용을 같은 검증셋에서 비교하고, 테스트 전에 결정합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "fairness-metrics-tradeoff-v6",
+        "caption": "공통 vs 집단별 threshold 스코어카드",
+        "body_md": "이 그림은 두 정책의 A/B 선택률·TPR·FPR·정밀도·비용 비교표와 점수 히스토그램을 보여 줍니다.\n\n공통/집단별 정책을 전환하면 각 지표가 바뀝니다.\n\nTPR 격차 감소가 선택률·FPR 변화와 함께 나타난다는 점을 관찰하세요. 이 원리는 실습 `ml-15-05-threshold-tradeoff`와 연결됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 지표는 법적·윤리적 증명이 아닙니다"
+      },
+      {
+        "type": "text",
+        "body_md": "법적 보호 집단, 허용된 용도, 차별적 영향(disparate impact) 판단은 관할과 업무마다 다릅니다. fairness 지표 계산기가 법률 자문이나 윤리 검토를 대신하지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "영향을 받는 이해관계자, 도메인 전문가, 법률·프라이버시, 운영 검토자와 함께 행동·구제·이의 절차를 설계합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### WDBC에는 fairness 레이블이 부족합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "WDBC는 인구통계·기관 메타데이터가 충분하지 않아 의료 집단 공정성을 평가할 수 없습니다. 사용 가능한 특징 slice의 동등성을 환자 부분집단 안전으로 오해하지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "이 교육 데이터는 비진단이며, 임상 배포에는 별도의 대표 데이터·외부 검증·규제 검토가 필요합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 2026: 프롬프트와 검증 하네스"
+      },
+      {
+        "type": "text",
+        "body_md": "프롬프트는 행동, 이익/피해, 민감 집단, 레이블 타당성, 지표 집합, support, 구간, 법률·윤리 검토자를 요구합니다. 출력은 지표·규범적 가정·상충·미지를 분리합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "하네스는 수→비율 일관성, 분모 0, threshold 정책, slice support, 금지 주장을 검사합니다. Fairlearn은 미설치이므로 실행했다고 가장하지 않고 명시적 계산만 허용합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — fairness 지표는 서로 다른 피해·분모·가정을 수치화하며 동시에 충돌할 수 있으므로, support·레이블 타당성·효용·법률·윤리 심의와 함께 선택해야 합니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "ml-15-05-fairness-gaps",
+    "ml-15-05-threshold-tradeoff"
+  ]
+}

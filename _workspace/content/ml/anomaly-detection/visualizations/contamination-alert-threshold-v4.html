@@ -1,0 +1,1040 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>임계선 정책과 상위 k건 예산 비교</title>
+<!-- DESIGN v3.1 migration. Fixture, seed, state count/order and learning intent are preserved from render_all.v2-frames.py.bak. -->
+<style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}body{margin:0;padding:14px;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);-webkit-font-smoothing:antialiased}
+.kicker{margin:0 0 4px;color:var(--viz-accent);font-size:11px;font-weight:800;letter-spacing:.08em}h1{margin:0 0 7px;font-size:18px;line-height:1.3}.purpose{margin:0 0 10px;color:var(--viz-ink-70);font-size:12.5px;line-height:1.5}
+.steps{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}.steps button{border:1px solid var(--viz-ink);border-radius:var(--viz-radius-btn);background:var(--viz-paper);color:var(--viz-ink);padding:6px 11px;font:700 12px var(--viz-font);cursor:pointer}.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);background:var(--viz-paper);overflow:hidden}.frame{display:none}.frame.on{display:block}.frame svg{display:block;width:100%;height:auto}.story{display:none;min-height:42px;margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--viz-primary);background:var(--viz-primary-soft);font-size:12.5px;line-height:1.55}.story.on{display:block}.boundary{margin:8px 0 0;color:var(--viz-muted);font-size:11.5px;line-height:1.5}.boundary strong{color:var(--viz-accent)}
+@media(max-width:480px){body{padding:10px}h1{font-size:16px}.purpose,.story{font-size:11.5px}.steps button{font-size:11px;padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<p class="kicker" data-en="chapter 14 · anomaly detection">14장 · 이상탐지와 희귀 사건</p>
+<h1 data-en="contamination-alert-threshold-v4">임계선 정책과 상위 k건 예산 비교</h1>
+<p class="purpose">상태를 바꾸며 무엇이 고정되고 어떤 운영 판단이 달라지는지 확인합니다.</p>
+<div class="steps" role="group" aria-label="시각자료 상태"><button type="button" data-state="baseline" aria-pressed="true" data-en="baseline snapshot">기준 분포</button><button type="button" data-state="shifted" aria-pressed="false" data-en="shifted snapshot">이동한 분포</button></div>
+<div class="stage"><div class="frame on" data-state="baseline"><svg role="img" aria-label="기준 분포에서 고정 threshold의 alert 수와 top-k cutoff를 표시한 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="contamination-alert-threshold-v4-baseline-figure_1">
+  <g id="contamination-alert-threshold-v4-baseline-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="contamination-alert-threshold-v4-baseline-axes_1">
+   <g id="contamination-alert-threshold-v4-baseline-patch_2">
+    <path d="M 82.944 435.456
+L 875.52 435.456
+L 875.52 103.68
+L 82.944 103.68
+L 82.944 435.456
+z
+" style="fill: none"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_3">
+    <path d="M 82.944 435.456
+L 109.3632 435.456
+L 109.3632 435.456
+L 82.944 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_4">
+    <path d="M 109.3632 435.456
+L 135.7824 435.456
+L 135.7824 435.456
+L 109.3632 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_5">
+    <path d="M 135.7824 435.456
+L 162.2016 435.456
+L 162.2016 398.282218
+L 135.7824 398.282218
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_6">
+    <path d="M 162.2016 435.456
+L 188.6208 435.456
+L 188.6208 342.521546
+L 162.2016 342.521546
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_7">
+    <path d="M 188.6208 435.456
+L 215.04 435.456
+L 215.04 286.760874
+L 188.6208 286.760874
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_8">
+    <path d="M 215.04 435.456
+L 241.4592 435.456
+L 241.4592 379.695328
+L 215.04 379.695328
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_9">
+    <path d="M 241.4592 435.456
+L 267.8784 435.456
+L 267.8784 249.587092
+L 241.4592 249.587092
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_10">
+    <path d="M 267.8784 435.456
+L 294.2976 435.456
+L 294.2976 249.587092
+L 267.8784 249.587092
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_11">
+    <path d="M 294.2976 435.456
+L 320.7168 435.456
+L 320.7168 193.82642
+L 294.2976 193.82642
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_12">
+    <path d="M 320.7168 435.456
+L 347.136 435.456
+L 347.136 212.413311
+L 320.7168 212.413311
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_13">
+    <path d="M 347.136 435.456
+L 373.5552 435.456
+L 373.5552 249.587092
+L 347.136 249.587092
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_14">
+    <path d="M 373.5552 435.456
+L 399.9744 435.456
+L 399.9744 119.478857
+L 373.5552 119.478857
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_15">
+    <path d="M 399.9744 435.456
+L 426.3936 435.456
+L 426.3936 249.587092
+L 399.9744 249.587092
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_16">
+    <path d="M 426.3936 435.456
+L 452.8128 435.456
+L 452.8128 342.521546
+L 426.3936 342.521546
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_17">
+    <path d="M 452.8128 435.456
+L 479.232 435.456
+L 479.232 286.760874
+L 452.8128 286.760874
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_18">
+    <path d="M 479.232 435.456
+L 505.6512 435.456
+L 505.6512 379.695328
+L 479.232 379.695328
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_19">
+    <path d="M 505.6512 435.456
+L 532.0704 435.456
+L 532.0704 398.282218
+L 505.6512 398.282218
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_20">
+    <path d="M 532.0704 435.456
+L 558.4896 435.456
+L 558.4896 416.869109
+L 532.0704 416.869109
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_21">
+    <path d="M 558.4896 435.456
+L 584.9088 435.456
+L 584.9088 416.869109
+L 558.4896 416.869109
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_22">
+    <path d="M 584.9088 435.456
+L 611.328 435.456
+L 611.328 435.456
+L 584.9088 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_23">
+    <path d="M 611.328 435.456
+L 637.7472 435.456
+L 637.7472 435.456
+L 611.328 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_24">
+    <path d="M 637.7472 435.456
+L 664.1664 435.456
+L 664.1664 435.456
+L 637.7472 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_25">
+    <path d="M 664.1664 435.456
+L 690.5856 435.456
+L 690.5856 435.456
+L 664.1664 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_26">
+    <path d="M 690.5856 435.456
+L 717.0048 435.456
+L 717.0048 435.456
+L 690.5856 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_27">
+    <path d="M 717.0048 435.456
+L 743.424 435.456
+L 743.424 435.456
+L 717.0048 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_28">
+    <path d="M 743.424 435.456
+L 769.8432 435.456
+L 769.8432 435.456
+L 743.424 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_29">
+    <path d="M 769.8432 435.456
+L 796.2624 435.456
+L 796.2624 435.456
+L 769.8432 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_30">
+    <path d="M 796.2624 435.456
+L 822.6816 435.456
+L 822.6816 435.456
+L 796.2624 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_31">
+    <path d="M 822.6816 435.456
+L 849.1008 435.456
+L 849.1008 435.456
+L 822.6816 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_32">
+    <path d="M 849.1008 435.456
+L 875.52 435.456
+L 875.52 435.456
+L 849.1008 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-matplotlib.axis_1">
+    <g id="contamination-alert-threshold-v4-baseline-xtick_1">
+     <g id="contamination-alert-threshold-v4-baseline-line2d_1">
+      <defs>
+       <path id="contamination-alert-threshold-v4-baseline-mbd0cac88a7" d="M 0 0
+L 0 3.5
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-baseline-mbd0cac88a7" x="82.944" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-baseline-text_1">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="82.944" y="451.972602" transform="rotate(-0 82.944 451.972602)">0.0</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-baseline-xtick_2">
+     <g id="contamination-alert-threshold-v4-baseline-line2d_2">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-baseline-mbd0cac88a7" x="241.4592" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-baseline-text_2">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="241.4592" y="451.972602" transform="rotate(-0 241.4592 451.972602)">0.2</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-baseline-xtick_3">
+     <g id="contamination-alert-threshold-v4-baseline-line2d_3">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-baseline-mbd0cac88a7" x="399.9744" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-baseline-text_3">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="399.9744" y="451.972602" transform="rotate(-0 399.9744 451.972602)">0.4</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-baseline-xtick_4">
+     <g id="contamination-alert-threshold-v4-baseline-line2d_4">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-baseline-mbd0cac88a7" x="558.4896" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-baseline-text_4">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="558.4896" y="451.972602" transform="rotate(-0 558.4896 451.972602)">0.6</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-baseline-xtick_5">
+     <g id="contamination-alert-threshold-v4-baseline-line2d_5">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-baseline-mbd0cac88a7" x="717.0048" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-baseline-text_5">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="717.0048" y="451.972602" transform="rotate(-0 717.0048 451.972602)">0.8</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-baseline-xtick_6">
+     <g id="contamination-alert-threshold-v4-baseline-line2d_6">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-baseline-mbd0cac88a7" x="875.52" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-baseline-text_6">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="875.52" y="451.972602" transform="rotate(-0 875.52 451.972602)">1.0</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-baseline-text_7">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle" x="479.232" y="470.756293" transform="rotate(-0 479.232 470.756293)">이상 점수(score) (높을수록 = 더 비정상)</text>
+    </g>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-matplotlib.axis_2">
+    <g id="contamination-alert-threshold-v4-baseline-ytick_1">
+     <g id="contamination-alert-threshold-v4-baseline-line2d_7">
+      <defs>
+       <path id="contamination-alert-threshold-v4-baseline-mc93af8e3e3" d="M 0 0
+L -3.5 0
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-baseline-mc93af8e3e3" x="82.944" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-baseline-text_8">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="440.214301" transform="rotate(-0 75.944 440.214301)">0</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-baseline-ytick_2">
+     <g id="contamination-alert-threshold-v4-baseline-line2d_8">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-baseline-mc93af8e3e3" x="82.944" y="398.282218" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-baseline-text_9">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="403.040519" transform="rotate(-0 75.944 403.040519)">2</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-baseline-ytick_3">
+     <g id="contamination-alert-threshold-v4-baseline-line2d_9">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-baseline-mc93af8e3e3" x="82.944" y="361.108437" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-baseline-text_10">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="365.866738" transform="rotate(-0 75.944 365.866738)">4</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-baseline-ytick_4">
+     <g id="contamination-alert-threshold-v4-baseline-line2d_10">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-baseline-mc93af8e3e3" x="82.944" y="323.934655" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-baseline-text_11">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="328.692956" transform="rotate(-0 75.944 328.692956)">6</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-baseline-ytick_5">
+     <g id="contamination-alert-threshold-v4-baseline-line2d_11">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-baseline-mc93af8e3e3" x="82.944" y="286.760874" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-baseline-text_12">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="291.519175" transform="rotate(-0 75.944 291.519175)">8</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-baseline-ytick_6">
+     <g id="contamination-alert-threshold-v4-baseline-line2d_12">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-baseline-mc93af8e3e3" x="82.944" y="249.587092" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-baseline-text_13">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="254.345393" transform="rotate(-0 75.944 254.345393)">10</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-baseline-ytick_7">
+     <g id="contamination-alert-threshold-v4-baseline-line2d_13">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-baseline-mc93af8e3e3" x="82.944" y="212.413311" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-baseline-text_14">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="217.171612" transform="rotate(-0 75.944 217.171612)">12</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-baseline-ytick_8">
+     <g id="contamination-alert-threshold-v4-baseline-line2d_14">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-baseline-mc93af8e3e3" x="82.944" y="175.239529" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-baseline-text_15">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="179.99783" transform="rotate(-0 75.944 179.99783)">14</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-baseline-ytick_9">
+     <g id="contamination-alert-threshold-v4-baseline-line2d_15">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-baseline-mc93af8e3e3" x="82.944" y="138.065748" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-baseline-text_16">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="142.824049" transform="rotate(-0 75.944 142.824049)">16</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-baseline-text_17">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle" x="58.183258" y="269.568" transform="rotate(-90 58.183258 269.568)">개수</text>
+    </g>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-line2d_16">
+    <path d="M 558.4896 435.456
+L 558.4896 103.68
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: none; stroke-dasharray: 8.88,3.84; stroke-dashoffset: 0; stroke: var(--viz-ink); stroke-width: 2.4"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-line2d_17">
+    <path d="M 460.387839 435.456
+L 460.387839 103.68
+" clip-path="url(#contamination-alert-threshold-v4-baseline-p468c9e57a8)" style="fill: none; stroke: var(--viz-orange); stroke-width: 2.6; stroke-linecap: square"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_33">
+    <path d="M 82.944 435.456
+L 82.944 103.68
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-patch_34">
+    <path d="M 82.944 435.456
+L 875.52 435.456
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-text_18">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="558.4896" y="141.642002" transform="rotate(-0 558.4896 141.642002)"> fixed 임계선(임계선(threshold)) 0.6</text>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-text_19">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="460.387839" y="207.997202" transform="rotate(-0 460.387839 207.997202)"> 상위 12건 절단선 0.48</text>
+   </g>
+   <g id="contamination-alert-threshold-v4-baseline-text_20">
+    <text style="font-weight: 700; font-size: 16px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="479.232" y="97.68" transform="rotate(-0 479.232 97.68)">baseline snapshot:  임계선(threshold) 알림 = 1    상위 12건 절단선 = 0.48</text>
+   </g>
+  </g>
+  <g id="contamination-alert-threshold-v4-baseline-text_21">
+   <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="51.84" transform="rotate(-0 460.8 51.84)">고정 임계선은 알림 수가, 고정 top-k는 절단선 점수가 이동합니다</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="contamination-alert-threshold-v4-baseline-p468c9e57a8">
+   <rect x="82.944" y="103.68" width="792.576" height="331.776"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-state="shifted"><svg role="img" aria-label="분포가 이동해 같은 threshold의 alert 수는 늘고 top-k는 cutoff score가 오른 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="contamination-alert-threshold-v4-shifted-figure_1">
+  <g id="contamination-alert-threshold-v4-shifted-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="contamination-alert-threshold-v4-shifted-axes_1">
+   <g id="contamination-alert-threshold-v4-shifted-patch_2">
+    <path d="M 82.944 435.456
+L 875.52 435.456
+L 875.52 103.68
+L 82.944 103.68
+L 82.944 435.456
+z
+" style="fill: none"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_3">
+    <path d="M 82.944 435.456
+L 109.3632 435.456
+L 109.3632 435.456
+L 82.944 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_4">
+    <path d="M 109.3632 435.456
+L 135.7824 435.456
+L 135.7824 435.456
+L 109.3632 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_5">
+    <path d="M 135.7824 435.456
+L 162.2016 435.456
+L 162.2016 435.456
+L 135.7824 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_6">
+    <path d="M 162.2016 435.456
+L 188.6208 435.456
+L 188.6208 435.456
+L 162.2016 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_7">
+    <path d="M 188.6208 435.456
+L 215.04 435.456
+L 215.04 435.456
+L 188.6208 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_8">
+    <path d="M 215.04 435.456
+L 241.4592 435.456
+L 241.4592 435.456
+L 215.04 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_9">
+    <path d="M 241.4592 435.456
+L 267.8784 435.456
+L 267.8784 435.456
+L 241.4592 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_10">
+    <path d="M 267.8784 435.456
+L 294.2976 435.456
+L 294.2976 435.456
+L 267.8784 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_11">
+    <path d="M 294.2976 435.456
+L 320.7168 435.456
+L 320.7168 398.282218
+L 294.2976 398.282218
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_12">
+    <path d="M 320.7168 435.456
+L 347.136 435.456
+L 347.136 342.521546
+L 320.7168 342.521546
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_13">
+    <path d="M 347.136 435.456
+L 373.5552 435.456
+L 373.5552 286.760874
+L 347.136 286.760874
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_14">
+    <path d="M 373.5552 435.456
+L 399.9744 435.456
+L 399.9744 379.695328
+L 373.5552 379.695328
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_15">
+    <path d="M 399.9744 435.456
+L 426.3936 435.456
+L 426.3936 249.587092
+L 399.9744 249.587092
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_16">
+    <path d="M 426.3936 435.456
+L 452.8128 435.456
+L 452.8128 249.587092
+L 426.3936 249.587092
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_17">
+    <path d="M 452.8128 435.456
+L 479.232 435.456
+L 479.232 193.82642
+L 452.8128 193.82642
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_18">
+    <path d="M 479.232 435.456
+L 505.6512 435.456
+L 505.6512 212.413311
+L 479.232 212.413311
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_19">
+    <path d="M 505.6512 435.456
+L 532.0704 435.456
+L 532.0704 249.587092
+L 505.6512 249.587092
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_20">
+    <path d="M 532.0704 435.456
+L 558.4896 435.456
+L 558.4896 119.478857
+L 532.0704 119.478857
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_21">
+    <path d="M 558.4896 435.456
+L 584.9088 435.456
+L 584.9088 249.587092
+L 558.4896 249.587092
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_22">
+    <path d="M 584.9088 435.456
+L 611.328 435.456
+L 611.328 342.521546
+L 584.9088 342.521546
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_23">
+    <path d="M 611.328 435.456
+L 637.7472 435.456
+L 637.7472 286.760874
+L 611.328 286.760874
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_24">
+    <path d="M 637.7472 435.456
+L 664.1664 435.456
+L 664.1664 379.695328
+L 637.7472 379.695328
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_25">
+    <path d="M 664.1664 435.456
+L 690.5856 435.456
+L 690.5856 398.282218
+L 664.1664 398.282218
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_26">
+    <path d="M 690.5856 435.456
+L 717.0048 435.456
+L 717.0048 416.869109
+L 690.5856 416.869109
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_27">
+    <path d="M 717.0048 435.456
+L 743.424 435.456
+L 743.424 416.869109
+L 717.0048 416.869109
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_28">
+    <path d="M 743.424 435.456
+L 769.8432 435.456
+L 769.8432 435.456
+L 743.424 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_29">
+    <path d="M 769.8432 435.456
+L 796.2624 435.456
+L 796.2624 435.456
+L 769.8432 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_30">
+    <path d="M 796.2624 435.456
+L 822.6816 435.456
+L 822.6816 435.456
+L 796.2624 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_31">
+    <path d="M 822.6816 435.456
+L 849.1008 435.456
+L 849.1008 435.456
+L 822.6816 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_32">
+    <path d="M 849.1008 435.456
+L 875.52 435.456
+L 875.52 435.456
+L 849.1008 435.456
+z
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-matplotlib.axis_1">
+    <g id="contamination-alert-threshold-v4-shifted-xtick_1">
+     <g id="contamination-alert-threshold-v4-shifted-line2d_1">
+      <defs>
+       <path id="contamination-alert-threshold-v4-shifted-mbd0cac88a7" d="M 0 0
+L 0 3.5
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-shifted-mbd0cac88a7" x="82.944" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-shifted-text_1">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="82.944" y="451.972602" transform="rotate(-0 82.944 451.972602)">0.0</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-shifted-xtick_2">
+     <g id="contamination-alert-threshold-v4-shifted-line2d_2">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-shifted-mbd0cac88a7" x="241.4592" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-shifted-text_2">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="241.4592" y="451.972602" transform="rotate(-0 241.4592 451.972602)">0.2</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-shifted-xtick_3">
+     <g id="contamination-alert-threshold-v4-shifted-line2d_3">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-shifted-mbd0cac88a7" x="399.9744" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-shifted-text_3">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="399.9744" y="451.972602" transform="rotate(-0 399.9744 451.972602)">0.4</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-shifted-xtick_4">
+     <g id="contamination-alert-threshold-v4-shifted-line2d_4">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-shifted-mbd0cac88a7" x="558.4896" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-shifted-text_4">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="558.4896" y="451.972602" transform="rotate(-0 558.4896 451.972602)">0.6</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-shifted-xtick_5">
+     <g id="contamination-alert-threshold-v4-shifted-line2d_5">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-shifted-mbd0cac88a7" x="717.0048" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-shifted-text_5">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="717.0048" y="451.972602" transform="rotate(-0 717.0048 451.972602)">0.8</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-shifted-xtick_6">
+     <g id="contamination-alert-threshold-v4-shifted-line2d_6">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-shifted-mbd0cac88a7" x="875.52" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-shifted-text_6">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="875.52" y="451.972602" transform="rotate(-0 875.52 451.972602)">1.0</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-shifted-text_7">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle" x="479.232" y="470.756293" transform="rotate(-0 479.232 470.756293)">이상 점수(score) (높을수록 = 더 비정상)</text>
+    </g>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-matplotlib.axis_2">
+    <g id="contamination-alert-threshold-v4-shifted-ytick_1">
+     <g id="contamination-alert-threshold-v4-shifted-line2d_7">
+      <defs>
+       <path id="contamination-alert-threshold-v4-shifted-mc93af8e3e3" d="M 0 0
+L -3.5 0
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-shifted-mc93af8e3e3" x="82.944" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-shifted-text_8">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="440.214301" transform="rotate(-0 75.944 440.214301)">0</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-shifted-ytick_2">
+     <g id="contamination-alert-threshold-v4-shifted-line2d_8">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-shifted-mc93af8e3e3" x="82.944" y="398.282218" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-shifted-text_9">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="403.040519" transform="rotate(-0 75.944 403.040519)">2</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-shifted-ytick_3">
+     <g id="contamination-alert-threshold-v4-shifted-line2d_9">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-shifted-mc93af8e3e3" x="82.944" y="361.108437" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-shifted-text_10">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="365.866738" transform="rotate(-0 75.944 365.866738)">4</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-shifted-ytick_4">
+     <g id="contamination-alert-threshold-v4-shifted-line2d_10">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-shifted-mc93af8e3e3" x="82.944" y="323.934655" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-shifted-text_11">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="328.692956" transform="rotate(-0 75.944 328.692956)">6</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-shifted-ytick_5">
+     <g id="contamination-alert-threshold-v4-shifted-line2d_11">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-shifted-mc93af8e3e3" x="82.944" y="286.760874" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-shifted-text_12">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="291.519175" transform="rotate(-0 75.944 291.519175)">8</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-shifted-ytick_6">
+     <g id="contamination-alert-threshold-v4-shifted-line2d_12">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-shifted-mc93af8e3e3" x="82.944" y="249.587092" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-shifted-text_13">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="254.345393" transform="rotate(-0 75.944 254.345393)">10</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-shifted-ytick_7">
+     <g id="contamination-alert-threshold-v4-shifted-line2d_13">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-shifted-mc93af8e3e3" x="82.944" y="212.413311" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-shifted-text_14">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="217.171612" transform="rotate(-0 75.944 217.171612)">12</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-shifted-ytick_8">
+     <g id="contamination-alert-threshold-v4-shifted-line2d_14">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-shifted-mc93af8e3e3" x="82.944" y="175.239529" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-shifted-text_15">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="179.99783" transform="rotate(-0 75.944 179.99783)">14</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-shifted-ytick_9">
+     <g id="contamination-alert-threshold-v4-shifted-line2d_15">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v4-shifted-mc93af8e3e3" x="82.944" y="138.065748" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v4-shifted-text_16">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="75.944" y="142.824049" transform="rotate(-0 75.944 142.824049)">16</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v4-shifted-text_17">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle" x="58.183258" y="269.568" transform="rotate(-90 58.183258 269.568)">개수</text>
+    </g>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-line2d_16">
+    <path d="M 558.4896 435.456
+L 558.4896 103.68
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: none; stroke-dasharray: 8.88,3.84; stroke-dashoffset: 0; stroke: var(--viz-ink); stroke-width: 2.4"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-line2d_17">
+    <path d="M 618.903039 435.456
+L 618.903039 103.68
+" clip-path="url(#contamination-alert-threshold-v4-shifted-p468c9e57a8)" style="fill: none; stroke: var(--viz-orange); stroke-width: 2.6; stroke-linecap: square"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_33">
+    <path d="M 82.944 435.456
+L 82.944 103.68
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-patch_34">
+    <path d="M 82.944 435.456
+L 875.52 435.456
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-text_18">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="558.4896" y="141.642002" transform="rotate(-0 558.4896 141.642002)"> fixed 임계선(임계선(threshold)) 0.6</text>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-text_19">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="618.903039" y="207.997202" transform="rotate(-0 618.903039 207.997202)"> 상위 12건 절단선 0.68</text>
+   </g>
+   <g id="contamination-alert-threshold-v4-shifted-text_20">
+    <text style="font-weight: 700; font-size: 16px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="479.232" y="97.68" transform="rotate(-0 479.232 97.68)">shifted snapshot:  임계선(threshold) 알림 = 30    상위 12건 절단선 = 0.68</text>
+   </g>
+  </g>
+  <g id="contamination-alert-threshold-v4-shifted-text_21">
+   <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="51.84" transform="rotate(-0 460.8 51.84)">고정 임계선은 알림 수가, 고정 top-k는 절단선 점수가 이동합니다</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="contamination-alert-threshold-v4-shifted-p468c9e57a8">
+   <rect x="82.944" y="103.68" width="792.576" height="331.776"/>
+  </clipPath>
+ </defs>
+</svg></div></div><p class="story on" data-state="baseline"><strong>관찰</strong> — 기준 분포에서 고정 threshold의 alert 수와 top-k cutoff를 표시한 상태</p><p class="story" data-state="shifted"><strong>관찰</strong> — 분포가 이동해 같은 threshold의 alert 수는 늘고 top-k는 cutoff score가 오른 상태</p>
+<p class="boundary"><strong>해석 경계</strong> — 표시된 이상 점수는 고장 확률이 아니라 조사 순위를 위한 신호입니다. 교육용 결정론 fixture의 수치와 정책 가정을 사용했습니다. AI4I가 언급되면 실제 공장 이력이 아닌 CC BY 4.0 합성 데이터로 읽습니다.</p>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"baseline": [0.3241031320703821, 0.4831697048371954, 0.46696652943031186, 0.2587631507854799, 0.28424365866722634, 0.256713896835989, 0.3883671629086352, 0.3132722673145259, 0.40962627395078527, 0.09832102412310688, 0.5079858529639425, 0.3084281407813255, 0.4016454143928975, 0.3036120399227807, 0.2745081719510176, 0.3755732190317104, 0.41894162330361356, 0.2956964155167858, 0.30166565857157635, 0.402283833297111, 0.21555912296633947, 0.13827397955223256, 0.3673978235299436, 0.2395321011574545, 0.08955912918583658, 0.22231356032655686, 0.26388829293287036, 0.17681570270812869, 0.14090433391243595, 0.32439653923337664, 0.4276699108073297, 0.2920241506447452, 0.23076847645893864, 0.366199257049749, 0.4060682968633261, 0.2839987281813827, 0.38536013695050714, 0.44514505718995445, 0.29516522765500114, 0.22237813496221134, 0.36171807182186116, 0.3497054889155417, 0.451857532209729, 0.1658503065433586, 0.24060644835733427, 0.21941996471411906, 0.11191821845205784, 0.33517214662363953, 0.3833365054994629, 0.23134519622290323, 0.48627764893953906, 0.41863092039925226, 0.39528517746026426, 0.3682048509729164, 0.4346803477338362, 0.16016241925482774, 0.39367155898998374, 0.3923332200240138, 0.10787377074284303, 0.3616436122465256, 0.2899494383948038, 0.4137827235274039, 0.2673125374834798, 0.317811097082108, 0.36114218207811866, 0.2148485973506951, 0.3918315977816461, 0.30740441737715984, 0.3790979148415091, 0.2573794992395855, 0.4503441851933021, 0.3926242374115369, 0.2986369970336796, 0.3958348588512332, 0.471170619363035, 0.5349410616197586, 0.13117083554717368, 0.42597581739470236, 0.37580822102160577, 0.3087367063776387, 0.19920020780275144, 0.4708626336167772, 0.16859144078665156, 0.3880334558881699, 0.47622415954432273, 0.12803968543382246, 0.2836978591420085, 0.1628939818980441, 0.3492864929643081, 0.5017250156809585, 0.5628267235006638, 0.10662626685397819, 0.2510061193134728, 0.4044254111997094, 0.5095247182511866, 0.3705452773133957, 0.2304617602891149, 0.3556557811564926, 0.31800569588230004, 0.29555111331341966, 0.23186346817430958, 0.36647117071316065, 0.35694555516389737, 0.308841904690838, 0.2933974472359196, 0.16581001153523925, 0.26165891994302803, 0.4647739605615971, 0.2971330091760766, 0.147236321979425, 0.480133136834158, 0.38363184901795044, 0.5729704434350363, 0.3275014603270064, 0.26463385051379695, 0.14628263614693443, 0.47886060440766554, 0.6283413815588614, 0.22148780753313502, 0.2423494831730962], "shifted": [0.5241031320703822, 0.6831697048371954, 0.6669665294303119, 0.4587631507854799, 0.48424365866722635, 0.456713896835989, 0.5883671629086352, 0.5132722673145259, 0.6096262739507853, 0.2983210241231069, 0.7079858529639425, 0.5084281407813256, 0.6016454143928975, 0.5036120399227807, 0.47450817195101763, 0.5755732190317104, 0.6189416233036136, 0.49569641551678584, 0.5016656585715764, 0.602283833297111, 0.41555912296633946, 0.3382739795522326, 0.5673978235299436, 0.4395321011574545, 0.2895591291858366, 0.42231356032655687, 0.46388829293287037, 0.3768157027081287, 0.34090433391243596, 0.5243965392333767, 0.6276699108073297, 0.4920241506447452, 0.4307684764589387, 0.5661992570497489, 0.6060682968633261, 0.48399872818138273, 0.5853601369505071, 0.6451450571899544, 0.49516522765500115, 0.4223781349622113, 0.5617180718218612, 0.5497054889155417, 0.6518575322097291, 0.3658503065433586, 0.4406064483573343, 0.4194199647141191, 0.31191821845205786, 0.5351721466236395, 0.5833365054994629, 0.43134519622290324, 0.686277648939539, 0.6186309203992523, 0.5952851774602643, 0.5682048509729164, 0.6346803477338362, 0.3601624192548277, 0.5936715589899837, 0.5923332200240138, 0.30787377074284306, 0.5616436122465256, 0.4899494383948038, 0.6137827235274039, 0.4673125374834798, 0.5178110970821079, 0.5611421820781186, 0.4148485973506951, 0.5918315977816462, 0.5074044173771599, 0.5790979148415092, 0.4573794992395855, 0.6503441851933021, 0.5926242374115369, 0.4986369970336796, 0.5958348588512332, 0.671170619363035, 0.7349410616197587, 0.3311708355471737, 0.6259758173947023, 0.5758082210216058, 0.5087367063776387, 0.39920020780275145, 0.6708626336167772, 0.36859144078665157, 0.5880334558881699, 0.6762241595443228, 0.32803968543382245, 0.4836978591420085, 0.3628939818980441, 0.5492864929643081, 0.7017250156809585, 0.7628267235006638, 0.3066262668539782, 0.4510061193134728, 0.6044254111997094, 0.7095247182511866, 0.5705452773133957, 0.43046176028911487, 0.5556557811564926, 0.5180056958823, 0.49555111331341967, 0.4318634681743096, 0.5664711707131607, 0.5569455551638973, 0.508841904690838, 0.4933974472359196, 0.3658100115352393, 0.46165891994302805, 0.6647739605615971, 0.4971330091760766, 0.347236321979425, 0.680133136834158, 0.5836318490179504, 0.7729704434350364, 0.5275014603270064, 0.46463385051379696, 0.34628263614693444, 0.6788606044076655, 0.8283413815588614, 0.42148780753313503, 0.4423494831730962], "threshold": 0.6, "k": 12}, "claims": [{"id": "baseline_threshold_count", "shown_as": "baseline_threshold_count", "js": "VIZMATH.countGe(baseline,threshold)", "ref": "sum([int(x >= threshold) for x in baseline])", "value": 1.0, "tol": 1e-09, "in_asset": "임계선(threshold) 알림 = 1"}, {"id": "shifted_threshold_count", "shown_as": "shifted_threshold_count", "js": "VIZMATH.countGe(shifted,threshold)", "ref": "sum([int(x >= threshold) for x in shifted])", "value": 30.0, "tol": 1e-09, "in_asset": "임계선(threshold) 알림 = 30"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+  function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+  function mean(xs){return sum(xs)/xs.length;}
+  function countGe(xs,t){return xs.filter(function(x){return x>=t;}).length;}
+  function countLe(xs,t){return xs.filter(function(x){return x<=t;}).length;}
+  function countLt(xs,t){return xs.filter(function(x){return x<t;}).length;}
+  function episodes(xs,t,c){var hs=[],last=-1e9; xs.forEach(function(x,i){
+    if(x>=t && i-last>=c){hs.push(i);last=i;}}); return hs.length;}
+  function colMean(a,j){return mean(a.map(function(r){return r[j];}));}
+  function sqdist(a,b){return sum(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+  function standardized(rows){var d=rows[0].length, mu=[],sd=[];
+    for(var j=0;j<d;j++){mu[j]=mean(rows.map(function(r){return r[j];}));
+      sd[j]=Math.sqrt(mean(rows.map(function(r){var z=r[j]-mu[j];return z*z;})));}
+    return rows.map(function(r){return r.map(function(x,j){return (x-mu[j])/sd[j];});});}
+  function kthDistance(points,probe,k){var ds=points.map(function(p){return Math.sqrt(sqdist(p,probe));});
+    ds.sort(function(a,b){return a-b;}); return ds[Math.min(k,ds.length-1)];}
+  function topIndices(scores,k){return scores.map(function(x,i){return [x,i];})
+    .sort(function(a,b){return b[0]-a[0];}).slice(0,k).map(function(x){return x[1];});}
+  function caught(labels,scores,k){return sum(topIndices(scores,k).map(function(i){return labels[i];}));}
+  function precision(labels,scores,k){return caught(labels,scores,k)/k;}
+  function recall(labels,scores,k){return caught(labels,scores,k)/sum(labels);}
+  function kthDesc(xs,k){var a=xs.slice().sort(function(a,b){return b-a;});return a[k-1];}
+  function argmin(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[m])m=i;return m;}
+  function argmax(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]>xs[m])m=i;return m;}
+  function bestAlerts(alerts,tp,totalFaults,missCost,capacity){var bi=-1,bc=Infinity;
+    alerts.forEach(function(a,i){if(a<=capacity){var c=a+(totalFaults-tp[i])*missCost;
+      if(c<bc){bc=c;bi=i;}}});return alerts[bi];}
+  function lof(lrd,neighbors,target){return mean(neighbors[target].map(function(i){return lrd[i];}))/lrd[target];}
+  function wilsonWidth(p,n,z){var den=1+z*z/n;
+    var half=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/den;return 2*half;}
+  function uniqueCount(xs){return new Set(xs).size;}
+  function minutes(a,b){return b-a;}
+  function windowFault(windows,i){return windows[i].slice(2).reduce(function(a,b){return a+b;},0);}
+  function ocsvmDecision(m){var q=m.probe.map(function(x,j){return (x-m.mean[j])/m.scale[j];});
+    var s=m.intercept; for(var i=0;i<m.support.length;i++){
+      s+=m.coef[i]*Math.exp(-m.gamma*sqdist(q,m.support[i]));} return s;}
+  return {sum:sum,mean:mean,countGe:countGe,countLe:countLe,countLt:countLt,
+    episodes:episodes,colMean:colMean,sqdist:sqdist,standardized:standardized,
+    kthDistance:kthDistance,caught:caught,precision:precision,recall:recall,
+    kthDesc:kthDesc,argmin:argmin,argmax:argmax,bestAlerts:bestAlerts,lof:lof,
+    wilsonWidth:wilsonWidth,uniqueCount:uniqueCount,minutes:minutes,
+    windowFault:windowFault,ocsvmDecision:ocsvmDecision};
+})();
+if(typeof module!=='undefined')module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll('.steps button'),fs=document.querySelectorAll('.frame'),ss=document.querySelectorAll('.story');bs.forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.state;bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});fs.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)});ss.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)})})})})();</script>
+</body></html>

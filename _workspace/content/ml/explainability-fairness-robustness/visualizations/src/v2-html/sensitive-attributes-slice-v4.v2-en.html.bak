@@ -1,0 +1,82 @@
+<!-- Purpose: show how crossing gender x race x age x country shrinks slice support from 14,000 to 12, and how a minimum-support rule prunes deep slices to review-only with a privacy flag. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Slice tree and support pruning</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16px;font-weight:900;margin:0 0 10px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Slice metrics</div>
+<h1>Slice tree and support pruning</h1>
+<div class="steps" id="tabs" role="group" aria-label="crossing depth selector"></div>
+<div class="legend"><span><span class="sw" style="background:var(--viz-teal)"></span>publish</span>
+<span><span class="sw" style="background:var(--viz-orange)"></span>review-only</span>
+<span><span class="sw" style="background:var(--viz-accent)"></span>privacy flag</span></div>
+<div class="stage"><svg viewBox="0 0 700 208" role="img" aria-label="slice tree with support bars on a log scale"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">deepest slice shown</div><div class="v" id="sl" style="font-size:13.5px">-</div></div>
+<div class="cell"><div class="k">support n</div><div class="v" id="n">-</div></div>
+<div class="cell"><div class="k">decision</div><div class="v" id="dec">-</div></div>
+<div class="cell"><div class="k">min support rule</div><div class="v">n &#8805; 500</div></div>
+</div>
+<p class="note" id="note"></p>
+<script>(function(){
+var NODES=[
+ {path:"all",n:14000,logn:4.146,status:"PUBLISH",col:"var(--viz-teal)"},
+ {path:"gender=F",n:4600,logn:3.663,status:"PUBLISH",col:"var(--viz-teal)"},
+ {path:"F × race=minority",n:540,logn:2.732,status:"REVIEW-ONLY",col:"var(--viz-orange)"},
+ {path:"F × min. × age<25 × country=X",n:12,logn:1.079,status:"REVIEW-ONLY + PRIVACY",col:"var(--viz-accent)"}];
+var META=[
+ {dec:"PUBLISH",decCol:"var(--viz-teal)",
+  note:"The full population: 14,000 cases give tight intervals, so the metric is published on the dashboard."},
+ {dec:"PUBLISH",decCol:"var(--viz-teal)",
+  note:"One split (gender=F) still leaves 4,600 cases — well above the minimum support of 500, so it is published."},
+ {dec:"REVIEW-ONLY",decCol:"var(--viz-orange)",
+  note:"Crossing gender with race drops support to 540. It clears the n ≥ 500 bar but intervals are wide — mark it exploratory, review-only."},
+ {dec:"DO NOT PUBLISH",decCol:"var(--viz-accent)",
+  note:"A 4-way crossing leaves n = 12: the rate is not measurable and the cell nearly identifies individuals. Prune below minimum support and raise a privacy flag."}];
+var t=document.getElementById("tabs");
+["all","+ gender","+ race","+ age & country"].forEach(function(l,i){
+ var b=document.createElement("button");b.textContent=l;
+ b.onclick=function(){render(i);
+  t.querySelectorAll("button").forEach(function(x,xi){x.setAttribute("aria-pressed",xi===i?"true":"false")});};
+ t.appendChild(b);});
+t.querySelectorAll("button")[0].setAttribute("aria-pressed","true");
+function render(k){var g="",BX=290,BW=52; /* bar x origin, px per log10 unit */
+ var minX=BX+2.699*BW; /* log10(500)=2.699 */
+ g+='<line x1="'+minX+'" y1="6" x2="'+minX+'" y2="196" stroke="var(--viz-hairline)" stroke-width="1.5" stroke-dasharray="5 4"/>';
+ g+='<text x="'+minX+'" y="205" font-size="10" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">min support 500 (log scale)</text>';
+ NODES.forEach(function(nd,i){
+  var y=10+i*46,on=i<=k;
+  if(i>0)g+='<line x1="20" y1="'+(y-14)+'" x2="20" y2="'+(y+14)+'" stroke="'+(on?'var(--viz-ink)':'var(--viz-hairline)')+'" stroke-width="1.5"/>'
+   +'<line x1="20" y1="'+(y+14)+'" x2="30" y2="'+(y+14)+'" stroke="'+(on?'var(--viz-ink)':'var(--viz-hairline)')+'" stroke-width="1.5"/>';
+  g+='<rect x="'+(i===0?12:30)+'" y="'+y+'" width="'+(i===0?270:252)+'" height="30" rx="3" fill="'+(on?'var(--viz-paper)':'var(--viz-paper)')+'" stroke="'+(on?'var(--viz-ink)':'var(--viz-hairline)')+'" stroke-width="1.5"/>';
+  g+='<text x="'+(i===0?22:40)+'" y="'+(y+19)+'" font-size="11.5" font-weight="800" fill="'+(on?'var(--viz-ink)':'var(--viz-hairline)')+'">'+nd.path+'</text>';
+  g+='<rect x="'+BX+'" y="'+(y+6)+'" width="'+(nd.logn*BW)+'" height="18" rx="3" fill="'+(on?nd.col:'var(--viz-cream)')+'" opacity="'+(on?0.85:1)+'"/>';
+  g+='<text x="'+(BX+nd.logn*BW+8)+'" y="'+(y+20)+'" font-size="12" font-weight="900" fill="'+(on?'var(--viz-ink)':'var(--viz-hairline)')+'">n='+nd.n.toLocaleString("en-US")+'</text>';
+  if(on)g+='<text x="688" y="'+(y+20)+'" font-size="10.5" font-weight="800" text-anchor="end" fill="'+nd.col+'">'+nd.status+'</text>';});
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("sl").textContent=NODES[k].path;
+ document.getElementById("n").textContent=NODES[k].n.toLocaleString("en-US");
+ var d=document.getElementById("dec");d.textContent=META[k].dec;d.style.color=META[k].decCol;
+ document.getElementById("note").textContent=META[k].note;}
+render(0);})();</script></body></html>

@@ -1,6 +1,6 @@
-<!-- Common vs group-specific threshold scorecard: switching policy shifts every group metric (selection rate, TPR, FPR) and flips the gaps, showing mitigation is a new policy, not a free fix. Data: hardcoded fixture, deterministic. No randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Common vs group threshold scorecard</title><style>
+<!-- DESIGN v3.1 · source-sha256=ebb56bf254b933d0e5997916f0322ba1eea7f991aa833e3dc72a3d40e707f02e · Source note: Common vs group-specific threshold scorecard: switching policy shifts every group metric (selection rate, TPR, FPR) and flips the gaps, showing mitigation is a new policy, not a free fix. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>공통 대 집단별 임곗값 스코어카드</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -24,32 +24,36 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
 .cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-</style></head><body>
-<p class="kicker">Mitigation is a policy change</p>
-<h1>Common vs group-specific thresholds: every metric moves</h1>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<p class="kicker">완화는 새로운 정책 결정입니다</p>
+<h1>공통 대 집단별 임곗값 스코어카드</h1>
 <div class="steps" id="tabs" role="group"></div>
 <div class="legend">
-<span><span class="sw" style="background:var(--viz-primary)"></span>group A</span>
-<span><span class="sw" style="background:var(--viz-orange)"></span>group B</span>
+<span><span class="sw" style="background:var(--viz-primary)"></span>집단 A</span>
+<span><span class="sw" style="background:var(--viz-orange)"></span>집단 B</span>
 </div>
-<div class="stage"><svg viewBox="0 0 700 200" role="img" aria-label="bar chart of selection rate, TPR and FPR for both groups under the chosen threshold policy"><g id="g"></g></svg></div>
+<div class="stage"><svg viewBox="0 0 700 200" role="img" aria-label="공통 대 집단별 임곗값 스코어카드 인터랙티브 시각자료"><g id="g"></g></svg></div>
 <div class="readout">
-<div class="cell"><div class="k">threshold A / B</div><div class="v" id="thr">-</div></div>
-<div class="cell"><div class="k">TPR gap A - B</div><div class="v" id="gt">-</div></div>
-<div class="cell"><div class="k">selection gap A - B</div><div class="v" id="gs">-</div></div>
-<div class="cell"><div class="k">FPR gap A - B</div><div class="v" id="gf">-</div></div>
+<div class="cell"><div class="k">A/B 임곗값</div><div class="v" id="thr">-</div></div>
+<div class="cell"><div class="k">TPR 격차 A - B</div><div class="v" id="gt">-</div></div>
+<div class="cell"><div class="k">선택률 격차 A - B</div><div class="v" id="gs">-</div></div>
+<div class="cell"><div class="k">FPR 격차 A - B</div><div class="v" id="gf">-</div></div>
 </div>
 <p class="note" id="story"></p>
-<script>(function(){
-var METRICS=["selection rate","TPR","FPR"];
+<script>var VIZ_EN_STATES=["common threshold", "group thresholds"];(function(){
+var METRICS=["선택률","TPR","FPR"];
 var STEPS=[
- {label:"common threshold",thr:"0.5 / 0.5",a:[0.67,1.00,0.33],b:[0.50,0.67,0.33],
-  story:"One threshold (0.5) for everyone: A gets selection 0.67 and TPR 1.00, while B gets 0.50 and 0.67 - the common rule leaves a +0.33 TPR gap at equal FPR."},
- {label:"group thresholds",thr:"0.6 / 0.4",a:[0.50,0.67,0.33],b:[0.67,1.00,0.33],
-  story:"Group thresholds (0.6 for A, 0.4 for B) lift B's TPR to 1.00 - but A's TPR falls to 0.67 and the selection gap flips sign. Every group metric moved: mitigation is a new policy with its own winners and losers, not a free fix."}];
+ {label:"공통 임곗값",thr:"0.5 / 0.5",a:[0.67,1.00,0.33],b:[0.50,0.67,0.33],
+  story:"A·B에 0.5를 적용한 선택률·TPR·FPR을 봅니다."},
+ {label:"집단별 임곗값",thr:"0.6 / 0.4",a:[0.50,0.67,0.33],b:[0.67,1.00,0.33],
+  story:"0.6·0.4 정책이 TPR과 선택률 방향을 뒤집음을 봅니다."}];
 var CX=[135,350,565],BW=52,Y0=168,H=130;
-function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
- var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
+function tabs(labels,cb){var t=document.getElementById("tabs");labels.forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");b.onclick=function(){cb(i);
  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
  t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
 tabs(STEPS.map(function(s){return s.label}),render);
@@ -63,15 +67,44 @@ function render(k){
   var cx=CX[i],gap=s.a[i]-s.b[i];
   g+=bar(cx-BW-4,s.a[i],'var(--viz-primary)')+bar(cx+4,s.b[i],'var(--viz-orange)')
   +'<text x="'+cx+'" y="'+(Y0+18)+'" font-size="11.5" font-weight="800" text-anchor="middle" fill="var(--viz-ink)">'+m+'</text>'
-  +'<text x="'+cx+'" y="'+(Y0+32)+'" font-size="11" font-weight="900" text-anchor="middle" fill="'+(gap===0?'var(--viz-muted)':'var(--viz-accent)')+'">gap '+(gap>0?'+':'')+gap.toFixed(2)+'</text>';
+  +'<text x="'+cx+'" y="'+(Y0+32)+'" font-size="11" font-weight="900" text-anchor="middle" fill="'+(gap===0?'var(--viz-muted)':'var(--viz-accent)')+'">격차 '+(gap>0?'+':'')+gap.toFixed(2)+'</text>';
  });
- document.getElementById('g').innerHTML=g;
- document.getElementById('thr').textContent=s.thr;
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("thr").textContent=s.thr;
  var gt=s.a[1]-s.b[1],gs=s.a[0]-s.b[0],gf=s.a[2]-s.b[2];
- var et=document.getElementById('gt'),es=document.getElementById('gs'),ef=document.getElementById('gf');
+ var et=document.getElementById("gt"),es=document.getElementById("gs"),ef=document.getElementById("gf");
  et.textContent=(gt>0?'+':'')+gt.toFixed(2);et.style.color=gt===0?'var(--viz-ink)':'var(--viz-accent)';
  es.textContent=(gs>0?'+':'')+gs.toFixed(2);es.style.color=gs===0?'var(--viz-ink)':'var(--viz-accent)';
  ef.textContent=(gf>0?'+':'')+gf.toFixed(2);ef.style.color=gf===0?'var(--viz-ink)':'var(--viz-accent)';
- document.getElementById('story').textContent=s.story;
+ document.getElementById("story").textContent=s.story;
 }
-render(0);})();</script></body></html>
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="fairness-metrics-tradeoff-v6-state-1-description">원인: 공통 임곗값 조건을 선택했습니다. 화면 변화: A·B에 0.5를 적용한 선택률·TPR·FPR을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 공통 임곗값 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="fairness-metrics-tradeoff-v6-state-2-description">원인: 집단별 임곗값 조건을 선택했습니다. 화면 변화: 0.6·0.4 정책이 TPR과 선택률 방향을 뒤집음을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 집단별 임곗값 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Common vs group-specific thresholds: every metric moves", "states_en": ["common threshold", "group thresholds"], "learner_strings_en": ["'+m+'", "'+v.toFixed(2)+'", "';\n METRICS.forEach(function(m,i){\n  var cx=CX[i],gap=s.a[i]-s.b[i];\n  g+=bar(cx-BW-4,s.a[i],'var(--viz-primary)')+bar(cx+4,s.b[i],'var(--viz-orange)')\n  +'", "';}\nfunction render(k){\n var s=STEPS[k],g='';\n g+='", "(function(){\nvar METRICS=[\"selection rate\",\"TPR\",\"FPR\"];\nvar STEPS=[\n {label:\"common threshold\",thr:\"0.5 / 0.5\",a:[0.67,1.00,0.33],b:[0.50,0.67,0.33],\n  story:\"One threshold (0.5) for everyone: A gets selection 0.67 and TPR 1.00, while B gets 0.50 and 0.67 - the common rule leaves a +0.33 TPR gap at equal FPR.\"},\n {label:\"group thresholds\",thr:\"0.6 / 0.4\",a:[0.50,0.67,0.33],b:[0.67,1.00,0.33],\n  story:\"Group thresholds (0.6 for A, 0.4 for B) lift B's TPR to 1.00 - but A's TPR falls to 0.67 and the selection gap flips sign. Every group metric moved: mitigation is a new policy with its own winners and losers, not a free fix.\"}];\nvar CX=[135,350,565],BW=52,Y0=168,H=130;\nfunction tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){\n var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);\n t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};\n t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}\ntabs(STEPS.map(function(s){return s.label}),render);\nfunction bar(x,v,fill){var h=v*H;\n return '", "0?'+':'')+gap.toFixed(2)+'", "0?'+':'')+gf.toFixed(2);ef.style.color=gf===0?'var(--viz-ink)':'var(--viz-accent)';\n document.getElementById('story').textContent=s.story;\n}\nrender(0);})();", "Common vs group threshold scorecard", "Common vs group-specific thresholds: every metric moves", "FPR", "FPR gap A - B", "Group thresholds (0.6 for A, 0.4 for B) lift B's TPR to 1.00 - but A's TPR falls to 0.67 and the selection gap flips sign. Every group metric moved: mitigation is a new policy with its own winners and losers, not a free fix.", "Inter", "Mitigation is a policy change", "One threshold (0.5) for everyone: A gets selection 0.67 and TPR 1.00, while B gets 0.50 and 0.67 - the common rule leaves a +0.33 TPR gap at equal FPR.", "Pretendard", "TPR", "TPR gap A - B", "bar chart of selection rate, TPR and FPR for both groups under the chosen threshold policy", "common threshold", "group", "group A", "group B", "group thresholds", "selection gap A - B", "selection rate", "threshold A / B", "width=device-width,initial-scale=1"], "source_sha256": "ebb56bf254b933d0e5997916f0322ba1eea7f991aa833e3dc72a3d40e707f02e"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"tpr_a": 1.0, "tpr_b": 0.67}, "claims": [{"id": "common-threshold-tpr-gap", "shown_as": "공통 임곗값 정책의 TPR 격차", "js": "tpr_a-tpr_b", "ref": "tpr_a-tpr_b", "value": 0.33, "tol": 1e-09, "in_asset": "0.33"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+function mean(xs){return sum(xs)/xs.length;}
+function countInBin(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function worstBandGap(ys,x,slope,intercept,band){var center=intercept+slope*x;return Math.max.apply(null,ys.map(function(y){return Math.max(0,Math.abs(y-center)-band);}));}
+function roundedShiftMargin(points,shift){function f(x,y){return y-(387-(414/540)*(x-210));}var margins=[];points.forEach(function(p){if(f(p[0],p[1])<0)margins.push(-f(p[0]+shift,p[1]));});return Math.round(mean(margins));}
+return {sum:sum,mean:mean,countInBin:countInBin,worstBandGap:worstBandGap,roundedShiftMargin:roundedShiftMargin};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "공통 임곗값", "description_id": "fairness-metrics-tradeoff-v6-state-1-description", "description": "원인: 공통 임곗값 조건을 선택했습니다. 화면 변화: A·B에 0.5를 적용한 선택률·TPR·FPR을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 공통 임곗값 조건의 영향을 확인할 수 있습니다."}, {"label": "집단별 임곗값", "description_id": "fairness-metrics-tradeoff-v6-state-2-description", "description": "원인: 집단별 임곗값 조건을 선택했습니다. 화면 변화: 0.6·0.4 정책이 TPR과 선택률 방향을 뒤집음을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 집단별 임곗값 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"공통 vs 집단별 임곗값 스코어카드"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

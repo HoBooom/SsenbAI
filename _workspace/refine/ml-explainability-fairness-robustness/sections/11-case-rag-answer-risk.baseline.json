@@ -1,0 +1,95 @@
+{
+  "id": "case-rag-answer-risk",
+  "title": "실전 사례 — RAG 검색과 답변 위험 점수를 함께 운영하기",
+  "body": {
+    "katex": false,
+    "citations": [],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 사내 규정·제품 문서·계약서를 검색해 LLM이 답할 때, 검색 근거가 약하거나 질문이 위험한 경우 자동 답변을 보류하는 시스템에 씁니다. 임베딩 검색과 LLM만으로 끝내지 않고 전통 ML이 query 유형, retrieval 품질, 답변 위험을 빠르게 점수화합니다. 이번 절에서는 이 개념이 데이터와 의사결정 사이에서 어떤 역할을 하고, 어떤 조건에서는 쓰지 말아야 하는지까지 살펴봅니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 이 절에서는 문서 수집부터 검색 평가, LLM 답변, 위험 gate, 사람 검토, index drift까지 하나의 RAG 운영 문제를 완결합니다. 좋은 문장을 생성했는지가 아니라 올바른 근거를 찾았는지, 허용된 행동인지, 언제 모른다고 말해야 하는지를 함께 평가합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 문제 계약"
+      },
+      {
+        "type": "text",
+        "body_md": "- 예측 단위: 질문 한 건×질문 시점\n- 목적: 승인된 문서 근거로 답변하고 위험한 질문은 전문가에게 전달\n- 구성: query router ML → embedding retrieval → reranker → LLM → risk gate → 사용자/전문가\n- 금지: 근거 없는 규정 단정, 문서 접근권한 우회, 자동 계약 승인"
+      },
+      {
+        "type": "text",
+        "body_md": "### 데이터와 권한"
+      },
+      {
+        "type": "text",
+        "body_md": "문서에는 owner, 유효기간, 접근 등급, 버전, checksum이 있어야 합니다. index에 들어갔다고 사용 가능한 문서는 아닙니다. 질문자의 권한으로 볼 수 없는 문서는 검색 후보에서 먼저 제외합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "평가셋은 질문, 필요한 근거 문서, 허용 답변 범위, 금지 행동, 기준일을 묶습니다. 규정이 바뀌면 과거 정답이 현재 정답이 아닐 수 있으므로 시간 버전이 필요합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### ML이 맡는 세 지점"
+      },
+      {
+        "type": "text",
+        "body_md": "1. **Query router**: 단순 FAQ, 검색 필요, 전문가 전용 질문을 분류합니다.\n2. **Retrieval quality scorer**: top-k 유사도, reranker margin, 문서 신선도, 권한 필터 결과로 근거 충분성을 예측합니다.\n3. **Answer risk gate**: citation coverage, 답변 유형, 요청 행동, 모델 자기검사 신호를 결합해 자동 전송 여부를 정합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "이 점수들은 진실 확률이 아닙니다. 고정 eval과 실제 전문가 검토에서 보정하고 threshold를 정합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### baseline과 비교"
+      },
+      {
+        "type": "text",
+        "body_md": "- 검색 baseline: BM25 또는 제목 keyword\n- 임베딩 baseline: dense retrieval recall@k\n- reranking 후보: cross-encoder 또는 LLM rerank\n- 답변 baseline: 검색 문서의 관련 문단만 보여 주기\n- 생성 후보: citation을 강제한 LLM 답변"
+      },
+      {
+        "type": "text",
+        "body_md": "LLM 답변이 더 자연스럽더라도 근거 recall이 낮으면 시스템 품질은 좋아지지 않습니다. 검색 실패와 생성 실패를 따로 측정합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 평가"
+      },
+      {
+        "type": "text",
+        "body_md": "| 단계 | 지표와 질문 |\n|---|---|\n| Router | 전문가 질문 recall, 잘못 자동화한 비율 |\n| Retrieval | recall@k, 권한 위반 0건, 오래된 문서 비율 |\n| Reranker | top-k 내 정답 순위, latency |\n| Answer | citation precision, 근거 충실성, 금지 행동 |\n| Gate | 자동 답변율, 위험 답변 놓침, 전문가 queue |\n| System | 질문당 비용, p95 지연, 재질문율, 집단·언어별 오류 |"
+      },
+      {
+        "type": "text",
+        "body_md": "### versioned artifact"
+      },
+      {
+        "type": "text",
+        "body_md": "한 번의 출시에는 다음이 함께 기록됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "```text\nprovider model version\nprompt version\nembedding model version\ncorpus snapshot + ACL version\nvector index build hash\nrouter/risk ML model + preprocessor\nreranker version\neval set version\nrouting/abstention policy\n```"
+      },
+      {
+        "type": "text",
+        "body_md": "이 중 하나가 바뀌면 영향받는 평가를 다시 실행합니다. prompt만 바뀌어도 검색 query가 달라질 수 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 운영 실패와 대처"
+      },
+      {
+        "type": "text",
+        "body_md": "- 문서 갱신 뒤 index가 재생성되지 않으면 freshness gate가 답변을 보류합니다.\n- embedding model을 바꾸고 old index를 그대로 쓰는 조합은 contract test에서 차단합니다.\n- 특정 언어 질문의 retrieval recall이 낮으면 전체 평균이 아니라 언어 slice를 봅니다.\n- token 비용 급증은 질문 길이·검색 문서 수·prompt 변경을 분해해 조사합니다.\n- prompt injection 문서는 instruction이 아니라 외부 데이터로 격리하고 tool allowlist를 강제합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — RAG의 품질은 LLM 문장력 하나가 아니라, 검색 근거·권한·버전·위험 gate·사람 검토가 함께 만든 시스템 결과입니다."
+      }
+    ]
+  },
+  "binds_cells": []
+}

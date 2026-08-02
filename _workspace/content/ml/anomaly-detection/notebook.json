@@ -2,6 +2,26 @@
   "schema_version": "notebook.v1",
   "cells": [
     {
+      "id": "nb-defining-anomalies-situation",
+      "type": "markdown",
+      "source": "## 14.1 실습 — 같은 torque가 설비에 따라 다른 사건입니다\n\n### 상황 — 전역 임계선 하나가 정상 B를 계속 깨웁니다\n\n야간 관제팀이 설비 A·B의 torque 경보를 하루 안에 정리해 달라고 요청했습니다. A는 저부하, B는 고부하라 정상 상한이 다릅니다. 현재 규칙은 전역 임계선 하나뿐이라 B의 정상 운전값까지 조사 큐로 보냅니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 행 | 센서 사건 6건 — A 3건·B 3건 |\n| 입력 | `machine` · `torque` · `speed` |\n| 맥락 상한 | A 55 · B 90 — 교육용 정책 fixture |\n| 정답 라벨 | 없습니다. alert는 조사 후보일 뿐입니다 |\n| 처리 용량 | 먼저 후보 수를 확인한 뒤 운영팀이 승인합니다 |\n\n**입력 파일** — `_workspace/content/ml/anomaly-detection/data/14-01-contextual-events.csv` 16행(맥락 rule 6행 + z-score 10행)입니다. AI4I 추출이 아닌 결정론적 교육 fixture이며, AI4I 자체도 실제 공장 이력이 아닌 합성 데이터입니다.\n\n**상위 5행 — `data[REQUIRED_COLUMNS].head(5)`**\n\n| fixture | event_id | event_time | machine | mode | torque | speed | label_available_at |\n|---|---|---|---|---|---:|---:|---|\n| context_rule | CR-00 | 2026-01-01T00:00:00Z | A | low | 40 | 1500 | unavailable |\n| context_rule | CR-01 | 2026-01-01T00:01:00Z | A | low | 42 | 1480 | unavailable |\n| context_rule | CR-02 | 2026-01-01T00:02:00Z | A | low | 65 | 1510 | unavailable |\n| context_rule | CR-03 | 2026-01-01T00:03:00Z | B | high | 70 | 900 | unavailable |\n| context_rule | CR-04 | 2026-01-01T00:04:00Z | B | high | 72 | 920 | unavailable |\n\n**요청** — \"같은 값이라도 설비 mode에 맞게 판단하고, 전역 기준과 얼마나 다른지 보여 주세요.\"\n"
+    },
+    {
+      "id": "nb-defining-anomalies-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 전역 숫자보다 맥락 계약을 먼저 고릅니다\n\n| 후보 | 이 상황에서 치르는 값 |\n|---|---|\n| 전역 threshold 하나 | 구현은 가장 짧지만 서로 다른 운전 mode를 같은 분포로 취급합니다 |\n| 설비별 상한 rule | 운영팀이 설명·검토하기 쉽지만 상한의 소유자와 버전을 관리해야 합니다 |\n| mode별 z-score | 단위가 다른 mode를 비교할 수 있지만 표본이 작으면 평균·표준편차가 흔들립니다 |\n\n**설비별 rule을 먼저 고르고 mode별 z-score로 교차 확인합니다.** 첫 셀은 정책 계약이 실제 alert 두 건을 만드는지 확인하고, 둘째 셀은 전역 분포에 섞이면 숨는 맥락 이상을 드러냅니다. 어느 출력도 fault 확률은 아닙니다.\n"
+    },
+    {
+      "id": "nb-defining-anomalies-structure",
+      "type": "markdown",
+      "source": "### 이 코드가 파이프라인 어디에 놓이는가\n\n```text\n_workspace/content/ml/anomaly-detection/data/14-01-contextual-events.csv\n └─ load/context_schema.py          path · required columns · dtype/유한값/라벨 상태\n     ├─ score/context_rule.py       fixture=context_rule, 정책 상한 ← 실습 1\n     └─ diagnostics/context_z.py    fixture=context_z ← 실습 2\n         └─ review/alert_queue.parquet\n```\n\n두 셀은 같은 커밋 CSV에서 서로 다른 fixture를 읽습니다. detector보다 먼저 `event_time`·`machine`·특징 dtype·결측·유한값과 `unavailable` 라벨 상태를 검사하고, rule과 z-score는 맥락 계약을 확인하는 서로 다른 관찰로 남깁니다.\n"
+    },
+    {
+      "id": "nb-defining-anomalies-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> 레슨에 커밋된 `_workspace/content/ml/anomaly-detection/data/14-01-contextual-events.csv`를 읽어 줘. 설비 A랑 B는 평소 torque 범위가 달라. A는 55, B는 90을 넘을 때만 먼저 보게 표로 정리해 줘. 전역 z-score랑 mode별 z-score 그림도 붙여서, 왜 같은 값의 판정이 달라지는지 보여 줘. alert를 고장 확률이라고 부르지는 마.\n\n### 하네스 — 맥락 이상 정의 계약\n\n```markdown\n# contextual-anomaly.md\n\n## 상황\n- 한 행은 한 설비의 한 시점이며 설비 A·B의 정상 torque 범위가 다릅니다.\n- 목표는 고장 확정이 아니라 사람이 검토할 후보를 만드는 것입니다.\n\n## 계약\n- 입력 경로는 `_workspace/content/ml/anomaly-detection/data/14-01-contextual-events.csv`이고 필수 열은 fixture·event_id·event_time·machine·mode·torque·speed·feature_value·label_available_at입니다.\n- event_time 파싱, 수치 dtype·결측·`inf/-inf` 유한값, fixture별 행 수를 모델 계산 전에 검사합니다.\n- label을 열지 않는 두 fixture의 `label_available_at`은 모두 `unavailable`이어야 합니다.\n- A 상한 55, B 상한 90과 정책 버전을 보존하며, 상한이 없는 설비는 alert 계산 전에 거부합니다.\n- alert·z-score는 조사 우선순위이며 fault label이나 확률이 아닙니다.\n\n## 요구\n- mode별 상한·alert를 6행 표로 냅니다.\n- 전역 z-score와 mode 내부 z-score를 같은 행에서 비교하고 그림으로 냅니다.\n\n## 금지\n- 전체 평균 하나를 정상 기준으로 고정하지 않습니다.\n- 결과 target이나 미래 정비 정보를 입력으로 쓰지 않습니다.\n```\n\n**아래 셀** — 설비별 상한을 각 행에 매핑해 실제 검토 후보 두 건을 표로 냅니다."
+    },
+    {
       "id": "ml-14-01-context-rule",
       "type": "code",
       "intentional_error": false,
@@ -12,7 +32,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import pandas as pd\n\nframe = pd.DataFrame({\n    \"machine\": [\"A\", \"A\", \"A\", \"B\", \"B\", \"B\"],\n    \"torque\": [40, 42, 65, 70, 72, 95],\n    \"speed\": [1500, 1480, 1510, 900, 920, 910],\n})\nlimits = {\"A\": 55, \"B\": 90}\nframe[\"context_limit\"] = frame[\"machine\"].map(limits)\nframe[\"alert\"] = frame[\"torque\"] > frame[\"context_limit\"]\nprint(frame[[\"machine\", \"torque\", \"context_limit\", \"alert\"]].to_string(index=False))\nprint(\"alerts:\", int(frame[\"alert\"].sum()))",
+              "full_solution": "from pathlib import Path\n\nimport numpy as np\nimport pandas as pd\n\nDATA_PATH = Path(\"_workspace/content/ml/anomaly-detection/data/14-01-contextual-events.csv\")\nREQUIRED_COLUMNS = [\n    \"fixture\", \"event_id\", \"event_time\", \"machine\", \"mode\",\n    \"torque\", \"speed\", \"label_available_at\",\n]\ndata = pd.read_csv(DATA_PATH, float_precision=\"round_trip\")\nmissing = sorted(set(REQUIRED_COLUMNS) - set(data.columns))\nif missing:\n    raise ValueError(f\"missing columns: {missing}\")\ndata[\"event_time\"] = pd.to_datetime(data[\"event_time\"], utc=True, errors=\"raise\")\nframe = data.loc[data[\"fixture\"].eq(\"context_rule\"), REQUIRED_COLUMNS].copy()\nif len(frame) != 6 or frame[REQUIRED_COLUMNS].isna().any().any():\n    raise ValueError(\"context_rule fixture must contain 6 complete rows\")\nif not all(pd.api.types.is_numeric_dtype(frame[col]) for col in [\"torque\", \"speed\"]):\n    raise TypeError(\"torque and speed must be numeric\")\nif not frame[\"label_available_at\"].eq(\"unavailable\").all():\n    raise ValueError(\"context_rule labels must remain unavailable\")\nnumeric = frame[[\"torque\", \"speed\"]].to_numpy(dtype=float)\nif not np.isfinite(numeric).all():\n    raise ValueError(\"context_rule numeric inputs must be finite\")\n\n# 같은 torque라도 설비 mode가 다르면 정상 상한도 달라야 합니다.\n# 상한은 모델 안에 숨기지 않고 운영팀이 승인한 정책 계약으로 분리합니다.\nlimits = {\"A\": 55, \"B\": 90}\nframe[\"context_limit\"] = frame[\"machine\"].map(limits)\nif frame[\"context_limit\"].isna().any():\n    raise ValueError(\"unknown machine has no context limit\")\n# alert는 고장 확정이 아니라 사람이 먼저 볼 조사 후보입니다.\nframe[\"alert\"] = frame[\"torque\"] > frame[\"context_limit\"]\nprint(frame[[\"machine\", \"torque\", \"context_limit\", \"alert\"]].to_string(index=False))\nprint(\"alerts:\", int(frame[\"alert\"].sum()))",
               "slots": [
                 {
                   "id": "s1",
@@ -43,11 +63,76 @@
               "reveal_on_complete": true,
               "hints": [
                 "mode별 정상 상한을 map으로 정의하고 각 행의 torque와 비교합니다."
+              ],
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "machine",
+                    "torque",
+                    "context_limit",
+                    "alert"
+                  ],
+                  "rows": [
+                    [
+                      "A",
+                      40,
+                      55,
+                      false
+                    ],
+                    [
+                      "A",
+                      42,
+                      55,
+                      false
+                    ],
+                    [
+                      "A",
+                      65,
+                      55,
+                      true
+                    ],
+                    [
+                      "B",
+                      70,
+                      90,
+                      false
+                    ],
+                    [
+                      "B",
+                      72,
+                      90,
+                      false
+                    ],
+                    [
+                      "B",
+                      95,
+                      90,
+                      true
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "int64",
+                    "int64",
+                    "bool"
+                  ],
+                  "caption": "설비별 상한을 적용하면 A의 65와 B의 95만 조사 후보가 됩니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "alerts: 2\n"
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-defining-anomalies-bridge",
+      "type": "markdown",
+      "source": "### 전환 — 설명 가능한 rule 다음에는 새로운 패턴을 볼 진단이 필요합니다\n\n위 표에서 A의 65와 B의 95만 alert가 되어 검토 후보는 2건입니다. 운영팀이 이미 아는 상한을 정확히 적용했다는 점은 분명하지만, 이 rule만으로는 mode 안에서 평소보다 멀어진 새 패턴을 찾기 어렵습니다.\n\n다음 셀은 **같은 `_workspace/content/ml/anomaly-detection/data/14-01-contextual-events.csv`의 `fixture=context_z` 10행**을 읽습니다. low·high mode마다 네 개의 중심값과 한 개의 끝값을 두고, 전역 분포와 mode 내부 분포를 같은 1.5 경계로 비교합니다. data가 바뀌므로 위 표의 alert 두 건과 아래 그림의 z-score 두 건을 같은 사건으로 합치지 않습니다.\n\n**아래 셀** — 전역 z-score와 mode별 z-score를 나란히 그려, 전역 혼합이 숨긴 low mode의 값 50을 확인합니다."
     },
     {
       "id": "ml-14-01-context-zscore",
@@ -60,7 +145,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\n\nvalues = np.array([10.0, 11.0, 9.0, 10.0, 50.0,\n                   100.0, 101.0, 99.0, 100.0, 140.0])\ngroups = np.array([\"low\"] * 5 + [\"high\"] * 5)\nglobal_z = (values - values.mean()) / values.std(ddof=0)\ncontext_z = np.empty_like(values)\nfor group in np.unique(groups):\n    mask = groups == group\n    context_z[mask] = (\n        values[mask] - values[mask].mean()\n    ) / values[mask].std(ddof=0)\nfor row in (4, 9):\n    print(\n        f\"row={row} value={values[row]:.0f} \"\n        f\"global_z={global_z[row]:.3f} context_z={context_z[row]:.3f}\"\n    )\nprint(\"context alerts:\", np.where(np.abs(context_z) > 1.5)[0].tolist())",
+              "full_solution": "from pathlib import Path\n\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\n\nDATA_PATH = Path(\"_workspace/content/ml/anomaly-detection/data/14-01-contextual-events.csv\")\nREQUIRED_COLUMNS = [\n    \"fixture\", \"event_id\", \"event_time\", \"machine\", \"mode\",\n    \"feature_value\", \"label_available_at\",\n]\ndata = pd.read_csv(DATA_PATH, float_precision=\"round_trip\")\nmissing = sorted(set(REQUIRED_COLUMNS) - set(data.columns))\nif missing:\n    raise ValueError(f\"missing columns: {missing}\")\ndata[\"event_time\"] = pd.to_datetime(data[\"event_time\"], utc=True, errors=\"raise\")\nfixture = data.loc[data[\"fixture\"].eq(\"context_z\"), REQUIRED_COLUMNS].copy()\nif len(fixture) != 10 or fixture[REQUIRED_COLUMNS].isna().any().any():\n    raise ValueError(\"context_z fixture must contain 10 complete rows\")\nif not pd.api.types.is_numeric_dtype(fixture[\"feature_value\"]):\n    raise TypeError(\"feature_value must be numeric\")\nif not fixture[\"label_available_at\"].eq(\"unavailable\").all():\n    raise ValueError(\"context_z labels must remain unavailable\")\nvalues = fixture[\"feature_value\"].to_numpy(dtype=float)\nif not np.isfinite(values).all():\n    raise ValueError(\"context_z feature values must be finite\")\ngroups = fixture[\"mode\"].to_numpy(dtype=str)\n\n# 전역 기준이 서로 다른 운전 mode를 섞는 모습을 먼저 재현합니다.\nglobal_z = (values - values.mean()) / values.std(ddof=0)\ncontext_z = np.empty_like(values)\n# 같은 설비 맥락 안에서 다시 표준화해야 50과 140을 같은 잣대로 볼 수 있습니다.\nfor group in np.unique(groups):\n    mask = groups == group\n    context_z[mask] = (\n        values[mask] - values[mask].mean()\n    ) / values[mask].std(ddof=0)\n\nfor row in (4, 9):\n    print(\n        f\"row={row} value={values[row]:.0f} \"\n        f\"global_z={global_z[row]:.3f} context_z={context_z[row]:.3f}\"\n    )\nprint(\"context alerts:\", np.where(np.abs(context_z) > 1.5)[0].tolist())\n\n# 판정이 달라지는 두 행만 남겨 시각화보다 맥락 비교에 집중합니다.\ncomparison = np.c_[global_z[[4, 9]], context_z[[4, 9]]]\nx = np.arange(2)\nfig, ax = plt.subplots(figsize=(7.2, 4.0))\nax.bar(x - 0.18, comparison[:, 0], 0.36, color=\"#9AA4B2\", label=\"전역 z-score\")\nax.bar(x + 0.18, comparison[:, 1], 0.36, color=\"#2F6FED\", label=\"mode별 z-score\")\nax.axhline(1.5, color=\"#F06B4F\", linestyle=\"--\", label=\"조사 경계 1.5\")\nax.set(xticks=x, xticklabels=[\"low의 50\", \"high의 140\"], ylabel=\"표준화된 거리\",\n       title=\"mode 안에서 비교해야 두 행이 같은 조사 후보가 됩니다\")\nax.legend(frameon=False)\nfig.tight_layout()\nplt.show()\n",
               "slots": [
                 {
                   "id": "s1",
@@ -87,15 +172,60 @@
                   "np.where(np.abs(context_z) > 1.5)[0]"
                 ]
               },
-              "static_output": "row=4 value=50 global_z=-0.272 context_z=1.998\nrow=9 value=140 global_z=1.612 context_z=1.998\ncontext alerts: [4, 9]",
+              "static_output": "row=4 value=50 global_z=-0.272 context_z=1.998\nrow=9 value=140 global_z=1.612 context_z=1.998\ncontext alerts: [4, 9]\n[matplotlib figure] 값 50과 140의 전역 z-score·mode별 z-score를 묶은 막대 그림입니다. 조사 경계 1.5 위로 mode별 두 막대가 모두 올라가지만, 전역 기준의 값 50은 -0.272로 경계 안에 있습니다.",
               "reveal_on_complete": true,
               "hints": [
                 "전역 기준과 그룹 내부 기준을 따로 계산해 같은 값의 z를 비교합니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "row=4 value=50 global_z=-0.272 context_z=1.998\nrow=9 value=140 global_z=1.612 context_z=1.998\ncontext alerts: [4, 9]\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-14-01-context-zscore/numpy-1.webp",
+                  "alt": "값 50과 140을 x축에 두고 전역 z-score와 mode별 z-score를 묶은 막대로 비교합니다. 조사 경계 1.5를 넘는 막대는 mode별 두 값과 전역 기준의 140입니다.",
+                  "width": 1080,
+                  "height": 600,
+                  "source": "src/ml-14-01-context-zscore.py",
+                  "caption": "전역 분포가 숨긴 값 50도 low mode 안에서는 조사 후보입니다."
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-defining-anomalies-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 표의 후보와 그림의 맥락 차이를 이어 봅니다\n\n```python\nframe[\"context_limit\"] = frame[\"machine\"].map(limits)\ncontext_z[mask] = (values[mask] - values[mask].mean()) / values[mask].std(ddof=0)\n```\n\n두 셀은 `_workspace/content/ml/anomaly-detection/data/14-01-contextual-events.csv`를 읽고 required 열·event time·수치 dtype·결측·유한값과 `unavailable` 라벨 상태를 확인한 뒤 각각 `context_rule`과 `context_z`를 고릅니다.\n\n첫 줄은 상한의 소유권을 설비 mode에 남기고, 둘째 줄은 비교 모집단을 mode 안으로 좁힙니다. `map` 결과가 비면 새 설비를 정상으로 통과시키지 말고 schema gate에서 멈춰야 합니다.\n\n```text\nalerts: 2\nrow=4 value=50 global_z=-0.272 context_z=1.998\nrow=9 value=140 global_z=1.612 context_z=1.998\n```\n\n표에서는 정책상 후보가 두 건이고, 그림에서는 값 50이 전역 기준 안쪽에서 mode 기준 바깥으로 이동합니다. 이 차이는 어느 detector가 정답이라는 뜻이 아니라 **이상의 정의가 비교 맥락을 포함해야 한다**는 증거입니다. 작은 그룹의 z-score도 고장 확률이 아니므로 episode와 사람 검토가 뒤따라야 합니다."
+    },
+    {
+      "id": "nb-defining-anomalies-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 정의가 코드에서 사라지는 지점을 찾습니다\n\n| 실수 | 코드·출력의 징후 | 운영 영향 |\n|---|---|---|\n| mode를 버립니다 | `torque > 70` 하나만 남습니다 | B 정상값은 넘치고 A 위험값은 늦게 잡힙니다 |\n| 미등록 mode를 통과시킵니다 | `map(limits)`의 결측 검사가 없습니다 | 새 설비 사건이 조용히 큐에서 사라집니다 |\n| 결과 target을 넣습니다 | `machine_failure`가 `X`에 보입니다 | 서빙 시점에 없는 정보로 회고 성능만 높아집니다 |\n| score를 확률로 표시합니다 | UI가 `fault 90%`로 바뀝니다 | 조사 순위를 자동 정지 근거로 오해하게 됩니다 |"
+    },
+    {
+      "id": "nb-isolation-forest-situation",
+      "type": "markdown",
+      "source": "## 14.2 실습 — 라벨 없이 외곽 행부터 조사합니다\n\n### 상황 — 정상 cluster 일곱 점과 멀리 떨어진 한 점이 있습니다\n\n센서 한 특징의 기준 표본 8행에서 정답 라벨 없이 조사 순서를 정해야 합니다. 일곱 값은 -0.2~0.2에 모여 있고 한 값만 3.0입니다. 목표는 고장을 선언하는 것이 아니라 고정 seed에서 **왜 3.0이 먼저 조사되는지** 재현하는 것입니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 학습 행 | 8 — 중심 7점·외곽 1점 |\n| 모델 | IsolationForest, tree 8개, `max_samples=8` |\n| 판정 가정 | `contamination=0.125` — fault rate가 아닙니다 |\n| 검산 probe | 중심 0.0 · 경계 0.18 · 외곽 3.0 |\n\n**입력 파일** — `_workspace/content/ml/anomaly-detection/data/14-02-isolation-reference.csv` 11행(train 8행 + probe 3행)인 결정론적 교육 fixture입니다.\n\n**상위 5행 — `data[REQUIRED_COLUMNS].head(5)`**\n\n| fixture | event_id | event_time | machine | feature_1 | probe_role | label_available_at |\n|---|---|---|---|---:|---|---|\n| train | IF-00 | 2026-01-03T00:00:00Z | M-02 | 0.00 | train | unavailable |\n| train | IF-01 | 2026-01-03T00:01:00Z | M-02 | 0.10 | train | unavailable |\n| train | IF-02 | 2026-01-03T00:02:00Z | M-02 | -0.10 | train | unavailable |\n| train | IF-03 | 2026-01-03T00:03:00Z | M-02 | 0.20 | train | unavailable |\n| train | IF-04 | 2026-01-03T00:04:00Z | M-02 | -0.20 | train | unavailable |\n\n**요청** — \"외곽 행의 score와 tree별 path를 같이 보여 주세요.\"\n"
+    },
+    {
+      "id": "nb-isolation-forest-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 거리 임계값이 아니라 무작위 고립을 검산합니다\n\n| 후보 | 이 상황에서 치르는 값 |\n|---|---|\n| 고정 거리 rule | 가장 설명하기 쉽지만 여러 특징·mode로 늘면 경계를 수작업 관리해야 합니다 |\n| IsolationForest score만 출력 | 빠르지만 왜 외곽점이 먼저인지 검산 근거가 없습니다 |\n| score와 tree path를 함께 출력 | 구현 내부를 한 번 더 읽어야 하지만 방향·seed·판정 경계를 확인할 수 있습니다 |\n\n**세 번째를 고릅니다.** 첫 셀은 라이브러리의 decision과 -1/1 계약을, 둘째 셀은 같은 원리를 다섯 tree의 방문 깊이로 확인합니다.\n"
+    },
+    {
+      "id": "nb-isolation-forest-structure",
+      "type": "markdown",
+      "source": "### 이 코드가 파이프라인 어디에 놓이는가\n\n```text\n_workspace/content/ml/anomaly-detection/data/14-02-isolation-reference.csv\n └─ load/isolation_schema.py        path · required columns · dtype/유한값/라벨 상태\n     └─ train/isolation_forest.py   fixture=train, model + seed ← 실습 1\n         ├─ score/raw.parquet\n         └─ diagnostics/path_probe.py fixture=probe ← 실습 2\n```\n\ntrain과 probe의 `label_available_at=unavailable` 및 특징 유한값을 fit 전에 확인합니다. 모델 artifact와 alert policy를 분리합니다. `predict=-1`은 sklearn offset 아래라는 뜻이지 현장 고장 확정이 아닙니다.\n"
+    },
+    {
+      "id": "nb-isolation-forest-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> 커밋된 `_workspace/content/ml/anomaly-detection/data/14-02-isolation-reference.csv`를 읽어서 0 근처 값 7개랑 3.0 하나로 IsolationForest가 외곽점을 먼저 고르는 걸 보여 줘. seed랑 tree 수는 고정하고, 각 행 score 표랑 중심·경계·외곽의 tree path 깊이 그림을 같이 만들어 줘. score나 -1을 고장 확률로 설명하면 안 돼.\n\n### 하네스 — IsolationForest 검산 계약\n\n```markdown\n# isolation-score-audit.md\n\n## 상황\n- 라벨 없는 1차원 기준 표본 8행에서 조사 순서를 만듭니다.\n- 외곽 행을 먼저 보는 이유를 score와 path로 교차 확인합니다.\n\n## 계약\n- 입력 경로는 `_workspace/content/ml/anomaly-detection/data/14-02-isolation-reference.csv`이고 필수 열은 fixture·event_id·event_time·machine·feature_1·probe_role·label_available_at입니다.\n- event_time 파싱, feature_1 수치 dtype·결측·`inf/-inf` 유한값, train/probe 행 수를 fit 전에 검사합니다.\n- 라벨 없는 train/probe의 `label_available_at`은 모두 `unavailable`이어야 합니다.\n- seed·n_jobs·max_samples·contamination을 고정합니다.\n- decision score가 낮을수록 조사 우선이라는 방향을 기록합니다.\n\n## 요구\n- 8행의 score·-1/1을 표로 냅니다.\n- 다섯 tree의 probe별 edge 수와 평균을 그림으로 냅니다.\n\n## 금지\n- raw path 평균을 sklearn 공식 score와 동일시하지 않습니다.\n- contamination을 실제 고장률로 해석하지 않습니다.\n```\n\n**아래 셀** — 중심 cluster와 외곽점의 decision score·-1/1을 행별 표로 냅니다."
     },
     {
       "id": "ml-14-02-isolation-score",
@@ -108,7 +238,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.ensemble import IsolationForest\n\nX = np.array([[0.0], [0.1], [-0.1], [0.2],\n              [-0.2], [0.05], [-0.05], [3.0]])\nmodel = IsolationForest(\n    n_estimators=8, max_samples=8, contamination=0.125,\n    random_state=0, n_jobs=1\n)\nmodel.fit(X)\nscores = model.decision_function(X)\nlabels = model.predict(X)\nfor index in range(len(X)):\n    print(\n        f\"x={X[index, 0]:.2f} score={scores[index]:.3f} \"\n        f\"label={labels[index]}\"\n    )\nprint(\"outlier index:\", np.where(labels == -1)[0].tolist())",
+              "full_solution": "from pathlib import Path\n\nimport numpy as np\nimport pandas as pd\nfrom sklearn.ensemble import IsolationForest\n\nDATA_PATH = Path(\"_workspace/content/ml/anomaly-detection/data/14-02-isolation-reference.csv\")\nREQUIRED_COLUMNS = [\n    \"fixture\", \"event_id\", \"event_time\", \"machine\",\n    \"feature_1\", \"probe_role\", \"label_available_at\",\n]\ndata = pd.read_csv(DATA_PATH, float_precision=\"round_trip\")\nmissing = sorted(set(REQUIRED_COLUMNS) - set(data.columns))\nif missing:\n    raise ValueError(f\"missing columns: {missing}\")\ndata[\"event_time\"] = pd.to_datetime(data[\"event_time\"], utc=True, errors=\"raise\")\ntrain = data.loc[data[\"fixture\"].eq(\"train\"), REQUIRED_COLUMNS].copy()\nif len(train) != 8 or train[REQUIRED_COLUMNS].isna().any().any():\n    raise ValueError(\"train fixture must contain 8 complete rows\")\nif not pd.api.types.is_numeric_dtype(train[\"feature_1\"]):\n    raise TypeError(\"feature_1 must be numeric\")\nif not train[\"label_available_at\"].eq(\"unavailable\").all():\n    raise ValueError(\"train labels must remain unavailable\")\nX = train[[\"feature_1\"]].to_numpy(dtype=float)\nif not np.isfinite(X).all():\n    raise ValueError(\"train feature values must be finite\")\n# contamination은 교육용 판정 비율이며 실제 고장률로 해석하지 않습니다.\nmodel = IsolationForest(\n    n_estimators=8, max_samples=8, contamination=0.125,\n    random_state=0, n_jobs=1\n)\nmodel.fit(X)\n# decision score와 -1/1을 함께 남겨 라이브러리 방향을 고정합니다.\nscores = model.decision_function(X)\nlabels = model.predict(X)\nfor index in range(len(X)):\n    print(\n        f\"x={X[index, 0]:.2f} score={scores[index]:.3f} \"\n        f\"label={labels[index]}\"\n    )\nprint(\"outlier index:\", np.where(labels == -1)[0].tolist())",
               "slots": [
                 {
                   "id": "s1",
@@ -139,11 +269,88 @@
               "reveal_on_complete": true,
               "hints": [
                 "sampling·threshold·seed를 고정하고 label 없이 score를 학습·계산합니다."
+              ],
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "index",
+                    "x",
+                    "decision_score",
+                    "label"
+                  ],
+                  "rows": [
+                    [
+                      0,
+                      "0.00",
+                      "0.191",
+                      1
+                    ],
+                    [
+                      1,
+                      "0.10",
+                      "0.169",
+                      1
+                    ],
+                    [
+                      2,
+                      "-0.10",
+                      "0.166",
+                      1
+                    ],
+                    [
+                      3,
+                      "0.20",
+                      "0.089",
+                      1
+                    ],
+                    [
+                      4,
+                      "-0.20",
+                      "0.029",
+                      1
+                    ],
+                    [
+                      5,
+                      "0.05",
+                      "0.191",
+                      1
+                    ],
+                    [
+                      6,
+                      "-0.05",
+                      "0.191",
+                      1
+                    ],
+                    [
+                      7,
+                      "3.00",
+                      "-0.205",
+                      -1
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "float64",
+                    "float64",
+                    "int64"
+                  ],
+                  "caption": "decision score가 가장 낮은 index 7이 유일한 -1 조사 후보입니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "outlier index: [7]\n"
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-isolation-forest-bridge",
+      "type": "markdown",
+      "source": "### 전환 — 순위가 맞는지 확인했으면 이유의 방향도 검산합니다\n\n위 표에서 index 7의 3.0만 decision score -0.205와 label -1을 받습니다. 이 결과로 조사 큐는 만들 수 있지만, 숫자 하나만 보면 왜 외곽점이 먼저인지 또는 score 방향을 뒤집지 않았는지 확인하기 어렵습니다.\n\n다음 셀은 **같은 `_workspace/content/ml/anomaly-detection/data/14-02-isolation-reference.csv`의 train 8행과 probe 3행**을 읽되 **원리 검산용으로 tree 수 5·seed 2인 별도 모델**을 fit합니다. 배포 모델을 바꾸는 실험이 아니라 `decision_path`의 방문 node 수에서 root를 빼 edge 수를 재는 진단입니다.\n\n**아래 셀** — 중심·경계·외곽 probe의 tree별 깊이와 평균을 막대 그림으로 비교합니다."
     },
     {
       "id": "ml-14-02-path-length",
@@ -156,7 +363,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.ensemble import IsolationForest\n\nX = np.array([[0.0], [0.1], [-0.1], [0.2],\n              [-0.2], [0.05], [-0.05], [3.0]])\nprobes = np.array([[0.0], [0.18], [3.0]])\nmodel = IsolationForest(\n    n_estimators=5, max_samples=8, contamination=0.125,\n    random_state=2, n_jobs=1\n)\nmodel.fit(X)\ndepths = []\nfor tree in model.estimators_:\n    path = tree.decision_path(probes)\n    depths.append(\n        np.asarray(path.sum(axis=1)).ravel().astype(int) - 1\n    )\ndepth_matrix = np.vstack(depths)\nprint(\"tree depths:\", depth_matrix.tolist())\nprint(\"mean depths:\", [round(float(value), 2) for value in depth_matrix.mean(axis=0)])\nprint(\"forest labels:\", model.predict(probes).tolist())",
+              "full_solution": "from pathlib import Path\n\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom sklearn.ensemble import IsolationForest\n\nDATA_PATH = Path(\"_workspace/content/ml/anomaly-detection/data/14-02-isolation-reference.csv\")\nREQUIRED_COLUMNS = [\n    \"fixture\", \"event_id\", \"event_time\", \"machine\",\n    \"feature_1\", \"probe_role\", \"label_available_at\",\n]\ndata = pd.read_csv(DATA_PATH, float_precision=\"round_trip\")\nmissing = sorted(set(REQUIRED_COLUMNS) - set(data.columns))\nif missing:\n    raise ValueError(f\"missing columns: {missing}\")\ndata[\"event_time\"] = pd.to_datetime(data[\"event_time\"], utc=True, errors=\"raise\")\ntrain = data.loc[data[\"fixture\"].eq(\"train\"), REQUIRED_COLUMNS].copy()\nprobe_rows = data.loc[data[\"fixture\"].eq(\"probe\"), REQUIRED_COLUMNS].copy()\nif len(train) != 8 or len(probe_rows) != 3:\n    raise ValueError(\"expected 8 train rows and 3 probe rows\")\nif train[REQUIRED_COLUMNS].isna().any().any() or probe_rows[REQUIRED_COLUMNS].isna().any().any():\n    raise ValueError(\"isolation fixtures contain missing values\")\nif not pd.api.types.is_numeric_dtype(data[\"feature_1\"]):\n    raise TypeError(\"feature_1 must be numeric\")\nif (\n    not train[\"label_available_at\"].eq(\"unavailable\").all()\n    or not probe_rows[\"label_available_at\"].eq(\"unavailable\").all()\n):\n    raise ValueError(\"isolation labels must remain unavailable\")\nX = train[[\"feature_1\"]].to_numpy(dtype=float)\nprobes = probe_rows[[\"feature_1\"]].to_numpy(dtype=float)\nif not np.isfinite(X).all() or not np.isfinite(probes).all():\n    raise ValueError(\"isolation feature values must be finite\")\n# 경로 검산은 배포 모델과 섞이지 않도록 tree 수와 seed를 고정한 별도 모델로 만듭니다.\nmodel = IsolationForest(\n    n_estimators=5, max_samples=8, contamination=0.125,\n    random_state=2, n_jobs=1\n)\nmodel.fit(X)\n\ndepths = []\nfor tree in model.estimators_:\n    path = tree.decision_path(probes)\n    # 방문 node 수에서 root 하나를 빼야 실제로 지나온 edge 수가 됩니다.\n    depths.append(\n        np.asarray(path.sum(axis=1)).ravel().astype(int) - 1\n    )\ndepth_matrix = np.vstack(depths)\nmeans = depth_matrix.mean(axis=0)\nprint(\"tree depths:\", depth_matrix.tolist())\nprint(\"mean depths:\", [round(float(value), 2) for value in means])\nprint(\"forest labels:\", model.predict(probes).tolist())\n\n# probe별 평균을 한 축에 놓아 외곽점이 빨리 고립되는지만 비교합니다.\nfig, ax = plt.subplots(figsize=(7.2, 4.0))\nax.bar([\"중심 0.0\", \"경계 0.18\", \"외곽 3.0\"], means,\n       color=[\"#9BB8F4\", \"#9BB8F4\", \"#F49780\"])\nax.set(ylabel=\"평균 path 깊이(edge)\", ylim=(0, 3.8),\n       title=\"외곽점은 더 적은 분할만으로 고립됩니다\")\nax.grid(axis=\"y\", color=\"#E8E1D8\", linewidth=0.8)\nfig.tight_layout()\nplt.show()\n",
               "slots": [
                 {
                   "id": "s1",
@@ -183,15 +390,60 @@
                   "depth_matrix.mean(axis=0)"
                 ]
               },
-              "static_output": "tree depths: [[3, 3, 1], [3, 3, 1], [3, 3, 1], [3, 3, 1], [3, 3, 1]]\nmean depths: [3.0, 3.0, 1.0]\nforest labels: [1, 1, -1]",
+              "static_output": "tree depths: [[3, 3, 1], [3, 3, 1], [3, 3, 1], [3, 3, 1], [3, 3, 1]]\nmean depths: [3.0, 3.0, 1.0]\nforest labels: [1, 1, -1]\n[matplotlib figure] 중심 0.0과 경계 0.18의 평균 path 깊이는 3.0, 외곽 3.0은 1.0인 막대 그림입니다. 외곽점이 더 적은 분할만으로 고립됩니다.",
               "reveal_on_complete": true,
               "hints": [
                 "각 tree의 decision_path 방문 node 수에서 root 하나를 뺍니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "tree depths: [[3, 3, 1], [3, 3, 1], [3, 3, 1], [3, 3, 1], [3, 3, 1]]\nmean depths: [3.0, 3.0, 1.0]\nforest labels: [1, 1, -1]\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-14-02-path-length/sklearn-1.webp",
+                  "alt": "중심 0.0과 경계 0.18은 평균 path 깊이 3, 외곽 3.0은 깊이 1인 세 막대 그림입니다.",
+                  "width": 1080,
+                  "height": 600,
+                  "source": "src/ml-14-02-path-length.py",
+                  "caption": "외곽 probe는 평균 path가 1.0이라 중심보다 먼저 고립됩니다."
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-isolation-forest-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 가장 낮은 score와 가장 짧은 path를 연결합니다\n\n```python\nscores = model.decision_function(X)\nnp.asarray(path.sum(axis=1)).ravel().astype(int) - 1\n```\n\n두 셀은 `_workspace/content/ml/anomaly-detection/data/14-02-isolation-reference.csv`의 train·probe 행 수와 `feature_1` dtype·결측·유한값, `label_available_at` 열의 `unavailable` 상태를 먼저 확인합니다.\n\n첫 계산은 sklearn의 offset이 반영된 decision score이고, 둘째 계산은 그림용 edge 수입니다. 두 값의 단위는 같지 않지만 **외곽일수록 먼저 고립된다**는 방향을 함께 검산합니다.\n\n```text\nx=3.00 score=-0.205 label=-1\nmean depths: [3.0, 3.0, 1.0]\nforest labels: [1, 1, -1]\n```\n\n표에서 가장 낮은 score의 3.0은 출력의 다섯 tree 모두 깊이 1이고, 그림의 평균도 1.0입니다. 다만 공식 IsolationForest score에는 leaf 보정과 tree 평균이 더 들어가므로 이 그림을 공식을 재구현한 값처럼 쓰면 안 됩니다. 모델 score를 얻은 다음에도 실제 ticket 수는 별도 threshold 정책이 정합니다."
+    },
+    {
+      "id": "nb-isolation-forest-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — score 방향과 모델 경계를 분리합니다\n\n| 실수 | 코드·출력의 징후 | 운영 영향 |\n|---|---|---|\n| score 방향을 뒤집습니다 | 가장 큰 decision을 첫 후보로 고릅니다 | 정상 중심이 조사 큐 상단을 차지합니다 |\n| node 수를 path로 부릅니다 | `sum(axis=1)`에서 1을 빼지 않습니다 | 모든 edge 깊이가 하나씩 커집니다 |\n| contamination을 고장률로 둡니다 | 정책 문서에 `fault_rate=0.125`가 적힙니다 | 모델 offset과 현장 사실이 뒤섞입니다 |\n| 진단 모델을 배포 artifact로 바꿉니다 | seed 2·tree 5가 운영 버전에 섞입니다 | 재현 근거와 실제 큐가 다른 모델을 가리킵니다 |"
+    },
+    {
+      "id": "nb-lof-ocsvm-density-situation",
+      "type": "markdown",
+      "source": "## 14.3 실습 — train 내부 탐색과 신규 요청 판정을 분리합니다\n\n### 상황 — 어제 표에서 이상점을 찾은 코드를 오늘 요청에 그대로 쓰려 합니다\n\n분석팀은 작은 정상 cluster와 외곽점이 든 train 표에서 LOF를 실행했습니다. 운영팀은 같은 객체로 신규 센서 요청을 `predict`하려 하지만 기본 `novelty=False`에는 그 serving 계약이 없습니다.\n\n**데이터 상황**\n\n| 항목 | train 탐색 | 신규 scoring |\n|---|---|---|\n| 입력 | 2차원 5행 | 정상 reference 100행 + probe 3행 |\n| 후보 | LOF 기본 모드 | LOF novelty · scaled OCSVM |\n| 출력 | train 내부 -1/1·negative factor | 신규 probe의 decision·-1/1 |\n| 금지 | 새 데이터 `predict` | 서로 다른 모델 score의 직접 평균 |\n\n**입력 파일** — `_workspace/content/ml/anomaly-detection/data/14-03-density-reference.csv` 108행(explore 5행 + reference 100행 + probe 3행)인 결정론적 교육 fixture입니다.\n\n**상위 5행 — `data[REQUIRED_COLUMNS].head(5)`**\n\n| fixture | event_id | event_time | machine | feature_1 | feature_2 | label_available_at |\n|---|---|---|---|---:|---:|---|\n| explore | LE-000 | 2026-01-04T00:00:00Z | M-03 | 0.00 | 0.00 | unavailable |\n| explore | LE-001 | 2026-01-04T00:01:00Z | M-03 | 0.10 | 0.10 | unavailable |\n| explore | LE-002 | 2026-01-04T00:02:00Z | M-03 | -0.10 | 0.00 | unavailable |\n| explore | LE-003 | 2026-01-04T00:03:00Z | M-03 | 0.05 | -0.10 | unavailable |\n| explore | LE-004 | 2026-01-04T00:04:00Z | M-03 | 3.00 | 3.00 | unavailable |\n\n**요청** — \"탐색용 LOF와 서빙용 detector 코드를 헷갈리지 않게 나눠 주세요.\"\n"
+    },
+    {
+      "id": "nb-lof-ocsvm-density-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — 데이터 역할에 따라 detector를 나눕니다\n\n| 후보 | 이 상황에서 치르는 값 |\n|---|---|\n| LOF 기본 모드 | train 내부 후보를 잘 찾지만 신규 요청 경로가 없습니다 |\n| LOF `novelty=True` | 정상 reference 뒤 신규 요청을 score할 수 있지만 train 행에 같은 API를 재사용하면 해석이 달라집니다 |\n| StandardScaler + OCSVM | 비선형 정상 경계를 만들지만 scaling·gamma·표본 수 비용에 민감합니다 |\n\n하나를 만능으로 고르지 않습니다. 첫 셀은 **탐색**, 둘째 셀은 **신규 scoring 비교**로 역할을 분리합니다. 실제 선택은 시간 holdout·alert budget·latency로 결정합니다.\n"
+    },
+    {
+      "id": "nb-lof-ocsvm-density-structure",
+      "type": "markdown",
+      "source": "### 이 코드가 파이프라인 어디에 놓이는가\n\n```text\n_workspace/content/ml/anomaly-detection/data/14-03-density-reference.csv\n └─ load/density_schema.py          path · required columns · dtype/유한값/라벨 상태\n     ├─ explore/lof_outlier.py      fixture=explore ← 실습 1\n     └─ reference/approved_normal.py fixture=reference\n         ├─ serve/lof_novelty.joblib\n         └─ serve/scaler_ocsvm.joblib + fixture=probe ← 실습 2\n```\n\nexplore·reference·probe의 특징 유한값과 `label_available_at=unavailable`을 fit 전에 확인합니다. artifact에는 scaler와 score 방향을 함께 저장합니다. 두 detector의 숫자 크기는 공통 확률 단위가 아닙니다.\n"
+    },
+    {
+      "id": "nb-lof-ocsvm-density-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> 커밋된 `_workspace/content/ml/anomaly-detection/data/14-03-density-reference.csv`를 읽어서 가까이 모인 점 4개랑 멀리 있는 점 하나로 LOF 표를 만들어 줘. 그다음 새 점 3개는 novelty LOF랑 표준화한 OCSVM 둘 다로 보고, 두 score를 decision=0 기준선에 나란히 그려 줘. 두 모델 score를 같은 확률처럼 비교하지는 마.\n\n### 하네스 — 지역 밀도와 신규 점 경계 계약\n\n```markdown\n# density-and-novelty.md\n\n## 상황\n- 첫 fixture는 train 내부 이상 탐색, 둘째 fixture는 새 점 scoring입니다.\n- 같은 입력을 두 detector가 어떻게 다르게 둘러싸는지 확인합니다.\n\n## 계약\n- 입력 경로는 `_workspace/content/ml/anomaly-detection/data/14-03-density-reference.csv`이고 필수 열은 fixture·event_id·event_time·machine·feature_1·feature_2·label_available_at입니다.\n- event_time 파싱, 두 특징 dtype·결측·`inf/-inf` 유한값, explore/reference/probe 행 수를 fit 전에 검사합니다.\n- 라벨 없는 세 fixture의 `label_available_at`은 모두 `unavailable`이어야 합니다.\n- train 탐색 LOF와 novelty LOF artifact를 분리합니다.\n- OCSVM은 StandardScaler와 한 Pipeline으로 저장합니다.\n\n## 요구\n- train 5행의 label·negative factor를 표로 냅니다.\n- probe 3개의 두 detector score를 decision=0 기준선과 함께 그림으로 냅니다.\n\n## 금지\n- novelty=False 모델에 새 점 predict를 요구하지 않습니다.\n- LOF와 OCSVM score 크기를 공통 확률로 합치지 않습니다.\n```\n\n**아래 셀** — train 내부 다섯 점의 지역 밀도 factor와 -1/1 판정을 표로 냅니다."
     },
     {
       "id": "ml-14-03-lof-outlier",
@@ -204,7 +456,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.neighbors import LocalOutlierFactor\n\nX = np.array([\n    [0.0, 0.0], [0.1, 0.1], [-0.1, 0.0],\n    [0.05, -0.1], [3.0, 3.0],\n])\nlof = LocalOutlierFactor(\n    n_neighbors=2, contamination=0.2, novelty=False\n)\nlabels = lof.fit_predict(X)\nprint(\"training labels:\", labels.tolist())\nprint(\"negative factors:\", [\n    round(float(value), 3) for value in lof.negative_outlier_factor_\n])\nprint(\"has predict:\", hasattr(lof, \"predict\"))",
+              "full_solution": "from pathlib import Path\n\nimport numpy as np\nimport pandas as pd\nfrom sklearn.neighbors import LocalOutlierFactor\n\nDATA_PATH = Path(\"_workspace/content/ml/anomaly-detection/data/14-03-density-reference.csv\")\nREQUIRED_COLUMNS = [\n    \"fixture\", \"event_id\", \"event_time\", \"machine\",\n    \"feature_1\", \"feature_2\", \"label_available_at\",\n]\ndata = pd.read_csv(DATA_PATH, float_precision=\"round_trip\")\nmissing = sorted(set(REQUIRED_COLUMNS) - set(data.columns))\nif missing:\n    raise ValueError(f\"missing columns: {missing}\")\ndata[\"event_time\"] = pd.to_datetime(data[\"event_time\"], utc=True, errors=\"raise\")\nexplore = data.loc[data[\"fixture\"].eq(\"explore\"), REQUIRED_COLUMNS].copy()\nif len(explore) != 5 or explore[REQUIRED_COLUMNS].isna().any().any():\n    raise ValueError(\"explore fixture must contain 5 complete rows\")\nif not all(pd.api.types.is_numeric_dtype(explore[col]) for col in [\"feature_1\", \"feature_2\"]):\n    raise TypeError(\"feature_1 and feature_2 must be numeric\")\nif not explore[\"label_available_at\"].eq(\"unavailable\").all():\n    raise ValueError(\"explore labels must remain unavailable\")\nX = explore[[\"feature_1\", \"feature_2\"]].to_numpy(dtype=float)\nif not np.isfinite(X).all():\n    raise ValueError(\"explore feature values must be finite\")\n# 이 셀은 train 내부 탐색이 목적이므로 신규 요청용 모드를 켜지 않습니다.\nlof = LocalOutlierFactor(\n    n_neighbors=2, contamination=0.2, novelty=False\n)\n# 새 점 predict가 아니라 fit_predict 결과와 학습 표본의 factor를 함께 봅니다.\nlabels = lof.fit_predict(X)\nprint(\"training labels:\", labels.tolist())\nprint(\"negative factors:\", [\n    round(float(value), 3) for value in lof.negative_outlier_factor_\n])\nprint(\"has predict:\", hasattr(lof, \"predict\"))",
               "slots": [
                 {
                   "id": "s1",
@@ -235,11 +487,77 @@
               "reveal_on_complete": true,
               "hints": [
                 "train 탐색 모드로 fit_predict하고 기본 모드에 새 데이터 predict가 없음을 확인합니다."
+              ],
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "index",
+                    "x1",
+                    "x2",
+                    "label",
+                    "negative_factor"
+                  ],
+                  "rows": [
+                    [
+                      0,
+                      0.0,
+                      0.0,
+                      1,
+                      -1.234
+                    ],
+                    [
+                      1,
+                      0.1,
+                      0.1,
+                      1,
+                      -1.077
+                    ],
+                    [
+                      2,
+                      -0.1,
+                      0.0,
+                      1,
+                      -0.905
+                    ],
+                    [
+                      3,
+                      0.05,
+                      -0.1,
+                      1,
+                      -0.905
+                    ],
+                    [
+                      4,
+                      3.0,
+                      3.0,
+                      -1,
+                      -23.574
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "float64",
+                    "float64",
+                    "int64",
+                    "float64"
+                  ],
+                  "caption": "train 내부에서 index 4의 지역 밀도 factor가 가장 낮아 -1이 됩니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "has predict: False\n"
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-lof-ocsvm-density-bridge",
+      "type": "markdown",
+      "source": "### 전환 — 과거 표본의 외곽을 찾는 것과 새 점을 판정하는 것은 다른 계약입니다\n\n위 표에서 index 4의 negative factor는 -23.574로 나머지 네 점보다 훨씬 낮고, train 내부 유일한 -1입니다. 하지만 기본 LOF 객체에는 새 점용 `predict`가 없습니다. 이 제한을 무시하면 탐색 artifact를 서빙 artifact처럼 쓰게 됩니다.\n\n다음 셀은 **같은 `_workspace/content/ml/anomaly-detection/data/14-03-density-reference.csv`의 `reference` 100행과 `probe` 3행**으로 fixture가 바뀝니다. LOF는 `novelty=True`로 새로 fit하고, OCSVM은 scaler와 묶습니다. 두 모델의 0 경계를 같은 좌표에 그리되 score 단위는 합치지 않습니다.\n\n**아래 셀** — P0·P1·P2의 두 score가 decision 0 위아래 어디에 놓이는지 막대로 확인합니다."
     },
     {
       "id": "ml-14-03-novelty-boundary",
@@ -252,7 +570,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.neighbors import LocalOutlierFactor\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.svm import OneClassSVM\n\nrng = np.random.default_rng(3)\nX_train = rng.normal(0, 1, size=(100, 2))\nprobes = np.array([[0.0, 0.0], [1.5, 1.5], [4.0, 4.0]])\nlof = LocalOutlierFactor(\n    n_neighbors=15, contamination=0.1, novelty=True\n).fit(X_train)\nocsvm = make_pipeline(\n    StandardScaler(),\n    OneClassSVM(kernel=\"rbf\", gamma=0.1, nu=0.05),\n).fit(X_train)\nprint(\"LOF labels:\", lof.predict(probes).tolist())\nprint(\"LOF scores:\", [\n    round(float(value), 3) for value in lof.decision_function(probes)\n])\nprint(\"OCSVM labels:\", ocsvm.predict(probes).tolist())\nprint(\"OCSVM scores:\", [\n    round(float(value), 3) for value in ocsvm.decision_function(probes)\n])",
+              "full_solution": "from pathlib import Path\n\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom sklearn.neighbors import LocalOutlierFactor\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.svm import OneClassSVM\n\nDATA_PATH = Path(\"_workspace/content/ml/anomaly-detection/data/14-03-density-reference.csv\")\nREQUIRED_COLUMNS = [\n    \"fixture\", \"event_id\", \"event_time\", \"machine\",\n    \"feature_1\", \"feature_2\", \"label_available_at\",\n]\ndata = pd.read_csv(DATA_PATH, float_precision=\"round_trip\")\nmissing = sorted(set(REQUIRED_COLUMNS) - set(data.columns))\nif missing:\n    raise ValueError(f\"missing columns: {missing}\")\ndata[\"event_time\"] = pd.to_datetime(data[\"event_time\"], utc=True, errors=\"raise\")\nreference = data.loc[data[\"fixture\"].eq(\"reference\"), REQUIRED_COLUMNS].copy()\nprobe_rows = data.loc[data[\"fixture\"].eq(\"probe\"), REQUIRED_COLUMNS].copy()\nif len(reference) != 100 or len(probe_rows) != 3:\n    raise ValueError(\"expected 100 reference rows and 3 probe rows\")\nif reference[REQUIRED_COLUMNS].isna().any().any() or probe_rows[REQUIRED_COLUMNS].isna().any().any():\n    raise ValueError(\"density fixtures contain missing values\")\nfor col in [\"feature_1\", \"feature_2\"]:\n    if not pd.api.types.is_numeric_dtype(data[col]):\n        raise TypeError(f\"{col} must be numeric\")\nif (\n    not reference[\"label_available_at\"].eq(\"unavailable\").all()\n    or not probe_rows[\"label_available_at\"].eq(\"unavailable\").all()\n):\n    raise ValueError(\"density labels must remain unavailable\")\nX_train = reference[[\"feature_1\", \"feature_2\"]].to_numpy(dtype=float)\nprobes = probe_rows[[\"feature_1\", \"feature_2\"]].to_numpy(dtype=float)\nif not np.isfinite(X_train).all() or not np.isfinite(probes).all():\n    raise ValueError(\"density feature values must be finite\")\n# LOF는 새 점용 artifact로 fit하고, OCSVM은 단위 차이를 없애는 scaler와 묶습니다.\nlof = LocalOutlierFactor(\n    n_neighbors=15, contamination=0.1, novelty=True\n).fit(X_train)\nocsvm = make_pipeline(\n    StandardScaler(),\n    OneClassSVM(kernel=\"rbf\", gamma=0.1, nu=0.05),\n).fit(X_train)\n\nlof_scores = lof.decision_function(probes)\nocsvm_scores = ocsvm.decision_function(probes)\nprint(\"LOF labels:\", lof.predict(probes).tolist())\nprint(\"LOF scores:\", [round(float(value), 3) for value in lof_scores])\nprint(\"OCSVM labels:\", ocsvm.predict(probes).tolist())\nprint(\"OCSVM scores:\", [round(float(value), 3) for value in ocsvm_scores])\n\n# 두 score의 0 경계와 probe 판정만 비교해 detector별 단위 차이에 집중합니다.\nx = np.arange(len(probes))\nfig, ax = plt.subplots(figsize=(10.0, 4.2))\nax.bar(x - 0.18, lof_scores, 0.36, color=\"#2F6FED\", label=\"LOF novelty\")\nax.bar(x + 0.18, ocsvm_scores, 0.36, color=\"#F06B4F\", label=\"scaled OCSVM\")\nax.axhline(0, color=\"#171717\", linewidth=1.2, label=\"decision 경계 0\")\nax.set(xticks=x, xticklabels=[\"P0 [0, 0]\", \"P1 [1.5, 1.5]\", \"P2 [4, 4]\"],\n       ylabel=\"decision score (확률 아님)\", title=\"같은 판정이어도 detector별 score 단위는 다릅니다\")\nax.legend(frameon=False)\nfig.tight_layout()\nplt.show()\n",
               "slots": [
                 {
                   "id": "s1",
@@ -279,15 +597,60 @@
                   "ocsvm.decision_function(probes)"
                 ]
               },
-              "static_output": "LOF labels: [1, 1, -1]\nLOF scores: [0.504, 0.16, -2.739]\nOCSVM labels: [1, 1, -1]\nOCSVM scores: [0.448, 0.002, -1.506]",
+              "static_output": "LOF labels: [1, 1, -1]\nLOF scores: [0.504, 0.16, -2.739]\nOCSVM labels: [1, 1, -1]\nOCSVM scores: [0.448, 0.002, -1.506]\n[matplotlib figure] probe P0·P1·P2의 LOF novelty와 scaled OCSVM decision score를 묶은 막대로 비교하고 0 경계를 긋습니다. P0·P1은 0 위, P2는 0 아래지만 두 detector의 score 크기는 서로 다릅니다.",
               "reveal_on_complete": true,
               "hints": [
                 "novelty LOF는 새 데이터에만 predict하고 OCSVM은 scaler와 함께 Pipeline으로 fit합니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "LOF labels: [1, 1, -1]\nLOF scores: [0.504, 0.16, -2.739]\nOCSVM labels: [1, 1, -1]\nOCSVM scores: [0.448, 0.002, -1.506]\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-14-03-novelty-boundary/sklearn-1.webp",
+                  "alt": "probe P0·P1·P2별 LOF novelty와 scaled OCSVM decision score 막대가 0 경계선 위아래에 놓입니다. P0·P1은 양수, P2는 두 detector 모두 음수입니다.",
+                  "width": 1500,
+                  "height": 630,
+                  "source": "src/ml-14-03-novelty-boundary.py",
+                  "caption": "판정은 같아도 score 크기와 단위가 다르므로 공통 확률처럼 섞지 않습니다."
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-lof-ocsvm-density-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 같은 -1이라도 경계의 근거와 score 단위는 다릅니다\n\n```python\nLocalOutlierFactor(..., novelty=True)\nmake_pipeline(StandardScaler(), OneClassSVM(...))\n```\n\n두 셀은 `_workspace/content/ml/anomaly-detection/data/14-03-density-reference.csv`의 explore·reference·probe 행 수와 두 특징 dtype·결측·유한값, `label_available_at` 열의 `unavailable` 상태을 먼저 확인합니다.\n\nLOF는 이웃과의 상대 밀도를 보고, OCSVM은 표준화 공간의 RBF 경계를 만듭니다. scaler를 Pipeline 밖에서 따로 적용하면 학습·서빙 변환이 어긋날 수 있습니다.\n\n```text\nLOF scores: [0.504, 0.160, -2.739]\nOCSVM scores: [0.448, 0.002, -1.506]\n```\n\n그림에서 P0·P1은 두 경계 안, P2는 두 경계 밖입니다. 판정이 같아도 -2.739와 -1.506의 크기를 비교해 한 detector가 더 확실하다고 말할 수는 없습니다. 다음 단계에서는 각 score adapter의 방향을 고정한 뒤, 사람이 감당할 alert 예산으로 공통 정책을 만듭니다."
+    },
+    {
+      "id": "nb-lof-ocsvm-density-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — mode·scale·score 단위를 확인합니다\n\n| 실수 | 코드·출력의 징후 | 운영 영향 |\n|---|---|---|\n| 기본 LOF로 새 점을 봅니다 | `has predict: False`인데 서빙을 연결합니다 | 재학습 없이 새 사건을 점수화할 수 없습니다 |\n| train 행에 novelty score를 재사용합니다 | 탐색 결과와 서빙 결과를 한 표로 합칩니다 | 같은 이름 아래 다른 계약이 섞입니다 |\n| scaling을 빼먹습니다 | OCSVM 앞에 `StandardScaler()`가 없습니다 | 큰 단위 특징이 RBF 거리를 지배합니다 |\n| 두 score를 직접 평균냅니다 | LOF와 OCSVM 값을 그대로 더합니다 | 방향·offset·단위가 다른 값을 확률처럼 오해합니다 |"
+    },
+    {
+      "id": "nb-contamination-alert-threshold-situation",
+      "type": "markdown",
+      "source": "## 14.4 실습 — 모델 판정과 하루 조사 용량을 분리합니다\n\n### 상황 — `predict=-1`을 전부 ticket로 만들자 큐가 흔들립니다\n\ndetector는 같은 행에 raw score와 decision을 내지만, 현장팀은 하루 처리 가능한 ticket 수가 정해져 있습니다. score 분포가 이동하면 고정 threshold는 workload를 바꾸고, contamination은 실제 고장률을 알려 주지 않습니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| detector 검산 | 정상 20행 + 외곽 2행, IsolationForest |\n| 잠긴 회고 fixture | 사건 12건·known fault 3건 |\n| 비교 budget | 2 · 4 · 6건 |\n| score 방향 | 회고 fixture는 클수록 우선, sklearn raw는 낮을수록 비정상 |\n\n**입력 파일** — `_workspace/content/ml/anomaly-detection/data/14-04-score-policy.csv` 34행(model reference 22행 + queue 12행)인 결정론적 교육 fixture입니다. 빈 score·label 칸은 model reference에 아직 열지 않는 필드이며, 셀은 fixture별 필수 열만 결측 검사합니다.\n\n**상위 5행 — `data[REQUIRED_COLUMNS].head(5)`**\n\n| fixture | event_id | event_time | machine | feature_1 | feature_2 | label_available_at |\n|---|---|---|---|---:|---:|---|\n| model_reference | SR-000 | 2026-01-07T00:00:00Z | M-04 | 0.18905338179353307 | -0.5227484414807474 | unavailable |\n| model_reference | SR-001 | 2026-01-07T00:01:00Z | M-04 | -0.41306354339189344 | -2.4414673826398556 | unavailable |\n| model_reference | SR-002 | 2026-01-07T00:02:00Z | M-04 | 1.799707382720902 | 1.1441658720372287 | unavailable |\n| model_reference | SR-003 | 2026-01-07T00:03:00Z | M-04 | -0.32542283686782436 | 0.7738065867276614 | unavailable |\n| model_reference | SR-004 | 2026-01-07T00:04:00Z | M-04 | 0.28121066979764925 | -0.5538228364240524 | unavailable |\n\n**요청** — \"score 방향과 offset을 검산하고, 조사 용량별 cutoff·포착 수를 보여 주세요.\"\n"
+    },
+    {
+      "id": "nb-contamination-alert-threshold-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — detector artifact와 policy artifact를 따로 둡니다\n\n| 후보 | 이 상황에서 치르는 값 |\n|---|---|\n| sklearn -1을 모두 alert | 구현은 짧지만 contamination 변경이 workload 변경이 됩니다 |\n| 고정 score threshold | 절대 위험 수준을 추적하지만 분포 drift 때 ticket 수가 흔들립니다 |\n| 설비·일별 top-k | workload는 고정되지만 cutoff가 내려가면 낮은 위험도 강제로 채울 수 있습니다 |\n\n먼저 `decision = raw - offset`을 계약 테스트로 고정하고, 운영은 top-k와 최소 score gate를 별도 정책으로 심의합니다. 둘째 셀은 top-k 절충만 보여 주며 자동 선택하지 않습니다.\n"
+    },
+    {
+      "id": "nb-contamination-alert-threshold-structure",
+      "type": "markdown",
+      "source": "### 이 코드가 파이프라인 어디에 놓이는가\n\n```text\n_workspace/content/ml/anomaly-detection/data/14-04-score-policy.csv\n └─ load/score_policy_schema.py       path · required columns · dtype/유한값/라벨 시점\n     ├─ contracts/score_direction.py fixture=model_reference ← 실습 1\n     └─ policy/alert_budget.py       fixture=queue ← 실습 2\n         └─ review/daily_queue.parquet\n```\n\nprediction log에는 `raw_score`·`offset`·`decision`·model version·policy version을 함께 남깁니다. 모델 기준 fixture는 `unavailable`을 유지하고, CSV의 회고 label은 queue 순위를 잠근 뒤 `label_available_at > event_time`을 확인한 정책 검산에서만 엽니다.\n"
+    },
+    {
+      "id": "nb-contamination-alert-threshold-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> 커밋된 `_workspace/content/ml/anomaly-detection/data/14-04-score-policy.csv`를 읽어서 IsolationForest의 raw score, offset, decision 관계부터 표로 검산해 줘. 그다음 고장 확률로 바꾸지 말고, 하루 검토 예산을 2·4·6건으로 잡았을 때 cutoff랑 precision·recall이 어떻게 변하는지 그림으로 보여 줘.\n\n### 하네스 — 모델 score와 alert 정책 분리 계약\n\n```markdown\n# score-to-queue-policy.md\n\n## 상황\n- detector는 행별 score를 만들고 운영팀은 하루 검토 용량을 정합니다.\n- 모델 판정과 ticket 발행은 서로 다른 versioned artifact입니다.\n\n## 계약\n- 입력 경로는 `_workspace/content/ml/anomaly-detection/data/14-04-score-policy.csv`이고 필수 열은 fixture·event_id·event_time·machine·feature_1·feature_2·anomaly_score·fault·label_available_at입니다.\n- fixture별 필수 수치 dtype·행 수·결측·`inf/-inf` 유한값을 detector와 정책 계산 전에 검사합니다.\n- model_reference는 `label_available_at=unavailable`이어야 하며, queue label은 ISO 시각으로 파싱되어 `event_time`보다 뒤에 있어야 합니다.\n- decision = score_samples - offset 관계를 검산합니다.\n- 높은 anomaly score가 먼저라는 queue 방향을 기록합니다.\n\n## 요구\n- raw score 하위 세 행과 offset 검산값을 표로 냅니다.\n- 예산 1~12의 cutoff·precision·known-fault recall을 그리고 2·4·6을 표시합니다.\n\n## 금지\n- contamination과 alert budget을 같은 값으로 고정하지 않습니다.\n- score를 fault probability로 표시하지 않습니다.\n```\n\n**아래 셀** — raw score 하위 세 행과 decision·offset 관계를 표와 검산 로그로 냅니다."
     },
     {
       "id": "ml-14-04-score-offset",
@@ -300,7 +663,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.ensemble import IsolationForest\n\nrng = np.random.default_rng(2)\nX = np.r_[\n    rng.normal(0, 1, size=(20, 2)),\n    [[4.0, 4.0], [-4.0, 3.0]],\n]\nmodel = IsolationForest(\n    n_estimators=20, max_samples=16, contamination=0.1,\n    random_state=0, n_jobs=1\n).fit(X)\nraw = model.score_samples(X)\ndecision = model.decision_function(X)\nprint(\"offset:\", f\"{model.offset_:.3f}\")\nprint(\n    \"relation max error:\",\n    f\"{np.max(np.abs(decision - (raw - model.offset_))):.6f}\",\n)\nprint(\"negative decisions:\", int((decision < 0).sum()))\nprint(\"lowest raw indices:\", np.argsort(raw)[:3].tolist())",
+              "full_solution": "from pathlib import Path\n\nimport numpy as np\nimport pandas as pd\nfrom sklearn.ensemble import IsolationForest\n\nDATA_PATH = Path(\"_workspace/content/ml/anomaly-detection/data/14-04-score-policy.csv\")\nREQUIRED_COLUMNS = [\n    \"fixture\", \"event_id\", \"event_time\", \"machine\",\n    \"feature_1\", \"feature_2\", \"label_available_at\",\n]\ndata = pd.read_csv(DATA_PATH, float_precision=\"round_trip\")\nmissing = sorted(set(REQUIRED_COLUMNS) - set(data.columns))\nif missing:\n    raise ValueError(f\"missing columns: {missing}\")\ndata[\"event_time\"] = pd.to_datetime(data[\"event_time\"], utc=True, errors=\"raise\")\nreference = data.loc[data[\"fixture\"].eq(\"model_reference\"), REQUIRED_COLUMNS].copy()\nif len(reference) != 22 or reference[REQUIRED_COLUMNS].isna().any().any():\n    raise ValueError(\"model_reference fixture must contain 22 complete rows\")\nif not all(pd.api.types.is_numeric_dtype(reference[col]) for col in [\"feature_1\", \"feature_2\"]):\n    raise TypeError(\"feature_1 and feature_2 must be numeric\")\nif not reference[\"label_available_at\"].eq(\"unavailable\").all():\n    raise ValueError(\"model_reference labels must remain unavailable\")\nX = reference[[\"feature_1\", \"feature_2\"]].to_numpy(dtype=float)\nif not np.isfinite(X).all():\n    raise ValueError(\"model_reference feature values must be finite\")\n# contamination은 모델 offset을 만드는 가정이지 운영 alert 예산이 아닙니다.\nmodel = IsolationForest(\n    n_estimators=20, max_samples=16, contamination=0.1,\n    random_state=0, n_jobs=1\n).fit(X)\nraw = model.score_samples(X)\ndecision = model.decision_function(X)\n# raw-offset 관계를 수치로 검산해 score adapter의 방향 오류를 막습니다.\nprint(\"offset:\", f\"{model.offset_:.3f}\")\nprint(\n    \"relation max error:\",\n    f\"{np.max(np.abs(decision - (raw - model.offset_))):.6f}\",\n)\nprint(\"negative decisions:\", int((decision < 0).sum()))\nprint(\"lowest raw indices:\", np.argsort(raw)[:3].tolist())",
               "slots": [
                 {
                   "id": "s1",
@@ -331,11 +694,63 @@
               "reveal_on_complete": true,
               "hints": [
                 "decision = score_samples - offset_ 관계를 수치로 검증합니다."
+              ],
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "rank",
+                    "index",
+                    "raw_score",
+                    "decision",
+                    "label"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      20,
+                      -0.723,
+                      -0.137,
+                      -1
+                    ],
+                    [
+                      2,
+                      21,
+                      -0.665,
+                      -0.079,
+                      -1
+                    ],
+                    [
+                      3,
+                      13,
+                      -0.589,
+                      -0.003,
+                      -1
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "int64",
+                    "float64",
+                    "float64",
+                    "int64"
+                  ],
+                  "caption": "raw score가 가장 낮은 세 행이 offset 아래의 음수 decision 후보입니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "offset: -0.586\nrelation max error: 0.000000\nnegative decisions: 3\nlowest raw indices: [20, 21, 13]\n"
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-contamination-alert-threshold-bridge",
+      "type": "markdown",
+      "source": "### 전환 — 모델의 0 경계가 맞아도 운영 큐의 크기는 정해지지 않습니다\n\n위 표에서 raw score 하위 index 20·21·13은 모두 음수 decision이고, `raw - offset` 관계의 최대 오차는 0입니다. 여기까지는 sklearn artifact의 내부 계약을 검산한 것입니다. 하루에 몇 건을 사람에게 보낼지는 아직 답하지 못합니다.\n\n다음 셀은 **같은 `_workspace/content/ml/anomaly-detection/data/14-04-score-policy.csv`의 `fixture=queue` 12행과 잠긴 회고 label**로 입력 역할이 바뀝니다. detector를 다시 fit하지 않고 score 순서만 사용해 예산 2·4·6의 cutoff와 검토 밀도를 계산합니다. label은 이 예산 비교에서만 열립니다.\n\n**아래 셀** — 검토 예산이 늘어날 때 cutoff·precision·known-fault recall이 어떻게 함께 변하는지 곡선으로 확인합니다."
     },
     {
       "id": "ml-14-04-alert-budget",
@@ -348,7 +763,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\n\ny_fault = np.array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0])\nanomaly_score = np.array([\n    0.15, 0.92, 0.55, 0.12, 0.88, 0.20,\n    0.65, 0.70, 0.40, 0.33, 0.10, 0.25,\n])\norder = np.argsort(-anomaly_score)\nfor budget in (2, 4, 6):\n    selected = order[:budget]\n    precision = y_fault[selected].mean()\n    captured = y_fault[selected].sum()\n    threshold = anomaly_score[selected[-1]]\n    print(\n        f\"budget={budget} threshold={threshold:.2f} \"\n        f\"captured={int(captured)} precision={precision:.3f}\"\n    )",
+              "full_solution": "from pathlib import Path\n\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\n\nDATA_PATH = Path(\"_workspace/content/ml/anomaly-detection/data/14-04-score-policy.csv\")\nREQUIRED_COLUMNS = [\n    \"fixture\", \"event_id\", \"event_time\", \"machine\",\n    \"anomaly_score\", \"fault\", \"label_available_at\",\n]\ndata = pd.read_csv(DATA_PATH, float_precision=\"round_trip\")\nmissing = sorted(set(REQUIRED_COLUMNS) - set(data.columns))\nif missing:\n    raise ValueError(f\"missing columns: {missing}\")\ndata[\"event_time\"] = pd.to_datetime(data[\"event_time\"], utc=True, errors=\"raise\")\nqueue = data.loc[data[\"fixture\"].eq(\"queue\"), REQUIRED_COLUMNS].copy()\nif len(queue) != 12:\n    raise ValueError(\"queue fixture must contain 12 rows\")\nscore_columns = [\"event_time\", \"machine\", \"anomaly_score\"]\nif queue[score_columns].isna().any().any():\n    raise ValueError(\"queue score inputs contain missing values\")\nif not pd.api.types.is_numeric_dtype(queue[\"anomaly_score\"]):\n    raise TypeError(\"anomaly_score must be numeric\")\nanomaly_score = queue[\"anomaly_score\"].to_numpy(dtype=float)\nif not np.isfinite(anomaly_score).all():\n    raise ValueError(\"queue anomaly scores must be finite\")\n# score는 확률로 바꾸지 않고 label을 열기 전에 조사 순위만 고정합니다.\norder = np.argsort(-anomaly_score)\nif queue[[\"fault\", \"label_available_at\"]].isna().any().any():\n    raise ValueError(\"locked retrospective labels contain missing values\")\nlabel_time = pd.to_datetime(\n    queue[\"label_available_at\"], utc=True, errors=\"raise\"\n)\nif not (label_time > queue[\"event_time\"]).all():\n    raise ValueError(\"locked labels must become available after event_time\")\nif not pd.api.types.is_numeric_dtype(queue[\"fault\"]):\n    raise TypeError(\"fault must be numeric\")\nfault = queue[\"fault\"].to_numpy(dtype=float)\nif not np.isfinite(fault).all():\n    raise ValueError(\"locked fault labels must be finite\")\ny_fault = fault.astype(int)\nfor budget in (2, 4, 6):\n    selected = order[:budget]\n    precision = y_fault[selected].mean()\n    captured = y_fault[selected].sum()\n    threshold = anomaly_score[selected[-1]]\n    print(\n        f\"budget={budget} threshold={threshold:.2f} \"\n        f\"captured={int(captured)} precision={precision:.3f}\"\n    )\n\n# 세 예산만 보지 않고 가능한 모든 k를 계산해 용량을 늘릴 때의 대가를 확인합니다.\nbudgets = np.arange(1, len(order) + 1)\ncutoffs = anomaly_score[order]\nprecisions = np.array([y_fault[order[:k]].mean() for k in budgets])\ncaptured = np.array([y_fault[order[:k]].sum() for k in budgets])\n\n# 같은 0~1 축에서 cutoff·precision·recall의 trade-off만 비교합니다.\nfig, ax = plt.subplots(figsize=(9.2, 4.0))\nax.plot(budgets, cutoffs, marker=\"o\", label=\"queue cutoff\")\nax.plot(budgets, precisions, marker=\"o\", label=\"precision\")\nax.plot(budgets, captured / y_fault.sum(), marker=\"s\", label=\"known-fault recall\")\nax.set(xlabel=\"하루 검토 예산 k\", ylabel=\"score 또는 비율\", ylim=(0, 1.08),\n       title=\"검토 예산을 늘리면 cutoff와 precision은 내려가고 recall은 올라갑니다\")\nax.legend(frameon=False)\nax.grid(axis=\"y\", color=\"#E8E1D8\", linewidth=0.8)\nfig.tight_layout()\nplt.show()\n",
               "slots": [
                 {
                   "id": "s1",
@@ -375,15 +790,60 @@
                   "anomaly_score[selected[-1]]"
                 ]
               },
-              "static_output": "budget=2 threshold=0.88 captured=2 precision=1.000\nbudget=4 threshold=0.65 captured=3 precision=0.750\nbudget=6 threshold=0.40 captured=3 precision=0.500",
+              "static_output": "budget=2 threshold=0.88 captured=2 precision=1.000\nbudget=4 threshold=0.65 captured=3 precision=0.750\nbudget=6 threshold=0.40 captured=3 precision=0.500\n[matplotlib figure] 검토 예산 1~12건에 따른 queue cutoff·precision·known-fault recall을 한 축에 그립니다. 예산이 늘면 cutoff와 precision은 내려가고 recall은 올라갑니다.",
               "reveal_on_complete": true,
               "hints": [
                 "score 내림차순으로 상위 k개를 선택해 cutoff와 precision을 함께 봅니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "budget=2 threshold=0.88 captured=2 precision=1.000\nbudget=4 threshold=0.65 captured=3 precision=0.750\nbudget=6 threshold=0.40 captured=3 precision=0.500\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-14-04-alert-budget/numpy-1.webp",
+                  "alt": "검토 예산 1~12건을 x축에 두고 queue cutoff·precision·known-fault recall 세 곡선을 한 축에 그립니다.",
+                  "width": 1380,
+                  "height": 600,
+                  "source": "src/ml-14-04-alert-budget.py",
+                  "caption": "용량을 늘리면 더 많이 포착하지만 cutoff와 검토 밀도는 함께 내려갑니다."
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-contamination-alert-threshold-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — offset은 모델 경계이고 budget은 사람 용량입니다\n\n```python\ndecision = model.decision_function(X)\nselected = order[:budget]\nthreshold = anomaly_score[selected[-1]]\n```\n\n두 셀은 `_workspace/content/ml/anomaly-detection/data/14-04-score-policy.csv`에서 model_reference와 queue를 분리하고, 각 fixture에 필요한 특징 또는 score·fault의 dtype·결측·유한값을 검사합니다. model_reference는 `unavailable` 상태여야 하고, queue label 시각은 사건 뒤에 있어야 합니다.\n\n첫 줄은 모델의 0 경계를, 뒤 두 줄은 score 순위에서 사람이 볼 상위 k건을 고르는 정책을 뜻합니다. 이 둘을 분리해야 detector를 고정한 채 근무조별 용량만 조정할 수 있습니다.\n\n```text\nrelation max error: 0.000000\nbudget=2 threshold=0.88 captured=2 precision=1.000\nbudget=6 threshold=0.40 captured=3 precision=0.500\n```\n\n그림에서 예산을 늘리면 cutoff는 내려가고 알려진 fault recall은 올라가지만 precision은 낮아집니다. 어느 지점이 최선인지는 이 작은 fixture가 아니라 miss 비용·검토 시간·SLA가 정합니다. 그래서 threshold는 model version과 별도의 policy version으로 남깁니다."
+    },
+    {
+      "id": "nb-contamination-alert-threshold-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — detector와 policy의 숫자를 섞지 않습니다\n\n| 실수 | 코드·출력의 징후 | 운영 영향 |\n|---|---|---|\n| contamination을 queue 용량으로 씁니다 | 재학습해야 하루 ticket 수가 바뀝니다 | 운영 조정을 모델 변경으로 오인합니다 |\n| 방향을 기록하지 않습니다 | `argsort(score)`와 `argsort(-score)`가 혼재합니다 | 정상 행이 먼저 검토됩니다 |\n| alert만 평가합니다 | queue 밖 표본의 label이 없습니다 | precision은 높아 보여도 놓친 사건을 모릅니다 |\n| threshold만 저장합니다 | model version 없는 `0.65`만 남습니다 | 재학습 뒤 같은 숫자의 의미를 복원할 수 없습니다 |"
+    },
+    {
+      "id": "nb-evaluation-scarce-labels-situation",
+      "type": "markdown",
+      "source": "## 14.5 실습 — 정답이 늦게 오는 조사 큐를 평가합니다\n\n### 상황 — top score만 검토했더니 recall을 계산할 근거가 없습니다\n\n운영팀은 하루 다섯 건만 검토하며 fault 라벨은 정비가 끝난 뒤 늦게 성숙합니다. alert된 행만 보면 낮은 score 영역의 놓침을 관찰할 수 없고, 같은 기간을 보고 detector를 다시 고르면 회고 성능이 부풀어 오릅니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| queue fixture | 사건 20건·known fault 4건 |\n| budget 후보 | k=3 · 5 · 8 |\n| 시간 평가 | 과거 정상 200행 fit · 미래 100행 score |\n| 미래 label | 마지막 10행 — detector·threshold를 잠근 뒤에만 엽니다 |\n\n**입력 파일** — `_workspace/content/ml/anomaly-detection/data/14-05-evaluation-windows.csv` 320행(queue 20행 + 과거 정상 200행 + 잠긴 미래 100행)인 결정론적 교육 fixture입니다. `fault`는 detector와 순위를 잠근 뒤 `label_available_at` 시점의 회고에서만 엽니다.\n\n**상위 5행 — `data[REQUIRED_COLUMNS].head(5)`**\n\n| fixture | event_id | event_time | machine | anomaly_score | fault | label_available_at |\n|---|---|---|---|---:|---:|---|\n| queue | EQ-000 | 2026-03-01T00:00:00Z | M-05 | 0.30 | 0 | 2026-04-01T00:00:00Z |\n| queue | EQ-001 | 2026-03-01T00:01:00Z | M-05 | 0.98 | 1 | 2026-04-01T00:00:00Z |\n| queue | EQ-002 | 2026-03-01T00:02:00Z | M-05 | 0.72 | 0 | 2026-04-01T00:00:00Z |\n| queue | EQ-003 | 2026-03-01T00:03:00Z | M-05 | 0.20 | 0 | 2026-04-01T00:00:00Z |\n| queue | EQ-004 | 2026-03-01T00:04:00Z | M-05 | 0.91 | 1 | 2026-04-01T00:00:00Z |\n\n**요청** — \"처리 용량별 precision·recall과 과거 fit→미래 평가 분리를 같이 보여 주세요.\"\n"
+    },
+    {
+      "id": "nb-evaluation-scarce-labels-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — top-k와 시간 잠금을 함께 둡니다\n\n| 후보 | 이 상황에서 치르는 값 |\n|---|---|\n| alert 검토 결과만 집계 | 당장 쉽지만 낮은 score의 false negative를 보지 못합니다 |\n| random audit만 사용 | 전체 편향은 줄지만 높은 위험 사건의 운영 효율이 떨어집니다 |\n| top-k queue + random audit + 잠긴 시간 holdout | 검토 용량을 더 쓰지만 포착 효율과 놓침 추정을 분리할 수 있습니다 |\n\n실습은 세 번째 정책의 핵심 두 계산을 확인합니다. 첫 셀은 k별 포착 밀도, 둘째 셀은 라벨 잠금 순서를 검산합니다. random audit는 운영 계약에 남기되 이 작은 코드 fixture에서 임의 결과를 만들지 않습니다.\n"
+    },
+    {
+      "id": "nb-evaluation-scarce-labels-structure",
+      "type": "markdown",
+      "source": "### 이 코드가 파이프라인 어디에 놓이는가\n\n```text\n_workspace/content/ml/anomaly-detection/data/14-05-evaluation-windows.csv\n └─ load/evaluation_schema.py       path · required columns · dtype/유한값/라벨 시점\n     ├─ review/topk_queue.py        fixture=queue ← 실습 1\n     └─ evaluation/time_lock.py     past_normal → future_locked ← 실습 2\n         └─ reports/counts_intervals.json\n```\n\n`pending`은 0이 아닙니다. 과거 정상은 `not_applicable`을 유지하고, queue·미래 label은 사건 뒤 시각으로 파싱합니다. detector와 순위를 잠근 뒤 성숙 label을 읽습니다.\n"
+    },
+    {
+      "id": "nb-evaluation-scarce-labels-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> 커밋된 `_workspace/content/ml/anomaly-detection/data/14-05-evaluation-windows.csv`를 읽어서 label이 드문 anomaly queue 평가 예제 만들어 줘. top-3·5·8의 precision이랑 recall을 표로 비교하고, 과거 정상에만 fit한 모델을 잠긴 미래 window에서 평가하는 그림도 보여 줘. 미래 label은 순위 정한 뒤에만 열어.\n\n### 하네스 — 희소 label 평가 계약\n\n```markdown\n# scarce-label-evaluation.md\n\n## 상황\n- 조사 가능한 상위 k건과 뒤늦게 성숙하는 fault label만 있습니다.\n- alert 밖의 누락과 시간 누수를 함께 막아야 합니다.\n\n## 계약\n- 입력 경로는 `_workspace/content/ml/anomaly-detection/data/14-05-evaluation-windows.csv`이고 필수 열은 fixture·event_id·event_time·machine·feature_1·feature_2·anomaly_score·fault·label_available_at입니다.\n- queue/past_normal/future_locked의 행 수·수치 dtype·필수 열 결측·`inf/-inf` 유한값을 계산 전에 검사합니다.\n- past_normal은 `label_available_at=not_applicable`이어야 하며, queue와 future_locked label은 ISO 시각으로 파싱되어 `event_time`보다 뒤에 있어야 합니다.\n- detector·score 방향·k·미래 window를 label 확인 전에 잠급니다.\n- 과거 정상 fit과 미래 평가를 시간 순서대로 분리합니다.\n\n## 요구\n- k=3·5·8의 alert index·precision·recall을 표로 냅니다.\n- 미래 100행의 score·top-10·성숙 label 구간을 그림으로 냅니다.\n\n## 금지\n- alert 표본만으로 전체 recall을 주장하지 않습니다.\n- 미래 label을 threshold나 모델 선택에 되먹이지 않습니다.\n```\n\n**아래 셀** — 잠긴 queue 순서에서 k별 검토 밀도와 알려진 fault 포착률을 표로 냅니다."
     },
     {
       "id": "ml-14-05-precision-at-k",
@@ -396,7 +856,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\n\ny_fault = np.array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0,\n                    0, 0, 1, 0, 0, 0, 0, 0, 0, 0])\nscore = np.array([0.30, 0.98, 0.72, 0.20, 0.91,\n                  0.50, 0.42, 0.82, 0.61, 0.55,\n                  0.48, 0.39, 0.76, 0.28, 0.25,\n                  0.18, 0.15, 0.12, 0.08, 0.05])\norder = np.argsort(-score)\nfor k in (3, 5, 8):\n    selected = order[:k]\n    print(\n        f\"k={k} alerts={selected.tolist()} \"\n        f\"faults={int(y_fault[selected].sum())} \"\n        f\"precision={y_fault[selected].mean():.3f} \"\n        f\"recall={y_fault[selected].sum() / y_fault.sum():.3f}\"\n    )",
+              "full_solution": "from pathlib import Path\n\nimport numpy as np\nimport pandas as pd\n\nDATA_PATH = Path(\"_workspace/content/ml/anomaly-detection/data/14-05-evaluation-windows.csv\")\nREQUIRED_COLUMNS = [\n    \"fixture\", \"event_id\", \"event_time\", \"machine\",\n    \"anomaly_score\", \"fault\", \"label_available_at\",\n]\ndata = pd.read_csv(DATA_PATH, float_precision=\"round_trip\")\nmissing = sorted(set(REQUIRED_COLUMNS) - set(data.columns))\nif missing:\n    raise ValueError(f\"missing columns: {missing}\")\ndata[\"event_time\"] = pd.to_datetime(data[\"event_time\"], utc=True, errors=\"raise\")\nqueue = data.loc[data[\"fixture\"].eq(\"queue\"), REQUIRED_COLUMNS].copy()\nif len(queue) != 20:\n    raise ValueError(\"queue fixture must contain 20 rows\")\nscore_columns = [\"event_time\", \"machine\", \"anomaly_score\"]\nif queue[score_columns].isna().any().any():\n    raise ValueError(\"queue score inputs contain missing values\")\nif not pd.api.types.is_numeric_dtype(queue[\"anomaly_score\"]):\n    raise TypeError(\"anomaly_score must be numeric\")\nscore = queue[\"anomaly_score\"].to_numpy(dtype=float)\nif not np.isfinite(score).all():\n    raise ValueError(\"queue anomaly scores must be finite\")\n\n# score는 확률이 아니라 상위 k건의 조사 순서를 만드는 값입니다.\norder = np.argsort(-score)\n# label은 detector와 queue 순서를 잠근 회고 window에서만 엽니다.\nif queue[[\"fault\", \"label_available_at\"]].isna().any().any():\n    raise ValueError(\"locked retrospective labels contain missing values\")\nlabel_time = pd.to_datetime(\n    queue[\"label_available_at\"], utc=True, errors=\"raise\"\n)\nif not (label_time > queue[\"event_time\"]).all():\n    raise ValueError(\"locked labels must become available after event_time\")\nif not pd.api.types.is_numeric_dtype(queue[\"fault\"]):\n    raise TypeError(\"fault must be numeric\")\nfault = queue[\"fault\"].to_numpy(dtype=float)\nif not np.isfinite(fault).all():\n    raise ValueError(\"locked fault labels must be finite\")\ny_fault = fault.astype(int)\nfor k in (3, 5, 8):\n    selected = order[:k]\n    # precision과 recall을 함께 봐야 검토 밀도와 놓친 사건을 동시에 알 수 있습니다.\n    print(\n        f\"k={k} alerts={selected.tolist()} \"\n        f\"faults={int(y_fault[selected].sum())} \"\n        f\"precision={y_fault[selected].mean():.3f} \"\n        f\"recall={y_fault[selected].sum() / y_fault.sum():.3f}\"\n    )",
               "slots": [
                 {
                   "id": "s1",
@@ -427,11 +887,59 @@
               "reveal_on_complete": true,
               "hints": [
                 "top-k에서 precision은 밀도, recall은 known fault 포착 비율입니다."
+              ],
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "k",
+                    "alert_indices",
+                    "faults",
+                    "precision",
+                    "recall"
+                  ],
+                  "rows": [
+                    [
+                      3,
+                      "[1, 4, 7]",
+                      3,
+                      "1.000",
+                      "0.750"
+                    ],
+                    [
+                      5,
+                      "[1, 4, 7, 12, 2]",
+                      4,
+                      "0.800",
+                      "1.000"
+                    ],
+                    [
+                      8,
+                      "[1, 4, 7, 12, 2, 8, 9, 5]",
+                      4,
+                      "0.500",
+                      "1.000"
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "object",
+                    "int64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "k=5에서 알려진 fault 네 건을 모두 포착하고, 이후에는 검토 건수만 늘어납니다."
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-evaluation-scarce-labels-bridge",
+      "type": "markdown",
+      "source": "### 전환 — 상위 k 표만으로는 시간 누수를 발견할 수 없습니다\n\n위 표에서 k=5는 알려진 fault 네 건을 모두 포착하며 precision 0.800입니다. k=8로 늘리면 recall은 그대로인데 precision만 0.500으로 내려갑니다. 하지만 이 결과가 믿을 만하려면 score와 k를 label보다 먼저 고정했다는 시간 증거가 필요합니다.\n\n다음 셀은 **같은 `_workspace/content/ml/anomaly-detection/data/14-05-evaluation-windows.csv`의 `past_normal` 200행과 `future_locked` 100행**을 사용합니다. 모델은 과거에만 fit하고, 미래 score 상위 열 건을 잠근 뒤 마지막 열 행의 label을 엽니다. 위 20행 예산 표와 아래 100행 시간 평가는 서로 다른 검산입니다.\n\n**아래 셀** — 미래 window의 score·top-10 검토·성숙 fault 구간을 시간 순서 그림으로 겹칩니다."
     },
     {
       "id": "ml-14-05-temporal-evaluation",
@@ -444,7 +952,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nfrom sklearn.ensemble import IsolationForest\n\nrng = np.random.default_rng(10)\nX_past_normal = rng.normal(0, 1, size=(200, 2))\nX_future = np.r_[\n    rng.normal(0.25, 1, size=(90, 2)),\n    rng.normal(4, 0.35, size=(10, 2)),\n]\ny_future = np.r_[\n    np.zeros(90, dtype=int),\n    np.ones(10, dtype=int),\n]\nmodel = IsolationForest(\n    n_estimators=100, max_samples=128, contamination=\"auto\",\n    random_state=0, n_jobs=1\n).fit(X_past_normal)\nfuture_score = -model.score_samples(X_future)\nselected = np.argsort(-future_score)[:10]\nprint(\"top10 faults:\", int(y_future[selected].sum()))\nprint(\"precision@10:\", f\"{y_future[selected].mean():.3f}\")\nprint(\"recall@10:\", f\"{y_future[selected].sum() / y_future.sum():.3f}\")\nprint(\"selected indices:\", selected.tolist())",
+              "full_solution": "from pathlib import Path\n\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom sklearn.ensemble import IsolationForest\n\nDATA_PATH = Path(\"_workspace/content/ml/anomaly-detection/data/14-05-evaluation-windows.csv\")\nREQUIRED_COLUMNS = [\n    \"fixture\", \"event_id\", \"event_time\", \"machine\",\n    \"feature_1\", \"feature_2\", \"fault\", \"label_available_at\",\n]\ndata = pd.read_csv(DATA_PATH, float_precision=\"round_trip\")\nmissing = sorted(set(REQUIRED_COLUMNS) - set(data.columns))\nif missing:\n    raise ValueError(f\"missing columns: {missing}\")\ndata[\"event_time\"] = pd.to_datetime(data[\"event_time\"], utc=True, errors=\"raise\")\npast = data.loc[data[\"fixture\"].eq(\"past_normal\"), REQUIRED_COLUMNS].copy()\nfuture = data.loc[data[\"fixture\"].eq(\"future_locked\"), REQUIRED_COLUMNS].copy()\nif len(past) != 200 or len(future) != 100:\n    raise ValueError(\"expected 200 past rows and 100 future rows\")\nif past[[\"event_time\", \"machine\", \"feature_1\", \"feature_2\"]].isna().any().any():\n    raise ValueError(\"past_normal fixture contains missing inputs\")\nif future[REQUIRED_COLUMNS].isna().any().any():\n    raise ValueError(\"future_locked fixture contains missing values\")\nfor col in [\"feature_1\", \"feature_2\"]:\n    if not pd.api.types.is_numeric_dtype(data[col]):\n        raise TypeError(f\"{col} must be numeric\")\nif not past[\"label_available_at\"].eq(\"not_applicable\").all():\n    raise ValueError(\"past_normal labels must remain not_applicable\")\nX_past_normal = past[[\"feature_1\", \"feature_2\"]].to_numpy(dtype=float)\nX_future = future[[\"feature_1\", \"feature_2\"]].to_numpy(dtype=float)\nif not np.isfinite(X_past_normal).all() or not np.isfinite(X_future).all():\n    raise ValueError(\"temporal feature values must be finite\")\n# detector는 과거 정상 window에만 fit해 미래 label이 경계에 새지 않게 합니다.\nmodel = IsolationForest(\n    n_estimators=100, max_samples=128, contamination=\"auto\",\n    random_state=0, n_jobs=1\n).fit(X_past_normal)\nfuture_score = -model.score_samples(X_future)\n# score가 큰 열 건을 먼저 조사하고 순위를 잠근 뒤에만 CSV의 성숙 label 열을 엽니다.\nselected = np.argsort(-future_score)[:10]\nlabel_time = pd.to_datetime(\n    future[\"label_available_at\"], utc=True, errors=\"raise\"\n)\nif not (label_time > future[\"event_time\"]).all():\n    raise ValueError(\"future labels must become available after event_time\")\nif not pd.api.types.is_numeric_dtype(future[\"fault\"]):\n    raise TypeError(\"fault must be numeric\")\nfault = future[\"fault\"].to_numpy(dtype=float)\nif not np.isfinite(fault).all():\n    raise ValueError(\"future fault labels must be finite\")\ny_future = fault.astype(int)\nprint(\"top10 faults:\", int(y_future[selected].sum()))\nprint(\"precision@10:\", f\"{y_future[selected].mean():.3f}\")\nprint(\"recall@10:\", f\"{y_future[selected].sum() / y_future.sum():.3f}\")\nprint(\"selected indices:\", selected.tolist())\n\n# 미래 score·잠긴 top-10·성숙 label 구간만 한 축에서 검산합니다.\nfig, ax = plt.subplots(figsize=(8.0, 4.0))\nfuture_index = np.arange(len(X_future))\nax.scatter(future_index, future_score, s=24, color=\"#8792A2\", label=\"future score\")\nax.scatter(selected, future_score[selected], s=68, facecolors=\"none\", edgecolors=\"#F06B4F\",\n           linewidths=1.8, label=\"top-10 review\")\nax.axvspan(89.5, 99.5, color=\"#FDE1DA\", alpha=0.75, label=\"성숙 fault label 10건\")\nax.set(xlabel=\"잠긴 미래 window의 행 index\", ylabel=\"anomaly score (확률 아님)\", title=\"과거에 fit하고 미래 순위를 잠근 뒤 label을 엽니다\")\nax.legend(frameon=False, loc=\"upper left\")\nax.grid(axis=\"y\", color=\"#E8E1D8\", linewidth=0.8)\nfig.tight_layout()\nplt.show()\n",
               "slots": [
                 {
                   "id": "s1",
@@ -471,15 +979,60 @@
                   "y_future[selected].sum() / y_future.sum()"
                 ]
               },
-              "static_output": "top10 faults: 10\nprecision@10: 1.000\nrecall@10: 1.000\nselected indices: [99, 97, 96, 98, 90, 95, 91, 94, 92, 93]",
+              "static_output": "top10 faults: 10\nprecision@10: 1.000\nrecall@10: 1.000\nselected indices: [99, 97, 96, 98, 90, 95, 91, 94, 92, 93]\n[matplotlib figure] 잠긴 미래 평가 window 100행의 anomaly score를 시간 순서로 표시합니다. 90~99행의 성숙 fault 구간과 top-10 검토 표시가 겹치며, label은 순위를 잠근 뒤 해석에만 사용합니다.",
               "reveal_on_complete": true,
               "hints": [
                 "과거 정상만 fit하고 미래 label은 마지막 평가에서만 엽니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "top10 faults: 10\nprecision@10: 1.000\nrecall@10: 1.000\nselected indices: [99, 97, 96, 98, 90, 95, 91, 94, 92, 93]\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-14-05-temporal-evaluation/sklearn-1.webp",
+                  "alt": "잠긴 미래 평가 window 100행의 anomaly score 산점도입니다. 90~99행은 성숙 fault label 구간으로 음영 처리되고 같은 열 행이 top-10 검토 원으로 표시됩니다.",
+                  "width": 1200,
+                  "height": 600,
+                  "source": "src/ml-14-05-temporal-evaluation.py",
+                  "caption": "완벽한 포착은 합성 fixture의 절차 검산값이며 현장 성능 보장이 아닙니다."
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-evaluation-scarce-labels-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 완벽한 숫자보다 label을 연 시점을 먼저 봅니다\n\n```python\nmodel.fit(X_past_normal)\nfuture_score = -model.score_samples(X_future)\nselected = np.argsort(-future_score)[:10]\n```\n\n두 셀은 `_workspace/content/ml/anomaly-detection/data/14-05-evaluation-windows.csv`의 queue·past_normal·future_locked 행 수와 필수 dtype·결측·유한값을 확인합니다. 과거 정상의 `not_applicable` 상태와 queue·미래 label의 사건 뒤 가용 시각도 검증합니다. 미래 `fault` 열은 detector와 top-10 순위를 잠근 다음 줄에서만 배열로 엽니다.\n\nfit 입력에 미래 label이 없고, score 방향과 top-10이 정해진 뒤 `y_future[selected]`를 읽습니다. 이 순서가 잠긴 회고 window의 최소 계약입니다.\n\n```text\ntop10 faults: 10\nprecision@10: 1.000\nrecall@10: 1.000\n```\n\n그림에서 top-10과 성숙 fault 열 건이 정확히 겹치지만 이는 분리된 합성 fixture의 실측값입니다. 현장 성능 보장이 아니라 시간 분리 코드가 의도대로 작동했다는 검산입니다. 실제 운영에서는 random audit로 queue 밖 표본도 열고, 표본 수와 신뢰구간을 함께 보고해야 합니다."
+    },
+    {
+      "id": "nb-evaluation-scarce-labels-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 관측 편향과 시간 누수를 함께 찾습니다\n\n| 실수 | 코드·출력의 징후 | 운영 영향 |\n|---|---|---|\n| alert만 label합니다 | top-k 밖의 표본이 모두 미지입니다 | 놓친 fault를 세지 못해 recall이 과장됩니다 |\n| label을 먼저 봅니다 | k나 threshold가 회고 결과 뒤 바뀝니다 | 같은 window에 과적합된 평가가 됩니다 |\n| 미성숙 사건을 음성으로 둡니다 | pending을 0으로 채웁니다 | precision 분모가 오염됩니다 |\n| 합성 fixture를 현장 KPI로 씁니다 | 1.000을 성능 약속으로 인용합니다 | 절차 검산값이 운영 보장으로 바뀝니다 |"
+    },
+    {
+      "id": "nb-sensor-anomaly-ops-review-situation",
+      "type": "markdown",
+      "source": "## 14.6 실습 — 점수 다섯 개를 세 개의 조사 사건으로 묶습니다\n\n### 상황 — 한 번의 이상 구간이 ticket 다섯 장으로 쪼개졌습니다\n\n센서가 임계선을 연속으로 넘을 때마다 ticket를 만들자 같은 현장 사건이 여러 번 호출됩니다. 동시에 최근 alert rate는 올랐지만 라벨이 성숙한 검토는 세 건뿐이라 detector drift와 실제 fault 증가를 구분할 수 없습니다.\n\n**데이터 상황**\n\n| 항목 | 값 |\n|---|---|\n| 시계열 | 0~13분의 센서 score 7행 |\n| 정책 | threshold 0.90 · cooldown 4분 — illustrative |\n| 모니터 | baseline·current score 각 8건 |\n| review | alert 5건 중 성숙 3건·pending 2건 |\n\n**입력 파일** — `_workspace/content/ml/anomaly-detection/data/14-06-ops-events.csv` 28행(episode 7행 + baseline/current 각 8행 + review 5행)인 결정론적 교육 fixture입니다.\n\n**상위 5행 — `data[REQUIRED_COLUMNS].head(5)`**\n\n| fixture | event_id | event_time | machine | minute | score | label_available_at |\n|---|---|---|---|---:|---:|---|\n| episode | OE-00 | 2026-06-01T00:00:00Z | M-06 | 0 | 0.91 | unavailable |\n| episode | OE-01 | 2026-06-01T00:01:00Z | M-06 | 1 | 0.93 | unavailable |\n| episode | OE-02 | 2026-06-01T00:02:00Z | M-06 | 2 | 0.89 | unavailable |\n| episode | OE-03 | 2026-06-01T00:05:00Z | M-06 | 5 | 0.95 | unavailable |\n| episode | OE-04 | 2026-06-01T00:06:00Z | M-06 | 6 | 0.96 | unavailable |\n\n**요청** — \"연속 hit를 episode로 묶고, 즉시 alert drift와 성숙 label 성능을 분리해 주세요.\"\n"
+    },
+    {
+      "id": "nb-sensor-anomaly-ops-review-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단 — point alert보다 episode와 maturity를 고릅니다\n\n| 후보 | 이 상황에서 치르는 값 |\n|---|---|\n| hit마다 ticket | 구현은 쉽지만 alarm flood와 중복 비용이 큽니다 |\n| cooldown episode | workload를 줄이지만 너무 길면 서로 다른 fault를 합칠 수 있습니다 |\n| 자동 retraining | 빠르게 반응하지만 sensor 오류나 실제 fault regime를 정상으로 흡수할 수 있습니다 |\n\n**cooldown episode + 사람 검토를 고릅니다.** label 전에는 schema·score·alert rate를, 성숙 뒤에는 episode precision·recall을 봅니다. retraining은 shadow·canary·rollback 증거 뒤의 별도 심의입니다.\n"
+    },
+    {
+      "id": "nb-sensor-anomaly-ops-review-structure",
+      "type": "markdown",
+      "source": "### 이 코드가 파이프라인 어디에 놓이는가\n\n```text\n_workspace/content/ml/anomaly-detection/data/14-06-ops-events.csv\n └─ load/ops_schema.py              path · required columns · dtype/유한값/라벨 상태·시점\n     ├─ policy/threshold_cooldown.py fixture=episode ← 실습 1\n     └─ monitor/score_feedback.py   baseline/current/review ← 실습 2\n         └─ release/shadow_canary_rollback\n```\n\nepisode·baseline·current는 `unavailable`, 미성숙 review는 `pending`, 성숙 review는 사건 뒤 ISO 시각이어야 합니다. detector·policy·schema 버전을 prediction log에 같이 남깁니다. score drift가 보이면 재학습보다 단위·누락·중복·mode mix를 먼저 조사합니다.\n"
+    },
+    {
+      "id": "nb-sensor-anomaly-ops-review-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> 커밋된 `_workspace/content/ml/anomaly-detection/data/14-06-ops-events.csv`를 읽어서 threshold를 넘는 센서 hit를 4분 cooldown으로 episode ticket에 묶어 줘. 발행된 것과 억제된 걸 그림에서 구분하고, baseline 대비 current alert rate랑 성숙 label precision은 따로 표로 보여 줘. drift가 보여도 자동 재학습하지 말고 사람 승인 문구를 남겨.\n\n### 하네스 — alert 운영 심의 계약\n\n```markdown\n# anomaly-ops-review.md\n\n## 상황\n- 원시 hit는 반복되며 label은 정비가 끝난 뒤에야 성숙합니다.\n- 운영팀은 ticket 부담과 release 위험을 함께 심의합니다.\n\n## 계약\n- 입력 경로는 `_workspace/content/ml/anomaly-detection/data/14-06-ops-events.csv`이고 필수 열은 fixture·event_id·event_time·machine·minute·score·mature·fault·label_available_at입니다.\n- event_time 파싱, fixture별 행 수·수치 dtype·필수 열 결측·`inf/-inf` 유한값과 성숙 label 존재를 계산 전에 검사합니다.\n- episode·baseline·current는 `unavailable`, 미성숙 review는 `pending`과 빈 fault를 유지하며, 성숙 label 시각은 `event_time`보다 뒤에 있어야 합니다.\n- event time 정렬·threshold·cooldown·model/policy version을 고정합니다.\n- label 전 drift와 성숙 label 품질을 별도 지표로 냅니다.\n\n## 요구\n- raw hit·발행 ticket·억제 hit를 그림으로 냅니다.\n- baseline/current alert rate·성숙 precision·pending 수를 표로 냅니다.\n- release는 human review required 상태로 닫습니다.\n\n## 금지\n- 미성숙 label을 정상 0으로 채우지 않습니다.\n- 자동 retraining이나 자동 설비 정지를 승인하지 않습니다.\n```\n\n**아래 셀** — threshold hit 5건을 4분 cooldown으로 묶어 발행 ticket과 억제 hit를 그림으로 냅니다."
     },
     {
       "id": "ml-14-06-alert-cooldown",
@@ -492,7 +1045,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import pandas as pd\n\nframe = pd.DataFrame({\n    \"minute\": [0, 1, 2, 5, 6, 12, 13],\n    \"score\": [0.91, 0.93, 0.89, 0.95, 0.96, 0.88, 0.94],\n})\nthreshold = 0.90\ncooldown = 4\nemitted = []\nlast = -10**9\nfor row in frame.itertuples(index=False):\n    if row.score >= threshold and row.minute - last >= cooldown:\n        emitted.append(int(row.minute))\n        last = row.minute\nraw_hits = frame.loc[frame[\"score\"] >= threshold, \"minute\"].tolist()\nprint(\"raw threshold hits:\", raw_hits)\nprint(\"emitted alerts:\", emitted)\nprint(\"suppressed:\", int(len(raw_hits) - len(emitted)))",
+              "full_solution": "from pathlib import Path\n\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\n\nDATA_PATH = Path(\"_workspace/content/ml/anomaly-detection/data/14-06-ops-events.csv\")\nREQUIRED_COLUMNS = [\n    \"fixture\", \"event_id\", \"event_time\", \"machine\",\n    \"minute\", \"score\", \"label_available_at\",\n]\ndata = pd.read_csv(DATA_PATH, float_precision=\"round_trip\")\nmissing = sorted(set(REQUIRED_COLUMNS) - set(data.columns))\nif missing:\n    raise ValueError(f\"missing columns: {missing}\")\ndata[\"event_time\"] = pd.to_datetime(data[\"event_time\"], utc=True, errors=\"raise\")\nframe = (\n    data.loc[data[\"fixture\"].eq(\"episode\"), REQUIRED_COLUMNS]\n    .sort_values(\"event_time\")\n    .copy()\n)\nif len(frame) != 7 or frame[REQUIRED_COLUMNS].isna().any().any():\n    raise ValueError(\"episode fixture must contain 7 complete rows\")\nif not all(pd.api.types.is_numeric_dtype(frame[col]) for col in [\"minute\", \"score\"]):\n    raise TypeError(\"minute and score must be numeric\")\nif not frame[\"label_available_at\"].eq(\"unavailable\").all():\n    raise ValueError(\"episode labels must remain unavailable\")\nnumeric = frame[[\"minute\", \"score\"]].to_numpy(dtype=float)\nif not np.isfinite(numeric).all():\n    raise ValueError(\"episode numeric inputs must be finite\")\nframe[\"minute\"] = frame[\"minute\"].astype(int)\nthreshold = 0.90\ncooldown = 4\n\n# event time 순서로만 판단해 재처리해도 같은 episode 경계를 만듭니다.\nemitted = []\nlast = -10**9\nfor row in frame.itertuples(index=False):\n    if row.score >= threshold and row.minute - last >= cooldown:\n        emitted.append(int(row.minute))\n        last = row.minute\nraw_hits = frame.loc[frame[\"score\"] >= threshold, \"minute\"].tolist()\nsuppressed = sorted(set(raw_hits) - set(emitted))\nprint(\"raw threshold hits:\", raw_hits)\nprint(\"emitted alerts:\", emitted)\nprint(\"suppressed:\", int(len(raw_hits) - len(emitted)))\n\n# 발행 ticket과 억제 hit만 다른 표식으로 보여 episode 정책을 확인합니다.\nfig, ax = plt.subplots(figsize=(7.2, 4.0))\nax.plot(frame[\"minute\"], frame[\"score\"], color=\"#8792A2\", marker=\"o\", label=\"sensor score\")\nax.axhline(threshold, color=\"#171717\", linestyle=\"--\", linewidth=1.3, label=\"threshold 0.90\")\nemit_rows = frame[frame[\"minute\"].isin(emitted)]\nsuppressed_rows = frame[frame[\"minute\"].isin(suppressed)]\nax.scatter(emit_rows[\"minute\"], emit_rows[\"score\"], s=100, color=\"#2F6FED\", zorder=4, label=\"발행 ticket\")\nax.scatter(suppressed_rows[\"minute\"], suppressed_rows[\"score\"], s=100, facecolors=\"none\",\n           edgecolors=\"#F06B4F\", linewidths=1.8, zorder=4, label=\"cooldown 억제\")\nax.set(xlabel=\"event time (분)\", ylabel=\"anomaly score (확률 아님)\", ylim=(0.84, 0.99), title=\"원시 hit 5건을 검토 episode 3건으로 묶습니다\")\nax.legend(frameon=False, ncol=2)\nax.grid(axis=\"y\", color=\"#E8E1D8\", linewidth=0.8)\nfig.tight_layout()\nplt.show()\n",
               "slots": [
                 {
                   "id": "s1",
@@ -519,15 +1072,35 @@
                   "last = row.minute"
                 ]
               },
-              "static_output": "raw threshold hits: [0, 1, 5, 6, 13]\nemitted alerts: [0, 5, 13]\nsuppressed: 2",
+              "static_output": "raw threshold hits: [0, 1, 5, 6, 13]\nemitted alerts: [0, 5, 13]\nsuppressed: 2\n[matplotlib figure] 0~13분 score 선 위에 threshold 0.90을 긋고, 발행 ticket 0·5·13분은 파란 점, cooldown으로 억제한 1·6분은 주황 테두리로 표시합니다.",
               "reveal_on_complete": true,
               "hints": [
                 "event time 순서로 hit를 검사하고 cooldown 안의 중복은 억제합니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "raw threshold hits: [0, 1, 5, 6, 13]\nemitted alerts: [0, 5, 13]\nsuppressed: 2\n"
+                },
+                {
+                  "type": "image",
+                  "src": "ml-14-06-alert-cooldown/pandas-1.webp",
+                  "alt": "0~13분의 anomaly score 선과 threshold 0.90을 표시했습니다. 0·5·13분은 파란 발행 ticket이고 1·6분은 주황 테두리의 cooldown 억제 hit입니다.",
+                  "width": 1080,
+                  "height": 600,
+                  "source": "src/ml-14-06-alert-cooldown.py",
+                  "caption": "원시 threshold hit 5건을 사람이 검토할 episode ticket 3건으로 줄입니다."
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-sensor-anomaly-ops-review-bridge",
+      "type": "markdown",
+      "source": "### 전환 — ticket을 줄였으면 품질 신호의 가용 시점도 분리해야 합니다\n\n위 그림에서 raw threshold hit 5건은 0·5·13분의 episode ticket 3건으로 줄고, 1·6분 두 건은 cooldown으로 억제됩니다. workload는 줄었지만 detector가 좋아졌다는 뜻은 아닙니다. 아직 정비 결과 label이 성숙하지 않았기 때문입니다.\n\n다음 셀은 **같은 `_workspace/content/ml/anomaly-detection/data/14-06-ops-events.csv`의 baseline/current 각 8행과 review 5행**을 읽습니다. 즉시 볼 수 있는 alert rate와 성숙한 세 건의 precision을 분리하고, 두 건은 pending으로 남깁니다. 위 episode 수와 아래 품질 지표의 분모를 섞지 않습니다.\n\n**아래 셀** — label 전 drift와 성숙 feedback을 한 표에 시점별로 나누고 release gate를 사람 심의로 닫습니다."
     },
     {
       "id": "ml-14-06-monitor-feedback",
@@ -540,7 +1113,7 @@
           "role": "practice",
           "variants": {
             "easy": {
-              "full_solution": "import numpy as np\nimport pandas as pd\n\nbaseline = np.array([0.10, 0.15, 0.20, 0.22, 0.30, 0.35, 0.40, 0.55])\ncurrent = np.array([0.12, 0.18, 0.25, 0.38, 0.52, 0.68, 0.75, 0.90])\nthreshold = 0.60\nalerts = pd.DataFrame({\n    \"score\": [0.92, 0.84, 0.77, 0.70, 0.66],\n    \"mature\": [True, True, False, True, False],\n    \"fault\": [1, 0, -1, 1, -1],\n})\nmature = alerts[alerts[\"mature\"]]\nprint(\"baseline alert rate:\", f\"{(baseline >= threshold).mean():.3f}\")\nprint(\"current alert rate:\", f\"{(current >= threshold).mean():.3f}\")\nprint(\"mature reviewed:\", len(mature))\nprint(\"mature precision:\", f\"{mature['fault'].mean():.3f}\")\nprint(\"pending labels:\", int((~alerts[\"mature\"]).sum()))",
+              "full_solution": "from pathlib import Path\n\nimport numpy as np\nimport pandas as pd\n\nDATA_PATH = Path(\"_workspace/content/ml/anomaly-detection/data/14-06-ops-events.csv\")\nREQUIRED_COLUMNS = [\n    \"fixture\", \"event_id\", \"event_time\", \"machine\",\n    \"score\", \"mature\", \"fault\", \"label_available_at\",\n]\ndata = pd.read_csv(DATA_PATH, float_precision=\"round_trip\")\nmissing = sorted(set(REQUIRED_COLUMNS) - set(data.columns))\nif missing:\n    raise ValueError(f\"missing columns: {missing}\")\ndata[\"event_time\"] = pd.to_datetime(data[\"event_time\"], utc=True, errors=\"raise\")\nbaseline_rows = data.loc[data[\"fixture\"].eq(\"baseline\")].copy()\ncurrent_rows = data.loc[data[\"fixture\"].eq(\"current\")].copy()\nalerts = data.loc[data[\"fixture\"].eq(\"review\"), REQUIRED_COLUMNS].copy()\nif len(baseline_rows) != 8 or len(current_rows) != 8 or len(alerts) != 5:\n    raise ValueError(\"expected 8 baseline, 8 current, and 5 review rows\")\nscore_columns = [\"event_time\", \"machine\", \"score\", \"label_available_at\"]\nif (\n    baseline_rows[score_columns].isna().any().any()\n    or current_rows[score_columns].isna().any().any()\n):\n    raise ValueError(\"monitor score fixture contains missing required values\")\nif alerts[[\"event_time\", \"machine\", \"score\", \"mature\", \"label_available_at\"]].isna().any().any():\n    raise ValueError(\"review fixture contains missing required values\")\nif not all(\n    pd.api.types.is_numeric_dtype(alerts[col]) for col in [\"score\", \"mature\"]\n):\n    raise TypeError(\"review score and mature must be numeric\")\nif not pd.api.types.is_numeric_dtype(data[\"score\"]):\n    raise TypeError(\"score must be numeric\")\nif (\n    not baseline_rows[\"label_available_at\"].eq(\"unavailable\").all()\n    or not current_rows[\"label_available_at\"].eq(\"unavailable\").all()\n):\n    raise ValueError(\"monitor score labels must remain unavailable\")\nbaseline = baseline_rows[\"score\"].to_numpy(dtype=float)\ncurrent = current_rows[\"score\"].to_numpy(dtype=float)\nreview_numeric = alerts[[\"score\", \"mature\"]].to_numpy(dtype=float)\nif (\n    not np.isfinite(baseline).all()\n    or not np.isfinite(current).all()\n    or not np.isfinite(review_numeric).all()\n):\n    raise ValueError(\"monitor numeric inputs must be finite\")\nalerts[\"mature\"] = alerts[\"mature\"].astype(int).astype(bool)\nmature_rows = alerts.loc[alerts[\"mature\"]].copy()\npending_rows = alerts.loc[~alerts[\"mature\"]].copy()\nif mature_rows[\"fault\"].isna().any():\n    raise ValueError(\"mature review rows must have fault labels\")\nlabel_time = pd.to_datetime(\n    mature_rows[\"label_available_at\"], utc=True, errors=\"raise\"\n)\nif not (label_time > mature_rows[\"event_time\"]).all():\n    raise ValueError(\"mature labels must become available after event_time\")\nif not pd.api.types.is_numeric_dtype(alerts[\"fault\"]):\n    raise TypeError(\"fault must be numeric\")\nif not np.isfinite(mature_rows[\"fault\"].to_numpy(dtype=float)).all():\n    raise ValueError(\"mature fault labels must be finite\")\nif (\n    not pending_rows[\"label_available_at\"].eq(\"pending\").all()\n    or pending_rows[\"fault\"].notna().any()\n):\n    raise ValueError(\"pending review rows must keep pending labels closed\")\nthreshold = 0.60\n\n# label이 없어도 볼 수 있는 score 분포 변화와 alert rate를 먼저 계산합니다.\n# 회고 window가 성숙한 세 건만 label 기반 precision의 분모로 씁니다.\nmature = alerts[alerts[\"mature\"]]\nprint(\"baseline alert rate:\", f\"{(baseline >= threshold).mean():.3f}\")\nprint(\"current alert rate:\", f\"{(current >= threshold).mean():.3f}\")\nprint(\"mature reviewed:\", len(mature))\nprint(\"mature precision:\", f\"{mature['fault'].mean():.3f}\")\nprint(\"pending labels:\", int((~alerts[\"mature\"]).sum()))\n# 변화가 보여도 자동 재학습하지 않고 사람 심의가 release 경계를 지킵니다.\nprint(\"release gate: human review required\")",
               "slots": [
                 {
                   "id": "s1",
@@ -567,15 +1140,72 @@
                   "mature['fault'].mean()"
                 ]
               },
-              "static_output": "baseline alert rate: 0.000\ncurrent alert rate: 0.375\nmature reviewed: 3\nmature precision: 0.667\npending labels: 2",
+              "static_output": "baseline alert rate: 0.000\ncurrent alert rate: 0.375\nmature reviewed: 3\nmature precision: 0.667\npending labels: 2\nrelease gate: human review required",
               "reveal_on_complete": true,
               "hints": [
                 "label 전 alert rate와 성숙 label의 precision을 분리해 계산합니다."
+              ],
+              "outputs": [
+                {
+                  "type": "table",
+                  "columns": [
+                    "관찰 시점",
+                    "지표",
+                    "값"
+                  ],
+                  "rows": [
+                    [
+                      "label 전",
+                      "baseline alert rate",
+                      "0.000"
+                    ],
+                    [
+                      "label 전",
+                      "current alert rate",
+                      "0.375"
+                    ],
+                    [
+                      "성숙 window",
+                      "reviewed",
+                      "3"
+                    ],
+                    [
+                      "성숙 window",
+                      "precision",
+                      "0.667"
+                    ],
+                    [
+                      "미성숙",
+                      "pending labels",
+                      "2"
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "object",
+                    "object"
+                  ],
+                  "caption": "즉시 볼 수 있는 alert drift와 뒤늦게 열리는 성숙 label 지표를 분리합니다."
+                },
+                {
+                  "type": "stream",
+                  "text": "release gate: human review required\n"
+                }
               ]
             }
           }
         }
       ]
+    },
+    {
+      "id": "nb-sensor-anomaly-ops-review-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — episode·drift·성숙 verdict는 서로 다른 시계입니다\n\n```python\nrow.score >= threshold and row.minute - last >= cooldown\nmature = alerts[alerts[\"mature\"]]\n```\n\n두 셀은 `_workspace/content/ml/anomaly-detection/data/14-06-ops-events.csv`를 event time으로 정렬하고 episode·baseline/current·review 행 수와 수치 dtype·결측·유한값을 먼저 확인합니다. `unavailable`·`pending` 상태와 성숙 label의 사건 뒤 가용 시각도 검증합니다.\n\n첫 조건은 event time에서 중복 ticket을 묶고, 둘째 조건은 회고 label이 열린 행만 품질 분모에 넣습니다. `pending`을 음성으로 채우지 않아야 세 시계가 섞이지 않습니다.\n\n```text\nemitted alerts: [0, 5, 13]\ncurrent alert rate: 0.375\nmature precision: 0.667\npending labels: 2\nrelease gate: human review required\n```\n\nalert rate가 0.000에서 0.375로 변했어도 원인은 입력 drift·정책 변경·detector 변경 중 하나일 수 있습니다. 계보를 먼저 비교하고 사람 review에서 shadow·canary·rollback 증거를 확인한 뒤 release합니다. score는 끝까지 고장 확률이 아닙니다."
+    },
+    {
+      "id": "nb-sensor-anomaly-ops-review-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 하는 실수 — 자동화가 사람 심의 경계를 넘지 않게 합니다\n\n| 실수 | 코드·출력의 징후 | 운영 영향 |\n|---|---|---|\n| 처리 시각으로 묶습니다 | 재실행할 때 episode ID가 달라집니다 | 같은 사건이 새 ticket으로 중복됩니다 |\n| pending을 0으로 둡니다 | 미성숙 두 건이 precision 분모에 들어갑니다 | 품질이 실제보다 낮거나 높게 왜곡됩니다 |\n| drift를 곧바로 retraining합니다 | 원인 분해 전에 새 model version이 생깁니다 | 정책·입력 문제를 모델이 흡수합니다 |\n| score로 자동 정지합니다 | 사람 승인 없이 actuator가 연결됩니다 | 조사 우선순위가 고위험 조치로 비약합니다 |"
     }
   ]
 }

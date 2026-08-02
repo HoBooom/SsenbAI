@@ -1,0 +1,150 @@
+{
+  "id": "residual-boosting",
+  "title": "잔차를 이어서 고치는 boosting",
+  "body": {
+    "katex": true,
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 다음 달 이탈 고객을 골라야 하는데 단일 트리의 예측이 특정 고객군에서 계속 빗나갈 때 씁니다. 앞 모델이 남긴 오차를 작은 트리가 이어받아 순서대로 고칩니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — boosting은 완성된 트리를 여러 개 모으는 방식이 아니라, 현재 예측을 어느 방향으로 얼마나 움직일지 작은 수정량을 차례로 더하는 방식입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 현재 사용 상태 — 활발히 사용\n\n여기서는 **활발히 사용**으로 분류합니다. XGBoost·LightGBM·CatBoost는 표 형식 분류·회귀·순위 문제의 후보입니다. 다만 데이터가 작거나 규칙으로 충분한 문제, 지연·설명 비용이 더 중요한 문제에서는 선형 모델·규칙·신경망과 같은 조건으로 비교해야 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 앞 모델의 실수를 다음 트리가 이어받습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "고객 네 명의 이탈 위험을 한 번에 맞히려 했는데 두 명은 계속 낮게, 두 명은 계속 높게 예측했다고 생각해 봅니다. 배깅은 서로 독립적인 트리의 평균으로 흔들림을 줄이지만, boosting은 바로 그 **남은 실수**를 다음 트리의 학습 신호로 넘깁니다. 그래서 각 트리는 독립된 최종 답이 아니라 현재 예측을 고치는 짧은 메시지입니다.\n\n이 차이를 먼저 잡아야 뒤에서 배우는 gain, leaf 확장, 조기 정지가 한 흐름으로 이어집니다. GBDT가 표 데이터의 비선형 관계와 특징 상호작용을 잘 포착하더라도, 순차 학습 비용과 많은 트리의 서빙 지연까지 함께 심의해야 한다는 점도 출발점에서 기억합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-01-bagging-vs-boosting",
+        "body_md": "이 그림은 독립 트리의 평균(배깅)과 순차 수정(부스팅)이 정보를 다루는 방식이 어떻게 다른지 이해시킵니다. 같은 4행 데이터와 트리 3그루를 고정한 채 단계 버튼을 누르면 현재 예측과 다음 트리로 넘어가는 수정 화살표가 바뀝니다. 부스팅의 두 번째 트리가 원본 타깃이 아니라 앞 모델이 남긴 신호를 입력으로 받는다는 점을 관찰하세요.",
+        "caption": "위는 병렬 평균, 아래는 예측→잔차→다음 트리"
+      },
+      {
+        "type": "text",
+        "body_md": "### 함수에 트리를 작게 더합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "현재 예측을 $F_{m-1}(x)$, 새 트리를 $h_m(x)$, 학습률을 $\\eta$라고 두면 다음 round는 아래 덧셈입니다. 핵심은 새 트리가 타깃 자체가 아니라 손실을 줄이는 방향을 근사한다는 점입니다. $\\eta$가 작으면 한 번의 과한 수정을 줄일 수 있지만, 같은 거리를 가기 위해 더 많은 트리가 필요합니다. 따라서 학습률과 트리 수는 따로 고르는 값이 아니라 하나의 이동 계약입니다."
+      },
+      {
+        "type": "formula",
+        "katex": "F_m(x) = F_{m-1}(x) + \\eta\\, h_m(x)",
+        "vars": [
+          {
+            "sym": "F_{m-1}",
+            "meaning": "직전까지 누적된 예측 함수"
+          },
+          {
+            "sym": "h_m",
+            "meaning": "이번에 학습한 약한 트리"
+          },
+          {
+            "sym": "\\eta",
+            "meaning": "한 트리 수정량을 줄이는 shrinkage(학습률)"
+          },
+          {
+            "sym": "m",
+            "meaning": "boosting round 번호"
+          }
+        ],
+        "note": "새 트리 함수를 현재 예측에 작게 더해 한 걸음 나아갑니다.",
+        "plain": "지금 예측에 새 트리의 수정량을 조금만 얹습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-01-function-space-step",
+        "body_md": "이 그림은 트리 하나를 더하는 일을 함수 전체를 손실 지형 위에서 한 걸음 옮기는 것으로 이해시킵니다. 손실 등고선과 목표 점은 고정한 채 $\\eta=1.0,\\,0.4,\\,0.1$을 전환하면 $\\eta h_m$ 화살표의 길이와 도착점이 바뀝니다. 작은 $\\eta$는 한 번의 과도한 수정을 줄이지만 더 많은 round가 필요하다는 점을 관찰하세요.",
+        "caption": "같은 방향, 다른 보폭"
+      },
+      {
+        "type": "text",
+        "body_md": "### 회귀에서는 잔차가 바로 수정 신호입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "이제 가장 눈에 보이는 회귀부터 연결해 봅니다. 제곱오차에서 음의 gradient는 $r_i=y_i-F_{m-1}(x_i)$, 즉 잔차입니다. 타깃 `[3,5,8,10]`, 기준 예측 `6.5`, 약한 트리 출력 `[-2.5,-2.5,2.5,2.5]`, $\\eta=0.4$를 적용하면 새 예측은 `[5.5,5.5,7.5,7.5]`가 됩니다. MSE가 `7.25→3.25`로 줄었다는 사실은 모든 오차가 사라졌다는 뜻이 아니라, 다음 round로 갈 만한 방향을 찾았다는 증거입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-01-residual-bars",
+        "body_md": "이 그림은 트리 출력이 예측값 자체가 아니라 수정량임을 이해시킵니다. target `[3,5,8,10]`, base `6.5`, $\\eta=0.4$를 고정한 채 단계를 넘기면 잔차 막대와 갱신된 예측 막대가 바뀝니다. 수정 후 모든 오차가 0이 되지는 않지만 제곱 크기의 합이 줄어든다는 점을 관찰하세요.",
+        "caption": "잔차만큼, 그중 40%만 반영"
+      },
+      {
+        "type": "text",
+        "body_md": "### 분류에서는 확률이 아니라 logit을 고칩니다"
+      },
+      {
+        "type": "text",
+        "body_md": "분류도 원리는 같지만 움직이는 공간이 다릅니다. 이진 logistic loss의 음의 gradient는 $y_i-p_i$이고 $p_i=\\sigma(F(x_i))$입니다. 트리는 확률을 바로 더하지 않고 logit을 수정한 뒤 sigmoid가 이를 0과 1 사이로 옮깁니다. 초기 logit 0에서 $\\eta=0.3$으로 한 번 움직이면 확률은 `0.4626` 또는 `0.5374`가 됩니다. 작은 변화처럼 보여도 정답 방향으로 logloss가 줄어드는지가 판단 기준입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-01-logit-to-prob",
+        "body_md": "이 그림은 분류 boosting의 덧셈 공간(logit)과 확률 출력을 구분해 이해시킵니다. logit `-0.15, 0, 0.15`와 정확한 sigmoid 값을 고정한 채 상태를 전환하면 현재 점과 gradient 화살표가 바뀝니다. 같은 크기의 logit 수정도 현재 확률 위치에 따라 확률 변화량이 다르다는 점을 관찰하세요.",
+        "caption": "logit 한 칸 이동 → 확률은 위치마다 다르게"
+      },
+      {
+        "type": "text",
+        "body_md": "### 학습률과 트리 수를 한 계약으로 봅니다"
+      },
+      {
+        "type": "text",
+        "body_md": "여기까지 보면 학습률을 작게 두면 언제나 안전해 보이지만, 실제 제품에서는 tree 수·model bytes·추론 시간이 함께 늘 수 있습니다. 따라서 validation 곡선에서 일반화가 좋아지는 구간과 서빙 budget을 동시에 봅니다. 훈련 손실이 계속 내려간다는 한 가지 사실만으로 더 많은 round를 승인하지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-01-lr-tree-contract",
+        "body_md": "이 그림은 작은 학습률과 많은 트리 사이의 교환을 이해시킵니다. 출발점·목표 범위·서빙 budget 선은 고정한 채 $\\eta$를 전환하면 계단 높이와 목표에 닿는 데 필요한 tree 수가 바뀝니다. 같은 종점에 가까워도 트리 수와 서빙 비용은 다를 수 있다는 점을 관찰하세요.",
+        "caption": "같은 목적지, 다른 걸음 수와 비용"
+      },
+      {
+        "type": "collapse",
+        "title": "이 장을 걷는 순서와 데이터 경계",
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "이 장의 목적은 GBDT 계열의 이름을 외우는 것이 아니라 **학습 신호부터 운영 증거까지 하나의 판단 사슬**로 연결하는 것입니다. ① 잔차와 gradient로 수정 원리를 잡고, ② XGBoost의 gain·정규화·결측 경로를 계산한 뒤, ③ LightGBM의 leaf-wise·histogram과 ④ CatBoost의 ordered statistic으로 서로 다른 설계를 비교합니다. 이어서 ⑤ 학습률·조기 정지로 선택 규칙을 세우고, ⑥ calibration·오류 slice로 모델 이름 밖의 품질을 심의하며, ⑦ artifact·monitoring·rollback으로 서비스를 닫습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "이 순서를 택한 이유는 뒤의 판단이 앞의 증거를 필요로 하기 때문입니다. 어떤 신호를 학습하는지 모르면 gain과 leaf 확장을 해석할 수 없고, 학습·검증 경계를 고정하지 않으면 calibration과 배포 증거도 믿을 수 없습니다. 실습의 UCI Iranian Churn 데이터는 처음 9개월 특징으로 12개월 말 이탈을 다루며, 10~12개월은 planning gap입니다. 24행 층화 표본과 저자가 주입한 `NaN`·확률은 API와 계산 계약을 보여 주는 fixture일 뿐 성능 추정치가 아닙니다."
+          },
+          {
+            "type": "text",
+            "body_md": "단일 트리의 큰 분산을 배깅이 평균으로 줄였다면 gradient boosting은 임의의 미분 가능한 손실의 음의 gradient를 순차 수정으로 일반화했습니다. UCI Iranian Churn의 특징은 처음 9개월 집계, 다음 3개월은 planning gap, 라벨은 12개월 말입니다. 익명 ID와 시점 정의가 불명확한 `Status`는 제외합니다. 이 장의 작은 fixture 결과는 코드 계약 확인용이며 원본 3,150행의 산업 성능을 대표하지 않습니다."
+          }
+        ],
+        "default_open": false
+      },
+      {
+        "type": "text",
+        "body_md": "### 코드로 확인하기"
+      },
+      {
+        "type": "text",
+        "body_md": "오른쪽 실습에서는 먼저 회귀의 target·기준 예측·수정 후 예측을 한 표와 막대그래프로 나란히 봅니다. 이어서 logistic 음의 gradient가 logit과 확률을 어떻게 옮기고 logloss를 줄이는지 같은 순서로 확인합니다.\n\n> **한 줄 정리** — boosting은 앞 모델의 음의 gradient를 새 트리로 근사해 현재 함수에 작게 더하고, 그 효과를 validation과 서빙 제약 안에서 판단합니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-residual-boosting-intro",
+    "residual-boosting-situation",
+    "residual-boosting-approach",
+    "residual-boosting-structure",
+    "residual-boosting-prompt",
+    "ml-09-01-residual-step",
+    "residual-boosting-bridge",
+    "ml-09-01-logistic-gradient",
+    "residual-boosting-reading",
+    "residual-boosting-pitfalls"
+  ]
+}

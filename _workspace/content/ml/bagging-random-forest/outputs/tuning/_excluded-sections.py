@@ -1,7 +1,7 @@
 # 검증 환경: python 3.13.3 · scikit-learn 1.9.0 · numpy 2.5.1 (tools/viz/.venv)
 """10장에서 `-tuning` 셀을 만들지 **않기로** 한 절(10.1 · 10.6)의 실측 근거.
 
-각 절 `-reading` 말미의 "왜 손잡이가 아닌가" 문단이 인용하는 숫자를 찍습니다.
+각 절 `-reading` 말미의 "왜 조정 대상이 아닌가" 문단이 인용하는 숫자를 찍습니다.
 fixture·seed·분할은 각 절의 code cell과 글자 그대로 같습니다.
 실행: tools/viz/.venv/bin/python outputs/tuning/_excluded-sections.py
 """

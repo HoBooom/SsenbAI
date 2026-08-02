@@ -1,0 +1,87 @@
+{
+  "id": "case-vision-defect-risk",
+  "title": "실전 사례 — 비전 검출 결과와 센서로 불량 위험을 판단하기",
+  "body": {
+    "katex": false,
+    "citations": [],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 생산 이미지에서 결함 후보를 찾고, 센서·설비 상태와 함께 불량 위험을 판단해 정지·재검사·통과를 결정할 때 씁니다. CV 모델은 ‘어디에 무엇이 보이는가’를 추출하고, 표 데이터 ML은 여러 신호를 결합하며, 안전 규칙과 작업자가 최종 행동을 결정합니다. 이번 절에서는 이 개념이 데이터와 의사결정 사이에서 어떤 역할을 하고, 어떤 조건에서는 쓰지 말아야 하는지까지 살펴봅니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 이 절에서는 이미지 모델을 다시 가르치지 않고 CV의 출력값을 상류 신호로 받아 기계학습 파이프라인에 연결합니다. 학습자는 box·confidence를 그대로 정답으로 믿지 않고 센서·라인·시간 맥락과 결합해 위험 점수와 안전한 fallback을 만드는 법을 배웁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 문제 계약"
+      },
+      {
+        "type": "text",
+        "body_md": "- 예측 단위: 제품 한 개×검사 시점\n- 상류 입력: CV 결함 수, 최대 confidence, 결함 면적 비율\n- 추가 입력: 온도·진동·라인 속도·설비 mode·교대조\n- ML 출력: 불량 위험 확률\n- 행동: 통과, 재촬영/재검사, 라인 정지+작업자 확인"
+      },
+      {
+        "type": "text",
+        "body_md": "### 왜 CV confidence만 threshold로 자르면 안 됩니까"
+      },
+      {
+        "type": "text",
+        "body_md": "작은 결함은 confidence가 낮을 수 있고, 반사광은 confidence가 높아도 실제 결함이 아닐 수 있습니다. 같은 box라도 고온·진동 이상과 함께 나타나면 위험이 커집니다. 따라서 CV output을 feature로 사용하되 원본 이미지와 모델 버전을 추적할 수 있어야 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 데이터 계약과 분할"
+      },
+      {
+        "type": "text",
+        "body_md": "같은 생산 lot의 연속 이미지가 train과 test에 섞이면 거의 같은 배경을 외워 성능이 부풀려집니다. lot·설비·날짜를 group/time 단위로 분할합니다. 라인 정지 뒤 기록되는 정비 결과는 예측 시점 이후 정보이므로 feature로 쓰지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### baseline과 모델"
+      },
+      {
+        "type": "text",
+        "body_md": "1. 안전 규칙: 온도 한계 초과 또는 센서 고장 시 모델과 무관하게 정지합니다.\n2. CV-only baseline: 결함 confidence 하나로 재검사합니다.\n3. 결합 ML: CV output+센서+설비 mode를 로지스틱 회귀나 GBDT에 넣습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "결합 모델이 CV-only baseline을 얼마나 개선했는지 같은 lot holdout에서 비교합니다. 전체 정확도보다 불량 놓침과 불필요한 정지 시간을 비용으로 봅니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 행동 정책"
+      },
+      {
+        "type": "text",
+        "body_md": "- 안전 규칙 위반: 즉시 정지\n- 위험 ≥ 0.80: 작업자 확인 전 통과 금지\n- 0.40~0.80: 다른 각도 재촬영\n- 위험 < 0.40: 통과하되 무작위 감사 표본에 포함"
+      },
+      {
+        "type": "text",
+        "body_md": "무작위 감사가 없으면 모델이 계속 놓치는 결함을 발견하기 어렵습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 배포와 모니터링"
+      },
+      {
+        "type": "text",
+        "body_md": "CV model, 결합 ML model, sensor schema, camera calibration, threshold policy를 한 system version으로 묶습니다. 모니터링은 다음을 나눠 봅니다."
+      },
+      {
+        "type": "text",
+        "body_md": "- 카메라 밝기·초점·결측 frame\n- detector confidence·box 수 분포\n- 센서 범위와 mode 비율\n- 재검사율·정지 시간\n- 성숙 label 기준 불량 놓침"
+      },
+      {
+        "type": "text",
+        "body_md": "### 실패 대응"
+      },
+      {
+        "type": "text",
+        "body_md": "- 새 조명 설치 뒤 confidence 분포가 바뀌면 먼저 카메라·전처리 문제를 조사합니다.\n- 센서가 고정값을 보내면 결합 모델을 계속 호출하지 않고 안전 fallback으로 전환합니다.\n- 작업자가 특정 교대조에서만 label을 다르게 붙이면 guideline과 disagreement를 재검토합니다.\n- CV와 ML 중 어느 버전이 원인인지 system manifest로 추적합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — 복잡한 품질 문제에서는 CV가 신호를 추출하고, 전통 ML이 맥락을 결합하며, 안전 규칙과 사람이 행동을 결정합니다."
+      }
+    ]
+  },
+  "binds_cells": []
+}

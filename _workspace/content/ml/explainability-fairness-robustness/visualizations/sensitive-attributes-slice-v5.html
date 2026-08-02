@@ -1,6 +1,6 @@
-<!-- Purpose: show that one shared decision threshold applied to two different group score distributions produces different selection, TPR and FPR per group. Data: hardcoded fixture, deterministic. No randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Group scores, one threshold, two error rates</title><style>
+<!-- DESIGN v3.1 · source-sha256=d9bcb2823ad76657252cdc0a15e9de50610372137be514cd804d967393cf1b14 · Source note: Purpose: show that one shared decision threshold applied to two different group score distributions produces different selection, TPR and FPR per group. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>집단 점수→임곗값→오류 흐름</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -24,35 +24,39 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
 .cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-</style></head><body>
-<div class="kicker">Threshold effects</div>
-<h1>Group scores, one threshold, two error rates</h1>
-<div class="steps" id="tabs" role="group" aria-label="threshold selector"></div>
-<div class="legend"><span><span class="sw" style="background:var(--viz-primary)"></span>group A scores</span>
-<span><span class="sw" style="background:var(--viz-orange)"></span>group B scores</span></div>
-<div class="stage"><svg viewBox="0 0 700 172" role="img" aria-label="score histograms for groups A and B with a shared threshold line"><g id="g"></g></svg></div>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">임곗값 효과</div>
+<h1>집단 점수→임곗값→오류 흐름</h1>
+<div class="steps" id="tabs" role="group" aria-label="집단 점수→임곗값→오류 흐름 인터랙티브 시각자료"></div>
+<div class="legend"><span><span class="sw" style="background:var(--viz-primary)"></span>집단 A 점수</span>
+<span><span class="sw" style="background:var(--viz-orange)"></span>집단 B 점수</span></div>
+<div class="stage"><svg viewBox="0 0 700 172" role="img" aria-label="집단 점수→임곗값→오류 흐름 인터랙티브 시각자료"><g id="g"></g></svg></div>
 <div class="readout">
-<div class="cell"><div class="k">A selection</div><div class="v" id="asel">-</div></div>
+<div class="cell"><div class="k">A 선택률</div><div class="v" id="asel">-</div></div>
 <div class="cell"><div class="k">A TPR</div><div class="v" id="atpr">-</div></div>
 <div class="cell"><div class="k">A FPR</div><div class="v" id="afpr">-</div></div>
-<div class="cell"><div class="k">TPR gap A−B</div><div class="v" id="tgap" style="color:var(--viz-accent)">-</div></div>
-<div class="cell"><div class="k">B selection</div><div class="v" id="bsel">-</div></div>
+<div class="cell"><div class="k">TPR 격차 A−B</div><div class="v" id="tgap" style="color:var(--viz-accent)">-</div></div>
+<div class="cell"><div class="k">B 선택률</div><div class="v" id="bsel">-</div></div>
 <div class="cell"><div class="k">B TPR</div><div class="v" id="btpr">-</div></div>
 <div class="cell"><div class="k">B FPR</div><div class="v" id="bfpr">-</div></div>
-<div class="cell"><div class="k">FPR gap A−B</div><div class="v" id="fgap">-</div></div>
+<div class="cell"><div class="k">FPR 격차 A−B</div><div class="v" id="fgap">-</div></div>
 </div>
 <p class="note" id="note"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["threshold 0.40", "threshold 0.60"];(function(){
 var HA=[2,3,5,7,8,6,4,2,1],HB=[6,7,6,5,4,3,2,1,1]; /* score histogram counts, bins over 0..1 */
 var X0=40,X1=680,BASE=146,UNIT=12,SLOT=(X1-X0)/9;
 var S=[
  {t:0.40,a:{sel:"0.62",tpr:"0.85",fpr:"0.30"},b:{sel:"0.40",tpr:"0.60",fpr:"0.18"},tgap:"0.25",fgap:"0.12",
-  note:"Threshold 0.40: both groups are selected often, but A's scores sit higher, so the same cutoff gives A TPR 0.85 vs B 0.60 and A FPR 0.30 vs B 0.18."},
+  note:"낮은 공통 임곗값에서 두 집단 오류율 차이를 봅니다."},
  {t:0.60,a:{sel:"0.40",tpr:"0.62",fpr:"0.12"},b:{sel:"0.22",tpr:"0.38",fpr:"0.08"},tgap:"0.24",fgap:"0.04",
-  note:"Raising the shared threshold to 0.60 shrinks every rate — but by different amounts per group. Identical treatment of scores is not identical error rates; check both groups before fixing a threshold."}];
+  note:"임곗값을 올려도 두 집단의 TPR·FPR이 다르게 움직임을 봅니다."}];
 var t=document.getElementById("tabs");
-["threshold 0.40","threshold 0.60"].forEach(function(l,i){
- var b=document.createElement("button");b.textContent=l;
+["임곗값 0.40","임곗값 0.60"].forEach(function(l,i){
+ var b=document.createElement("button");b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
  b.onclick=function(){render(i);
   t.querySelectorAll("button").forEach(function(x,xi){x.setAttribute("aria-pressed",xi===i?"true":"false")});};
  t.appendChild(b);});
@@ -62,14 +66,14 @@ function render(i){var s=S[i],g="";
  [0,0.5,1].forEach(function(p){var x=X0+p*(X1-X0);
   g+='<line x1="'+x+'" y1="'+BASE+'" x2="'+x+'" y2="'+(BASE+5)+'" stroke="var(--viz-ink)" stroke-width="1.5"/>';
   g+='<text x="'+x+'" y="'+(BASE+20)+'" font-size="10.5" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">'+p.toFixed(1)+'</text>';});
- g+='<text x="'+X1+'" y="'+(BASE-8)+'" font-size="10.5" font-weight="700" text-anchor="end" fill="var(--viz-muted)">score</text>';
+ g+='<text x="'+X1+'" y="'+(BASE-8)+'" font-size="10.5" font-weight="700" text-anchor="end" fill="var(--viz-muted)">점수</text>';
  for(var k=0;k<9;k++){var sx=X0+k*SLOT;
   g+='<rect x="'+(sx+7)+'" y="'+(BASE-HA[k]*UNIT)+'" width="26" height="'+(HA[k]*UNIT)+'" rx="3" fill="var(--viz-primary)" opacity="0.8"/>';
   g+='<rect x="'+(sx+38)+'" y="'+(BASE-HB[k]*UNIT)+'" width="26" height="'+(HB[k]*UNIT)+'" rx="3" fill="var(--viz-orange)" opacity="0.8"/>';}
  var tx=X0+s.t*(X1-X0);
  g+='<line x1="'+tx+'" y1="26" x2="'+tx+'" y2="'+BASE+'" stroke="var(--viz-ink)" stroke-width="2.5"/>';
- g+='<text x="'+tx+'" y="16" font-size="12" font-weight="900" text-anchor="middle" fill="var(--viz-ink)">threshold '+s.t.toFixed(2)+'</text>';
- g+='<text x="'+(tx+8)+'" y="40" font-size="10.5" font-weight="700" fill="var(--viz-muted)">selected &#8594;</text>';
+ g+='<text x="'+tx+'" y="16" font-size="12" font-weight="900" text-anchor="middle" fill="var(--viz-ink)">임곗값 '+s.t.toFixed(2)+'</text>';
+ g+='<text x="'+(tx+8)+'" y="40" font-size="10.5" font-weight="700" fill="var(--viz-muted)">선택됨 →</text>';
  document.getElementById("g").innerHTML=g;
  document.getElementById("asel").textContent=s.a.sel;
  document.getElementById("atpr").textContent=s.a.tpr;
@@ -80,4 +84,33 @@ function render(i){var s=S[i],g="";
  document.getElementById("tgap").textContent=s.tgap;
  document.getElementById("fgap").textContent=s.fgap;
  document.getElementById("note").textContent=s.note;}
-render(0);})();</script></body></html>
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="sensitive-attributes-slice-v5-state-1-description">원인: 임곗값 0.40 조건을 선택했습니다. 화면 변화: 낮은 공통 임곗값에서 두 집단 오류율 차이를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 임곗값 0.40 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="sensitive-attributes-slice-v5-state-2-description">원인: 임곗값 0.60 조건을 선택했습니다. 화면 변화: 임곗값을 올려도 두 집단의 TPR·FPR이 다르게 움직임을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 임곗값 0.60 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Group scores, one threshold, two error rates", "states_en": ["threshold 0.40", "threshold 0.60"], "learner_strings_en": ["'+p.toFixed(1)+'", "';\n  g+='", "';\n [0,0.5,1].forEach(function(p){var x=X0+p*(X1-X0);\n  g+='", "';\n document.getElementById(\"g\").innerHTML=g;\n document.getElementById(\"asel\").textContent=s.a.sel;\n document.getElementById(\"atpr\").textContent=s.a.tpr;\n document.getElementById(\"afpr\").textContent=s.a.fpr;\n document.getElementById(\"bsel\").textContent=s.b.sel;\n document.getElementById(\"btpr\").textContent=s.b.tpr;\n document.getElementById(\"bfpr\").textContent=s.b.fpr;\n document.getElementById(\"tgap\").textContent=s.tgap;\n document.getElementById(\"fgap\").textContent=s.fgap;\n document.getElementById(\"note\").textContent=s.note;}\nrender(0);})();", "';\n for(var k=0;k", "';\n g+='", "';}\n var tx=X0+s.t*(X1-X0);\n g+='", "';});\n g+='", "(function(){\nvar HA=[2,3,5,7,8,6,4,2,1],HB=[6,7,6,5,4,3,2,1,1]; /* score histogram counts, bins over 0..1 */\nvar X0=40,X1=680,BASE=146,UNIT=12,SLOT=(X1-X0)/9;\nvar S=[\n {t:0.40,a:{sel:\"0.62\",tpr:\"0.85\",fpr:\"0.30\"},b:{sel:\"0.40\",tpr:\"0.60\",fpr:\"0.18\"},tgap:\"0.25\",fgap:\"0.12\",\n  note:\"Threshold 0.40: both groups are selected often, but A's scores sit higher, so the same cutoff gives A TPR 0.85 vs B 0.60 and A FPR 0.30 vs B 0.18.\"},\n {t:0.60,a:{sel:\"0.40\",tpr:\"0.62\",fpr:\"0.12\"},b:{sel:\"0.22\",tpr:\"0.38\",fpr:\"0.08\"},tgap:\"0.24\",fgap:\"0.04\",\n  note:\"Raising the shared threshold to 0.60 shrinks every rate — but by different amounts per group. Identical treatment of scores is not identical error rates; check both groups before fixing a threshold.\"}];\nvar t=document.getElementById(\"tabs\");\n[\"threshold 0.40\",\"threshold 0.60\"].forEach(function(l,i){\n var b=document.createElement(\"button\");b.textContent=l;\n b.onclick=function(){render(i);\n  t.querySelectorAll(\"button\").forEach(function(x,xi){x.setAttribute(\"aria-pressed\",xi===i?\"true\":\"false\")});};\n t.appendChild(b);});\nt.querySelectorAll(\"button\")[0].setAttribute(\"aria-pressed\",\"true\");\nfunction render(i){var s=S[i],g=\"\";\n g+='", "A FPR", "A TPR", "A selection", "B FPR", "B TPR", "B selection", "FPR gap A−B", "Group scores, one threshold, two error rates", "Inter", "Pretendard", "TPR gap A−B", "Threshold 0.40: both groups are selected often, but A's scores sit higher, so the same cutoff gives A TPR 0.85 vs B 0.60 and A FPR 0.30 vs B 0.18.", "Threshold effects", "group", "group A scores", "group B scores", "score", "score histograms for groups A and B with a shared threshold line", "selected →", "threshold '+s.t.toFixed(2)+'", "threshold 0.40", "threshold 0.60", "threshold selector", "width=device-width,initial-scale=1"], "source_sha256": "d9bcb2823ad76657252cdc0a15e9de50610372137be514cd804d967393cf1b14"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"tpr_a": 0.85, "tpr_b": 0.6}, "claims": [{"id": "threshold-040-tpr-gap", "shown_as": "공통 임곗값 0.40의 TPR 격차", "js": "tpr_a-tpr_b", "ref": "tpr_a-tpr_b", "value": 0.25, "tol": 1e-09, "in_asset": "0.25"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+function mean(xs){return sum(xs)/xs.length;}
+function countInBin(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function worstBandGap(ys,x,slope,intercept,band){var center=intercept+slope*x;return Math.max.apply(null,ys.map(function(y){return Math.max(0,Math.abs(y-center)-band);}));}
+function roundedShiftMargin(points,shift){function f(x,y){return y-(387-(414/540)*(x-210));}var margins=[];points.forEach(function(p){if(f(p[0],p[1])<0)margins.push(-f(p[0]+shift,p[1]));});return Math.round(mean(margins));}
+return {sum:sum,mean:mean,countInBin:countInBin,worstBandGap:worstBandGap,roundedShiftMargin:roundedShiftMargin};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "임곗값 0.40", "description_id": "sensitive-attributes-slice-v5-state-1-description", "description": "원인: 임곗값 0.40 조건을 선택했습니다. 화면 변화: 낮은 공통 임곗값에서 두 집단 오류율 차이를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 임곗값 0.40 조건의 영향을 확인할 수 있습니다."}, {"label": "임곗값 0.60", "description_id": "sensitive-attributes-slice-v5-state-2-description", "description": "원인: 임곗값 0.60 조건을 선택했습니다. 화면 변화: 임곗값을 올려도 두 집단의 TPR·FPR이 다르게 움직임을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 임곗값 0.60 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"집단 점수→임곗값→오류 흐름"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

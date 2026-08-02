@@ -1,0 +1,118 @@
+{
+  "id": "gbdt-comparison-calibration",
+  "title": "GBDT 비교·불균형·calibration·오류 slice",
+  "body": {
+    "katex": true,
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 모델 세 개의 점수가 비슷하지만 연락할 고객 수, 확률의 신뢰도, 특정 집단의 누락이 서로 다를 때 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 같은 split·budget으로 후보를 비교한 뒤, 순위·threshold·calibration·오류 slice를 서로 다른 승인 축으로 봅니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 이름이 아니라 공통 심의 표로 비교합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "XGBoost·LightGBM·CatBoost라는 이름만으로 어느 후보가 낫다고 정할 수 없습니다. 동일한 train·validation·test, feature, metric, early stopping, thread와 tuning budget 안에서 측정해야 설계 차이와 실험 조건 차이를 분리할 수 있습니다. 점수가 비슷하다면 더 작은 모델, 단순한 schema, 빠른 rollback처럼 운영 증거가 선택을 바꿀 수 있습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-06-common-review-grid",
+        "body_md": "이 그림은 설계 차이와 실험 조건 차이를 분리해 이해시킵니다. 세 후보와 다섯 심의 축(data·metric·compute·artifact·risk), 통과 증거 위치를 고정한 채 심의 축을 선택하면 후보별 공식 계약·실측 필드·반려 사유가 바뀝니다. 특정 라이브러리의 장점은 공통 split·budget 안에서 실측되어야 비교 증거가 된다는 점을 관찰하세요.",
+        "caption": "세 후보 × 다섯 심의 축 격자"
+      },
+      {
+        "type": "text",
+        "body_md": "### 15.7% 양성에서 accuracy는 착시를 만듭니다"
+      },
+      {
+        "type": "text",
+        "body_md": "비교 지표도 업무 상황에 맞아야 합니다. UCI 원본 3,150행 중 이탈은 495행이므로 모두 음성으로 예측해도 accuracy는 약 84.3%입니다. 그러나 recall은 0이라 이탈 고객을 한 명도 찾지 못합니다. 따라서 PR-AUC와 함께 실제 연락 용량에서의 precision·recall, 상위 budget의 capture와 lift를 분리해 읽습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-06-accuracy-illusion",
+        "body_md": "이 그림은 불균형에서 다수 class accuracy가 이탈 방어 효용을 가릴 수 있음을 이해시킵니다. UCI 원본 표본 수 3,150·양성 495·음성 2,655를 고정한 채 threshold·budget 상태를 전환하면 TP·FP·FN·precision·recall이 바뀝니다. all-negative의 accuracy는 높지만 recall은 0이어서 이탈 대상을 하나도 찾지 못한다는 점을 관찰하세요.",
+        "caption": "높은 accuracy, 0인 recall"
+      },
+      {
+        "type": "text",
+        "body_md": "### threshold와 calibration은 별도 정책입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "좋은 순위를 얻은 뒤에는 threshold와 calibration을 따로 결정합니다. threshold는 몇 명에게 행동할지를 바꾸고, calibration은 확률 0.8인 고객 100명 중 실제 약 80명이 이탈하는지를 묻습니다. 12개 fixture의 reliability bin은 `(0.188,0.250)`, `(0.516,0.600)`, `(0.833,1.000)`입니다. 마지막 bin의 관측률이 높아도 support가 작으므로 모집단 결론으로 확대하지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-06-reliability-curve",
+        "body_md": "이 그림은 예측 확률과 관측 빈도의 일치가 순위 성능과 다른 축임을 이해시킵니다. 실습 1의 12개 label·score·3개 bin 결과를 고정한 채 bin을 선택하면 평균 예측·관측 빈도·support·격차가 바뀝니다. 높은 확률 bin의 관측 빈도가 1.0이지만 support가 작으므로 모집단 결론으로 확대하지 않는다는 점을 관찰하세요.",
+        "caption": "mean predicted 대 observed fraction"
+      },
+      {
+        "type": "text",
+        "body_md": "### 평균 뒤의 오류 slice를 찾습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "전체 평균이 괜찮아도 특정 집단에서 놓침이나 오탐이 몰릴 수 있습니다. 그래서 slice마다 support, 양성 수, TP·FP·FN·TN, recall과 FPR을 함께 봅니다. `complains=1`은 fixture에서 recall `1.000`이지만 FPR도 `1.000`이고 support는 8입니다. 좋은 집단 성능이 아니라 threshold·표본 구성·데이터 품질을 더 조사하라는 신호입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-06-error-slice-heatmap",
+        "body_md": "이 그림은 전체 평균이 집단별 누락·오탐을 감출 수 있음을 이해시킵니다. 실습 2의 24행·fixture score·threshold 0.5·4개 slice를 고정한 채 slice를 선택하면 해당 행 ID, confusion 카운트, support 경고가 바뀝니다. `complains=1`은 recall 1.0이지만 FPR도 1.0이고 support가 8이므로 좋은 슬라이스라고 승인할 수 없다는 점을 관찰하세요.",
+        "caption": "slice별 support · recall · FPR heatmap"
+      },
+      {
+        "type": "text",
+        "body_md": "### 모델부터 slice까지 하나의 버전 사슬로 묶습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "이 판단을 재현하려면 모델부터 slice까지 하나의 버전 사슬로 묶어야 합니다. base model이 같아도 calibrator·threshold·slice 정의가 달라지면 연락 대상이 바뀝니다. partition hash, score version, calibration fit partition, threshold·budget, slice 정의와 승인자를 함께 보존해야 같은 결과와 같은 행동을 다시 만들 수 있습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-06-version-chain",
+        "body_md": "이 그림은 확률 서비스의 출력이 모델 파일 하나로 재현되지 않음을 이해시킵니다. artifact 다섯 개·version ID·partition hash 필드를 고정한 채 노드를 선택하면 입력 artifact·출력·재학습 유발 조건이 바뀝니다. threshold를 바꾸면 model 파일이 같아도 행동 대상·slice 오류·비용이 변한다는 점을 관찰하세요.",
+        "caption": "base model → calibrator → threshold → slice → approval"
+      },
+      {
+        "type": "collapse",
+        "title": "가중치·calibrator·민감 속성 심의",
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "class weight나 sampling을 바꾸면 score 분포와 calibration도 달라질 수 있으므로 threshold를 그대로 재사용하지 않습니다. calibrator는 train이 아닌 별도 calibration partition 또는 누수 없는 out-of-fold score로 맞추고, test는 최종 보고에만 사용합니다. 민감 속성·대리 변수의 slice는 법무·윤리·업무 담당자의 사람 심의를 거치며, 작은 support의 차이를 원인이나 차별의 단독 증거로 단정하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "class weight는 학습 objective의 양성 기여를 바꾸지만 threshold와 calibration을 자동으로 해결하지 않습니다. calibrator는 base model을 학습하지 않은 점수에서 fit합니다. 연령 slice 차이는 차별의 자동 증거가 아니며 support, 라벨 품질, 상품·캠페인 노출, proxy를 추가 조사해야 합니다."
+          }
+        ],
+        "default_open": false
+      },
+      {
+        "type": "text",
+        "body_md": "### 코드로 확인하기"
+      },
+      {
+        "type": "text",
+        "body_md": "오른쪽에서는 12개 확률을 세 reliability bin으로 묶어 평균 예측·관측률·Brier를 표와 그래프로 읽습니다. 이어서 UCI 실제 age·complains 열과 저자 fixture score를 분리한 채 네 slice의 support·recall·FPR을 계산합니다.\n\n> **한 줄 정리** — 모델 비교는 최고 점수 한 칸이 아니라 공통 조건, 확률 신뢰도, 행동 threshold, 집단별 오류를 함께 통과하는 심의입니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-gbdt-comparison-calibration-intro",
+    "gbdt-comparison-calibration-situation",
+    "gbdt-comparison-calibration-approach",
+    "gbdt-comparison-calibration-structure",
+    "gbdt-comparison-calibration-prompt",
+    "ml-09-06-calibration",
+    "gbdt-comparison-calibration-bridge",
+    "ml-09-06-error-slices",
+    "gbdt-comparison-calibration-reading",
+    "gbdt-comparison-calibration-pitfalls"
+  ]
+}

@@ -1,0 +1,70 @@
+<!-- Purpose: show how two correlated features mask each other under single-column permutation and how grouped permutation reveals their shared signal. Data source: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Correlated feature masking</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px 12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Explainability &middot; grouped permutation</div>
+<h1>Correlated features mask each other</h1>
+<div class="steps" id="tabs" role="group" aria-label="which columns get shuffled"></div>
+<div class="stage"><svg viewBox="0 0 720 208" role="img" aria-label="held-out accuracy drop for shuffling A alone, B alone, and A plus B together"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">drop (selected set)</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">sum of solo drops</div><div class="v" id="r2">0.276</div></div>
+<div class="cell"><div class="k">grouped A+B drop</div><div class="v" id="r3">0.348</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>(function(){
+/* A and B are strongly correlated copies of the same signal */
+var BARS=[["A only",0.136],["B only",0.140],["A + B together",0.348]];
+var SOLOSUM=0.276;                                 /* 0.136 + 0.140 */
+var NOTES=[
+ "Shuffling A alone breaks only A's copy of the signal — correlated B still carries it, so held-out accuracy falls by just 0.136. The model quietly re-routes through B.",
+ "Same masking in reverse: with B shuffled, A substitutes and the drop stays small at 0.140. Solo importances of correlated features are both understated.",
+ "Shuffling A and B together removes the shared signal entirely: the drop is 0.348, more than the sum of the solo drops (0.276). Grouped permutation is how you see what a correlated pair really carries."];
+var Y0=176,K=345,CX=[160,380,600],W=120;
+function render(k){
+ var g="";
+ g+='<text x="60" y="18" font-size="12" font-weight="700" fill="var(--viz-muted)">held-out accuracy drop &middot; solo shuffles vs grouped shuffle</text>';
+ g+='<line x1="60" y1="'+Y0+'" x2="700" y2="'+Y0+'" stroke="var(--viz-ink)" stroke-width="1.5"/>'
+  +'<text x="54" y="'+(Y0+4)+'" font-size="11" font-weight="600" text-anchor="end" fill="var(--viz-muted)">0</text>';
+ var ySum=Y0-SOLOSUM*K;
+ g+='<line x1="520" y1="'+ySum.toFixed(1)+'" x2="676" y2="'+ySum.toFixed(1)+'" stroke="var(--viz-ink)" stroke-width="1.5" stroke-dasharray="5 4"/>'
+  +'<text x="680" y="'+(ySum+4).toFixed(1)+'" font-size="10.5" font-weight="700" fill="var(--viz-ink)">solo</text>'
+  +'<text x="680" y="'+(ySum+16).toFixed(1)+'" font-size="10.5" font-weight="700" fill="var(--viz-ink)">sum</text>';
+ for(var i=0;i<3;i++){
+  var v=BARS[i][1],h=v*K,x=CX[i]-W/2,on=(i===k);
+  g+='<rect x="'+x+'" y="'+(Y0-h).toFixed(1)+'" width="'+W+'" height="'+h.toFixed(1)+'" rx="2" fill="'+(on?'var(--viz-accent)':'var(--viz-cream)')+'" stroke="'+(on?'var(--viz-accent)':'var(--viz-hairline)')+'" stroke-width="1" opacity="'+(on?'0.9':'1')+'"/>'
+   +'<text x="'+CX[i]+'" y="'+(Y0-h-8).toFixed(1)+'" font-size="12.5" font-weight="900" text-anchor="middle" fill="'+(on?'var(--viz-accent)':'var(--viz-muted)')+'" style="font-variant-numeric:tabular-nums">'+v.toFixed(3)+'</text>'
+   +'<text x="'+CX[i]+'" y="'+(Y0+21)+'" font-size="12.5" font-weight="'+(on?'800':'600')+'" text-anchor="middle" fill="'+(on?'var(--viz-ink)':'var(--viz-muted)')+'">'+BARS[i][0]+'</text>';
+ }
+ document.getElementById('g').innerHTML=g;
+ document.getElementById('r1').textContent=BARS[k][1].toFixed(3);
+ document.getElementById('story').textContent=NOTES[k];
+}
+var t=document.getElementById('tabs');
+["Shuffle A only","Shuffle B only","Shuffle A + B"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')});render(i)};
+ t.appendChild(b)});
+render(0);
+})();</script></body></html>

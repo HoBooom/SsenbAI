@@ -11,12 +11,12 @@
 import sys
 from pathlib import Path
 
-SRC = "/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/src"
+SRC = str(Path(__file__).resolve().parent)
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 import clusterviz as cv
 
-OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/frames/seed-subsample-stability-matrix")
+OUT = Path(__file__).resolve().parent.parent / "frames" / "seed-subsample-stability-matrix"
 
 # 시드 쌍별 ARI (정확값)
 ARI = [

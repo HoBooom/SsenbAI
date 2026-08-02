@@ -1,9 +1,9 @@
 # 검증 환경: python 3.13.3 · scikit-learn 1.9.0 · numpy 2.5.1 · pandas 3.0.3 (tools/viz/.venv)
-"""6.4 손잡이 판정 근거 — 이 절에는 `-tuning` 셀을 만들지 않았습니다.
+"""6.4 `-tuning` 판정 근거 — 이 절에는 `-tuning` 셀을 만들지 않았습니다.
 
 nb-06-04-reading 말미의 한 줄이 인용하는 수치를 찍습니다.
 `n_splits`는 두 후보를 같은 fold에서 재기 위해 고정한 프로토콜 값이며,
-"곡률 후보가 이길 때까지" 돌리는 손잡이가 아니라는 것을 실측으로 남깁니다.
+"곡률 후보가 이길 때까지" 반복 조정하는 값이 아니라는 것을 실측으로 남깁니다.
 실행: tools/viz/.venv/bin/python outputs/tuning/06-04.py
 """
 import numpy as np

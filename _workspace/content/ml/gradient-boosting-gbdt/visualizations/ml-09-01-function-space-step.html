@@ -1,0 +1,2577 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>같은 방향, 다른 보폭</title>
+<!-- DESIGN v3.1 migration: unchanged legacy fixture/state set; deterministic inline SVG. -->
+<style>
+:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+.stage{min-width:0;max-width:100%}
+.frame{display:none;min-width:0;width:100%;max-width:100%;box-sizing:border-box}.frame.on{display:block}
+.frame svg{width:100%;max-width:100%;height:auto}
+h1,.steps button,.state-description,.math-equivalent{overflow-wrap:anywhere;word-break:normal}
+.steps button{min-width:0;max-width:100%;white-space:normal;text-align:center}
+.state-description{display:none}.state-description.on{display:block}
+.desktop-story{margin:0}.mobile-flow{display:none}
+.mobile-state{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--viz-ink)}
+.mobile-sequence{display:grid;gap:9px;counter-reset:mobile-step}
+.mobile-step{position:relative;border:1px solid var(--viz-hairline);border-left:3px solid var(--viz-primary);border-radius:var(--viz-radius-panel);padding:9px 10px;background:var(--viz-paper)}
+.mobile-step+.mobile-step::before{content:"↓";position:absolute;top:-18px;left:11px;color:var(--viz-muted);font-size:13px;font-weight:900}
+.mobile-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-primary);margin-bottom:4px}
+.mobile-step p{margin:0;font-size:13px;line-height:1.55;color:var(--viz-ink)}
+.mobile-decision{border-left-color:var(--viz-accent);background:var(--viz-cream)}
+.mobile-decision .mobile-key{color:var(--viz-accent)}
+.mobile-receipt{margin-top:12px;border:1px solid var(--viz-ink);border-radius:var(--viz-radius-panel);padding:10px;background:var(--viz-paper)}
+.mobile-receipt h2{font-size:14px;line-height:1.4;margin:0 0 7px}
+.receipt-formula{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:7px 8px;background:var(--viz-cream);font-size:13px;line-height:1.45}
+.receipt-formula math{font-size:14px}.receipt-formula span{font-weight:800;font-variant-numeric:tabular-nums}
+.receipt-weights{display:flex;gap:6px 10px;flex-wrap:wrap;margin:0 0 7px;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}.receipt-weights span{width:100%;font-weight:800;color:var(--viz-muted)}.receipt-weights strong{font-size:13px}
+.receipt-rows{display:grid}.receipt-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;row-gap:1px;padding:5px 2px;border-top:1px solid var(--viz-hairline);font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+.receipt-row:first-child{border-top:0}.receipt-label{grid-column:1;grid-row:1;font-weight:800}.receipt-expression{grid-column:1;grid-row:2;color:var(--viz-muted);font-size:12px;overflow-wrap:anywhere}.receipt-row strong{grid-column:2;grid-row:1/3;align-self:center;font-size:14px;text-align:right}
+.receipt-total{border-top-color:var(--viz-ink);color:var(--viz-accent)}
+.mobile-evidence-board{margin-top:7px;border-top:1px solid var(--viz-hairline);padding-top:6px}
+.mobile-evidence-board h3{font-size:13px;line-height:1.4;margin:0 0 3px}
+.evidence-order{font-size:12px!important;line-height:1.35!important;color:var(--viz-muted)!important;margin:0 0 5px!important}
+.evidence-row{display:grid;grid-template-columns:54px minmax(0,1fr);gap:6px;border-top:1px solid var(--viz-hairline);padding:3px 0}.evidence-row:first-of-type{border-top:0}
+.evidence-row-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-muted)}
+.evidence-items{display:block;min-width:0;font-size:12px;line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.evidence-item{display:inline;font-size:12px;line-height:1.4}.evidence-item+.evidence-item::before{content:" · ";color:var(--viz-muted)}
+.has-evidence .mobile-state{margin-bottom:5px;font-size:12px;line-height:1.35}
+.has-evidence .mobile-sequence{gap:4px}
+.has-evidence .mobile-step{padding:5px 7px}
+.has-evidence .mobile-step+.mobile-step::before{display:none}
+.has-evidence .mobile-step:not(:nth-child(2)){display:grid;grid-template-columns:70px minmax(0,1fr);gap:5px}
+.has-evidence .mobile-key{margin-bottom:2px}
+.has-evidence .mobile-step:not(:nth-child(2)) .mobile-key{margin:0}
+.has-evidence .mobile-step p{font-size:12px;line-height:1.4}
+.has-evidence .mobile-evidence-board{margin-top:4px;padding-top:4px}
+.has-evidence .mobile-evidence-board h3{margin-bottom:1px}
+.has-evidence .evidence-order{margin-bottom:3px!important}
+.math-equivalent{border-left:3px solid var(--viz-primary);padding:8px 10px;margin:10px 0;color:var(--viz-muted);font-size:13px;line-height:1.65}
+@media(max-width:510px){.stage{display:none}.desktop-story{display:none}.mobile-flow{display:block}.note{margin-top:0}.receipt-asset .math-equivalent{display:none}}
+@media(max-width:260px){body{padding-inline:10px}.steps{gap:6px}.steps button{padding:6px 9px}.has-evidence .evidence-row{display:block}.has-evidence .evidence-row-key{display:inline;margin-right:6px}.has-evidence .evidence-items{display:inline}}
+</style></head><body>
+<p class="kicker">잔차 부스팅</p>
+<h1>같은 방향, 다른 보폭</h1>
+<div class="steps" role="group" aria-label="같은 방향, 다른 보폭 상태 선택"><button type="button" data-s="eta-1.0" data-en="eta 1.0" aria-pressed="false" aria-describedby="ml-09-01-function-space-step-eta-1.0-description">기술 값 — eta 1.0</button><button type="button" data-s="eta-0.4" data-en="eta 0.4" aria-pressed="true" aria-describedby="ml-09-01-function-space-step-eta-0.4-description">기술 값 — eta 0.4</button><button type="button" data-s="eta-0.1" data-en="eta 0.1" aria-pressed="false" aria-describedby="ml-09-01-function-space-step-eta-0.1-description">기술 값 — eta 0.1</button></div>
+<div class="stage" role="region" aria-label="같은 방향, 다른 보폭 시각자료"><div class="frame" data-s="eta-1.0"><svg role="img" aria-label="같은 방향, 다른 보폭 — 기술 값 — eta-1.0" aria-describedby="ml-09-01-function-space-step-eta-1.0-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="eta-1.0-figure_1">
+  <g id="eta-1.0-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="eta-1.0-axes_1">
+   <g id="eta-1.0-line2d_1">
+    <path d="M 748.8 273.6
+L 748.622593 268.041049
+L 748.090589 262.488947
+L 747.204645 256.950534
+L 745.965852 251.432632
+L 744.375735 245.942041
+L 742.436255 240.485524
+L 740.1498 235.069805
+L 737.519188 229.701554
+L 734.547658 224.387386
+L 731.238873 219.133847
+L 727.596908 213.947411
+L 723.626251 208.834466
+L 719.331793 203.801312
+L 714.718825 198.85415
+L 709.793031 193.999074
+L 704.560478 189.242067
+L 699.027613 184.588988
+L 693.201253 180.04557
+L 687.088575 175.61741
+L 680.697112 171.309965
+L 674.034736 167.128541
+L 667.109655 163.078289
+L 659.930402 159.164199
+L 652.505822 155.391094
+L 644.845061 151.763621
+L 636.957557 148.28625
+L 628.853027 144.963266
+L 620.541458 141.798761
+L 612.033087 138.796634
+L 603.338398 135.960585
+L 594.468103 133.294107
+L 585.433128 130.800485
+L 576.244607 128.482792
+L 566.913858 126.343882
+L 557.452378 124.386391
+L 547.871822 122.61273
+L 538.183994 121.025085
+L 528.400829 119.625412
+L 518.534381 118.415435
+L 508.596804 117.396644
+L 498.600341 116.570295
+L 488.557309 115.937407
+L 478.48008 115.498757
+L 468.381069 115.254888
+L 458.272718 115.206099
+L 448.16748 115.352451
+L 438.077806 115.693763
+L 428.016126 116.229614
+L 417.994835 116.959345
+L 408.02628 117.882057
+L 398.122742 118.996613
+L 388.296422 120.301639
+L 378.559426 121.795528
+L 368.92375 123.47644
+L 359.401266 125.342303
+L 350.003704 127.390819
+L 340.742642 129.619464
+L 331.629491 132.025492
+L 322.675477 134.605939
+L 313.891632 137.357627
+L 305.288777 140.277164
+L 296.877511 143.360955
+L 288.668198 146.605199
+L 280.670949 150.005901
+L 272.895619 153.55887
+L 265.351787 157.259729
+L 258.048745 161.103918
+L 250.995492 165.086702
+L 244.200718 169.203175
+L 237.672792 173.448263
+L 231.419759 177.816738
+L 225.44932 182.303218
+L 219.768833 186.902175
+L 214.385295 191.607943
+L 209.305339 196.414725
+L 204.535223 201.316599
+L 200.080824 206.307525
+L 195.94763 211.381356
+L 192.140733 216.53184
+L 188.664822 221.752631
+L 185.524181 227.037298
+L 182.722679 232.379331
+L 180.263767 237.772147
+L 178.150474 243.209102
+L 176.385403 248.683499
+L 174.970731 254.188593
+L 173.908198 259.717602
+L 173.199115 265.263714
+L 172.844355 270.820096
+L 172.844355 276.379904
+L 173.199115 281.936286
+L 173.908198 287.482398
+L 174.970731 293.011407
+L 176.385403 298.516501
+L 178.150474 303.990898
+L 180.263767 309.427853
+L 182.722679 314.820669
+L 185.524181 320.162702
+L 188.664822 325.447369
+L 192.140733 330.66816
+L 195.94763 335.818644
+L 200.080824 340.892475
+L 204.535223 345.883401
+L 209.305339 350.785275
+L 214.385295 355.592057
+L 219.768833 360.297825
+L 225.44932 364.896782
+L 231.419759 369.383262
+L 237.672792 373.751737
+L 244.200718 377.996825
+L 250.995492 382.113298
+L 258.048745 386.096082
+L 265.351787 389.940271
+L 272.895619 393.64113
+L 280.670949 397.194099
+L 288.668198 400.594801
+L 296.877511 403.839045
+L 305.288777 406.922836
+L 313.891632 409.842373
+L 322.675477 412.594061
+L 331.629491 415.174508
+L 340.742642 417.580536
+L 350.003704 419.809181
+L 359.401266 421.857697
+L 368.92375 423.72356
+L 378.559426 425.404472
+L 388.296422 426.898361
+L 398.122742 428.203387
+L 408.02628 429.317943
+L 417.994835 430.240655
+L 428.016126 430.970386
+L 438.077806 431.506237
+L 448.16748 431.847549
+L 458.272718 431.993901
+L 468.381069 431.945112
+L 478.48008 431.701243
+L 488.557309 431.262593
+L 498.600341 430.629705
+L 508.596804 429.803356
+L 518.534381 428.784565
+L 528.400829 427.574588
+L 538.183994 426.174915
+L 547.871822 424.58727
+L 557.452378 422.813609
+L 566.913858 420.856118
+L 576.244607 418.717208
+L 585.433128 416.399515
+L 594.468103 413.905893
+L 603.338398 411.239415
+L 612.033087 408.403366
+L 620.541458 405.401239
+L 628.853027 402.236734
+L 636.957557 398.91375
+L 644.845061 395.436379
+L 652.505822 391.808906
+L 659.930402 388.035801
+L 667.109655 384.121711
+L 674.034736 380.071459
+L 680.697112 375.890035
+L 687.088575 371.58259
+L 693.201253 367.15443
+L 699.027613 362.611012
+L 704.560478 357.957933
+L 709.793031 353.200926
+L 714.718825 348.34585
+L 719.331793 343.398688
+L 723.626251 338.365534
+L 727.596908 333.252589
+L 731.238873 328.066153
+L 734.547658 322.812614
+L 737.519188 317.498446
+L 740.1498 312.130195
+L 742.436255 306.714476
+L 744.375735 301.257959
+L 745.965852 295.767368
+L 747.204645 290.249466
+L 748.090589 284.711053
+L 748.622593 279.158951
+L 748.8 273.6
+L 748.8 273.6
+" clip-path="url(#eta-1.0-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.5; stroke-linecap: square"/>
+   </g>
+   <g id="eta-1.0-line2d_2">
+    <path d="M 668.16 273.6
+L 668.032267 269.597555
+L 667.649224 265.600042
+L 667.011344 261.612384
+L 666.119413 257.639495
+L 664.97453 253.68627
+L 663.578104 249.757578
+L 661.931856 245.858259
+L 660.037815 241.993119
+L 657.898314 238.166918
+L 655.515989 234.38437
+L 652.893774 230.650136
+L 650.034901 226.968815
+L 646.942891 223.344945
+L 643.621554 219.782988
+L 640.074982 216.287333
+L 636.307544 212.862288
+L 632.323881 209.512071
+L 628.128902 206.24081
+L 623.727774 203.052535
+L 619.12592 199.951175
+L 614.32901 196.940549
+L 609.342952 194.024368
+L 604.17389 191.206223
+L 598.828192 188.489587
+L 593.312444 185.877807
+L 587.633441 183.3741
+L 581.79818 180.981551
+L 575.81385 178.703108
+L 569.687823 176.541577
+L 563.427647 174.499621
+L 557.041034 172.579757
+L 550.535853 170.784349
+L 543.920117 169.11561
+L 537.201978 167.575595
+L 530.389712 166.166201
+L 523.491712 164.889166
+L 516.516476 163.746062
+L 509.472597 162.738297
+L 502.368754 161.867113
+L 495.213699 161.133584
+L 488.016246 160.538613
+L 480.785262 160.082933
+L 473.529657 159.767105
+L 466.258369 159.591519
+L 458.980357 159.556391
+L 451.704586 159.661764
+L 444.440021 159.907509
+L 437.195611 160.293322
+L 429.980281 160.818729
+L 422.802922 161.483081
+L 415.672374 162.285561
+L 408.597424 163.22518
+L 401.586787 164.30078
+L 394.6491 165.511037
+L 387.792911 166.854458
+L 381.026667 168.32939
+L 374.358702 169.934014
+L 367.797233 171.666354
+L 361.350343 173.524276
+L 355.025975 175.505491
+L 348.831919 177.607558
+L 342.775808 179.827888
+L 336.865102 182.163744
+L 331.107084 184.612249
+L 325.508846 187.170386
+L 320.077286 189.835005
+L 314.819097 192.602821
+L 309.740754 195.470426
+L 304.848517 198.434286
+L 300.14841 201.49075
+L 295.646226 204.636052
+L 291.347511 207.866317
+L 287.25756 211.177566
+L 283.381412 214.565719
+L 279.723844 218.026602
+L 276.289361 221.555951
+L 273.082193 225.149418
+L 270.106294 228.802576
+L 267.365328 232.510925
+L 264.862672 236.269894
+L 262.601411 240.074855
+L 260.584329 243.921118
+L 258.813912 247.803946
+L 257.292341 251.718554
+L 256.02149 255.66012
+L 255.002926 259.623787
+L 254.237903 263.604674
+L 253.727363 267.597874
+L 253.471936 271.598469
+L 253.471936 275.601531
+L 253.727363 279.602126
+L 254.237903 283.595326
+L 255.002926 287.576213
+L 256.02149 291.53988
+L 257.292341 295.481446
+L 258.813912 299.396054
+L 260.584329 303.278882
+L 262.601411 307.125145
+L 264.862672 310.930106
+L 267.365328 314.689075
+L 270.106294 318.397424
+L 273.082193 322.050582
+L 276.289361 325.644049
+L 279.723844 329.173398
+L 283.381412 332.634281
+L 287.25756 336.022434
+L 291.347511 339.333683
+L 295.646226 342.563948
+L 300.14841 345.70925
+L 304.848517 348.765714
+L 309.740754 351.729574
+L 314.819097 354.597179
+L 320.077286 357.364995
+L 325.508846 360.029614
+L 331.107084 362.587751
+L 336.865102 365.036256
+L 342.775808 367.372112
+L 348.831919 369.592442
+L 355.025975 371.694509
+L 361.350343 373.675724
+L 367.797233 375.533646
+L 374.358702 377.265986
+L 381.026667 378.87061
+L 387.792911 380.345542
+L 394.6491 381.688963
+L 401.586787 382.89922
+L 408.597424 383.97482
+L 415.672374 384.914439
+L 422.802922 385.716919
+L 429.980281 386.381271
+L 437.195611 386.906678
+L 444.440021 387.292491
+L 451.704586 387.538236
+L 458.980357 387.643609
+L 466.258369 387.608481
+L 473.529657 387.432895
+L 480.785262 387.117067
+L 488.016246 386.661387
+L 495.213699 386.066416
+L 502.368754 385.332887
+L 509.472597 384.461703
+L 516.516476 383.453938
+L 523.491712 382.310834
+L 530.389712 381.033799
+L 537.201978 379.624405
+L 543.920117 378.08439
+L 550.535853 376.415651
+L 557.041034 374.620243
+L 563.427647 372.700379
+L 569.687823 370.658423
+L 575.81385 368.496892
+L 581.79818 366.218449
+L 587.633441 363.8259
+L 593.312444 361.322193
+L 598.828192 358.710413
+L 604.17389 355.993777
+L 609.342952 353.175632
+L 614.32901 350.259451
+L 619.12592 347.248825
+L 623.727774 344.147465
+L 628.128902 340.95919
+L 632.323881 337.687929
+L 636.307544 334.337712
+L 640.074982 330.912667
+L 643.621554 327.417012
+L 646.942891 323.855055
+L 650.034901 320.231185
+L 652.893774 316.549864
+L 655.515989 312.81563
+L 657.898314 309.033082
+L 660.037815 305.206881
+L 661.931856 301.341741
+L 663.578104 297.442422
+L 664.97453 293.51373
+L 666.119413 289.560505
+L 667.011344 285.587616
+L 667.649224 281.599958
+L 668.032267 277.602445
+L 668.16 273.6
+L 668.16 273.6
+" clip-path="url(#eta-1.0-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.5; stroke-linecap: square"/>
+   </g>
+   <g id="eta-1.0-line2d_3">
+    <path d="M 593.28 273.6
+L 593.198393 271.042883
+L 592.953671 268.488916
+L 592.546137 265.941245
+L 591.976292 263.403011
+L 591.244838 260.877339
+L 590.352677 258.367341
+L 589.300908 255.87611
+L 588.090826 253.406715
+L 586.723923 250.962197
+L 585.201882 248.54557
+L 583.526578 246.159809
+L 581.700076 243.807854
+L 579.724625 241.492604
+L 577.60266 239.216909
+L 575.336794 236.983574
+L 572.92982 234.795351
+L 570.384702 232.654934
+L 567.704576 230.564962
+L 564.892745 228.528009
+L 561.952671 226.546584
+L 558.887978 224.623129
+L 555.702441 222.760013
+L 548.984678 219.223903
+L 541.832476 215.955675
+L 534.281071 212.97143
+L 526.367663 210.285869
+L 518.131239 207.912223
+L 509.612375 205.862186
+L 500.853038 204.145856
+L 491.896381 202.77169
+L 482.78653 201.746456
+L 473.568362 201.075207
+L 464.287292 200.761248
+L 454.989041 200.806127
+L 445.719418 201.209623
+L 436.524089 201.969746
+L 427.448354 203.082754
+L 418.536925 204.543162
+L 409.833704 206.343777
+L 401.381566 208.475726
+L 393.222151 210.928508
+L 385.395655 213.690039
+L 377.940637 216.746714
+L 370.893822 220.083475
+L 364.289926 223.683883
+L 361.16433 225.57746
+L 358.161484 227.530201
+L 355.285089 229.5397
+L 352.538687 231.60348
+L 349.925663 233.719
+L 347.449236 235.883654
+L 345.112456 238.094773
+L 342.918203 240.349635
+L 340.869179 242.645462
+L 338.96791 244.979424
+L 337.216737 247.348646
+L 335.617818 249.75021
+L 334.173123 252.181157
+L 332.884432 254.638492
+L 331.753333 257.119187
+L 330.781218 259.620187
+L 329.969286 262.13841
+L 329.318536 264.670753
+L 328.829771 267.214097
+L 328.503593 269.765309
+L 328.340403 272.321244
+L 328.340403 274.878756
+L 328.503593 277.434691
+L 328.829771 279.985903
+L 329.318536 282.529247
+L 329.969286 285.06159
+L 330.781218 287.579813
+L 331.753333 290.080813
+L 332.884432 292.561508
+L 334.173123 295.018843
+L 335.617818 297.44979
+L 337.216737 299.851354
+L 338.96791 302.220576
+L 340.869179 304.554538
+L 342.918203 306.850365
+L 345.112456 309.105227
+L 347.449236 311.316346
+L 349.925663 313.481
+L 352.538687 315.59652
+L 355.285089 317.6603
+L 358.161484 319.669799
+L 361.16433 321.62254
+L 364.289926 323.516117
+L 367.534423 325.348198
+L 374.363985 328.81892
+L 381.619371 332.017608
+L 389.264837 334.928504
+L 397.262719 337.537268
+L 405.573615 339.831047
+L 414.156582 341.798541
+L 422.969336 343.430057
+L 431.968461 344.717558
+L 441.109624 345.654701
+L 450.347791 346.236869
+L 459.63745 346.461194
+L 468.932837 346.326572
+L 478.188157 345.833664
+L 487.357815 344.9849
+L 496.396637 343.784461
+L 505.260094 342.23826
+L 513.904519 340.353916
+L 522.287327 338.140711
+L 530.36722 335.609548
+L 538.104393 332.772898
+L 545.460728 329.644734
+L 552.399985 326.240468
+L 558.887978 322.576871
+L 561.952671 320.653416
+L 564.892745 318.671991
+L 567.704576 316.635038
+L 570.384702 314.545066
+L 572.92982 312.404649
+L 575.336794 310.216426
+L 577.60266 307.983091
+L 579.724625 305.707396
+L 581.700076 303.392146
+L 583.526578 301.040191
+L 585.201882 298.65443
+L 586.723923 296.237803
+L 588.090826 293.793285
+L 589.300908 291.32389
+L 590.352677 288.832659
+L 591.244838 286.322661
+L 591.976292 283.796989
+L 592.546137 281.258755
+L 592.953671 278.711084
+L 593.198393 276.157117
+L 593.28 273.6
+L 593.28 273.6
+" clip-path="url(#eta-1.0-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.5; stroke-linecap: square"/>
+   </g>
+   <g id="eta-1.0-line2d_4">
+    <path d="M 524.16 273.6
+L 524.00393 271.155568
+L 523.536487 268.723179
+L 522.759976 266.314815
+L 521.678221 263.942342
+L 520.296552 261.617446
+L 518.621775 259.351583
+L 516.662142 257.155913
+L 514.427305 255.041255
+L 511.928276 253.018025
+L 509.177365 251.096192
+L 506.188124 249.285224
+L 502.975281 247.594041
+L 499.554662 246.030975
+L 495.943121 244.603727
+L 492.158448 243.319329
+L 488.219288 242.184107
+L 484.145049 241.203654
+L 479.955801 240.382801
+L 475.672182 239.725591
+L 471.315297 239.235262
+L 466.906608 238.914229
+L 462.467835 238.764075
+L 458.020846 238.785539
+L 453.587548 238.978515
+L 449.189782 239.342053
+L 444.849213 239.874361
+L 440.587225 240.572817
+L 436.424815 241.43398
+L 432.382488 242.453608
+L 428.480159 243.626678
+L 424.737053 244.94741
+L 421.171609 246.409298
+L 417.801393 248.00514
+L 414.643008 249.727075
+L 411.712014 251.566618
+L 409.02285 253.514708
+L 406.588765 255.561747
+L 404.421749 257.697652
+L 402.532479 259.911898
+L 400.930261 262.193579
+L 399.622989 264.531453
+L 398.617104 266.914002
+L 397.917561 269.329491
+L 397.527805 271.766017
+L 397.449758 274.211579
+L 397.683804 276.654127
+L 398.228789 279.08163
+L 399.082029 281.482128
+L 400.23932 283.843794
+L 401.694961 286.154995
+L 403.441781 288.404344
+L 405.471175 290.580761
+L 407.773143 292.673522
+L 410.336347 294.672318
+L 413.148158 296.567302
+L 416.194724 298.349138
+L 419.461036 300.009049
+L 422.931003 301.538856
+L 426.587531 302.931024
+L 430.412605 304.178693
+L 434.387381 305.275718
+L 438.492278 306.216693
+L 442.707074 306.996984
+L 447.011003 307.612745
+L 451.382864 308.060944
+L 455.801117 308.339372
+L 460.243998 308.446658
+L 464.689617 308.382273
+L 469.116075 308.146535
+L 473.501564 307.740604
+L 477.824479 307.166481
+L 482.063523 306.426994
+L 486.197814 305.525786
+L 490.206983 304.467296
+L 494.071279 303.25674
+L 497.771666 301.900082
+L 501.289913 300.404003
+L 504.608689 298.775876
+L 507.711642 297.023721
+L 510.583487 295.15617
+L 513.210075 293.182423
+L 515.578467 291.112204
+L 517.676995 288.955711
+L 519.49532 286.72357
+L 521.024485 284.426775
+L 522.256956 282.076643
+L 523.186662 279.684751
+L 523.809022 277.262883
+L 524.12097 274.822969
+L 524.16 273.6
+L 524.16 273.6
+" clip-path="url(#eta-1.0-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.5; stroke-linecap: square"/>
+   </g>
+   <g id="eta-1.0-patch_2">
+    <path d="M 216 374.4
+Q 338.4 324 457.698535 274.877074
+" clip-path="url(#eta-1.0-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 3; stroke-linecap: round"/>
+    <path d="M 450.562196 274.354903
+L 457.698535 274.877074
+L 452.998995 280.272842
+z
+" clip-path="url(#eta-1.0-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 3; stroke-linecap: round"/>
+   </g>
+   <g id="eta-1.0-text_1">
+    <!-- $F^*$ -->
+    <g style="fill: var(--viz-ink)" transform="translate(496.55 267.148281)">
+     <text>
+      <tspan x="0" y="-0.654688" style="font-style: oblique; font-size: 17px; font-family:var(--viz-font); fill: var(--viz-ink)">F</tspan>
+      <tspan x="13.289098" y="-7.1625" style="font-size: 11.9px; font-family:var(--viz-font); fill: var(--viz-ink)">*</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-1.0-text_2">
+    <!-- $\eta\, h_m$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(306.88 306.8)">
+     <text>
+      <tspan x="0" y="-0.84375" style="font-style: oblique; font-size: 16px; font-family:var(--viz-font); fill: var(--viz-primary)">η</tspan>
+      <tspan x="12.738333" y="-0.84375" style="font-style: oblique; font-size: 16px; font-family:var(--viz-font); fill: var(--viz-primary)">h</tspan>
+      <tspan x="22.878958" y="1.78125" style="font-style: oblique; font-size: 11.2px; font-family:var(--viz-font); fill: var(--viz-primary)">m</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-1.0-text_3">
+    <!-- $F_0$ -->
+    <g style="fill: var(--viz-orange)" transform="translate(175.2 396.4925)">
+     <text>
+      <tspan x="0" y="-0.328125" style="font-style: oblique; font-size: 16px; font-family:var(--viz-font); fill: var(--viz-orange)">F</tspan>
+      <tspan x="9.203125" y="2.296875" style="font-size: 11.2px; font-family:var(--viz-font); fill: var(--viz-orange)">0</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-1.0-text_4">
+    <!-- $F_1$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(480.81 298.754687)">
+     <text>
+      <tspan x="0" y="-0.796875" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-primary)">F</tspan>
+      <tspan x="8.052734" y="1.5" style="font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-primary)">1</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-1.0-text_5">
+    <!-- 1 big 단계 lands 에서 $F^*$ -->
+    <g style="fill: var(--viz-muted)" transform="translate(689.44 170.15)">
+     <text>
+      <tspan x="0" y="-0.264063" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-muted)">1</tspan>
+      <tspan x="5.700195" y="-0.264063" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="8.962891" y="-0.264063" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-muted)">b</tspan>
+      <tspan x="16.643555" y="-0.264063" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-muted)">i</tspan>
+      <tspan x="19.474609" y="-0.264063" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-muted)">g</tspan>
+      <tspan x="27.00293" y="-0.264063" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="30.265625" y="-0.264063" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-muted)">단</tspan>
+      <tspan x="41.500977" y="-0.264063" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-muted)">계</tspan>
+      <tspan x="52.736328" y="-0.264063" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="55.999023" y="-0.264063" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-muted)">l</tspan>
+      <tspan x="58.830078" y="-0.264063" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-muted)">a</tspan>
+      <tspan x="65.787109" y="-0.264063" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-muted)">n</tspan>
+      <tspan x="73.023438" y="-0.264063" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-muted)">d</tspan>
+      <tspan x="80.704102" y="-0.264063" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-muted)">s</tspan>
+      <tspan x="87.15332" y="-0.264063" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="90.416016" y="-0.264063" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-muted)">에</tspan>
+      <tspan x="101.651367" y="-0.264063" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-muted)">서</tspan>
+      <tspan x="112.886719" y="-0.264063" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-muted)"> </tspan>
+      <tspan x="116.149414" y="-0.264063" style="font-style: oblique; font-size: 13px; font-family:var(--viz-font); fill: var(--viz-muted)">F</tspan>
+      <tspan x="126.312952" y="-5.240625" style="font-size: 9.1px; font-family:var(--viz-font); fill: var(--viz-muted)">*</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-1.0-text_6">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="47.070703" transform="rotate(-0 460.8 47.070703)">같은 방향, 다른 보폭</text>
+   </g>
+   <g id="eta-1.0-text_7">
+    <!-- $F_m = F_{m-1} + \eta\, h_m$ -->
+    <g style="fill: var(--viz-muted)" transform="translate(397.275 86.925)">
+     <text>
+      <tspan x="0" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">F</tspan>
+      <tspan x="37.679443" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">F</tspan>
+      <tspan x="94.928467" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">η</tspan>
+      <tspan x="106.870654" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">h</tspan>
+      <tspan x="8.62793" y="1.851562" style="font-style: oblique; font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">m</tspan>
+      <tspan x="46.307373" y="1.851562" style="font-style: oblique; font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">m</tspan>
+      <tspan x="116.37749" y="1.851562" style="font-style: oblique; font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">m</tspan>
+      <tspan x="22.188721" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="79.437744" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">+</tspan>
+      <tspan x="58.581299" y="1.851562" style="font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">−</tspan>
+      <tspan x="69.424805" y="1.851562" style="font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">1</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-1.0-patch_3">
+    <path d="M 216 384.48
+C 218.673247 384.48 221.237365 383.417908 223.127636 381.527636
+C 225.017908 379.637365 226.08 377.073247 226.08 374.4
+C 226.08 371.726753 225.017908 369.162635 223.127636 367.272364
+C 221.237365 365.382092 218.673247 364.32 216 364.32
+C 213.326753 364.32 210.762635 365.382092 208.872364 367.272364
+C 206.982092 369.162635 205.92 371.726753 205.92 374.4
+C 205.92 377.073247 206.982092 379.637365 208.872364 381.527636
+C 210.762635 383.417908 213.326753 384.48 216 384.48
+z
+" clip-path="url(#eta-1.0-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="eta-1.0-patch_4">
+    <path d="M 460.8 283.68
+C 463.473247 283.68 466.037365 282.617908 467.927636 280.727636
+C 469.817908 278.837365 470.88 276.273247 470.88 273.6
+C 470.88 270.926753 469.817908 268.362635 467.927636 266.472364
+C 466.037365 264.582092 463.473247 263.52 460.8 263.52
+C 458.126753 263.52 455.562635 264.582092 453.672364 266.472364
+C 451.782092 268.362635 450.72 270.926753 450.72 273.6
+C 450.72 276.273247 451.782092 278.837365 453.672364 280.727636
+C 455.562635 282.617908 458.126753 283.68 460.8 283.68
+z
+" clip-path="url(#eta-1.0-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="eta-1.0-patch_5">
+    <path d="M 717.696 139.68
+L 794.304 139.68
+L 794.304 105.12
+L 717.696 105.12
+z
+" clip-path="url(#eta-1.0-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="eta-1.0-text_8">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.676719" transform="rotate(-0 460.8 496.676719)">상태를 바꾸며 같은 방향, 다른 보폭의 판단 차이를 확인합니다.</text>
+   </g>
+   <g id="eta-1.0-line2d_5">
+    <path d="M 460.8 273.6
+" clip-path="url(#eta-1.0-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.5; stroke-linecap: square"/>
+    <defs>
+     <path id="eta-1.0-m9a56d8b09b" d="M 0 -10
+L -2.24514 -3.09017
+L -9.510565 -3.09017
+L -3.632713 1.18034
+L -5.877853 8.09017
+L -0 3.81966
+L 5.877853 8.09017
+L 3.632713 1.18034
+L 9.510565 -3.09017
+L 2.24514 -3.09017
+z
+" style="stroke: var(--viz-ink); stroke-linejoin: bevel"/>
+    </defs>
+    <g clip-path="url(#eta-1.0-p1d96caeb3b)">
+     <use xlink:href="#eta-1.0-m9a56d8b09b" x="460.8" y="273.6" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-linejoin: bevel"/>
+    </g>
+   </g>
+   <g id="eta-1.0-text_9">
+    <!-- $\eta = 1.0$ -->
+    <g style="fill: var(--viz-paper)" transform="translate(726.59 126.99)">
+     <text>
+      <tspan x="0" y="-0.375" style="font-style: oblique; font-size: 17px; font-family:var(--viz-font); fill: var(--viz-paper)">η</tspan>
+      <tspan x="14.086426" y="-0.375" style="font-size: 17px; font-family:var(--viz-font); fill: var(--viz-paper)">=</tspan>
+      <tspan x="31.642578" y="-0.375" style="font-size: 17px; font-family:var(--viz-font); fill: var(--viz-paper)">1</tspan>
+      <tspan x="42.458496" y="-0.375" style="font-size: 17px; font-family:var(--viz-font); fill: var(--viz-paper)">.</tspan>
+      <tspan x="47.862305" y="-0.375" style="font-size: 17px; font-family:var(--viz-font); fill: var(--viz-paper)">0</tspan>
+     </text>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="eta-1.0-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame on" data-s="eta-0.4"><svg role="img" aria-label="같은 방향, 다른 보폭 — 기술 값 — eta-0.4" aria-describedby="ml-09-01-function-space-step-eta-0.4-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="eta-0.4-figure_1">
+  <g id="eta-0.4-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="eta-0.4-axes_1">
+   <g id="eta-0.4-line2d_1">
+    <path d="M 748.8 273.6
+L 748.622593 268.041049
+L 748.090589 262.488947
+L 747.204645 256.950534
+L 745.965852 251.432632
+L 744.375735 245.942041
+L 742.436255 240.485524
+L 740.1498 235.069805
+L 737.519188 229.701554
+L 734.547658 224.387386
+L 731.238873 219.133847
+L 727.596908 213.947411
+L 723.626251 208.834466
+L 719.331793 203.801312
+L 714.718825 198.85415
+L 709.793031 193.999074
+L 704.560478 189.242067
+L 699.027613 184.588988
+L 693.201253 180.04557
+L 687.088575 175.61741
+L 680.697112 171.309965
+L 674.034736 167.128541
+L 667.109655 163.078289
+L 659.930402 159.164199
+L 652.505822 155.391094
+L 644.845061 151.763621
+L 636.957557 148.28625
+L 628.853027 144.963266
+L 620.541458 141.798761
+L 612.033087 138.796634
+L 603.338398 135.960585
+L 594.468103 133.294107
+L 585.433128 130.800485
+L 576.244607 128.482792
+L 566.913858 126.343882
+L 557.452378 124.386391
+L 547.871822 122.61273
+L 538.183994 121.025085
+L 528.400829 119.625412
+L 518.534381 118.415435
+L 508.596804 117.396644
+L 498.600341 116.570295
+L 488.557309 115.937407
+L 478.48008 115.498757
+L 468.381069 115.254888
+L 458.272718 115.206099
+L 448.16748 115.352451
+L 438.077806 115.693763
+L 428.016126 116.229614
+L 417.994835 116.959345
+L 408.02628 117.882057
+L 398.122742 118.996613
+L 388.296422 120.301639
+L 378.559426 121.795528
+L 368.92375 123.47644
+L 359.401266 125.342303
+L 350.003704 127.390819
+L 340.742642 129.619464
+L 331.629491 132.025492
+L 322.675477 134.605939
+L 313.891632 137.357627
+L 305.288777 140.277164
+L 296.877511 143.360955
+L 288.668198 146.605199
+L 280.670949 150.005901
+L 272.895619 153.55887
+L 265.351787 157.259729
+L 258.048745 161.103918
+L 250.995492 165.086702
+L 244.200718 169.203175
+L 237.672792 173.448263
+L 231.419759 177.816738
+L 225.44932 182.303218
+L 219.768833 186.902175
+L 214.385295 191.607943
+L 209.305339 196.414725
+L 204.535223 201.316599
+L 200.080824 206.307525
+L 195.94763 211.381356
+L 192.140733 216.53184
+L 188.664822 221.752631
+L 185.524181 227.037298
+L 182.722679 232.379331
+L 180.263767 237.772147
+L 178.150474 243.209102
+L 176.385403 248.683499
+L 174.970731 254.188593
+L 173.908198 259.717602
+L 173.199115 265.263714
+L 172.844355 270.820096
+L 172.844355 276.379904
+L 173.199115 281.936286
+L 173.908198 287.482398
+L 174.970731 293.011407
+L 176.385403 298.516501
+L 178.150474 303.990898
+L 180.263767 309.427853
+L 182.722679 314.820669
+L 185.524181 320.162702
+L 188.664822 325.447369
+L 192.140733 330.66816
+L 195.94763 335.818644
+L 200.080824 340.892475
+L 204.535223 345.883401
+L 209.305339 350.785275
+L 214.385295 355.592057
+L 219.768833 360.297825
+L 225.44932 364.896782
+L 231.419759 369.383262
+L 237.672792 373.751737
+L 244.200718 377.996825
+L 250.995492 382.113298
+L 258.048745 386.096082
+L 265.351787 389.940271
+L 272.895619 393.64113
+L 280.670949 397.194099
+L 288.668198 400.594801
+L 296.877511 403.839045
+L 305.288777 406.922836
+L 313.891632 409.842373
+L 322.675477 412.594061
+L 331.629491 415.174508
+L 340.742642 417.580536
+L 350.003704 419.809181
+L 359.401266 421.857697
+L 368.92375 423.72356
+L 378.559426 425.404472
+L 388.296422 426.898361
+L 398.122742 428.203387
+L 408.02628 429.317943
+L 417.994835 430.240655
+L 428.016126 430.970386
+L 438.077806 431.506237
+L 448.16748 431.847549
+L 458.272718 431.993901
+L 468.381069 431.945112
+L 478.48008 431.701243
+L 488.557309 431.262593
+L 498.600341 430.629705
+L 508.596804 429.803356
+L 518.534381 428.784565
+L 528.400829 427.574588
+L 538.183994 426.174915
+L 547.871822 424.58727
+L 557.452378 422.813609
+L 566.913858 420.856118
+L 576.244607 418.717208
+L 585.433128 416.399515
+L 594.468103 413.905893
+L 603.338398 411.239415
+L 612.033087 408.403366
+L 620.541458 405.401239
+L 628.853027 402.236734
+L 636.957557 398.91375
+L 644.845061 395.436379
+L 652.505822 391.808906
+L 659.930402 388.035801
+L 667.109655 384.121711
+L 674.034736 380.071459
+L 680.697112 375.890035
+L 687.088575 371.58259
+L 693.201253 367.15443
+L 699.027613 362.611012
+L 704.560478 357.957933
+L 709.793031 353.200926
+L 714.718825 348.34585
+L 719.331793 343.398688
+L 723.626251 338.365534
+L 727.596908 333.252589
+L 731.238873 328.066153
+L 734.547658 322.812614
+L 737.519188 317.498446
+L 740.1498 312.130195
+L 742.436255 306.714476
+L 744.375735 301.257959
+L 745.965852 295.767368
+L 747.204645 290.249466
+L 748.090589 284.711053
+L 748.622593 279.158951
+L 748.8 273.6
+L 748.8 273.6
+" clip-path="url(#eta-0.4-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.5; stroke-linecap: square"/>
+   </g>
+   <g id="eta-0.4-line2d_2">
+    <path d="M 668.16 273.6
+L 668.032267 269.597555
+L 667.649224 265.600042
+L 667.011344 261.612384
+L 666.119413 257.639495
+L 664.97453 253.68627
+L 663.578104 249.757578
+L 661.931856 245.858259
+L 660.037815 241.993119
+L 657.898314 238.166918
+L 655.515989 234.38437
+L 652.893774 230.650136
+L 650.034901 226.968815
+L 646.942891 223.344945
+L 643.621554 219.782988
+L 640.074982 216.287333
+L 636.307544 212.862288
+L 632.323881 209.512071
+L 628.128902 206.24081
+L 623.727774 203.052535
+L 619.12592 199.951175
+L 614.32901 196.940549
+L 609.342952 194.024368
+L 604.17389 191.206223
+L 598.828192 188.489587
+L 593.312444 185.877807
+L 587.633441 183.3741
+L 581.79818 180.981551
+L 575.81385 178.703108
+L 569.687823 176.541577
+L 563.427647 174.499621
+L 557.041034 172.579757
+L 550.535853 170.784349
+L 543.920117 169.11561
+L 537.201978 167.575595
+L 530.389712 166.166201
+L 523.491712 164.889166
+L 516.516476 163.746062
+L 509.472597 162.738297
+L 502.368754 161.867113
+L 495.213699 161.133584
+L 488.016246 160.538613
+L 480.785262 160.082933
+L 473.529657 159.767105
+L 466.258369 159.591519
+L 458.980357 159.556391
+L 451.704586 159.661764
+L 444.440021 159.907509
+L 437.195611 160.293322
+L 429.980281 160.818729
+L 422.802922 161.483081
+L 415.672374 162.285561
+L 408.597424 163.22518
+L 401.586787 164.30078
+L 394.6491 165.511037
+L 387.792911 166.854458
+L 381.026667 168.32939
+L 374.358702 169.934014
+L 367.797233 171.666354
+L 361.350343 173.524276
+L 355.025975 175.505491
+L 348.831919 177.607558
+L 342.775808 179.827888
+L 336.865102 182.163744
+L 331.107084 184.612249
+L 325.508846 187.170386
+L 320.077286 189.835005
+L 314.819097 192.602821
+L 309.740754 195.470426
+L 304.848517 198.434286
+L 300.14841 201.49075
+L 295.646226 204.636052
+L 291.347511 207.866317
+L 287.25756 211.177566
+L 283.381412 214.565719
+L 279.723844 218.026602
+L 276.289361 221.555951
+L 273.082193 225.149418
+L 270.106294 228.802576
+L 267.365328 232.510925
+L 264.862672 236.269894
+L 262.601411 240.074855
+L 260.584329 243.921118
+L 258.813912 247.803946
+L 257.292341 251.718554
+L 256.02149 255.66012
+L 255.002926 259.623787
+L 254.237903 263.604674
+L 253.727363 267.597874
+L 253.471936 271.598469
+L 253.471936 275.601531
+L 253.727363 279.602126
+L 254.237903 283.595326
+L 255.002926 287.576213
+L 256.02149 291.53988
+L 257.292341 295.481446
+L 258.813912 299.396054
+L 260.584329 303.278882
+L 262.601411 307.125145
+L 264.862672 310.930106
+L 267.365328 314.689075
+L 270.106294 318.397424
+L 273.082193 322.050582
+L 276.289361 325.644049
+L 279.723844 329.173398
+L 283.381412 332.634281
+L 287.25756 336.022434
+L 291.347511 339.333683
+L 295.646226 342.563948
+L 300.14841 345.70925
+L 304.848517 348.765714
+L 309.740754 351.729574
+L 314.819097 354.597179
+L 320.077286 357.364995
+L 325.508846 360.029614
+L 331.107084 362.587751
+L 336.865102 365.036256
+L 342.775808 367.372112
+L 348.831919 369.592442
+L 355.025975 371.694509
+L 361.350343 373.675724
+L 367.797233 375.533646
+L 374.358702 377.265986
+L 381.026667 378.87061
+L 387.792911 380.345542
+L 394.6491 381.688963
+L 401.586787 382.89922
+L 408.597424 383.97482
+L 415.672374 384.914439
+L 422.802922 385.716919
+L 429.980281 386.381271
+L 437.195611 386.906678
+L 444.440021 387.292491
+L 451.704586 387.538236
+L 458.980357 387.643609
+L 466.258369 387.608481
+L 473.529657 387.432895
+L 480.785262 387.117067
+L 488.016246 386.661387
+L 495.213699 386.066416
+L 502.368754 385.332887
+L 509.472597 384.461703
+L 516.516476 383.453938
+L 523.491712 382.310834
+L 530.389712 381.033799
+L 537.201978 379.624405
+L 543.920117 378.08439
+L 550.535853 376.415651
+L 557.041034 374.620243
+L 563.427647 372.700379
+L 569.687823 370.658423
+L 575.81385 368.496892
+L 581.79818 366.218449
+L 587.633441 363.8259
+L 593.312444 361.322193
+L 598.828192 358.710413
+L 604.17389 355.993777
+L 609.342952 353.175632
+L 614.32901 350.259451
+L 619.12592 347.248825
+L 623.727774 344.147465
+L 628.128902 340.95919
+L 632.323881 337.687929
+L 636.307544 334.337712
+L 640.074982 330.912667
+L 643.621554 327.417012
+L 646.942891 323.855055
+L 650.034901 320.231185
+L 652.893774 316.549864
+L 655.515989 312.81563
+L 657.898314 309.033082
+L 660.037815 305.206881
+L 661.931856 301.341741
+L 663.578104 297.442422
+L 664.97453 293.51373
+L 666.119413 289.560505
+L 667.011344 285.587616
+L 667.649224 281.599958
+L 668.032267 277.602445
+L 668.16 273.6
+L 668.16 273.6
+" clip-path="url(#eta-0.4-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.5; stroke-linecap: square"/>
+   </g>
+   <g id="eta-0.4-line2d_3">
+    <path d="M 593.28 273.6
+L 593.198393 271.042883
+L 592.953671 268.488916
+L 592.546137 265.941245
+L 591.976292 263.403011
+L 591.244838 260.877339
+L 590.352677 258.367341
+L 589.300908 255.87611
+L 588.090826 253.406715
+L 586.723923 250.962197
+L 585.201882 248.54557
+L 583.526578 246.159809
+L 581.700076 243.807854
+L 579.724625 241.492604
+L 577.60266 239.216909
+L 575.336794 236.983574
+L 572.92982 234.795351
+L 570.384702 232.654934
+L 567.704576 230.564962
+L 564.892745 228.528009
+L 561.952671 226.546584
+L 558.887978 224.623129
+L 555.702441 222.760013
+L 548.984678 219.223903
+L 541.832476 215.955675
+L 534.281071 212.97143
+L 526.367663 210.285869
+L 518.131239 207.912223
+L 509.612375 205.862186
+L 500.853038 204.145856
+L 491.896381 202.77169
+L 482.78653 201.746456
+L 473.568362 201.075207
+L 464.287292 200.761248
+L 454.989041 200.806127
+L 445.719418 201.209623
+L 436.524089 201.969746
+L 427.448354 203.082754
+L 418.536925 204.543162
+L 409.833704 206.343777
+L 401.381566 208.475726
+L 393.222151 210.928508
+L 385.395655 213.690039
+L 377.940637 216.746714
+L 370.893822 220.083475
+L 364.289926 223.683883
+L 361.16433 225.57746
+L 358.161484 227.530201
+L 355.285089 229.5397
+L 352.538687 231.60348
+L 349.925663 233.719
+L 347.449236 235.883654
+L 345.112456 238.094773
+L 342.918203 240.349635
+L 340.869179 242.645462
+L 338.96791 244.979424
+L 337.216737 247.348646
+L 335.617818 249.75021
+L 334.173123 252.181157
+L 332.884432 254.638492
+L 331.753333 257.119187
+L 330.781218 259.620187
+L 329.969286 262.13841
+L 329.318536 264.670753
+L 328.829771 267.214097
+L 328.503593 269.765309
+L 328.340403 272.321244
+L 328.340403 274.878756
+L 328.503593 277.434691
+L 328.829771 279.985903
+L 329.318536 282.529247
+L 329.969286 285.06159
+L 330.781218 287.579813
+L 331.753333 290.080813
+L 332.884432 292.561508
+L 334.173123 295.018843
+L 335.617818 297.44979
+L 337.216737 299.851354
+L 338.96791 302.220576
+L 340.869179 304.554538
+L 342.918203 306.850365
+L 345.112456 309.105227
+L 347.449236 311.316346
+L 349.925663 313.481
+L 352.538687 315.59652
+L 355.285089 317.6603
+L 358.161484 319.669799
+L 361.16433 321.62254
+L 364.289926 323.516117
+L 367.534423 325.348198
+L 374.363985 328.81892
+L 381.619371 332.017608
+L 389.264837 334.928504
+L 397.262719 337.537268
+L 405.573615 339.831047
+L 414.156582 341.798541
+L 422.969336 343.430057
+L 431.968461 344.717558
+L 441.109624 345.654701
+L 450.347791 346.236869
+L 459.63745 346.461194
+L 468.932837 346.326572
+L 478.188157 345.833664
+L 487.357815 344.9849
+L 496.396637 343.784461
+L 505.260094 342.23826
+L 513.904519 340.353916
+L 522.287327 338.140711
+L 530.36722 335.609548
+L 538.104393 332.772898
+L 545.460728 329.644734
+L 552.399985 326.240468
+L 558.887978 322.576871
+L 561.952671 320.653416
+L 564.892745 318.671991
+L 567.704576 316.635038
+L 570.384702 314.545066
+L 572.92982 312.404649
+L 575.336794 310.216426
+L 577.60266 307.983091
+L 579.724625 305.707396
+L 581.700076 303.392146
+L 583.526578 301.040191
+L 585.201882 298.65443
+L 586.723923 296.237803
+L 588.090826 293.793285
+L 589.300908 291.32389
+L 590.352677 288.832659
+L 591.244838 286.322661
+L 591.976292 283.796989
+L 592.546137 281.258755
+L 592.953671 278.711084
+L 593.198393 276.157117
+L 593.28 273.6
+L 593.28 273.6
+" clip-path="url(#eta-0.4-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.5; stroke-linecap: square"/>
+   </g>
+   <g id="eta-0.4-line2d_4">
+    <path d="M 524.16 273.6
+L 524.00393 271.155568
+L 523.536487 268.723179
+L 522.759976 266.314815
+L 521.678221 263.942342
+L 520.296552 261.617446
+L 518.621775 259.351583
+L 516.662142 257.155913
+L 514.427305 255.041255
+L 511.928276 253.018025
+L 509.177365 251.096192
+L 506.188124 249.285224
+L 502.975281 247.594041
+L 499.554662 246.030975
+L 495.943121 244.603727
+L 492.158448 243.319329
+L 488.219288 242.184107
+L 484.145049 241.203654
+L 479.955801 240.382801
+L 475.672182 239.725591
+L 471.315297 239.235262
+L 466.906608 238.914229
+L 462.467835 238.764075
+L 458.020846 238.785539
+L 453.587548 238.978515
+L 449.189782 239.342053
+L 444.849213 239.874361
+L 440.587225 240.572817
+L 436.424815 241.43398
+L 432.382488 242.453608
+L 428.480159 243.626678
+L 424.737053 244.94741
+L 421.171609 246.409298
+L 417.801393 248.00514
+L 414.643008 249.727075
+L 411.712014 251.566618
+L 409.02285 253.514708
+L 406.588765 255.561747
+L 404.421749 257.697652
+L 402.532479 259.911898
+L 400.930261 262.193579
+L 399.622989 264.531453
+L 398.617104 266.914002
+L 397.917561 269.329491
+L 397.527805 271.766017
+L 397.449758 274.211579
+L 397.683804 276.654127
+L 398.228789 279.08163
+L 399.082029 281.482128
+L 400.23932 283.843794
+L 401.694961 286.154995
+L 403.441781 288.404344
+L 405.471175 290.580761
+L 407.773143 292.673522
+L 410.336347 294.672318
+L 413.148158 296.567302
+L 416.194724 298.349138
+L 419.461036 300.009049
+L 422.931003 301.538856
+L 426.587531 302.931024
+L 430.412605 304.178693
+L 434.387381 305.275718
+L 438.492278 306.216693
+L 442.707074 306.996984
+L 447.011003 307.612745
+L 451.382864 308.060944
+L 455.801117 308.339372
+L 460.243998 308.446658
+L 464.689617 308.382273
+L 469.116075 308.146535
+L 473.501564 307.740604
+L 477.824479 307.166481
+L 482.063523 306.426994
+L 486.197814 305.525786
+L 490.206983 304.467296
+L 494.071279 303.25674
+L 497.771666 301.900082
+L 501.289913 300.404003
+L 504.608689 298.775876
+L 507.711642 297.023721
+L 510.583487 295.15617
+L 513.210075 293.182423
+L 515.578467 291.112204
+L 517.676995 288.955711
+L 519.49532 286.72357
+L 521.024485 284.426775
+L 522.256956 282.076643
+L 523.186662 279.684751
+L 523.809022 277.262883
+L 524.12097 274.822969
+L 524.16 273.6
+L 524.16 273.6
+" clip-path="url(#eta-0.4-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.5; stroke-linecap: square"/>
+   </g>
+   <g id="eta-0.4-patch_2">
+    <path d="M 216 374.4
+Q 264.96 354.24 310.818535 335.357074
+" clip-path="url(#eta-0.4-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 3; stroke-linecap: round"/>
+    <path d="M 303.682196 334.834903
+L 310.818535 335.357074
+L 306.118995 340.752842
+z
+" clip-path="url(#eta-0.4-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 3; stroke-linecap: round"/>
+   </g>
+   <g id="eta-0.4-patch_3">
+    <path d="M 313.92 334.08
+Q 343.296 321.984 369.570535 311.165074
+" clip-path="url(#eta-0.4-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 3; stroke-linecap: round"/>
+    <path d="M 362.434196 310.642903
+L 369.570535 311.165074
+L 364.870995 316.560842
+z
+" clip-path="url(#eta-0.4-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 3; stroke-linecap: round"/>
+   </g>
+   <g id="eta-0.4-patch_4">
+    <path d="M 372.672 309.888
+Q 390.2976 302.6304 404.821735 296.649874
+" clip-path="url(#eta-0.4-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 3; stroke-linecap: round"/>
+    <path d="M 397.685396 296.127703
+L 404.821735 296.649874
+L 400.122195 302.045642
+z
+" clip-path="url(#eta-0.4-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 3; stroke-linecap: round"/>
+   </g>
+   <g id="eta-0.4-text_1">
+    <!-- $F^*$ -->
+    <g style="fill: var(--viz-ink)" transform="translate(496.55 267.148281)">
+     <text>
+      <tspan x="0" y="-0.654688" style="font-style: oblique; font-size: 17px; font-family:var(--viz-font); fill: var(--viz-ink)">F</tspan>
+      <tspan x="13.289098" y="-7.1625" style="font-size: 11.9px; font-family:var(--viz-font); fill: var(--viz-ink)">*</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-0.4-text_2">
+    <!-- $\eta\, h_m$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(233.44 337.04)">
+     <text>
+      <tspan x="0" y="-0.84375" style="font-style: oblique; font-size: 16px; font-family:var(--viz-font); fill: var(--viz-primary)">η</tspan>
+      <tspan x="12.738333" y="-0.84375" style="font-style: oblique; font-size: 16px; font-family:var(--viz-font); fill: var(--viz-primary)">h</tspan>
+      <tspan x="22.878958" y="1.78125" style="font-style: oblique; font-size: 11.2px; font-family:var(--viz-font); fill: var(--viz-primary)">m</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-0.4-text_3">
+    <!-- $F_0$ -->
+    <g style="fill: var(--viz-orange)" transform="translate(175.2 396.4925)">
+     <text>
+      <tspan x="0" y="-0.328125" style="font-style: oblique; font-size: 16px; font-family:var(--viz-font); fill: var(--viz-orange)">F</tspan>
+      <tspan x="9.203125" y="2.296875" style="font-size: 11.2px; font-family:var(--viz-font); fill: var(--viz-orange)">0</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-0.4-text_4">
+    <!-- $F_1$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(333.93 359.234687)">
+     <text>
+      <tspan x="0" y="-0.796875" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-primary)">F</tspan>
+      <tspan x="8.052734" y="1.5" style="font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-primary)">1</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-0.4-text_5">
+    <!-- $F_2$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(392.682 335.042687)">
+     <text>
+      <tspan x="0" y="-0.796875" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-primary)">F</tspan>
+      <tspan x="8.052734" y="1.5" style="font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-primary)">2</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-0.4-text_6">
+    <!-- $F_3$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(427.9332 320.553738)">
+     <text>
+      <tspan x="0" y="-0.796875" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-primary)">F</tspan>
+      <tspan x="8.052734" y="1.5" style="font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-primary)">3</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-0.4-text_7">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="756" y="168.900781" transform="rotate(-0 756 168.900781)">짧은 보폭: 더 많은 단계</text>
+   </g>
+   <g id="eta-0.4-text_8">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="47.070703" transform="rotate(-0 460.8 47.070703)">같은 방향, 다른 보폭</text>
+   </g>
+   <g id="eta-0.4-text_9">
+    <!-- $F_m = F_{m-1} + \eta\, h_m$ -->
+    <g style="fill: var(--viz-muted)" transform="translate(397.275 86.925)">
+     <text>
+      <tspan x="0" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">F</tspan>
+      <tspan x="37.679443" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">F</tspan>
+      <tspan x="94.928467" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">η</tspan>
+      <tspan x="106.870654" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">h</tspan>
+      <tspan x="8.62793" y="1.851562" style="font-style: oblique; font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">m</tspan>
+      <tspan x="46.307373" y="1.851562" style="font-style: oblique; font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">m</tspan>
+      <tspan x="116.37749" y="1.851562" style="font-style: oblique; font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">m</tspan>
+      <tspan x="22.188721" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="79.437744" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">+</tspan>
+      <tspan x="58.581299" y="1.851562" style="font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">−</tspan>
+      <tspan x="69.424805" y="1.851562" style="font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">1</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-0.4-patch_5">
+    <path d="M 216 384.48
+C 218.673247 384.48 221.237365 383.417908 223.127636 381.527636
+C 225.017908 379.637365 226.08 377.073247 226.08 374.4
+C 226.08 371.726753 225.017908 369.162635 223.127636 367.272364
+C 221.237365 365.382092 218.673247 364.32 216 364.32
+C 213.326753 364.32 210.762635 365.382092 208.872364 367.272364
+C 206.982092 369.162635 205.92 371.726753 205.92 374.4
+C 205.92 377.073247 206.982092 379.637365 208.872364 381.527636
+C 210.762635 383.417908 213.326753 384.48 216 384.48
+z
+" clip-path="url(#eta-0.4-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="eta-0.4-patch_6">
+    <path d="M 313.92 344.16
+C 316.593247 344.16 319.157365 343.097908 321.047636 341.207636
+C 322.937908 339.317365 324 336.753247 324 334.08
+C 324 331.406753 322.937908 328.842635 321.047636 326.952364
+C 319.157365 325.062092 316.593247 324 313.92 324
+C 311.246753 324 308.682635 325.062092 306.792364 326.952364
+C 304.902092 328.842635 303.84 331.406753 303.84 334.08
+C 303.84 336.753247 304.902092 339.317365 306.792364 341.207636
+C 308.682635 343.097908 311.246753 344.16 313.92 344.16
+z
+" clip-path="url(#eta-0.4-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="eta-0.4-patch_7">
+    <path d="M 372.672 319.968
+C 375.345247 319.968 377.909365 318.905908 379.799636 317.015636
+C 381.689908 315.125365 382.752 312.561247 382.752 309.888
+C 382.752 307.214753 381.689908 304.650635 379.799636 302.760364
+C 377.909365 300.870092 375.345247 299.808 372.672 299.808
+C 369.998753 299.808 367.434635 300.870092 365.544364 302.760364
+C 363.654092 304.650635 362.592 307.214753 362.592 309.888
+C 362.592 312.561247 363.654092 315.125365 365.544364 317.015636
+C 367.434635 318.905908 369.998753 319.968 372.672 319.968
+z
+" clip-path="url(#eta-0.4-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="eta-0.4-patch_8">
+    <path d="M 407.9232 305.4528
+C 410.596447 305.4528 413.160565 304.390708 415.050836 302.500436
+C 416.941108 300.610165 418.0032 298.046047 418.0032 295.3728
+C 418.0032 292.699553 416.941108 290.135435 415.050836 288.245164
+C 413.160565 286.354892 410.596447 285.2928 407.9232 285.2928
+C 405.249953 285.2928 402.685835 286.354892 400.795564 288.245164
+C 398.905292 290.135435 397.8432 292.699553 397.8432 295.3728
+C 397.8432 298.046047 398.905292 300.610165 400.795564 302.500436
+C 402.685835 304.390708 405.249953 305.4528 407.9232 305.4528
+z
+" clip-path="url(#eta-0.4-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="eta-0.4-patch_9">
+    <path d="M 717.696 139.68
+L 794.304 139.68
+L 794.304 105.12
+L 717.696 105.12
+z
+" clip-path="url(#eta-0.4-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="eta-0.4-text_10">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.676719" transform="rotate(-0 460.8 496.676719)">상태를 바꾸며 같은 방향, 다른 보폭의 판단 차이를 확인합니다.</text>
+   </g>
+   <g id="eta-0.4-line2d_5">
+    <path d="M 460.8 273.6
+" clip-path="url(#eta-0.4-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.5; stroke-linecap: square"/>
+    <defs>
+     <path id="eta-0.4-m9a56d8b09b" d="M 0 -10
+L -2.24514 -3.09017
+L -9.510565 -3.09017
+L -3.632713 1.18034
+L -5.877853 8.09017
+L -0 3.81966
+L 5.877853 8.09017
+L 3.632713 1.18034
+L 9.510565 -3.09017
+L 2.24514 -3.09017
+z
+" style="stroke: var(--viz-ink); stroke-linejoin: bevel"/>
+    </defs>
+    <g clip-path="url(#eta-0.4-p1d96caeb3b)">
+     <use xlink:href="#eta-0.4-m9a56d8b09b" x="460.8" y="273.6" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-linejoin: bevel"/>
+    </g>
+   </g>
+   <g id="eta-0.4-text_11">
+    <!-- $\eta = 0.4$ -->
+    <g style="fill: var(--viz-paper)" transform="translate(726.59 126.99)">
+     <text>
+      <tspan x="0" y="-0.375" style="font-style: oblique; font-size: 17px; font-family:var(--viz-font); fill: var(--viz-paper)">η</tspan>
+      <tspan x="14.086426" y="-0.375" style="font-size: 17px; font-family:var(--viz-font); fill: var(--viz-paper)">=</tspan>
+      <tspan x="31.642578" y="-0.375" style="font-size: 17px; font-family:var(--viz-font); fill: var(--viz-paper)">0</tspan>
+      <tspan x="42.458496" y="-0.375" style="font-size: 17px; font-family:var(--viz-font); fill: var(--viz-paper)">.</tspan>
+      <tspan x="47.862305" y="-0.375" style="font-size: 17px; font-family:var(--viz-font); fill: var(--viz-paper)">4</tspan>
+     </text>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="eta-0.4-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-s="eta-0.1"><svg role="img" aria-label="같은 방향, 다른 보폭 — 기술 값 — eta-0.1" aria-describedby="ml-09-01-function-space-step-eta-0.1-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="eta-0.1-figure_1">
+  <g id="eta-0.1-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="eta-0.1-axes_1">
+   <g id="eta-0.1-line2d_1">
+    <path d="M 748.8 273.6
+L 748.622593 268.041049
+L 748.090589 262.488947
+L 747.204645 256.950534
+L 745.965852 251.432632
+L 744.375735 245.942041
+L 742.436255 240.485524
+L 740.1498 235.069805
+L 737.519188 229.701554
+L 734.547658 224.387386
+L 731.238873 219.133847
+L 727.596908 213.947411
+L 723.626251 208.834466
+L 719.331793 203.801312
+L 714.718825 198.85415
+L 709.793031 193.999074
+L 704.560478 189.242067
+L 699.027613 184.588988
+L 693.201253 180.04557
+L 687.088575 175.61741
+L 680.697112 171.309965
+L 674.034736 167.128541
+L 667.109655 163.078289
+L 659.930402 159.164199
+L 652.505822 155.391094
+L 644.845061 151.763621
+L 636.957557 148.28625
+L 628.853027 144.963266
+L 620.541458 141.798761
+L 612.033087 138.796634
+L 603.338398 135.960585
+L 594.468103 133.294107
+L 585.433128 130.800485
+L 576.244607 128.482792
+L 566.913858 126.343882
+L 557.452378 124.386391
+L 547.871822 122.61273
+L 538.183994 121.025085
+L 528.400829 119.625412
+L 518.534381 118.415435
+L 508.596804 117.396644
+L 498.600341 116.570295
+L 488.557309 115.937407
+L 478.48008 115.498757
+L 468.381069 115.254888
+L 458.272718 115.206099
+L 448.16748 115.352451
+L 438.077806 115.693763
+L 428.016126 116.229614
+L 417.994835 116.959345
+L 408.02628 117.882057
+L 398.122742 118.996613
+L 388.296422 120.301639
+L 378.559426 121.795528
+L 368.92375 123.47644
+L 359.401266 125.342303
+L 350.003704 127.390819
+L 340.742642 129.619464
+L 331.629491 132.025492
+L 322.675477 134.605939
+L 313.891632 137.357627
+L 305.288777 140.277164
+L 296.877511 143.360955
+L 288.668198 146.605199
+L 280.670949 150.005901
+L 272.895619 153.55887
+L 265.351787 157.259729
+L 258.048745 161.103918
+L 250.995492 165.086702
+L 244.200718 169.203175
+L 237.672792 173.448263
+L 231.419759 177.816738
+L 225.44932 182.303218
+L 219.768833 186.902175
+L 214.385295 191.607943
+L 209.305339 196.414725
+L 204.535223 201.316599
+L 200.080824 206.307525
+L 195.94763 211.381356
+L 192.140733 216.53184
+L 188.664822 221.752631
+L 185.524181 227.037298
+L 182.722679 232.379331
+L 180.263767 237.772147
+L 178.150474 243.209102
+L 176.385403 248.683499
+L 174.970731 254.188593
+L 173.908198 259.717602
+L 173.199115 265.263714
+L 172.844355 270.820096
+L 172.844355 276.379904
+L 173.199115 281.936286
+L 173.908198 287.482398
+L 174.970731 293.011407
+L 176.385403 298.516501
+L 178.150474 303.990898
+L 180.263767 309.427853
+L 182.722679 314.820669
+L 185.524181 320.162702
+L 188.664822 325.447369
+L 192.140733 330.66816
+L 195.94763 335.818644
+L 200.080824 340.892475
+L 204.535223 345.883401
+L 209.305339 350.785275
+L 214.385295 355.592057
+L 219.768833 360.297825
+L 225.44932 364.896782
+L 231.419759 369.383262
+L 237.672792 373.751737
+L 244.200718 377.996825
+L 250.995492 382.113298
+L 258.048745 386.096082
+L 265.351787 389.940271
+L 272.895619 393.64113
+L 280.670949 397.194099
+L 288.668198 400.594801
+L 296.877511 403.839045
+L 305.288777 406.922836
+L 313.891632 409.842373
+L 322.675477 412.594061
+L 331.629491 415.174508
+L 340.742642 417.580536
+L 350.003704 419.809181
+L 359.401266 421.857697
+L 368.92375 423.72356
+L 378.559426 425.404472
+L 388.296422 426.898361
+L 398.122742 428.203387
+L 408.02628 429.317943
+L 417.994835 430.240655
+L 428.016126 430.970386
+L 438.077806 431.506237
+L 448.16748 431.847549
+L 458.272718 431.993901
+L 468.381069 431.945112
+L 478.48008 431.701243
+L 488.557309 431.262593
+L 498.600341 430.629705
+L 508.596804 429.803356
+L 518.534381 428.784565
+L 528.400829 427.574588
+L 538.183994 426.174915
+L 547.871822 424.58727
+L 557.452378 422.813609
+L 566.913858 420.856118
+L 576.244607 418.717208
+L 585.433128 416.399515
+L 594.468103 413.905893
+L 603.338398 411.239415
+L 612.033087 408.403366
+L 620.541458 405.401239
+L 628.853027 402.236734
+L 636.957557 398.91375
+L 644.845061 395.436379
+L 652.505822 391.808906
+L 659.930402 388.035801
+L 667.109655 384.121711
+L 674.034736 380.071459
+L 680.697112 375.890035
+L 687.088575 371.58259
+L 693.201253 367.15443
+L 699.027613 362.611012
+L 704.560478 357.957933
+L 709.793031 353.200926
+L 714.718825 348.34585
+L 719.331793 343.398688
+L 723.626251 338.365534
+L 727.596908 333.252589
+L 731.238873 328.066153
+L 734.547658 322.812614
+L 737.519188 317.498446
+L 740.1498 312.130195
+L 742.436255 306.714476
+L 744.375735 301.257959
+L 745.965852 295.767368
+L 747.204645 290.249466
+L 748.090589 284.711053
+L 748.622593 279.158951
+L 748.8 273.6
+L 748.8 273.6
+" clip-path="url(#eta-0.1-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.5; stroke-linecap: square"/>
+   </g>
+   <g id="eta-0.1-line2d_2">
+    <path d="M 668.16 273.6
+L 668.032267 269.597555
+L 667.649224 265.600042
+L 667.011344 261.612384
+L 666.119413 257.639495
+L 664.97453 253.68627
+L 663.578104 249.757578
+L 661.931856 245.858259
+L 660.037815 241.993119
+L 657.898314 238.166918
+L 655.515989 234.38437
+L 652.893774 230.650136
+L 650.034901 226.968815
+L 646.942891 223.344945
+L 643.621554 219.782988
+L 640.074982 216.287333
+L 636.307544 212.862288
+L 632.323881 209.512071
+L 628.128902 206.24081
+L 623.727774 203.052535
+L 619.12592 199.951175
+L 614.32901 196.940549
+L 609.342952 194.024368
+L 604.17389 191.206223
+L 598.828192 188.489587
+L 593.312444 185.877807
+L 587.633441 183.3741
+L 581.79818 180.981551
+L 575.81385 178.703108
+L 569.687823 176.541577
+L 563.427647 174.499621
+L 557.041034 172.579757
+L 550.535853 170.784349
+L 543.920117 169.11561
+L 537.201978 167.575595
+L 530.389712 166.166201
+L 523.491712 164.889166
+L 516.516476 163.746062
+L 509.472597 162.738297
+L 502.368754 161.867113
+L 495.213699 161.133584
+L 488.016246 160.538613
+L 480.785262 160.082933
+L 473.529657 159.767105
+L 466.258369 159.591519
+L 458.980357 159.556391
+L 451.704586 159.661764
+L 444.440021 159.907509
+L 437.195611 160.293322
+L 429.980281 160.818729
+L 422.802922 161.483081
+L 415.672374 162.285561
+L 408.597424 163.22518
+L 401.586787 164.30078
+L 394.6491 165.511037
+L 387.792911 166.854458
+L 381.026667 168.32939
+L 374.358702 169.934014
+L 367.797233 171.666354
+L 361.350343 173.524276
+L 355.025975 175.505491
+L 348.831919 177.607558
+L 342.775808 179.827888
+L 336.865102 182.163744
+L 331.107084 184.612249
+L 325.508846 187.170386
+L 320.077286 189.835005
+L 314.819097 192.602821
+L 309.740754 195.470426
+L 304.848517 198.434286
+L 300.14841 201.49075
+L 295.646226 204.636052
+L 291.347511 207.866317
+L 287.25756 211.177566
+L 283.381412 214.565719
+L 279.723844 218.026602
+L 276.289361 221.555951
+L 273.082193 225.149418
+L 270.106294 228.802576
+L 267.365328 232.510925
+L 264.862672 236.269894
+L 262.601411 240.074855
+L 260.584329 243.921118
+L 258.813912 247.803946
+L 257.292341 251.718554
+L 256.02149 255.66012
+L 255.002926 259.623787
+L 254.237903 263.604674
+L 253.727363 267.597874
+L 253.471936 271.598469
+L 253.471936 275.601531
+L 253.727363 279.602126
+L 254.237903 283.595326
+L 255.002926 287.576213
+L 256.02149 291.53988
+L 257.292341 295.481446
+L 258.813912 299.396054
+L 260.584329 303.278882
+L 262.601411 307.125145
+L 264.862672 310.930106
+L 267.365328 314.689075
+L 270.106294 318.397424
+L 273.082193 322.050582
+L 276.289361 325.644049
+L 279.723844 329.173398
+L 283.381412 332.634281
+L 287.25756 336.022434
+L 291.347511 339.333683
+L 295.646226 342.563948
+L 300.14841 345.70925
+L 304.848517 348.765714
+L 309.740754 351.729574
+L 314.819097 354.597179
+L 320.077286 357.364995
+L 325.508846 360.029614
+L 331.107084 362.587751
+L 336.865102 365.036256
+L 342.775808 367.372112
+L 348.831919 369.592442
+L 355.025975 371.694509
+L 361.350343 373.675724
+L 367.797233 375.533646
+L 374.358702 377.265986
+L 381.026667 378.87061
+L 387.792911 380.345542
+L 394.6491 381.688963
+L 401.586787 382.89922
+L 408.597424 383.97482
+L 415.672374 384.914439
+L 422.802922 385.716919
+L 429.980281 386.381271
+L 437.195611 386.906678
+L 444.440021 387.292491
+L 451.704586 387.538236
+L 458.980357 387.643609
+L 466.258369 387.608481
+L 473.529657 387.432895
+L 480.785262 387.117067
+L 488.016246 386.661387
+L 495.213699 386.066416
+L 502.368754 385.332887
+L 509.472597 384.461703
+L 516.516476 383.453938
+L 523.491712 382.310834
+L 530.389712 381.033799
+L 537.201978 379.624405
+L 543.920117 378.08439
+L 550.535853 376.415651
+L 557.041034 374.620243
+L 563.427647 372.700379
+L 569.687823 370.658423
+L 575.81385 368.496892
+L 581.79818 366.218449
+L 587.633441 363.8259
+L 593.312444 361.322193
+L 598.828192 358.710413
+L 604.17389 355.993777
+L 609.342952 353.175632
+L 614.32901 350.259451
+L 619.12592 347.248825
+L 623.727774 344.147465
+L 628.128902 340.95919
+L 632.323881 337.687929
+L 636.307544 334.337712
+L 640.074982 330.912667
+L 643.621554 327.417012
+L 646.942891 323.855055
+L 650.034901 320.231185
+L 652.893774 316.549864
+L 655.515989 312.81563
+L 657.898314 309.033082
+L 660.037815 305.206881
+L 661.931856 301.341741
+L 663.578104 297.442422
+L 664.97453 293.51373
+L 666.119413 289.560505
+L 667.011344 285.587616
+L 667.649224 281.599958
+L 668.032267 277.602445
+L 668.16 273.6
+L 668.16 273.6
+" clip-path="url(#eta-0.1-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.5; stroke-linecap: square"/>
+   </g>
+   <g id="eta-0.1-line2d_3">
+    <path d="M 593.28 273.6
+L 593.198393 271.042883
+L 592.953671 268.488916
+L 592.546137 265.941245
+L 591.976292 263.403011
+L 591.244838 260.877339
+L 590.352677 258.367341
+L 589.300908 255.87611
+L 588.090826 253.406715
+L 586.723923 250.962197
+L 585.201882 248.54557
+L 583.526578 246.159809
+L 581.700076 243.807854
+L 579.724625 241.492604
+L 577.60266 239.216909
+L 575.336794 236.983574
+L 572.92982 234.795351
+L 570.384702 232.654934
+L 567.704576 230.564962
+L 564.892745 228.528009
+L 561.952671 226.546584
+L 558.887978 224.623129
+L 555.702441 222.760013
+L 548.984678 219.223903
+L 541.832476 215.955675
+L 534.281071 212.97143
+L 526.367663 210.285869
+L 518.131239 207.912223
+L 509.612375 205.862186
+L 500.853038 204.145856
+L 491.896381 202.77169
+L 482.78653 201.746456
+L 473.568362 201.075207
+L 464.287292 200.761248
+L 454.989041 200.806127
+L 445.719418 201.209623
+L 436.524089 201.969746
+L 427.448354 203.082754
+L 418.536925 204.543162
+L 409.833704 206.343777
+L 401.381566 208.475726
+L 393.222151 210.928508
+L 385.395655 213.690039
+L 377.940637 216.746714
+L 370.893822 220.083475
+L 364.289926 223.683883
+L 361.16433 225.57746
+L 358.161484 227.530201
+L 355.285089 229.5397
+L 352.538687 231.60348
+L 349.925663 233.719
+L 347.449236 235.883654
+L 345.112456 238.094773
+L 342.918203 240.349635
+L 340.869179 242.645462
+L 338.96791 244.979424
+L 337.216737 247.348646
+L 335.617818 249.75021
+L 334.173123 252.181157
+L 332.884432 254.638492
+L 331.753333 257.119187
+L 330.781218 259.620187
+L 329.969286 262.13841
+L 329.318536 264.670753
+L 328.829771 267.214097
+L 328.503593 269.765309
+L 328.340403 272.321244
+L 328.340403 274.878756
+L 328.503593 277.434691
+L 328.829771 279.985903
+L 329.318536 282.529247
+L 329.969286 285.06159
+L 330.781218 287.579813
+L 331.753333 290.080813
+L 332.884432 292.561508
+L 334.173123 295.018843
+L 335.617818 297.44979
+L 337.216737 299.851354
+L 338.96791 302.220576
+L 340.869179 304.554538
+L 342.918203 306.850365
+L 345.112456 309.105227
+L 347.449236 311.316346
+L 349.925663 313.481
+L 352.538687 315.59652
+L 355.285089 317.6603
+L 358.161484 319.669799
+L 361.16433 321.62254
+L 364.289926 323.516117
+L 367.534423 325.348198
+L 374.363985 328.81892
+L 381.619371 332.017608
+L 389.264837 334.928504
+L 397.262719 337.537268
+L 405.573615 339.831047
+L 414.156582 341.798541
+L 422.969336 343.430057
+L 431.968461 344.717558
+L 441.109624 345.654701
+L 450.347791 346.236869
+L 459.63745 346.461194
+L 468.932837 346.326572
+L 478.188157 345.833664
+L 487.357815 344.9849
+L 496.396637 343.784461
+L 505.260094 342.23826
+L 513.904519 340.353916
+L 522.287327 338.140711
+L 530.36722 335.609548
+L 538.104393 332.772898
+L 545.460728 329.644734
+L 552.399985 326.240468
+L 558.887978 322.576871
+L 561.952671 320.653416
+L 564.892745 318.671991
+L 567.704576 316.635038
+L 570.384702 314.545066
+L 572.92982 312.404649
+L 575.336794 310.216426
+L 577.60266 307.983091
+L 579.724625 305.707396
+L 581.700076 303.392146
+L 583.526578 301.040191
+L 585.201882 298.65443
+L 586.723923 296.237803
+L 588.090826 293.793285
+L 589.300908 291.32389
+L 590.352677 288.832659
+L 591.244838 286.322661
+L 591.976292 283.796989
+L 592.546137 281.258755
+L 592.953671 278.711084
+L 593.198393 276.157117
+L 593.28 273.6
+L 593.28 273.6
+" clip-path="url(#eta-0.1-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.5; stroke-linecap: square"/>
+   </g>
+   <g id="eta-0.1-line2d_4">
+    <path d="M 524.16 273.6
+L 524.00393 271.155568
+L 523.536487 268.723179
+L 522.759976 266.314815
+L 521.678221 263.942342
+L 520.296552 261.617446
+L 518.621775 259.351583
+L 516.662142 257.155913
+L 514.427305 255.041255
+L 511.928276 253.018025
+L 509.177365 251.096192
+L 506.188124 249.285224
+L 502.975281 247.594041
+L 499.554662 246.030975
+L 495.943121 244.603727
+L 492.158448 243.319329
+L 488.219288 242.184107
+L 484.145049 241.203654
+L 479.955801 240.382801
+L 475.672182 239.725591
+L 471.315297 239.235262
+L 466.906608 238.914229
+L 462.467835 238.764075
+L 458.020846 238.785539
+L 453.587548 238.978515
+L 449.189782 239.342053
+L 444.849213 239.874361
+L 440.587225 240.572817
+L 436.424815 241.43398
+L 432.382488 242.453608
+L 428.480159 243.626678
+L 424.737053 244.94741
+L 421.171609 246.409298
+L 417.801393 248.00514
+L 414.643008 249.727075
+L 411.712014 251.566618
+L 409.02285 253.514708
+L 406.588765 255.561747
+L 404.421749 257.697652
+L 402.532479 259.911898
+L 400.930261 262.193579
+L 399.622989 264.531453
+L 398.617104 266.914002
+L 397.917561 269.329491
+L 397.527805 271.766017
+L 397.449758 274.211579
+L 397.683804 276.654127
+L 398.228789 279.08163
+L 399.082029 281.482128
+L 400.23932 283.843794
+L 401.694961 286.154995
+L 403.441781 288.404344
+L 405.471175 290.580761
+L 407.773143 292.673522
+L 410.336347 294.672318
+L 413.148158 296.567302
+L 416.194724 298.349138
+L 419.461036 300.009049
+L 422.931003 301.538856
+L 426.587531 302.931024
+L 430.412605 304.178693
+L 434.387381 305.275718
+L 438.492278 306.216693
+L 442.707074 306.996984
+L 447.011003 307.612745
+L 451.382864 308.060944
+L 455.801117 308.339372
+L 460.243998 308.446658
+L 464.689617 308.382273
+L 469.116075 308.146535
+L 473.501564 307.740604
+L 477.824479 307.166481
+L 482.063523 306.426994
+L 486.197814 305.525786
+L 490.206983 304.467296
+L 494.071279 303.25674
+L 497.771666 301.900082
+L 501.289913 300.404003
+L 504.608689 298.775876
+L 507.711642 297.023721
+L 510.583487 295.15617
+L 513.210075 293.182423
+L 515.578467 291.112204
+L 517.676995 288.955711
+L 519.49532 286.72357
+L 521.024485 284.426775
+L 522.256956 282.076643
+L 523.186662 279.684751
+L 523.809022 277.262883
+L 524.12097 274.822969
+L 524.16 273.6
+L 524.16 273.6
+" clip-path="url(#eta-0.1-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.5; stroke-linecap: square"/>
+   </g>
+   <g id="eta-0.1-patch_2">
+    <path d="M 216 374.4
+Q 228.24 369.36 237.378535 365.597074
+" clip-path="url(#eta-0.1-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 3; stroke-linecap: round"/>
+    <path d="M 230.242196 365.074903
+L 237.378535 365.597074
+L 232.678995 370.992842
+z
+" clip-path="url(#eta-0.1-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 3; stroke-linecap: round"/>
+   </g>
+   <g id="eta-0.1-patch_3">
+    <path d="M 240.48 364.32
+Q 251.496 359.784 259.410535 356.525074
+" clip-path="url(#eta-0.1-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 3; stroke-linecap: round"/>
+    <path d="M 252.274196 356.002903
+L 259.410535 356.525074
+L 254.710995 361.920842
+z
+" clip-path="url(#eta-0.1-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 3; stroke-linecap: round"/>
+   </g>
+   <g id="eta-0.1-patch_4">
+    <path d="M 262.512 355.248
+Q 272.4264 351.1656 279.239335 348.360274
+" clip-path="url(#eta-0.1-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 3; stroke-linecap: round"/>
+    <path d="M 272.102996 347.838103
+L 279.239335 348.360274
+L 274.539795 353.756042
+z
+" clip-path="url(#eta-0.1-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 3; stroke-linecap: round"/>
+   </g>
+   <g id="eta-0.1-text_1">
+    <!-- $F^*$ -->
+    <g style="fill: var(--viz-ink)" transform="translate(496.55 267.148281)">
+     <text>
+      <tspan x="0" y="-0.654688" style="font-style: oblique; font-size: 17px; font-family:var(--viz-font); fill: var(--viz-ink)">F</tspan>
+      <tspan x="13.289098" y="-7.1625" style="font-size: 11.9px; font-family:var(--viz-font); fill: var(--viz-ink)">*</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-0.1-text_2">
+    <!-- $\eta\, h_m$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(196.72 352.16)">
+     <text>
+      <tspan x="0" y="-0.84375" style="font-style: oblique; font-size: 16px; font-family:var(--viz-font); fill: var(--viz-primary)">η</tspan>
+      <tspan x="12.738333" y="-0.84375" style="font-style: oblique; font-size: 16px; font-family:var(--viz-font); fill: var(--viz-primary)">h</tspan>
+      <tspan x="22.878958" y="1.78125" style="font-style: oblique; font-size: 11.2px; font-family:var(--viz-font); fill: var(--viz-primary)">m</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-0.1-text_3">
+    <!-- $F_0$ -->
+    <g style="fill: var(--viz-orange)" transform="translate(175.2 396.4925)">
+     <text>
+      <tspan x="0" y="-0.328125" style="font-style: oblique; font-size: 16px; font-family:var(--viz-font); fill: var(--viz-orange)">F</tspan>
+      <tspan x="9.203125" y="2.296875" style="font-size: 11.2px; font-family:var(--viz-font); fill: var(--viz-orange)">0</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-0.1-text_4">
+    <!-- $F_1$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(260.49 389.474687)">
+     <text>
+      <tspan x="0" y="-0.796875" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-primary)">F</tspan>
+      <tspan x="8.052734" y="1.5" style="font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-primary)">1</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-0.1-text_5">
+    <!-- $F_2$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(282.522 380.402687)">
+     <text>
+      <tspan x="0" y="-0.796875" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-primary)">F</tspan>
+      <tspan x="8.052734" y="1.5" style="font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-primary)">2</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-0.1-text_6">
+    <!-- $F_3$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(302.3508 372.264138)">
+     <text>
+      <tspan x="0" y="-0.796875" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-primary)">F</tspan>
+      <tspan x="8.052734" y="1.5" style="font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-primary)">3</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-0.1-text_7">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="756" y="168.900781" transform="rotate(-0 756 168.900781)">매우 작은 보폭: 많은 단계</text>
+   </g>
+   <g id="eta-0.1-text_8">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="47.070703" transform="rotate(-0 460.8 47.070703)">같은 방향, 다른 보폭</text>
+   </g>
+   <g id="eta-0.1-text_9">
+    <!-- $F_m = F_{m-1} + \eta\, h_m$ -->
+    <g style="fill: var(--viz-muted)" transform="translate(397.275 86.925)">
+     <text>
+      <tspan x="0" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">F</tspan>
+      <tspan x="37.679443" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">F</tspan>
+      <tspan x="94.928467" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">η</tspan>
+      <tspan x="106.870654" y="-0.609375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">h</tspan>
+      <tspan x="8.62793" y="1.851562" style="font-style: oblique; font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">m</tspan>
+      <tspan x="46.307373" y="1.851562" style="font-style: oblique; font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">m</tspan>
+      <tspan x="116.37749" y="1.851562" style="font-style: oblique; font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">m</tspan>
+      <tspan x="22.188721" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="79.437744" y="-0.609375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">+</tspan>
+      <tspan x="58.581299" y="1.851562" style="font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">−</tspan>
+      <tspan x="69.424805" y="1.851562" style="font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">1</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="eta-0.1-patch_5">
+    <path d="M 216 384.48
+C 218.673247 384.48 221.237365 383.417908 223.127636 381.527636
+C 225.017908 379.637365 226.08 377.073247 226.08 374.4
+C 226.08 371.726753 225.017908 369.162635 223.127636 367.272364
+C 221.237365 365.382092 218.673247 364.32 216 364.32
+C 213.326753 364.32 210.762635 365.382092 208.872364 367.272364
+C 206.982092 369.162635 205.92 371.726753 205.92 374.4
+C 205.92 377.073247 206.982092 379.637365 208.872364 381.527636
+C 210.762635 383.417908 213.326753 384.48 216 384.48
+z
+" clip-path="url(#eta-0.1-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="eta-0.1-patch_6">
+    <path d="M 240.48 374.4
+C 243.153247 374.4 245.717365 373.337908 247.607636 371.447636
+C 249.497908 369.557365 250.56 366.993247 250.56 364.32
+C 250.56 361.646753 249.497908 359.082635 247.607636 357.192364
+C 245.717365 355.302092 243.153247 354.24 240.48 354.24
+C 237.806753 354.24 235.242635 355.302092 233.352364 357.192364
+C 231.462092 359.082635 230.4 361.646753 230.4 364.32
+C 230.4 366.993247 231.462092 369.557365 233.352364 371.447636
+C 235.242635 373.337908 237.806753 374.4 240.48 374.4
+z
+" clip-path="url(#eta-0.1-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="eta-0.1-patch_7">
+    <path d="M 262.512 365.328
+C 265.185247 365.328 267.749365 364.265908 269.639636 362.375636
+C 271.529908 360.485365 272.592 357.921247 272.592 355.248
+C 272.592 352.574753 271.529908 350.010635 269.639636 348.120364
+C 267.749365 346.230092 265.185247 345.168 262.512 345.168
+C 259.838753 345.168 257.274635 346.230092 255.384364 348.120364
+C 253.494092 350.010635 252.432 352.574753 252.432 355.248
+C 252.432 357.921247 253.494092 360.485365 255.384364 362.375636
+C 257.274635 364.265908 259.838753 365.328 262.512 365.328
+z
+" clip-path="url(#eta-0.1-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="eta-0.1-patch_8">
+    <path d="M 282.3408 357.1632
+C 285.014047 357.1632 287.578165 356.101108 289.468436 354.210836
+C 291.358708 352.320565 292.4208 349.756447 292.4208 347.0832
+C 292.4208 344.409953 291.358708 341.845835 289.468436 339.955564
+C 287.578165 338.065292 285.014047 337.0032 282.3408 337.0032
+C 279.667553 337.0032 277.103435 338.065292 275.213164 339.955564
+C 273.322892 341.845835 272.2608 344.409953 272.2608 347.0832
+C 272.2608 349.756447 273.322892 352.320565 275.213164 354.210836
+C 277.103435 356.101108 279.667553 357.1632 282.3408 357.1632
+z
+" clip-path="url(#eta-0.1-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="eta-0.1-patch_9">
+    <path d="M 717.696 139.68
+L 794.304 139.68
+L 794.304 105.12
+L 717.696 105.12
+z
+" clip-path="url(#eta-0.1-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="eta-0.1-text_10">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.676719" transform="rotate(-0 460.8 496.676719)">상태를 바꾸며 같은 방향, 다른 보폭의 판단 차이를 확인합니다.</text>
+   </g>
+   <g id="eta-0.1-line2d_5">
+    <path d="M 460.8 273.6
+" clip-path="url(#eta-0.1-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 1.5; stroke-linecap: square"/>
+    <defs>
+     <path id="eta-0.1-m9a56d8b09b" d="M 0 -10
+L -2.24514 -3.09017
+L -9.510565 -3.09017
+L -3.632713 1.18034
+L -5.877853 8.09017
+L -0 3.81966
+L 5.877853 8.09017
+L 3.632713 1.18034
+L 9.510565 -3.09017
+L 2.24514 -3.09017
+z
+" style="stroke: var(--viz-ink); stroke-linejoin: bevel"/>
+    </defs>
+    <g clip-path="url(#eta-0.1-p1d96caeb3b)">
+     <use xlink:href="#eta-0.1-m9a56d8b09b" x="460.8" y="273.6" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-linejoin: bevel"/>
+    </g>
+   </g>
+   <g id="eta-0.1-text_11">
+    <!-- $\eta = 0.1$ -->
+    <g style="fill: var(--viz-paper)" transform="translate(726.59 126.99)">
+     <text>
+      <tspan x="0" y="-0.375" style="font-style: oblique; font-size: 17px; font-family:var(--viz-font); fill: var(--viz-paper)">η</tspan>
+      <tspan x="14.086426" y="-0.375" style="font-size: 17px; font-family:var(--viz-font); fill: var(--viz-paper)">=</tspan>
+      <tspan x="31.642578" y="-0.375" style="font-size: 17px; font-family:var(--viz-font); fill: var(--viz-paper)">0</tspan>
+      <tspan x="42.458496" y="-0.375" style="font-size: 17px; font-family:var(--viz-font); fill: var(--viz-paper)">.</tspan>
+      <tspan x="47.862305" y="-0.375" style="font-size: 17px; font-family:var(--viz-font); fill: var(--viz-paper)">1</tspan>
+     </text>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="eta-0.1-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div>
+<div class="note" id="state-descriptions" aria-live="polite"><div class="state-description" id="ml-09-01-function-space-step-eta-1.0-description" data-s="eta-1.0" hidden><p class="desktop-story">원인: 학습률 eta를 1.0으로 두어 트리 출력을 전부 반영하기 때문입니다. 화면: 목표 방향으로 가장 긴 갱신 화살표가 표시됩니다. 판단: 빠른 이동 대신 과도한 갱신 위험이 크다는 점을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>기술 값 — eta 1.0</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>학습률 eta를 1.0으로 두어 트리 출력을 전부 반영하기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>목표 방향으로 가장 긴 갱신 화살표가 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row evidence-context"><span class="evidence-row-key">선택 근거</span><div class="evidence-items"><span class="evidence-item">학습률 η = 1.0</span><span class="evidence-item">함수 경로 F0 → F1 → F2 → F3</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">Fm=Fm−1+ηhm</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">큰 보폭 한 번으로 F*에 도달합니다</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>빠른 이동 대신 과도한 갱신 위험이 크다는 점을 확인할 수 있습니다.</p></div></div></div></div><div class="state-description on" id="ml-09-01-function-space-step-eta-0.4-description" data-s="eta-0.4"><p class="desktop-story">원인: 학습률 eta를 0.4로 줄여 트리 출력의 일부만 반영하기 때문입니다. 화면: 같은 방향의 중간 길이 갱신 화살표가 표시됩니다. 판단: 속도와 제어 가능성 사이의 절충을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>기술 값 — eta 0.4</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>학습률 eta를 0.4로 줄여 트리 출력의 일부만 반영하기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>같은 방향의 중간 길이 갱신 화살표가 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row evidence-context"><span class="evidence-row-key">선택 근거</span><div class="evidence-items"><span class="evidence-item">학습률 η = 0.4</span><span class="evidence-item">함수 경로 F0 → F1 → F2 → F3</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">Fm=Fm−1+ηhm</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>속도와 제어 가능성 사이의 절충을 확인할 수 있습니다.</p></div></div></div></div><div class="state-description" id="ml-09-01-function-space-step-eta-0.1-description" data-s="eta-0.1" hidden><p class="desktop-story">원인: 학습률 eta를 0.1로 낮춰 한 번에 조금만 반영하기 때문입니다. 화면: 가장 짧은 갱신 화살표가 표시됩니다. 판단: 보폭은 안정적이지만 더 많은 트리가 필요하다는 점을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>기술 값 — eta 0.1</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>학습률 eta를 0.1로 낮춰 한 번에 조금만 반영하기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>가장 짧은 갱신 화살표가 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row evidence-context"><span class="evidence-row-key">선택 근거</span><div class="evidence-items"><span class="evidence-item">학습률 η = 0.1</span><span class="evidence-item">함수 경로 F0 → F1 → F2 → F3</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">Fm=Fm−1+ηhm</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>보폭은 안정적이지만 더 많은 트리가 필요하다는 점을 확인할 수 있습니다.</p></div></div></div></div></div>
+<p class="math-equivalent" aria-label="수식과 수치의 텍스트 표현"><strong>수치 확인</strong> — eta=0.4인 첫 이동 비율을 fixture에서 다시 계산한 기준값은 0.4입니다.</p>
+<script type="application/json" id="viz-language-en">{"title_en": "같은 방향, 다른 보폭", "section_en": "residual-boosting", "states": [{"id": "eta-1.0", "label_en": "eta 1.0", "alt_en": "Learning rate 1.0 takes a full step eta*h toward the target, risking overshoot."}, {"id": "eta-0.4", "label_en": "eta 0.4", "alt_en": "Learning rate 0.4 takes a shorter step, landing closer under control."}, {"id": "eta-0.1", "label_en": "eta 0.1", "alt_en": "Learning rate 0.1 takes a small cautious step that needs many rounds to arrive."}], "learner_strings_en": ["$F^*$", "$F_0$", "$F_1$", "$F_2$", "$F_3$", "$F_m = F_{m-1} + \\eta\\, h_m$", "$\\eta = 0.1$", "$\\eta = 0.4$", "$\\eta = 1.0$", "$\\eta\\, h_m$", "1 big step lands on $F^*$", "eta 0.1", "eta 0.4", "eta 1.0", "eta-0.1", "eta-0.4", "eta-1.0", "shorter steps: more rounds", "tiny steps: many rounds", "원인: 학습률 eta를 0.1로 낮춰 한 번에 조금만 반영하기 때문입니다. 화면: 가장 짧은 갱신 화살표가 표시됩니다. 판단: 보폭은 안정적이지만 더 많은 트리가 필요하다는 점을 확인할 수 있습니다.", "원인: 학습률 eta를 0.4로 줄여 트리 출력의 일부만 반영하기 때문입니다. 화면: 같은 방향의 중간 길이 갱신 화살표가 표시됩니다. 판단: 속도와 제어 가능성 사이의 절충을 확인할 수 있습니다.", "원인: 학습률 eta를 1.0으로 두어 트리 출력을 전부 반영하기 때문입니다. 화면: 목표 방향으로 가장 긴 갱신 화살표가 표시됩니다. 판단: 빠른 이동 대신 과도한 갱신 위험이 크다는 점을 확인할 수 있습니다."], "legacy_source": "src/ml-09-01-function-space-step.py"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"start_x": 30, "target_x": 64, "landing_x": 43.6}, "claims": [{"id": "step-fraction", "shown_as": "eta=0.4인 첫 이동 비율", "js": "(landing_x-start_x)/(target_x-start_x)", "ref": "(landing_x-start_x)/(target_x-start_x)", "value": 0.4, "tol": 1e-09, "in_asset": "eta 0.4"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function mean(xs){return xs.reduce(function(a,b){return a+b;},0)/xs.length;}
+function mse(a,b){return mean(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+function sigmoid(z){return 1/(1+Math.exp(-z));}
+function firstRound(eta,target,maxRound){for(var n=1;n<=maxRound;n++){if(1-Math.pow(1-eta,n)>=target)return n;}return null;}
+function gain(gl,hl,gr,hr,lam,gamma){var s=function(g,h){return g*g/(h+lam);};return .5*(s(gl,hl)+s(gr,hr)-s(gl+gr,hl+hr))-gamma;}
+function bestHistGain(gs,hs,lam){var best=-Infinity;for(var k=0;k<gs.length-1;k++){var gl=gs.slice(0,k+1).reduce(function(a,b){return a+b;},0),hl=hs.slice(0,k+1).reduce(function(a,b){return a+b;},0),gr=gs.slice(k+1).reduce(function(a,b){return a+b;},0),hr=hs.slice(k+1).reduce(function(a,b){return a+b;},0);best=Math.max(best,gain(gl,hl,gr,hr,lam,0));}return best;}
+function binCount(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function smoothedRate(pos,total,prior){return (pos+prior)/(total+2*prior);}
+function argmin1(xs){var k=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[k])k=i;return k+1;}
+function stopRound(losses,patience,minDelta){var best=Infinity,stale=0;for(var i=0;i<losses.length;i++){if(losses[i]<best-minDelta){best=losses[i];stale=0;}else{stale++;if(stale>=patience)return i+1;}}return losses.length;}
+function bestFeasibleTrees(rows,cap,floor){var ok=rows.filter(function(r){return r[0]<=cap&&r[1]>=floor;});ok.sort(function(a,b){return b[1]-a[1];});return ok[0][2];}
+function psi(ref,live){var sr=ref.reduce(function(a,b){return a+b;},0),sl=live.reduce(function(a,b){return a+b;},0),z=0;for(var i=0;i<ref.length;i++){var p=ref[i]/sr,q=live[i]/sl;z+=(q-p)*Math.log(q/p);}return z;}
+return {mean:mean,mse:mse,sigmoid:sigmoid,firstRound:firstRound,gain:gain,bestHistGain:bestHistGain,binCount:binCount,smoothedRate:smoothedRate,argmin1:argmin1,stopRound:stopRound,bestFeasibleTrees:bestFeasibleTrees,psi:psi};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll(".steps button"),fs=document.querySelectorAll(".frame"),ds=document.querySelectorAll(".state-description");bs.forEach(function(b){b.onclick=function(){bs.forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false");});fs.forEach(function(f){f.classList.toggle("on",f.dataset.s===b.dataset.s);});ds.forEach(function(d){var active=d.dataset.s===b.dataset.s;d.classList.toggle("on",active);d.hidden=!active;});};});})();</script>
+</body></html>

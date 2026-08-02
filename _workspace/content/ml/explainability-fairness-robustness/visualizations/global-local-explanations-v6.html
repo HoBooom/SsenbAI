@@ -1,6 +1,6 @@
-<!-- Purpose: the non-diagnosis boundary of a medical education demo — what feature-contribution views may show versus what clinical use forbids without validation. Data: hardcoded fixture, deterministic. No randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Non-diagnosis boundary of an education demo</title><style>
+<!-- DESIGN v3.1 · source-sha256=8b556b2fc6641bbaa48f925fa11414a6fc1d01459760c6bb2f5b5dbd404351e7 · Source note: Purpose: the non-diagnosis boundary of a medical education demo — what feature-contribution views may show versus what clinical use forbids without validation. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>의료 교육 예시의 금지 경계</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -27,43 +27,67 @@ tr.hi td:first-child{font-weight:900}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
 .cell .v{font-size:13.5px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.25}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-</style></head><body>
-<div class="kicker">Boundary of use</div>
-<h1>Medical education demo: the non-diagnosis boundary</h1>
-<div class="steps" id="tabs" role="group" aria-label="use scenario"></div>
-<div class="stage"><table aria-label="allowed versus forbidden use of the education demo">
-<thead><tr><th>use scenario</th><th>allowed</th><th>forbidden</th><th>required evidence & reviewers</th></tr></thead>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">사용 경계</div>
+<h1>의료 교육 예시의 금지 경계</h1>
+<div class="steps" id="tabs" role="group" aria-label="의료 교육 예시의 금지 경계 인터랙티브 시각자료"></div>
+<div class="stage"><table aria-label="의료 교육 예시의 금지 경계 인터랙티브 시각자료">
+<thead><tr><th>사용 시나리오</th><th>허용</th><th>금지</th><th>필요 근거·검토자</th></tr></thead>
 <tbody id="tb"></tbody></table>
 <div class="verdict" id="verdict">-</div></div>
 <div class="readout">
-<div class="cell"><div class="k">may show</div><div class="v" id="may">-</div></div>
-<div class="cell"><div class="k">must never claim</div><div class="v" id="never" style="color:var(--viz-accent)">-</div></div>
+<div class="cell"><div class="k">표시 허용</div><div class="v" id="may">-</div></div>
+<div class="cell"><div class="k">금지 주장</div><div class="v" id="never" style="color:var(--viz-accent)">-</div></div>
 </div>
 <p class="note" id="story"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["Education use", "Clinical use"];(function(){
 var ROWS=[
- ["Education demo: view feature contributions","study & discuss model behavior","justify a patient's diagnosis or treatment","non-diagnostic warning label on every view"],
- ["Clinical decision support","none, as-is","using the education model in real care","external validation (site, devices, population) + specialist & regulatory review"]];
+ ["교육 시연: 특징 기여 확인","모델 행동을 학습하고 토론","환자의 진단·치료를 정당화","모든 화면에 비진단 경고 표시"],
+ ["임상 의사결정 지원","현재 상태로는 없음","교육 모델을 실제 진료에 사용","기관·기기·집단 외부 검증과 전문의·규제 검토"]];
 var STATES=[
- {btn:"Education use",verdict:"ALLOWED: with a non-diagnostic warning label",color:"var(--viz-green)",
-  may:"model behavior, for learning & discussion",never:"a diagnosis or treatment justification",
-  note:"For teaching, students may inspect which features moved this model's output. The gate is the label: every view says this is a demonstration, not medical advice."},
- {btn:"Clinical use",verdict:"STOP: an explanation is not a clearance",color:"var(--viz-accent)",
-  may:"nothing, until validated",never:"that having an explanation makes it safe",
-  note:"Crossing into care requires external validation on the target site, devices and population, plus specialist and regulatory review. A contribution chart provides none of that."}];
-var tabs=document.getElementById('tabs');
-STATES.forEach(function(c,i){var b=document.createElement('button');b.textContent=c.btn;
+ {btn:"교육용",verdict:"허용: 비진단 경고를 표시한 경우",color:"var(--viz-green)",
+  may:"학습·토론을 위한 모델 행동",never:"진단·치료를 정당화하는 근거",
+  note:"비진단 경고와 함께 모델 행동을 학습 목적으로만 봅니다."},
+ {btn:"임상 사용",verdict:"중지: 설명이 사용 승인은 아닙니다",color:"var(--viz-accent)",
+  may:"검증 전에는 없음",never:"설명이 있으면 안전하다는 주장",
+  note:"외부 검증·전문의·규제 근거가 없어 실제 진료 사용을 차단합니다."}];
+var tabs=document.getElementById("tabs");
+STATES.forEach(function(c,i){var b=document.createElement('button');b.textContent=c.btn;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
  b.setAttribute('aria-pressed',i===0?'true':'false');b.onclick=function(){render(i)};tabs.appendChild(b);});
 function render(k){
  tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===k?'true':'false')});
  var h='';
  ROWS.forEach(function(r,i){
   h+='<tr'+(i===k?' class="hi"':'')+'><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>';});
- document.getElementById('tb').innerHTML=h;
- var v=document.getElementById('verdict');
+ document.getElementById("tb").innerHTML=h;
+ var v=document.getElementById("verdict");
  v.textContent=STATES[k].verdict;v.style.color=STATES[k].color;v.style.borderColor=STATES[k].color;
- document.getElementById('may').textContent=STATES[k].may;
- document.getElementById('never').textContent=STATES[k].never;
- document.getElementById('story').textContent=STATES[k].note;
+ document.getElementById("may").textContent=STATES[k].may;
+ document.getElementById("never").textContent=STATES[k].never;
+ document.getElementById("story").textContent=STATES[k].note;
 }
-render(0);})();</script></body></html>
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="global-local-explanations-v6-state-1-description">원인: 교육용 조건을 선택했습니다. 화면 변화: 비진단 경고와 함께 모델 행동을 학습 목적으로만 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 교육용 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="global-local-explanations-v6-state-2-description">원인: 임상 사용 조건을 선택했습니다. 화면 변화: 외부 검증·전문의·규제 근거가 없어 실제 진료 사용을 차단합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 임상 사용 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Medical education demo: the non-diagnosis boundary", "states_en": ["Education use", "Clinical use"], "learner_strings_en": ["'+r[0]+'", "'+r[1]+'", "'+r[2]+'", "'+r[3]+'", "';});\n document.getElementById('tb').innerHTML=h;\n var v=document.getElementById('verdict');\n v.textContent=STATES[k].verdict;v.style.color=STATES[k].color;v.style.borderColor=STATES[k].color;\n document.getElementById('may').textContent=STATES[k].may;\n document.getElementById('never').textContent=STATES[k].never;\n document.getElementById('story').textContent=STATES[k].note;\n}\nrender(0);})();", "(function(){\nvar ROWS=[\n [\"Education demo: view feature contributions\",\"study & discuss model behavior\",\"justify a patient's diagnosis or treatment\",\"non-diagnostic warning label on every view\"],\n [\"Clinical decision support\",\"none, as-is\",\"using the education model in real care\",\"external validation (site, devices, population) + specialist & regulatory review\"]];\nvar STATES=[\n {btn:\"Education use\",verdict:\"ALLOWED: with a non-diagnostic warning label\",color:\"var(--viz-green)\",\n  may:\"model behavior, for learning & discussion\",never:\"a diagnosis or treatment justification\",\n  note:\"For teaching, students may inspect which features moved this model's output. The gate is the label: every view says this is a demonstration, not medical advice.\"},\n {btn:\"Clinical use\",verdict:\"STOP: an explanation is not a clearance\",color:\"var(--viz-accent)\",\n  may:\"nothing, until validated\",never:\"that having an explanation makes it safe\",\n  note:\"Crossing into care requires external validation on the target site, devices and population, plus specialist and regulatory review. A contribution chart provides none of that.\"}];\nvar tabs=document.getElementById('tabs');\nSTATES.forEach(function(c,i){var b=document.createElement('button');b.textContent=c.btn;\n b.setAttribute('aria-pressed',i===0?'true':'false');b.onclick=function(){render(i)};tabs.appendChild(b);});\nfunction render(k){\n tabs.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===k?'true':'false')});\n var h='';\n ROWS.forEach(function(r,i){\n  h+='", "ALLOWED: with a non-diagnostic warning label", "Boundary of use", "Clinical decision support", "Clinical use", "Crossing into care requires external validation on the target site, devices and population, plus specialist and regulatory review. A contribution chart provides none of that.", "Education demo: view feature contributions", "Education use", "For teaching, students may inspect which features moved this model's output. The gate is the label: every view says this is a demonstration, not medical advice.", "Inter", "Medical education demo: the non-diagnosis boundary", "Non-diagnosis boundary of an education demo", "Pretendard", "STOP: an explanation is not a clearance", "a diagnosis or treatment justification", "allowed", "allowed versus forbidden use of the education demo", "external validation (site, devices, population) + specialist & regulatory review", "forbidden", "group", "justify a patient's diagnosis or treatment", "may show", "model behavior, for learning & discussion", "must never claim", "non-diagnostic warning label on every view", "none, as-is", "nothing, until validated", "required evidence & reviewers", "study & discuss model behavior", "that having an explanation makes it safe", "use scenario", "using the education model in real care", "width=device-width,initial-scale=1"], "source_sha256": "8b556b2fc6641bbaa48f925fa11414a6fc1d01459760c6bb2f5b5dbd404351e7"}</script>
+<script type="application/json" id="viz-math">{"kind": "diagram", "fixture": {}, "claims": []}</script>
+
+<script>(function(){
+var states=[{"label": "교육용", "description_id": "global-local-explanations-v6-state-1-description", "description": "원인: 교육용 조건을 선택했습니다. 화면 변화: 비진단 경고와 함께 모델 행동을 학습 목적으로만 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 교육용 조건의 영향을 확인할 수 있습니다."}, {"label": "임상 사용", "description_id": "global-local-explanations-v6-state-2-description", "description": "원인: 임상 사용 조건을 선택했습니다. 화면 변화: 외부 검증·전문의·규제 근거가 없어 실제 진료 사용을 차단합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 임상 사용 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"의료 교육 예시의 금지 경계"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

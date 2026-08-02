@@ -1,0 +1,92 @@
+{
+  "id": "robustness-model-card",
+  "title": "shift·robustness·model card 위험 소통",
+  "body": {
+    "katex": true,
+    "citations": [
+      "UCI-Adult",
+      "UCI-WDBC"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "<span data-color=\"primary\">**어디에 쓰이나요?**</span> — 잡음·결측·단위·집단·시간 이동에서 성능을 stress test하고, 알려진 한계·금지 용도·모니터·롤백을 근거와 연결할 때 씁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 현실 변화와 guardrail 시험을 구분합니다\n\n평균 0 잡음, 방향성 shift, 행 정렬 손상은 다른 실패입니다. feasible stress와 support 밖 stress를 tag로 나누고 같은 행의 전후 metric·slice·불확실성을 비교합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "robustness-model-card-v1",
+        "caption": "stress를 체계적인 테스트 행렬로 정리합니다",
+        "body_md": "**[잡음]** 표준편차 2.0 잡음에서 AUC가 0.059 하락합니다.\n\n**[f7 밀기]** 행 정렬 손상에서 AUC가 0.135 하락합니다.\n\n**[단위 x10]** 아직 측정하지 않은 단위 변경을 안전으로 추정하지 않습니다.\n\n**[시간 이동]** 미측정 시간 이동도 공백으로 남겨 근거 부족을 드러냅니다.\n\n**판단** — 같은 모델이 시나리오마다 다른 실패 패턴을 보인다는 점을 관찰하세요."
+      },
+      {
+        "type": "visual",
+        "viz": "robustness-model-card-v2",
+        "caption": "무작위 흔들림과 한 방향 이동은 다릅니다",
+        "body_md": "이 그림은 2D 기준 점, 등방성 잡음 구름, 특징 축 방향 shift를 세 패널로 비교합니다.\n\n**[원본]** 기준 점과 decision boundary의 여유를 봅니다.\n\n**[등방성 잡음]** 평균 0의 사방 흔들림이 경계를 넘는 점을 봅니다.\n\n**[방향성 이동]** 한 방향 offset이 margin 전체를 옮기는 모습을 봅니다.\n\n**판단** — 평균 0의 잡음과 일정한 오프셋이 점수·calibration을 다르게 바꾼다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "### 평균보다 최악 slice와 증거 공백을 봅니다\n\n전체 하락이 작아도 작은 집단은 크게 악화할 수 있습니다. 측정하지 않은 단위·시간 변화는 안전하다고 채우지 않고 unknown으로 남깁니다."
+      },
+      {
+        "type": "visual",
+        "viz": "robustness-model-card-v3",
+        "caption": "실현 가능한 stress와 support 밖 stress를 구분합니다",
+        "body_md": "이 그림은 경험적 결합 support, 실현 가능한 경로, 독립 특징 손상 점을 함께 표시합니다.\n\n**[관측 범위]** radius·perimeter의 관측 상관 띠를 봅니다.\n\n**[실현 가능한 스트레스]** 상관 관계를 유지한 변화를 봅니다.\n\n**[관측 범위 밖 스트레스]** 독립 손상이 기대 빈도가 아닌 guardrail 시험임을 봅니다.\n\n**판단** — support 밖 실패는 가드레일 설계에는 유용하지만 기대 빈도가 아니라는 점을 관찰하세요."
+      },
+      {
+        "type": "visual",
+        "viz": "robustness-model-card-v4",
+        "caption": "특정 slice만 크게 하락할 수 있습니다",
+        "body_md": "이 그림은 slice별 baseline과 stress 지표를 잇는 기울기 차트와 support 크기를 표시합니다.\n\n**[전체]** 전체 평균 하락이 작아 보이는 기준을 봅니다.\n\n**[집단 A]** 집단 A의 전후 paired metric을 봅니다.\n\n**[작은 슬라이스]** 작은 집단의 큰 하락과 support 부족을 함께 봅니다.\n\n**판단** — 특정 slice만 크게 하락하는 경우가 있다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "### Model card는 위험 계약이자 release gate입니다\n\nAdult는 권리 결정에 사용하지 않고 WDBC는 **비진단** 교육용입니다. CC BY 4.0 라이선스가 고위험 사용 승인을 뜻하지 않습니다. 카드의 use boundary·stress·공정성·monitor·owner는 보고서 hash와 사람 서명에 연결합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "robustness-model-card-v5",
+        "caption": "카드의 문장은 근거와 연결되어야 합니다",
+        "body_md": "이 그림은 카드 섹션에서 리포트 해시·데이터 카드·모니터 쿼리·런북으로 이어지는 링크 그래프를 보여 줍니다.\n\n**[의도한 용도]** 용도 주장과 dataset card 근거를 연결합니다.\n\n**[강건성]** stress report hash와 최신 상태를 확인합니다.\n\n**[공정성 — 만료]** 만료된 근거는 model card 주장을 발행하지 못하게 합니다.\n\n**판단** — 근거 없는 주장과 만료된 근거가 강조된다는 점을 관찰하세요."
+      },
+      {
+        "type": "visual",
+        "viz": "robustness-model-card-v6",
+        "caption": "라이선스 재사용과 용도 승인은 별개입니다",
+        "body_md": "이 그림은 Adult/WDBC의 교육용 허용 레인과, 권리·임상 금지 레인, 필요한 근거 게이트를 보여 줍니다.\n\n**[Adult — 교육]** 역사적 한계를 밝힌 교육용 분석만 허용합니다.\n\n**[Adult — 신용 결정]** 개인 권리 결정에 교육 모델 사용을 차단합니다.\n\n**[WDBC — 교육]** 비진단 경고 아래 모델 행동 학습만 허용합니다.\n\n**[WDBC — 임상]** 외부 검증 없는 진단·치료 사용을 차단합니다.\n\n**판단** — CC BY 4.0으로 재사용할 수 있다는 사실은 고위험 권리 결정이나 임상 사용에 적합하다는 뜻이 아닙니다."
+      },
+      {
+        "type": "collapse",
+        "title": "심화 — 전체 AI 시스템 stress",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "prompt, provider model, tool schema, retrieval corpus·embedding·index, routing policy 변경도 고정 eval로 stress test합니다. 금지 행동·fallback·비용·latency·집단 오류가 악화되면 자동 재학습이나 생성 도구가 release를 대신하지 못하며, exception에는 owner·expiry가 필요합니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "<span data-color=\"primary\">**한 줄 정리**</span> — Robustness는 versioned stress의 전체·slice 성능을 측정하는 일이며 model card는 결과·unknown·금지 용도·monitor·rollback을 evidence와 연결합니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-robustness-model-card-intro",
+    "robustness-model-card-situation",
+    "robustness-model-card-approach",
+    "robustness-model-card-structure",
+    "robustness-model-card-prompt",
+    "ml-15-06-robustness-stress",
+    "robustness-model-card-bridge",
+    "ml-15-06-model-card-gate",
+    "robustness-model-card-reading",
+    "robustness-model-card-pitfalls"
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "id": "explained-variance-reconstruction",
+  "title": "explained variance와 reconstruction",
+  "body": {
+    "katex": true,
+    "citations": [
+      "Jolliffe2002-pca"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — PCA 축을 몇 개 남길지 정할 때 누적 분산, 복원 오차, 계산 비용을 같은 표에서 비교합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 한 숫자가 아니라 보존 계약으로 k를 고릅니다\n\n앞 절에서 PCA가 분산이 큰 순서로 축을 세웠습니다. 이제 앞에서 $k$개를 남기면 얼마를 보존하고 얼마를 버리는지 물어야 합니다. ‘누적 분산 90%’ 같은 관례만 따르지 않고, 원공간 복원과 실제 지연 시간까지 함께 판단합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### explained variance는 전체 퍼짐 중 남긴 몫입니다\n\n각 막대는 한 축이 담당한 분산 비율이고, 누적선은 첫 축부터 합친 값입니다. 예를 들어 전체 퍼짐을 100이라고 보면 digits에서 5개 축은 약 54.5를, 20개 축은 약 89.4를 담습니다. 뒤로 갈수록 막대가 작아지는 지점이 후보를 좁히는 무릎점입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "explained-variance-reconstruction-v1",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[성분 5개]** 누적 지점 k=5에서의 scree plot입니다.\n\n**[성분 10개]** 누적 지점 k=10입니다.\n\n**[성분 20개]** 누적 지점 k=20 — 누적 분산 약 0.894입니다.\n\n**[성분 40개]** 누적 지점 k=40 — 누적 분산 약 0.988입니다.",
+        "caption": "고유값 계단 — 초기 성분이 크게 담습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "### inverse_transform은 잃은 방향을 되살리지 못합니다\n\n저차원 좌표 $Z$를 component에 다시 펼치고 평균을 더하면 원래 64열 모양의 근사값 $\\hat X$를 얻습니다. shape가 같아져도 삭제한 직교 방향은 돌아오지 않습니다. 그래서 ‘복원됐다’가 아니라 ‘PCA 부분공간 안에서 근사했다’고 읽습니다."
+      },
+      {
+        "type": "formula",
+        "katex": "\\hat{X} = ZW^{\\top} + \\mu",
+        "note": "복원 $\\hat X$는 부분공간 위의 근사 — 버린 방향은 못 돌아옴",
+        "vars": [
+          {
+            "sym": "Z",
+            "meaning": "축소 좌표(score)"
+          },
+          {
+            "sym": "W",
+            "meaning": "주성분 loading"
+          },
+          {
+            "sym": "\\mu",
+            "meaning": "학습 평균"
+          }
+        ]
+      },
+      {
+        "type": "visual",
+        "viz": "explained-variance-reconstruction-v2",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[점 A]** 점 A의 평면 투영과 잔차입니다.\n\n**[점 B]** 점 B의 평면 투영과 잔차입니다.\n\n**[점 C]** 점 C의 평면 투영과 잔차입니다.",
+        "caption": "점 → 평면 투영 → 근사 복원, 잔차가 오차"
+      },
+      {
+        "type": "text",
+        "body_md": "### 복원 MSE는 무엇을 잃었는지 원공간에서 셉니다\n\nMSE는 각 칸의 원본과 근사값 차이를 제곱해 평균냅니다. 같은 데이터에서 $k$만 바꾸면 5축의 0.0334가 40축의 0.0009로 줄어듭니다. 다만 평균만 보면 중요한 획 한 부분의 큰 오류가 숨을 수 있으므로 표본별·위치별 잔차도 봅니다."
+      },
+      {
+        "type": "visual",
+        "viz": "explained-variance-reconstruction-v3",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[성분 5개]** 성분 5개 복원의 입력·복원·잔차 8x8 격자입니다.\n\n**[성분 20개]** 성분 20개 복원입니다.\n\n**[성분 40개]** 성분 40개 복원 — 잔차가 크게 줄어든 상태입니다.",
+        "caption": "입력·복원·잔차 — 손실이 어디에 몰리나"
+      },
+      {
+        "type": "text",
+        "body_md": "### k는 품질과 비용의 Pareto 선택입니다\n\n축을 늘리면 대체로 복원은 좋아지지만 저장량과 검색 시간이 커집니다. 20→40축에서 생긴 작은 MSE 이득이 비용 증가를 감당할 만큼 중요한지 업무 기준으로 정합니다. 실습 차트가 누적 분산과 MSE를 한 화면에 놓는 이유입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "explained-variance-reconstruction-v4",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[복원 MSE 강조]** 차원 수 대비 복원 오차를 강조한 Pareto 화면입니다.\n\n**[지연 강조]** 차원 수 대비 지연을 강조한 상태 — 20→40의 작은 이득 대 비용 증가입니다.",
+        "caption": "차원 수 vs 오차·지연 — 절충점 찾기"
+      },
+      {
+        "type": "text",
+        "body_md": "**holdout과 새 batch에는 같은 기준을 적용합니다.** PCA는 train에만 fit하고 holdout과 새 batch에는 transform만 적용합니다. 기준 기간의 복원 오차 분포를 저장하면 새 입력이 기존 부분공간에서 멀어지는지 보조 신호로 감시할 수 있습니다. 평균 비율과 상위 잔차 특성을 같이 보아야 어느 입력 계약이 달라졌는지 추적할 수 있습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "explained-variance-reconstruction-v5",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[변화 없음]** 기준과 현재 batch의 복원 오차 분포가 겹친 상태입니다.\n\n**[0.05 이동]** 현재 batch가 +0.05 이동해 오차 분포가 오른쪽으로 밀린 상태입니다.",
+        "caption": "복원 오차 모니터 — 전체 vs 국소 상승"
+      },
+      {
+        "type": "text",
+        "body_md": "PCA는 선형 분산을 잘 보존하지만 굽은 표면의 가까운 이웃은 펼치지 못할 수 있습니다. 다음 절에서는 보존 목표를 **국소 이웃**으로 바꾼 t-SNE를 살펴봅니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-explained-variance-reconstruction-situation",
+    "nb-explained-variance-reconstruction-approach",
+    "nb-explained-variance-reconstruction-structure",
+    "nb-explained-variance-reconstruction-prompt",
+    "ml-13-02-reconstruction",
+    "nb-explained-variance-reconstruction-bridge",
+    "ml-13-02-component-table",
+    "nb-explained-variance-reconstruction-reading",
+    "nb-explained-variance-reconstruction-pitfalls"
+  ]
+}

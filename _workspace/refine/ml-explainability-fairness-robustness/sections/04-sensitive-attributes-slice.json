@@ -1,0 +1,92 @@
+{
+  "id": "sensitive-attributes-slice",
+  "title": "민감 속성·slice 성능·오류 분포",
+  "body": {
+    "katex": true,
+    "citations": [
+      "UCI-Adult",
+      "UCI-WDBC"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "<span data-color=\"primary\">**어디에 쓰이나요?**</span> — 전체 성능은 괜찮지만 특정 집단에서 놓침이나 오탐이 몰리는지 확인할 때 씁니다. 집단 차이는 조사할 위험 신호이지 사람의 가치나 원인을 뜻하지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 민감 열을 빼는 것과 감사를 포기하는 것은 다릅니다\n\n성별·인종·연령 같은 민감 속성을 모델 입력에서 제외해도 우편번호나 직업 같은 proxy가 남을 수 있습니다. 반대로 감사용 속성까지 지우면 누구에게 오류가 집중되는지 볼 수 없습니다. 입력 허용, 접근 권한, 감사 저장을 별도 계약으로 나눕니다."
+      },
+      {
+        "type": "visual",
+        "viz": "sensitive-attributes-slice-v1",
+        "caption": "전체 혼동행렬은 집단별 오류를 숨깁니다",
+        "body_md": "**[전체]** 합계 행렬의 평균만으로 집단 오류를 알 수 없음을 봅니다.\n\n**[집단 A]** TPR 0.667·FPR 0.200과 작은 양성 support를 봅니다.\n\n**[집단 B]** TPR 0.500·FPR 0.250의 다른 오류 구조를 봅니다.\n\n**판단** — 합계가 같아도 집단별 TPR·FPR 차이가 보인다는 점을 관찰하세요."
+      },
+      {
+        "type": "visual",
+        "viz": "sensitive-attributes-slice-v2",
+        "caption": "입력 제거와 감사 필요성은 공존합니다",
+        "body_md": "민감 노드에서 직접 입력·대리 특징·감사 전용 저장소로 갈라지는 데이터 거버넌스 그래프를 확인합니다.\n\n**[성별]** 모델 입력에서 제외해도 감사용 보존이 필요함을 봅니다.\n\n**[직업]** 민감 정보를 대리할 수 있어 감사에서 감시합니다.\n\n**[지역]** 직접 열 제거가 proxy 효과 제거를 보장하지 않음을 봅니다.\n\n**[감사 전용 저장소]** 접근·목적·보존 통제 아래 집단 오류 계산에만 씁니다.\n\n**판단** — 입력에서 뺐다고 해서 민감 효과가 없다는 증명이 되지 않는다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "### 비율에는 분모·구간·privacy가 붙습니다\n\nTPR 80%라는 숫자만으로는 8/10인지 800/1000인지 알 수 없습니다. count와 interval을 함께 보여야 한두 건에 흔들리는 차이를 확정 결론으로 오해하지 않습니다. 교차 slice가 작아지면 privacy와 재식별 위험도 커지므로 발행 범위를 사람과 심의합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "sensitive-attributes-slice-v3",
+        "caption": "같은 비율도 표본 크기에 따라 불확실성이 다릅니다",
+        "body_md": "같은 80%라도 8/10과 800/1000을 아이콘 개수와 Wilson 구간으로 비교합니다.\n\n**[n=0]** 분모가 없으면 0이 아니라 측정 불가로 둡니다.\n\n**[n=2]** 한 사례가 비율을 크게 움직이는 극소 support를 봅니다.\n\n**[n=10]** 8/10의 80% 구간 폭이 0.453임을 봅니다.\n\n**[n=1000]** 800/1000의 같은 80%가 폭 0.050으로 좁아짐을 봅니다.\n\n**판단** — 작은 집단은 같은 비율에도 구간이 훨씬 넓다는 점을 관찰하세요."
+      },
+      {
+        "type": "visual",
+        "viz": "sensitive-attributes-slice-v4",
+        "caption": "교차가 깊어질수록 support가 줄고 위험이 커집니다",
+        "body_md": "전체→단일 집단→교차 집단으로 내려가는 트리에 각 노드의 표본 수·지표·발행/검토 전용 상태를 표시합니다.\n\n**[전체]** 전체 14,000건은 대시보드 발행이 가능합니다.\n\n**[+ 성별]** 단일 교차 뒤 support 감소를 확인합니다.\n\n**[+ 인종]** n=540은 기준을 넘지만 탐색·검토 전용으로 둡니다.\n\n**[+ 연령·국가]** n=12는 발행하지 않고 privacy 경고를 냅니다.\n\n**판단** — 깊은 노드에서는 지표보다 support·프라이버시 경고가 먼저 나타난다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "### 레이블과 임곗값도 감사 대상입니다\n\n집단별 오류 차이는 모델만의 문제가 아닐 수 있습니다. 역사적 label, 측정 누락, 공통 threshold, calibration이 각 집단에 다른 피해를 만들 수 있습니다. Adult의 역사적 소득 label은 이 한계를 배우는 데만 쓰며 개인 권리 결정에는 사용하지 않습니다. 다음 절에서는 어떤 fairness 지표를 우선할지 선택합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "sensitive-attributes-slice-v5",
+        "caption": "점수 분포와 threshold가 오류율 차이를 만듭니다",
+        "body_md": "A/B 점수 히스토그램, 공통 threshold, 혼동 비율, 신뢰도 패널을 연결해 보여 줍니다.\n\n**[임곗값 0.40]** 낮은 공통 임곗값에서 두 집단 오류율 차이를 봅니다.\n\n**[임곗값 0.60]** 임곗값을 올려도 두 집단의 TPR·FPR이 다르게 움직임을 봅니다.\n\n**판단** — threshold 이동이 두 집단의 TPR·FPR에 다르게 작용한다는 점을 관찰하세요."
+      },
+      {
+        "type": "visual",
+        "viz": "sensitive-attributes-slice-v6",
+        "caption": "관측 레이블은 중립적 진실이 아닙니다",
+        "body_md": "노동시장·설문·소득 기준→레이블→모델→결정으로 이어지는 맥락 DAG를 확인합니다.\n\n**[현실 세계]** 1994 노동시장 구조가 레이블보다 앞에 있음을 봅니다.\n\n**[측정]** 설문·응답 편향이 기록 단계에 들어옴을 봅니다.\n\n**[레이블 규칙]** 소득 기준을 능력이나 자격의 진실로 바꾸지 않습니다.\n\n**[모델·결정]** 모델 감사와 레이블 사용 정당성은 별도 사람 책임임을 봅니다.\n\n**판단** — 모델 감사만으로는 상류의 레이블 문제를 해결하지 못한다는 점을 관찰하세요."
+      },
+      {
+        "type": "collapse",
+        "title": "심화 — gap에서 사례 검토로 내려가기",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "대표 FP·FN의 데이터 품질, 결측, margin, 레이블 provenance를 검토합니다. 사후 발견한 slice는 새 holdout에서 재검증하고, 작은 집단을 공개해 개인을 식별하거나 stereotype을 만들지 않습니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "<span data-color=\"primary\">**한 줄 정리**</span> — Slice 감사는 count·rate·support·interval과 민감 속성·proxy·역사적 label·privacy 한계를 함께 보고합니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-sensitive-attributes-slice-intro",
+    "sensitive-attributes-slice-situation",
+    "sensitive-attributes-slice-approach",
+    "sensitive-attributes-slice-structure",
+    "sensitive-attributes-slice-prompt",
+    "ml-15-04-group-errors",
+    "sensitive-attributes-slice-bridge",
+    "ml-15-04-support-interval",
+    "sensitive-attributes-slice-reading",
+    "sensitive-attributes-slice-pitfalls"
+  ]
+}

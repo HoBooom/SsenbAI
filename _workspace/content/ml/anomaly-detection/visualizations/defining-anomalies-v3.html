@@ -1,0 +1,942 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>원시 센서값에서 알림 에피소드까지</title>
+<!-- DESIGN v3.1 migration. Fixture, seed, state count/order and learning intent are preserved from render_all.v2-frames.py.bak. -->
+<style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}body{margin:0;padding:14px;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);-webkit-font-smoothing:antialiased}
+.kicker{margin:0 0 4px;color:var(--viz-accent);font-size:11px;font-weight:800;letter-spacing:.08em}h1{margin:0 0 7px;font-size:18px;line-height:1.3}.purpose{margin:0 0 10px;color:var(--viz-ink-70);font-size:12.5px;line-height:1.5}
+.steps{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}.steps button{border:1px solid var(--viz-ink);border-radius:var(--viz-radius-btn);background:var(--viz-paper);color:var(--viz-ink);padding:6px 11px;font:700 12px var(--viz-font);cursor:pointer}.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);background:var(--viz-paper);overflow:hidden}.frame{display:none}.frame.on{display:block}.frame svg{display:block;width:100%;height:auto}.story{display:none;min-height:42px;margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--viz-primary);background:var(--viz-primary-soft);font-size:12.5px;line-height:1.55}.story.on{display:block}.boundary{margin:8px 0 0;color:var(--viz-muted);font-size:11.5px;line-height:1.5}.boundary strong{color:var(--viz-accent)}
+@media(max-width:480px){body{padding:10px}h1{font-size:16px}.purpose,.story{font-size:11.5px}.steps button{font-size:11px;padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<p class="kicker" data-en="chapter 14 · anomaly detection">14장 · 이상탐지와 희귀 사건</p>
+<h1 data-en="defining-anomalies-v3">원시 센서값에서 알림 에피소드까지</h1>
+<p class="purpose">상태를 바꾸며 무엇이 고정되고 어떤 운영 판단이 달라지는지 확인합니다.</p>
+<div class="steps" role="group" aria-label="시각자료 상태"><button type="button" data-state="cooldown2" aria-pressed="true" data-en="cooldown 2min">2분 묶기</button><button type="button" data-state="cooldown4" aria-pressed="false" data-en="cooldown 4min">4분 묶기</button></div>
+<div class="stage"><div class="frame on" data-state="cooldown2"><svg role="img" aria-label="짧은 cooldown에서 연속 hit가 더 많은 episode로 나뉜 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="defining-anomalies-v3-cooldown2-figure_1">
+  <g id="defining-anomalies-v3-cooldown2-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="defining-anomalies-v3-cooldown2-axes_1">
+   <g id="defining-anomalies-v3-cooldown2-patch_2">
+    <path d="M 73.728 445.824
+L 884.736 445.824
+L 884.736 82.944
+L 73.728 82.944
+L 73.728 445.824
+z
+" style="fill: none"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_3">
+    <path d="M 110.592 445.824
+L 140.381091 445.824
+L 140.381091 411.264
+L 110.592 411.264
+z
+" clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_4">
+    <path d="M 147.828364 445.824
+L 177.617455 445.824
+L 177.617455 376.704
+L 147.828364 376.704
+z
+" clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_5">
+    <path d="M 185.064727 445.824
+L 214.853818 445.824
+L 214.853818 152.064
+L 185.064727 152.064
+z
+" clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_6">
+    <path d="M 222.301091 445.824
+L 252.090182 445.824
+L 252.090182 134.784
+L 222.301091 134.784
+z
+" clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_7">
+    <path d="M 259.537455 445.824
+L 289.326545 445.824
+L 289.326545 141.696
+L 259.537455 141.696
+z
+" clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_8">
+    <path d="M 296.773818 445.824
+L 326.562909 445.824
+L 326.562909 342.144
+L 296.773818 342.144
+z
+" clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_9">
+    <path d="M 334.010182 445.824
+L 363.799273 445.824
+L 363.799273 376.704
+L 334.010182 376.704
+z
+" clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_10">
+    <path d="M 371.246545 445.824
+L 401.035636 445.824
+L 401.035636 411.264
+L 371.246545 411.264
+z
+" clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_11">
+    <path d="M 408.482909 445.824
+L 438.272 445.824
+L 438.272 393.984
+L 408.482909 393.984
+z
+" clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_12">
+    <path d="M 445.719273 445.824
+L 475.508364 445.824
+L 475.508364 127.872
+L 445.719273 127.872
+z
+" clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_13">
+    <path d="M 482.955636 445.824
+L 512.744727 445.824
+L 512.744727 117.504
+L 482.955636 117.504
+z
+" clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_14">
+    <path d="M 520.192 445.824
+L 549.981091 445.824
+L 549.981091 307.584
+L 520.192 307.584
+z
+" clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_15">
+    <path d="M 557.428364 445.824
+L 587.217455 445.824
+L 587.217455 376.704
+L 557.428364 376.704
+z
+" clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_16">
+    <path d="M 594.664727 445.824
+L 624.453818 445.824
+L 624.453818 411.264
+L 594.664727 411.264
+z
+" clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_17">
+    <path d="M 631.901091 445.824
+L 661.690182 445.824
+L 661.690182 404.352
+L 631.901091 404.352
+z
+" clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_18">
+    <path d="M 669.137455 445.824
+L 698.926545 445.824
+L 698.926545 134.784
+L 669.137455 134.784
+z
+" clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_19">
+    <path d="M 706.373818 445.824
+L 736.162909 445.824
+L 736.162909 124.416
+L 706.373818 124.416
+z
+" clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_20">
+    <path d="M 743.610182 445.824
+L 773.399273 445.824
+L 773.399273 131.328
+L 743.610182 131.328
+z
+" clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_21">
+    <path d="M 780.846545 445.824
+L 810.635636 445.824
+L 810.635636 376.704
+L 780.846545 376.704
+z
+" clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_22">
+    <path d="M 818.082909 445.824
+L 847.872 445.824
+L 847.872 411.264
+L 818.082909 411.264
+z
+" clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-matplotlib.axis_1">
+    <g id="defining-anomalies-v3-cooldown2-xtick_1">
+     <g id="defining-anomalies-v3-cooldown2-line2d_1">
+      <defs>
+       <path id="defining-anomalies-v3-cooldown2-mbd0cac88a7" d="M 0 0
+L 0 3.5
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown2-mbd0cac88a7" x="125.486545" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown2-text_1">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="125.486545" y="462.340602" transform="rotate(-0 125.486545 462.340602)">0.0</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown2-xtick_2">
+     <g id="defining-anomalies-v3-cooldown2-line2d_2">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown2-mbd0cac88a7" x="218.577455" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown2-text_2">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="218.577455" y="462.340602" transform="rotate(-0 218.577455 462.340602)">2.5</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown2-xtick_3">
+     <g id="defining-anomalies-v3-cooldown2-line2d_3">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown2-mbd0cac88a7" x="311.668364" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown2-text_3">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="311.668364" y="462.340602" transform="rotate(-0 311.668364 462.340602)">5.0</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown2-xtick_4">
+     <g id="defining-anomalies-v3-cooldown2-line2d_4">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown2-mbd0cac88a7" x="404.759273" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown2-text_4">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="404.759273" y="462.340602" transform="rotate(-0 404.759273 462.340602)">7.5</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown2-xtick_5">
+     <g id="defining-anomalies-v3-cooldown2-line2d_5">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown2-mbd0cac88a7" x="497.850182" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown2-text_5">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="497.850182" y="462.340602" transform="rotate(-0 497.850182 462.340602)">10.0</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown2-xtick_6">
+     <g id="defining-anomalies-v3-cooldown2-line2d_6">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown2-mbd0cac88a7" x="590.941091" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown2-text_6">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="590.941091" y="462.340602" transform="rotate(-0 590.941091 462.340602)">12.5</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown2-xtick_7">
+     <g id="defining-anomalies-v3-cooldown2-line2d_7">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown2-mbd0cac88a7" x="684.032" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown2-text_7">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="684.032" y="462.340602" transform="rotate(-0 684.032 462.340602)">15.0</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown2-xtick_8">
+     <g id="defining-anomalies-v3-cooldown2-line2d_8">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown2-mbd0cac88a7" x="777.122909" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown2-text_8">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="777.122909" y="462.340602" transform="rotate(-0 777.122909 462.340602)">17.5</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown2-xtick_9">
+     <g id="defining-anomalies-v3-cooldown2-line2d_9">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown2-mbd0cac88a7" x="870.213818" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown2-text_9">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="870.213818" y="462.340602" transform="rotate(-0 870.213818 462.340602)">20.0</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown2-text_10">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle" x="479.232" y="481.124293" transform="rotate(-0 479.232 481.124293)">분</text>
+    </g>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-matplotlib.axis_2">
+    <g id="defining-anomalies-v3-cooldown2-ytick_1">
+     <g id="defining-anomalies-v3-cooldown2-line2d_10">
+      <defs>
+       <path id="defining-anomalies-v3-cooldown2-mc93af8e3e3" d="M 0 0
+L -3.5 0
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown2-mc93af8e3e3" x="73.728" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown2-text_11">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="450.582301" transform="rotate(-0 66.728 450.582301)">0.0</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown2-ytick_2">
+     <g id="defining-anomalies-v3-cooldown2-line2d_11">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown2-mc93af8e3e3" x="73.728" y="376.704" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown2-text_12">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="381.462301" transform="rotate(-0 66.728 381.462301)">0.2</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown2-ytick_3">
+     <g id="defining-anomalies-v3-cooldown2-line2d_12">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown2-mc93af8e3e3" x="73.728" y="307.584" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown2-text_13">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="312.342301" transform="rotate(-0 66.728 312.342301)">0.4</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown2-ytick_4">
+     <g id="defining-anomalies-v3-cooldown2-line2d_13">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown2-mc93af8e3e3" x="73.728" y="238.464" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown2-text_14">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="243.222301" transform="rotate(-0 66.728 243.222301)">0.6</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown2-ytick_5">
+     <g id="defining-anomalies-v3-cooldown2-line2d_14">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown2-mc93af8e3e3" x="73.728" y="169.344" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown2-text_15">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="174.102301" transform="rotate(-0 66.728 174.102301)">0.8</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown2-ytick_6">
+     <g id="defining-anomalies-v3-cooldown2-line2d_15">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown2-mc93af8e3e3" x="73.728" y="100.224" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown2-text_16">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="104.982301" transform="rotate(-0 66.728 104.982301)">1.0</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown2-text_17">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle" x="45.103195" y="264.384" transform="rotate(-90 45.103195 264.384)">이상 점수(score)</text>
+    </g>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-line2d_16">
+    <path d="M 73.728 169.344
+L 884.736 169.344
+" clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)" style="fill: none; stroke-dasharray: 6.66,2.88; stroke-dashoffset: 0; stroke: var(--viz-ink); stroke-width: 1.8"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_23">
+    <path d="M 73.728 445.824
+L 73.728 82.944
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-patch_24">
+    <path d="M 73.728 445.824
+L 884.736 445.824
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-text_18">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="132.933818" y="162.432" transform="rotate(-0 132.933818 162.432)">임계선(임계선(threshold)) = 0.8</text>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-text_19">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="199.959273" y="140.064" transform="rotate(-0 199.959273 140.064)">에피소드(episode)</text>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-text_20">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="274.432" y="129.696" transform="rotate(-0 274.432 129.696)">에피소드(episode)</text>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-text_21">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="460.613818" y="115.872" transform="rotate(-0 460.613818 115.872)">에피소드(episode)</text>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-text_22">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="684.032" y="122.784" transform="rotate(-0 684.032 122.784)">에피소드(episode)</text>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-text_23">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="758.504727" y="119.328" transform="rotate(-0 758.504727 119.328)">에피소드(episode)</text>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-text_24">
+    <text style="font-weight: 700; font-size: 16px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="479.232" y="76.944" transform="rotate(-0 479.232 76.944)">원시 hits -&gt; 에피소드(episode) aggregation (cooldown = 2분)</text>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-PathCollection_1">
+    <defs>
+     <path id="defining-anomalies-v3-cooldown2-m6ef5d7624f" d="M -0 4.472136
+L 4.472136 -4.472136
+L -4.472136 -4.472136
+z
+" style="stroke: var(--viz-green)"/>
+    </defs>
+    <g clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)">
+     <use xlink:href="#defining-anomalies-v3-cooldown2-m6ef5d7624f" x="199.959273" y="152.064" style="fill: var(--viz-green); stroke: var(--viz-green)"/>
+    </g>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-PathCollection_2">
+    <g clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)">
+     <use xlink:href="#defining-anomalies-v3-cooldown2-m6ef5d7624f" x="274.432" y="141.696" style="fill: var(--viz-green); stroke: var(--viz-green)"/>
+    </g>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-PathCollection_3">
+    <g clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)">
+     <use xlink:href="#defining-anomalies-v3-cooldown2-m6ef5d7624f" x="460.613818" y="127.872" style="fill: var(--viz-green); stroke: var(--viz-green)"/>
+    </g>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-PathCollection_4">
+    <g clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)">
+     <use xlink:href="#defining-anomalies-v3-cooldown2-m6ef5d7624f" x="684.032" y="134.784" style="fill: var(--viz-green); stroke: var(--viz-green)"/>
+    </g>
+   </g>
+   <g id="defining-anomalies-v3-cooldown2-PathCollection_5">
+    <g clip-path="url(#defining-anomalies-v3-cooldown2-pf60261867a)">
+     <use xlink:href="#defining-anomalies-v3-cooldown2-m6ef5d7624f" x="758.504727" y="131.328" style="fill: var(--viz-green); stroke: var(--viz-green)"/>
+    </g>
+   </g>
+  </g>
+  <g id="defining-anomalies-v3-cooldown2-text_25">
+   <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="41.472" transform="rotate(-0 460.8 41.472)">원시 hits = 8   emitted episodes = 5</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="defining-anomalies-v3-cooldown2-pf60261867a">
+   <rect x="73.728" y="82.944" width="811.008" height="362.88"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-state="cooldown4"><svg role="img" aria-label="긴 cooldown에서 연속 hit가 더 적은 episode로 묶인 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="defining-anomalies-v3-cooldown4-figure_1">
+  <g id="defining-anomalies-v3-cooldown4-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="defining-anomalies-v3-cooldown4-axes_1">
+   <g id="defining-anomalies-v3-cooldown4-patch_2">
+    <path d="M 73.728 445.824
+L 884.736 445.824
+L 884.736 82.944
+L 73.728 82.944
+L 73.728 445.824
+z
+" style="fill: none"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_3">
+    <path d="M 110.592 445.824
+L 140.381091 445.824
+L 140.381091 411.264
+L 110.592 411.264
+z
+" clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_4">
+    <path d="M 147.828364 445.824
+L 177.617455 445.824
+L 177.617455 376.704
+L 147.828364 376.704
+z
+" clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_5">
+    <path d="M 185.064727 445.824
+L 214.853818 445.824
+L 214.853818 152.064
+L 185.064727 152.064
+z
+" clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_6">
+    <path d="M 222.301091 445.824
+L 252.090182 445.824
+L 252.090182 134.784
+L 222.301091 134.784
+z
+" clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_7">
+    <path d="M 259.537455 445.824
+L 289.326545 445.824
+L 289.326545 141.696
+L 259.537455 141.696
+z
+" clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_8">
+    <path d="M 296.773818 445.824
+L 326.562909 445.824
+L 326.562909 342.144
+L 296.773818 342.144
+z
+" clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_9">
+    <path d="M 334.010182 445.824
+L 363.799273 445.824
+L 363.799273 376.704
+L 334.010182 376.704
+z
+" clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_10">
+    <path d="M 371.246545 445.824
+L 401.035636 445.824
+L 401.035636 411.264
+L 371.246545 411.264
+z
+" clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_11">
+    <path d="M 408.482909 445.824
+L 438.272 445.824
+L 438.272 393.984
+L 408.482909 393.984
+z
+" clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_12">
+    <path d="M 445.719273 445.824
+L 475.508364 445.824
+L 475.508364 127.872
+L 445.719273 127.872
+z
+" clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_13">
+    <path d="M 482.955636 445.824
+L 512.744727 445.824
+L 512.744727 117.504
+L 482.955636 117.504
+z
+" clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_14">
+    <path d="M 520.192 445.824
+L 549.981091 445.824
+L 549.981091 307.584
+L 520.192 307.584
+z
+" clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_15">
+    <path d="M 557.428364 445.824
+L 587.217455 445.824
+L 587.217455 376.704
+L 557.428364 376.704
+z
+" clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_16">
+    <path d="M 594.664727 445.824
+L 624.453818 445.824
+L 624.453818 411.264
+L 594.664727 411.264
+z
+" clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_17">
+    <path d="M 631.901091 445.824
+L 661.690182 445.824
+L 661.690182 404.352
+L 631.901091 404.352
+z
+" clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_18">
+    <path d="M 669.137455 445.824
+L 698.926545 445.824
+L 698.926545 134.784
+L 669.137455 134.784
+z
+" clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_19">
+    <path d="M 706.373818 445.824
+L 736.162909 445.824
+L 736.162909 124.416
+L 706.373818 124.416
+z
+" clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_20">
+    <path d="M 743.610182 445.824
+L 773.399273 445.824
+L 773.399273 131.328
+L 743.610182 131.328
+z
+" clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_21">
+    <path d="M 780.846545 445.824
+L 810.635636 445.824
+L 810.635636 376.704
+L 780.846545 376.704
+z
+" clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_22">
+    <path d="M 818.082909 445.824
+L 847.872 445.824
+L 847.872 411.264
+L 818.082909 411.264
+z
+" clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-matplotlib.axis_1">
+    <g id="defining-anomalies-v3-cooldown4-xtick_1">
+     <g id="defining-anomalies-v3-cooldown4-line2d_1">
+      <defs>
+       <path id="defining-anomalies-v3-cooldown4-mbd0cac88a7" d="M 0 0
+L 0 3.5
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown4-mbd0cac88a7" x="125.486545" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown4-text_1">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="125.486545" y="462.340602" transform="rotate(-0 125.486545 462.340602)">0.0</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown4-xtick_2">
+     <g id="defining-anomalies-v3-cooldown4-line2d_2">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown4-mbd0cac88a7" x="218.577455" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown4-text_2">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="218.577455" y="462.340602" transform="rotate(-0 218.577455 462.340602)">2.5</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown4-xtick_3">
+     <g id="defining-anomalies-v3-cooldown4-line2d_3">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown4-mbd0cac88a7" x="311.668364" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown4-text_3">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="311.668364" y="462.340602" transform="rotate(-0 311.668364 462.340602)">5.0</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown4-xtick_4">
+     <g id="defining-anomalies-v3-cooldown4-line2d_4">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown4-mbd0cac88a7" x="404.759273" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown4-text_4">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="404.759273" y="462.340602" transform="rotate(-0 404.759273 462.340602)">7.5</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown4-xtick_5">
+     <g id="defining-anomalies-v3-cooldown4-line2d_5">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown4-mbd0cac88a7" x="497.850182" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown4-text_5">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="497.850182" y="462.340602" transform="rotate(-0 497.850182 462.340602)">10.0</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown4-xtick_6">
+     <g id="defining-anomalies-v3-cooldown4-line2d_6">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown4-mbd0cac88a7" x="590.941091" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown4-text_6">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="590.941091" y="462.340602" transform="rotate(-0 590.941091 462.340602)">12.5</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown4-xtick_7">
+     <g id="defining-anomalies-v3-cooldown4-line2d_7">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown4-mbd0cac88a7" x="684.032" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown4-text_7">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="684.032" y="462.340602" transform="rotate(-0 684.032 462.340602)">15.0</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown4-xtick_8">
+     <g id="defining-anomalies-v3-cooldown4-line2d_8">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown4-mbd0cac88a7" x="777.122909" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown4-text_8">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="777.122909" y="462.340602" transform="rotate(-0 777.122909 462.340602)">17.5</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown4-xtick_9">
+     <g id="defining-anomalies-v3-cooldown4-line2d_9">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown4-mbd0cac88a7" x="870.213818" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown4-text_9">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="870.213818" y="462.340602" transform="rotate(-0 870.213818 462.340602)">20.0</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown4-text_10">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle" x="479.232" y="481.124293" transform="rotate(-0 479.232 481.124293)">분</text>
+    </g>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-matplotlib.axis_2">
+    <g id="defining-anomalies-v3-cooldown4-ytick_1">
+     <g id="defining-anomalies-v3-cooldown4-line2d_10">
+      <defs>
+       <path id="defining-anomalies-v3-cooldown4-mc93af8e3e3" d="M 0 0
+L -3.5 0
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown4-mc93af8e3e3" x="73.728" y="445.824" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown4-text_11">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="450.582301" transform="rotate(-0 66.728 450.582301)">0.0</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown4-ytick_2">
+     <g id="defining-anomalies-v3-cooldown4-line2d_11">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown4-mc93af8e3e3" x="73.728" y="376.704" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown4-text_12">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="381.462301" transform="rotate(-0 66.728 381.462301)">0.2</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown4-ytick_3">
+     <g id="defining-anomalies-v3-cooldown4-line2d_12">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown4-mc93af8e3e3" x="73.728" y="307.584" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown4-text_13">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="312.342301" transform="rotate(-0 66.728 312.342301)">0.4</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown4-ytick_4">
+     <g id="defining-anomalies-v3-cooldown4-line2d_13">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown4-mc93af8e3e3" x="73.728" y="238.464" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown4-text_14">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="243.222301" transform="rotate(-0 66.728 243.222301)">0.6</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown4-ytick_5">
+     <g id="defining-anomalies-v3-cooldown4-line2d_14">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown4-mc93af8e3e3" x="73.728" y="169.344" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown4-text_15">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="174.102301" transform="rotate(-0 66.728 174.102301)">0.8</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown4-ytick_6">
+     <g id="defining-anomalies-v3-cooldown4-line2d_15">
+      <g>
+       <use xlink:href="#defining-anomalies-v3-cooldown4-mc93af8e3e3" x="73.728" y="100.224" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="defining-anomalies-v3-cooldown4-text_16">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="104.982301" transform="rotate(-0 66.728 104.982301)">1.0</text>
+     </g>
+    </g>
+    <g id="defining-anomalies-v3-cooldown4-text_17">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle" x="45.103195" y="264.384" transform="rotate(-90 45.103195 264.384)">이상 점수(score)</text>
+    </g>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-line2d_16">
+    <path d="M 73.728 169.344
+L 884.736 169.344
+" clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)" style="fill: none; stroke-dasharray: 6.66,2.88; stroke-dashoffset: 0; stroke: var(--viz-ink); stroke-width: 1.8"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_23">
+    <path d="M 73.728 445.824
+L 73.728 82.944
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-patch_24">
+    <path d="M 73.728 445.824
+L 884.736 445.824
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-text_18">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="132.933818" y="162.432" transform="rotate(-0 132.933818 162.432)">임계선(임계선(threshold)) = 0.8</text>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-text_19">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="199.959273" y="140.064" transform="rotate(-0 199.959273 140.064)">에피소드(episode)</text>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-text_20">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="460.613818" y="115.872" transform="rotate(-0 460.613818 115.872)">에피소드(episode)</text>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-text_21">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="684.032" y="122.784" transform="rotate(-0 684.032 122.784)">에피소드(episode)</text>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-text_22">
+    <text style="font-weight: 700; font-size: 16px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="479.232" y="76.944" transform="rotate(-0 479.232 76.944)">원시 hits -&gt; 에피소드(episode) aggregation (cooldown = 4분)</text>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-PathCollection_1">
+    <defs>
+     <path id="defining-anomalies-v3-cooldown4-m6ef5d7624f" d="M -0 4.472136
+L 4.472136 -4.472136
+L -4.472136 -4.472136
+z
+" style="stroke: var(--viz-green)"/>
+    </defs>
+    <g clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)">
+     <use xlink:href="#defining-anomalies-v3-cooldown4-m6ef5d7624f" x="199.959273" y="152.064" style="fill: var(--viz-green); stroke: var(--viz-green)"/>
+    </g>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-PathCollection_2">
+    <g clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)">
+     <use xlink:href="#defining-anomalies-v3-cooldown4-m6ef5d7624f" x="460.613818" y="127.872" style="fill: var(--viz-green); stroke: var(--viz-green)"/>
+    </g>
+   </g>
+   <g id="defining-anomalies-v3-cooldown4-PathCollection_3">
+    <g clip-path="url(#defining-anomalies-v3-cooldown4-pf60261867a)">
+     <use xlink:href="#defining-anomalies-v3-cooldown4-m6ef5d7624f" x="684.032" y="134.784" style="fill: var(--viz-green); stroke: var(--viz-green)"/>
+    </g>
+   </g>
+  </g>
+  <g id="defining-anomalies-v3-cooldown4-text_23">
+   <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="41.472" transform="rotate(-0 460.8 41.472)">원시 hits = 8   emitted episodes = 3</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="defining-anomalies-v3-cooldown4-pf60261867a">
+   <rect x="73.728" y="82.944" width="811.008" height="362.88"/>
+  </clipPath>
+ </defs>
+</svg></div></div><p class="story on" data-state="cooldown2"><strong>관찰</strong> — 짧은 cooldown에서 연속 hit가 더 많은 episode로 나뉜 상태</p><p class="story" data-state="cooldown4"><strong>관찰</strong> — 긴 cooldown에서 연속 hit가 더 적은 episode로 묶인 상태</p>
+<p class="boundary"><strong>해석 경계</strong> — 표시된 이상 점수는 고장 확률이 아니라 조사 순위를 위한 신호입니다. 교육용 결정론 fixture의 수치와 정책 가정을 사용했습니다. AI4I가 언급되면 실제 공장 이력이 아닌 CC BY 4.0 합성 데이터로 읽습니다.</p>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"scores": [0.1, 0.2, 0.85, 0.9, 0.88, 0.3, 0.2, 0.1, 0.15, 0.92, 0.95, 0.4, 0.2, 0.1, 0.12, 0.9, 0.93, 0.91, 0.2, 0.1], "threshold": 0.8}, "claims": [{"id": "raw_hits", "shown_as": "raw_hits", "js": "VIZMATH.countGe(scores,threshold)", "ref": "sum([int(x >= threshold) for x in scores])", "value": 8.0, "tol": 1e-09, "in_asset": "원시 hits = 8"}, {"id": "episodes_c2", "shown_as": "episodes_c2", "js": "VIZMATH.episodes(scores,threshold,2)", "ref": "(lambda hs: (lambda out: ([out.append(h) for h in hs if not out or h-out[-1] >= 2], len(out))[1])([]))([i for i,x in enumerate(scores) if x >= threshold])", "value": 5.0, "tol": 1e-09, "in_asset": "emitted episodes = 5"}, {"id": "episodes_c4", "shown_as": "episodes_c4", "js": "VIZMATH.episodes(scores,threshold,4)", "ref": "(lambda hs: (lambda out: ([out.append(h) for h in hs if not out or h-out[-1] >= 4], len(out))[1])([]))([i for i,x in enumerate(scores) if x >= threshold])", "value": 3.0, "tol": 1e-09, "in_asset": "emitted episodes = 3"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+  function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+  function mean(xs){return sum(xs)/xs.length;}
+  function countGe(xs,t){return xs.filter(function(x){return x>=t;}).length;}
+  function countLe(xs,t){return xs.filter(function(x){return x<=t;}).length;}
+  function countLt(xs,t){return xs.filter(function(x){return x<t;}).length;}
+  function episodes(xs,t,c){var hs=[],last=-1e9; xs.forEach(function(x,i){
+    if(x>=t && i-last>=c){hs.push(i);last=i;}}); return hs.length;}
+  function colMean(a,j){return mean(a.map(function(r){return r[j];}));}
+  function sqdist(a,b){return sum(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+  function standardized(rows){var d=rows[0].length, mu=[],sd=[];
+    for(var j=0;j<d;j++){mu[j]=mean(rows.map(function(r){return r[j];}));
+      sd[j]=Math.sqrt(mean(rows.map(function(r){var z=r[j]-mu[j];return z*z;})));}
+    return rows.map(function(r){return r.map(function(x,j){return (x-mu[j])/sd[j];});});}
+  function kthDistance(points,probe,k){var ds=points.map(function(p){return Math.sqrt(sqdist(p,probe));});
+    ds.sort(function(a,b){return a-b;}); return ds[Math.min(k,ds.length-1)];}
+  function topIndices(scores,k){return scores.map(function(x,i){return [x,i];})
+    .sort(function(a,b){return b[0]-a[0];}).slice(0,k).map(function(x){return x[1];});}
+  function caught(labels,scores,k){return sum(topIndices(scores,k).map(function(i){return labels[i];}));}
+  function precision(labels,scores,k){return caught(labels,scores,k)/k;}
+  function recall(labels,scores,k){return caught(labels,scores,k)/sum(labels);}
+  function kthDesc(xs,k){var a=xs.slice().sort(function(a,b){return b-a;});return a[k-1];}
+  function argmin(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[m])m=i;return m;}
+  function argmax(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]>xs[m])m=i;return m;}
+  function bestAlerts(alerts,tp,totalFaults,missCost,capacity){var bi=-1,bc=Infinity;
+    alerts.forEach(function(a,i){if(a<=capacity){var c=a+(totalFaults-tp[i])*missCost;
+      if(c<bc){bc=c;bi=i;}}});return alerts[bi];}
+  function lof(lrd,neighbors,target){return mean(neighbors[target].map(function(i){return lrd[i];}))/lrd[target];}
+  function wilsonWidth(p,n,z){var den=1+z*z/n;
+    var half=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/den;return 2*half;}
+  function uniqueCount(xs){return new Set(xs).size;}
+  function minutes(a,b){return b-a;}
+  function windowFault(windows,i){return windows[i].slice(2).reduce(function(a,b){return a+b;},0);}
+  function ocsvmDecision(m){var q=m.probe.map(function(x,j){return (x-m.mean[j])/m.scale[j];});
+    var s=m.intercept; for(var i=0;i<m.support.length;i++){
+      s+=m.coef[i]*Math.exp(-m.gamma*sqdist(q,m.support[i]));} return s;}
+  return {sum:sum,mean:mean,countGe:countGe,countLe:countLe,countLt:countLt,
+    episodes:episodes,colMean:colMean,sqdist:sqdist,standardized:standardized,
+    kthDistance:kthDistance,caught:caught,precision:precision,recall:recall,
+    kthDesc:kthDesc,argmin:argmin,argmax:argmax,bestAlerts:bestAlerts,lof:lof,
+    wilsonWidth:wilsonWidth,uniqueCount:uniqueCount,minutes:minutes,
+    windowFault:windowFault,ocsvmDecision:ocsvmDecision};
+})();
+if(typeof module!=='undefined')module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll('.steps button'),fs=document.querySelectorAll('.frame'),ss=document.querySelectorAll('.story');bs.forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.state;bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});fs.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)});ss.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)})})})})();</script>
+</body></html>

@@ -11,12 +11,12 @@
 import sys
 from pathlib import Path
 
-SRC = "/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/src"
+SRC = str(Path(__file__).resolve().parent)
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 import clusterviz as cv
 
-OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/frames/stability-to-action-gate")
+OUT = Path(__file__).resolve().parent.parent / "frames" / "stability-to-action-gate"
 
 # 6개 게이트: 위치(x), 라벨
 GATES = [

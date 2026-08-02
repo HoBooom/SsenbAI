@@ -1,0 +1,96 @@
+{
+  "id": "defining-anomalies",
+  "title": "무엇을 이상으로 정의할 것인가",
+  "body": {
+    "katex": true,
+    "citations": [
+      "uci-ai4i-2020"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 모델보다 먼저 정상 맥락·관찰 단위·조사 비용을 정할 때 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 이상 점수는 정상 패턴에서 벗어난 정도이지 고장 확률이 아닙니다. 같은 값도 mode·시간창·조치 가능성에 따라 조사 대상이 달라집니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 이상은 값이 아니라 조사 계약입니다\n\n높은 torque가 고부하에서는 정상이고 저부하에서는 위험할 수 있습니다. 먼저 한 행이 시점·window·episode 중 무엇인지, 어떤 mode와 비교하는지, 하루 몇 건을 검토할지를 적습니다. score는 후보를 정렬하고 사람 검토가 fault label을 만듭니다."
+      },
+      {
+        "type": "visual",
+        "viz": "defining-anomalies-v1",
+        "caption": "rare에서 action까지의 정의 사슬",
+        "body_md": "고정된 torque 65와 score 0.71에서 mode만 바꿔 알림 결정을 비교합니다.\n\n**[고부하 모드]** — 상한 80 아래라 조사 큐에 넣지 않습니다.\n\n**[저부하 모드]** — 상한 55를 넘어 같은 사건이 조사 대상이 됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 단일점·맥락·집단 이상을 구분합니다\n\n한 값 자체가 먼 **단일점 이상**, 조건 안에서만 어긋나는 **맥락 이상**, 개별 값은 평범하지만 순서가 깨지는 **집단 이상**은 서로 다른 관찰 단위를 요구합니다. 완만한 상승은 점 임계선보다 window slope나 episode 규칙으로 봅니다."
+      },
+      {
+        "type": "visual",
+        "viz": "defining-anomalies-v2",
+        "caption": "세 종류 anomaly의 센서 타임라인",
+        "body_md": "60분 센서축과 임계선은 고정하고 강조할 이상 유형을 바꿉니다.\n\n**[단일점]** — 한 시점의 큰 spike가 보입니다.\n\n**[맥락]** — 야간 mode에서는 평범해 보이는 값이 기준을 벗어납니다.\n\n**[집단]** — 개별 점은 임계선을 넘지 않아도 연속 상승 전체가 이상입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 점을 episode로 묶고 label 시간을 잠급니다\n\n연속 hit를 모두 ticket로 만들면 alarm flood가 납니다. cooldown·회복 조건으로 episode를 만들고, feature cutoff 뒤 기록은 입력에서 제외합니다. fault label은 detector와 policy를 잠근 회고 window에서만 열며, 본 뒤 모델을 바꾸면 새 holdout이 필요합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "defining-anomalies-v3",
+        "caption": "원시 센서에서 alert episode까지",
+        "body_md": "같은 여덟 hit에 묶기 간격만 바꿔 ticket 수를 비교합니다.\n\n**[2분 묶기]** — 짧은 간격은 다섯 episode를 내보냅니다.\n\n**[4분 묶기]** — 긴 간격은 세 episode로 합쳐 workload를 줄입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### AI4I는 끝까지 합성 데이터로 읽습니다\n\nAI4I 2020은 실제 산업 상황을 반영하도록 만든 **합성 데이터**입니다. UCI 기준 10,000행·6개 입력 특징·CC BY 4.0이며 실제 공장 측정 이력이 아닙니다. `machine_failure`와 failure-mode target은 fit·threshold에서 제외하고 잠긴 회고 평가에만 씁니다."
+      },
+      {
+        "type": "visual",
+        "viz": "defining-anomalies-v4",
+        "caption": "AI4I 합성 생성 맥락 카드",
+        "body_md": "출처·행 수·라이선스는 고정하고 특징의 가용 시점을 바꿔 봅니다.\n\n**[torque]** — 사건 시점에 사용할 수 있는 센서 특징입니다.\n\n**[공구 마모]** — 누적 특징이라 계산 시점과 단위를 기록합니다.\n\n**[결과 target]** — 사건 뒤 생기는 정답이므로 detector 입력에서 제외합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### label이 없다는 말은 정상이라는 뜻이 아닙니다\n\n정비 직전·센서 교체·startup이 정상 학습창에 섞이면 모델이 incident를 정상으로 흡수할 수 있습니다. 기간과 제외 사유를 owner가 승인하고 원본 score·model version·policy version을 남깁니다."
+      },
+      {
+        "type": "visual",
+        "viz": "defining-anomalies-v5",
+        "caption": "정상 학습창 오염 지도",
+        "body_md": "30일 사건 log는 고정하고 학습창만 이동합니다.\n\n**[오염 없음]** — 알려진 incident를 피한 기간을 reference로 씁니다.\n\n**[incident 겹침]** — incident가 학습창에 들어가 경계가 위험 패턴을 정상으로 배울 수 있습니다."
+      },
+      {
+        "type": "collapse",
+        "title": "더 살펴보기 — ID·결과 변수·가용 시점 점검",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "UID·Product ID는 식별 shortcut이 될 수 있고 TWF·HDF·PWF·OSF·RNF는 결과 target입니다. 각 특징에 생성 시점·서빙 가용성·단위·owner를 적고, 정비 뒤에 생기는 값은 offline 성능이 높아도 입력에서 제외합니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### 코드로 확인하기\n\n오른쪽 실습은 설비별 상한 rule로 alert 두 건을 만든 뒤, 다른 fixture에서 전역 z-score와 mode별 z-score가 결론을 어떻게 바꾸는지 확인합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 마무리\n\n> **한 줄 정리** — 이상은 맥락·시간창·episode·조사 비용으로 정의한 후보이며, score와 fault verdict, 비지도 fit과 잠긴 label 평가는 분리합니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-defining-anomalies-situation",
+    "nb-defining-anomalies-approach",
+    "nb-defining-anomalies-structure",
+    "nb-defining-anomalies-prompt",
+    "ml-14-01-context-rule",
+    "nb-defining-anomalies-bridge",
+    "ml-14-01-context-zscore",
+    "nb-defining-anomalies-reading",
+    "nb-defining-anomalies-pitfalls"
+  ]
+}

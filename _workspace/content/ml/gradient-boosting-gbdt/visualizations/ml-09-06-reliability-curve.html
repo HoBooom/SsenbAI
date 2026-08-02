@@ -1,0 +1,1210 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>평균 예측확률 대 관측 양성 비율</title>
+<!-- DESIGN v3.1 migration: unchanged legacy fixture/state set; deterministic inline SVG. -->
+<style>
+:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+.stage{min-width:0;max-width:100%}
+.frame{display:none;min-width:0;width:100%;max-width:100%;box-sizing:border-box}.frame.on{display:block}
+.frame svg{width:100%;max-width:100%;height:auto}
+h1,.steps button,.state-description,.math-equivalent{overflow-wrap:anywhere;word-break:normal}
+.steps button{min-width:0;max-width:100%;white-space:normal;text-align:center}
+.state-description{display:none}.state-description.on{display:block}
+.desktop-story{margin:0}.mobile-flow{display:none}
+.mobile-state{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--viz-ink)}
+.mobile-sequence{display:grid;gap:9px;counter-reset:mobile-step}
+.mobile-step{position:relative;border:1px solid var(--viz-hairline);border-left:3px solid var(--viz-primary);border-radius:var(--viz-radius-panel);padding:9px 10px;background:var(--viz-paper)}
+.mobile-step+.mobile-step::before{content:"↓";position:absolute;top:-18px;left:11px;color:var(--viz-muted);font-size:13px;font-weight:900}
+.mobile-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-primary);margin-bottom:4px}
+.mobile-step p{margin:0;font-size:13px;line-height:1.55;color:var(--viz-ink)}
+.mobile-decision{border-left-color:var(--viz-accent);background:var(--viz-cream)}
+.mobile-decision .mobile-key{color:var(--viz-accent)}
+.mobile-receipt{margin-top:12px;border:1px solid var(--viz-ink);border-radius:var(--viz-radius-panel);padding:10px;background:var(--viz-paper)}
+.mobile-receipt h2{font-size:14px;line-height:1.4;margin:0 0 7px}
+.receipt-formula{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:7px 8px;background:var(--viz-cream);font-size:13px;line-height:1.45}
+.receipt-formula math{font-size:14px}.receipt-formula span{font-weight:800;font-variant-numeric:tabular-nums}
+.receipt-weights{display:flex;gap:6px 10px;flex-wrap:wrap;margin:0 0 7px;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}.receipt-weights span{width:100%;font-weight:800;color:var(--viz-muted)}.receipt-weights strong{font-size:13px}
+.receipt-rows{display:grid}.receipt-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;row-gap:1px;padding:5px 2px;border-top:1px solid var(--viz-hairline);font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+.receipt-row:first-child{border-top:0}.receipt-label{grid-column:1;grid-row:1;font-weight:800}.receipt-expression{grid-column:1;grid-row:2;color:var(--viz-muted);font-size:12px;overflow-wrap:anywhere}.receipt-row strong{grid-column:2;grid-row:1/3;align-self:center;font-size:14px;text-align:right}
+.receipt-total{border-top-color:var(--viz-ink);color:var(--viz-accent)}
+.mobile-evidence-board{margin-top:7px;border-top:1px solid var(--viz-hairline);padding-top:6px}
+.mobile-evidence-board h3{font-size:13px;line-height:1.4;margin:0 0 3px}
+.evidence-order{font-size:12px!important;line-height:1.35!important;color:var(--viz-muted)!important;margin:0 0 5px!important}
+.evidence-row{display:grid;grid-template-columns:54px minmax(0,1fr);gap:6px;border-top:1px solid var(--viz-hairline);padding:3px 0}.evidence-row:first-of-type{border-top:0}
+.evidence-row-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-muted)}
+.evidence-items{display:block;min-width:0;font-size:12px;line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.evidence-item{display:inline;font-size:12px;line-height:1.4}.evidence-item+.evidence-item::before{content:" · ";color:var(--viz-muted)}
+.has-evidence .mobile-state{margin-bottom:5px;font-size:12px;line-height:1.35}
+.has-evidence .mobile-sequence{gap:4px}
+.has-evidence .mobile-step{padding:5px 7px}
+.has-evidence .mobile-step+.mobile-step::before{display:none}
+.has-evidence .mobile-step:not(:nth-child(2)){display:grid;grid-template-columns:70px minmax(0,1fr);gap:5px}
+.has-evidence .mobile-key{margin-bottom:2px}
+.has-evidence .mobile-step:not(:nth-child(2)) .mobile-key{margin:0}
+.has-evidence .mobile-step p{font-size:12px;line-height:1.4}
+.has-evidence .mobile-evidence-board{margin-top:4px;padding-top:4px}
+.has-evidence .mobile-evidence-board h3{margin-bottom:1px}
+.has-evidence .evidence-order{margin-bottom:3px!important}
+.math-equivalent{border-left:3px solid var(--viz-primary);padding:8px 10px;margin:10px 0;color:var(--viz-muted);font-size:13px;line-height:1.65}
+@media(max-width:510px){.stage{display:none}.desktop-story{display:none}.mobile-flow{display:block}.note{margin-top:0}.receipt-asset .math-equivalent{display:none}}
+@media(max-width:260px){body{padding-inline:10px}.steps{gap:6px}.steps button{padding:6px 9px}.has-evidence .evidence-row{display:block}.has-evidence .evidence-row-key{display:inline;margin-right:6px}.has-evidence .evidence-items{display:inline}}
+</style></head><body>
+<p class="kicker">GBDT 비교와 확률 보정</p>
+<h1>평균 예측확률 대 관측 양성 비율</h1>
+<div class="steps" role="group" aria-label="평균 예측확률 대 관측 양성 비율 상태 선택"><button type="button" data-s="bin-low" data-en="bin low" aria-pressed="false" aria-describedby="ml-09-06-reliability-curve-bin-low-description">낮은 확률 bin</button><button type="button" data-s="bin-mid" data-en="bin mid" aria-pressed="true" aria-describedby="ml-09-06-reliability-curve-bin-mid-description">중간 확률 bin</button><button type="button" data-s="bin-high" data-en="bin high" aria-pressed="false" aria-describedby="ml-09-06-reliability-curve-bin-high-description">높은 확률 bin</button></div>
+<div class="stage" role="region" aria-label="평균 예측확률 대 관측 양성 비율 시각자료"><div class="frame" data-s="bin-low"><svg role="img" aria-label="평균 예측확률 대 관측 양성 비율 — bin-낮음" aria-describedby="ml-09-06-reliability-curve-bin-low-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="bin-low-figure_1">
+  <g id="bin-low-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="bin-low-axes_1">
+   <g id="bin-low-line2d_1">
+    <path d="M 115.2 417.6
+L 115.2 129.6
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-low-line2d_2">
+    <path d="M 115.2 417.6
+L 460.8 417.6
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-low-line2d_3">
+    <path d="M 201.6 417.6
+L 201.6 129.6
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-low-line2d_4">
+    <path d="M 115.2 345.6
+L 460.8 345.6
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-low-line2d_5">
+    <path d="M 288 417.6
+L 288 129.6
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-low-line2d_6">
+    <path d="M 115.2 273.6
+L 460.8 273.6
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-low-line2d_7">
+    <path d="M 374.4 417.6
+L 374.4 129.6
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-low-line2d_8">
+    <path d="M 115.2 201.6
+L 460.8 201.6
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-low-line2d_9">
+    <path d="M 460.8 417.6
+L 460.8 129.6
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-low-line2d_10">
+    <path d="M 115.2 129.6
+L 460.8 129.6
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-low-line2d_11">
+    <path d="M 115.2 417.6
+L 460.8 417.6
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2.4; stroke-linecap: square"/>
+   </g>
+   <g id="bin-low-line2d_12">
+    <path d="M 115.2 417.6
+L 115.2 129.6
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2.4; stroke-linecap: square"/>
+   </g>
+   <g id="bin-low-line2d_13">
+    <path d="M 115.2 417.6
+L 460.8 129.6
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: none; stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: var(--viz-muted); stroke-width: 2"/>
+   </g>
+   <g id="bin-low-line2d_14">
+    <path d="M 180.1728 345.6
+L 293.5296 244.8
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="bin-low-line2d_15">
+    <path d="M 293.5296 244.8
+L 403.0848 129.6
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="bin-low-patch_2">
+    <path d="M 159.2928 366.48
+L 201.0528 366.48
+L 201.0528 324.72
+L 159.2928 324.72
+z
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 3; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-low-patch_3">
+    <path d="M 269.2296 269.1
+L 317.8296 269.1
+L 317.8296 220.5
+L 269.2296 220.5
+z
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-low-patch_4">
+    <path d="M 385.6248 147.06
+L 420.5448 147.06
+L 420.5448 112.14
+L 385.6248 112.14
+z
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-low-patch_5">
+    <path d="M 518.4 180
+L 604.8 180
+L 604.8 140.4
+L 518.4 140.4
+z
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-low-patch_6">
+    <path d="M 604.8 180
+L 698.4 180
+L 698.4 140.4
+L 604.8 140.4
+z
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-low-patch_7">
+    <path d="M 698.4 180
+L 792 180
+L 792 140.4
+L 698.4 140.4
+z
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-low-patch_8">
+    <path d="M 792 180
+L 849.6 180
+L 849.6 140.4
+L 792 140.4
+z
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-low-patch_9">
+    <path d="M 518.4 219.6
+L 604.8 219.6
+L 604.8 180
+L 518.4 180
+z
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-low-patch_10">
+    <path d="M 604.8 219.6
+L 698.4 219.6
+L 698.4 180
+L 604.8 180
+z
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-low-patch_11">
+    <path d="M 698.4 219.6
+L 792 219.6
+L 792 180
+L 698.4 180
+z
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-low-patch_12">
+    <path d="M 792 219.6
+L 849.6 219.6
+L 849.6 180
+L 792 180
+z
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-low-patch_13">
+    <path d="M 518.4 259.2
+L 604.8 259.2
+L 604.8 219.6
+L 518.4 219.6
+z
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-low-patch_14">
+    <path d="M 604.8 259.2
+L 698.4 259.2
+L 698.4 219.6
+L 604.8 219.6
+z
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-low-patch_15">
+    <path d="M 698.4 259.2
+L 792 259.2
+L 792 219.6
+L 698.4 219.6
+z
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-low-patch_16">
+    <path d="M 792 259.2
+L 849.6 259.2
+L 849.6 219.6
+L 792 219.6
+z
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-low-patch_17">
+    <path d="M 518.4 298.8
+L 604.8 298.8
+L 604.8 259.2
+L 518.4 259.2
+z
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-low-patch_18">
+    <path d="M 604.8 298.8
+L 698.4 298.8
+L 698.4 259.2
+L 604.8 259.2
+z
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-low-patch_19">
+    <path d="M 698.4 298.8
+L 792 298.8
+L 792 259.2
+L 698.4 259.2
+z
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-low-patch_20">
+    <path d="M 792 298.8
+L 849.6 298.8
+L 849.6 259.2
+L 792 259.2
+z
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-low-patch_21">
+    <path d="M 518.4 417.6
+L 878.4 417.6
+L 878.4 324
+L 518.4 324
+z
+" clip-path="url(#bin-low-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-low-text_1">
+    <text style="font-style: italic; font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="412.416" y="196.260781" transform="rotate(-0 412.416 196.260781)">y = x</text>
+   </g>
+   <g id="bin-low-text_2">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="115.2" y="439.366875" transform="rotate(-0 115.2 439.366875)">0.0</text>
+   </g>
+   <g id="bin-low-text_3">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="96.48" y="420.646875" transform="rotate(-0 96.48 420.646875)">0.0</text>
+   </g>
+   <g id="bin-low-text_4">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="288" y="439.366875" transform="rotate(-0 288 439.366875)">0.5</text>
+   </g>
+   <g id="bin-low-text_5">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="96.48" y="276.646875" transform="rotate(-0 96.48 276.646875)">0.5</text>
+   </g>
+   <g id="bin-low-text_6">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="439.366875" transform="rotate(-0 460.8 439.366875)">1.0</text>
+   </g>
+   <g id="bin-low-text_7">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="96.48" y="132.646875" transform="rotate(-0 96.48 132.646875)">1.0</text>
+   </g>
+   <g id="bin-low-text_8">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="288" y="465.540781" transform="rotate(-0 288 465.540781)">평균 예측</text>
+   </g>
+   <g id="bin-low-text_9">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="108" y="111.300781" transform="rotate(-0 108 111.300781)">관측 양성 비율</text>
+   </g>
+   <g id="bin-low-text_10">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="180.1728" y="348.646875" transform="rotate(-0 180.1728 348.646875)">n4</text>
+   </g>
+   <g id="bin-low-text_11">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="293.5296" y="247.846875" transform="rotate(-0 293.5296 247.846875)">n5</text>
+   </g>
+   <g id="bin-low-text_12">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="403.0848" y="132.646875" transform="rotate(-0 403.0848 132.646875)">n3</text>
+   </g>
+   <g id="bin-low-text_13">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="518.4" y="133.797813" transform="rotate(-0 518.4 133.797813)">bin 지지도(support)</text>
+   </g>
+   <g id="bin-low-text_14">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="561.6" y="163.246875" transform="rotate(-0 561.6 163.246875)">기술 값 — bin</text>
+   </g>
+   <g id="bin-low-text_15">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="651.6" y="163.246875" transform="rotate(-0 651.6 163.246875)">평균</text>
+   </g>
+   <g id="bin-low-text_16">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="745.2" y="163.246875" transform="rotate(-0 745.2 163.246875)">기술 값 — obs</text>
+   </g>
+   <g id="bin-low-text_17">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="820.8" y="163.246875" transform="rotate(-0 820.8 163.246875)">n</text>
+   </g>
+   <g id="bin-low-text_18">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="561.6" y="202.846875" transform="rotate(-0 561.6 202.846875)">낮음</text>
+   </g>
+   <g id="bin-low-text_19">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="651.6" y="202.846875" transform="rotate(-0 651.6 202.846875)">0.188</text>
+   </g>
+   <g id="bin-low-text_20">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="745.2" y="202.846875" transform="rotate(-0 745.2 202.846875)">0.250</text>
+   </g>
+   <g id="bin-low-text_21">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="820.8" y="202.846875" transform="rotate(-0 820.8 202.846875)">4</text>
+   </g>
+   <g id="bin-low-text_22">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="561.6" y="242.446875" transform="rotate(-0 561.6 242.446875)">중간</text>
+   </g>
+   <g id="bin-low-text_23">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="651.6" y="242.446875" transform="rotate(-0 651.6 242.446875)">0.516</text>
+   </g>
+   <g id="bin-low-text_24">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="745.2" y="242.446875" transform="rotate(-0 745.2 242.446875)">0.600</text>
+   </g>
+   <g id="bin-low-text_25">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="820.8" y="242.446875" transform="rotate(-0 820.8 242.446875)">5</text>
+   </g>
+   <g id="bin-low-text_26">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="561.6" y="282.046875" transform="rotate(-0 561.6 282.046875)">높음</text>
+   </g>
+   <g id="bin-low-text_27">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="651.6" y="282.046875" transform="rotate(-0 651.6 282.046875)">0.833</text>
+   </g>
+   <g id="bin-low-text_28">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="745.2" y="282.046875" transform="rotate(-0 745.2 282.046875)">1.000</text>
+   </g>
+   <g id="bin-low-text_29">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="820.8" y="282.046875" transform="rotate(-0 820.8 282.046875)">3</text>
+   </g>
+   <g id="bin-low-text_30">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="532.8" y="348.900781" transform="rotate(-0 532.8 348.900781)">격차 = obs - 평균 = +0.062</text>
+   </g>
+   <g id="bin-low-text_31">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="532.8" y="380.878125" transform="rotate(-0 532.8 380.878125)">지지도(support) n = 4</text>
+   </g>
+   <g id="bin-low-text_32">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="532.8" y="403.366875" transform="rotate(-0 532.8 403.366875)">약간 초과-예측 에서 해당 bin</text>
+   </g>
+   <g id="bin-low-text_33">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">평균 예측확률 대 관측 양성 비율</text>
+   </g>
+   <g id="bin-low-text_34">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 평균 예측확률 대 관측 양성 비율의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="bin-low-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame on" data-s="bin-mid"><svg role="img" aria-label="평균 예측확률 대 관측 양성 비율 — bin-중간" aria-describedby="ml-09-06-reliability-curve-bin-mid-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="bin-mid-figure_1">
+  <g id="bin-mid-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="bin-mid-axes_1">
+   <g id="bin-mid-line2d_1">
+    <path d="M 115.2 417.6
+L 115.2 129.6
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-mid-line2d_2">
+    <path d="M 115.2 417.6
+L 460.8 417.6
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-mid-line2d_3">
+    <path d="M 201.6 417.6
+L 201.6 129.6
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-mid-line2d_4">
+    <path d="M 115.2 345.6
+L 460.8 345.6
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-mid-line2d_5">
+    <path d="M 288 417.6
+L 288 129.6
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-mid-line2d_6">
+    <path d="M 115.2 273.6
+L 460.8 273.6
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-mid-line2d_7">
+    <path d="M 374.4 417.6
+L 374.4 129.6
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-mid-line2d_8">
+    <path d="M 115.2 201.6
+L 460.8 201.6
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-mid-line2d_9">
+    <path d="M 460.8 417.6
+L 460.8 129.6
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-mid-line2d_10">
+    <path d="M 115.2 129.6
+L 460.8 129.6
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-mid-line2d_11">
+    <path d="M 115.2 417.6
+L 460.8 417.6
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2.4; stroke-linecap: square"/>
+   </g>
+   <g id="bin-mid-line2d_12">
+    <path d="M 115.2 417.6
+L 115.2 129.6
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2.4; stroke-linecap: square"/>
+   </g>
+   <g id="bin-mid-line2d_13">
+    <path d="M 115.2 417.6
+L 460.8 129.6
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: none; stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: var(--viz-muted); stroke-width: 2"/>
+   </g>
+   <g id="bin-mid-line2d_14">
+    <path d="M 180.1728 345.6
+L 293.5296 244.8
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="bin-mid-line2d_15">
+    <path d="M 293.5296 244.8
+L 403.0848 129.6
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="bin-mid-patch_2">
+    <path d="M 159.2928 366.48
+L 201.0528 366.48
+L 201.0528 324.72
+L 159.2928 324.72
+z
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-mid-patch_3">
+    <path d="M 269.2296 269.1
+L 317.8296 269.1
+L 317.8296 220.5
+L 269.2296 220.5
+z
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 3; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-mid-patch_4">
+    <path d="M 385.6248 147.06
+L 420.5448 147.06
+L 420.5448 112.14
+L 385.6248 112.14
+z
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-mid-patch_5">
+    <path d="M 518.4 180
+L 604.8 180
+L 604.8 140.4
+L 518.4 140.4
+z
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-mid-patch_6">
+    <path d="M 604.8 180
+L 698.4 180
+L 698.4 140.4
+L 604.8 140.4
+z
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-mid-patch_7">
+    <path d="M 698.4 180
+L 792 180
+L 792 140.4
+L 698.4 140.4
+z
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-mid-patch_8">
+    <path d="M 792 180
+L 849.6 180
+L 849.6 140.4
+L 792 140.4
+z
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-mid-patch_9">
+    <path d="M 518.4 219.6
+L 604.8 219.6
+L 604.8 180
+L 518.4 180
+z
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-mid-patch_10">
+    <path d="M 604.8 219.6
+L 698.4 219.6
+L 698.4 180
+L 604.8 180
+z
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-mid-patch_11">
+    <path d="M 698.4 219.6
+L 792 219.6
+L 792 180
+L 698.4 180
+z
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-mid-patch_12">
+    <path d="M 792 219.6
+L 849.6 219.6
+L 849.6 180
+L 792 180
+z
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-mid-patch_13">
+    <path d="M 518.4 259.2
+L 604.8 259.2
+L 604.8 219.6
+L 518.4 219.6
+z
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-mid-patch_14">
+    <path d="M 604.8 259.2
+L 698.4 259.2
+L 698.4 219.6
+L 604.8 219.6
+z
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-mid-patch_15">
+    <path d="M 698.4 259.2
+L 792 259.2
+L 792 219.6
+L 698.4 219.6
+z
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-mid-patch_16">
+    <path d="M 792 259.2
+L 849.6 259.2
+L 849.6 219.6
+L 792 219.6
+z
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-mid-patch_17">
+    <path d="M 518.4 298.8
+L 604.8 298.8
+L 604.8 259.2
+L 518.4 259.2
+z
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-mid-patch_18">
+    <path d="M 604.8 298.8
+L 698.4 298.8
+L 698.4 259.2
+L 604.8 259.2
+z
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-mid-patch_19">
+    <path d="M 698.4 298.8
+L 792 298.8
+L 792 259.2
+L 698.4 259.2
+z
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-mid-patch_20">
+    <path d="M 792 298.8
+L 849.6 298.8
+L 849.6 259.2
+L 792 259.2
+z
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-mid-patch_21">
+    <path d="M 518.4 417.6
+L 878.4 417.6
+L 878.4 324
+L 518.4 324
+z
+" clip-path="url(#bin-mid-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-mid-text_1">
+    <text style="font-style: italic; font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="412.416" y="196.260781" transform="rotate(-0 412.416 196.260781)">y = x</text>
+   </g>
+   <g id="bin-mid-text_2">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="115.2" y="439.366875" transform="rotate(-0 115.2 439.366875)">0.0</text>
+   </g>
+   <g id="bin-mid-text_3">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="96.48" y="420.646875" transform="rotate(-0 96.48 420.646875)">0.0</text>
+   </g>
+   <g id="bin-mid-text_4">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="288" y="439.366875" transform="rotate(-0 288 439.366875)">0.5</text>
+   </g>
+   <g id="bin-mid-text_5">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="96.48" y="276.646875" transform="rotate(-0 96.48 276.646875)">0.5</text>
+   </g>
+   <g id="bin-mid-text_6">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="439.366875" transform="rotate(-0 460.8 439.366875)">1.0</text>
+   </g>
+   <g id="bin-mid-text_7">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="96.48" y="132.646875" transform="rotate(-0 96.48 132.646875)">1.0</text>
+   </g>
+   <g id="bin-mid-text_8">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="288" y="465.540781" transform="rotate(-0 288 465.540781)">평균 예측</text>
+   </g>
+   <g id="bin-mid-text_9">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="108" y="111.300781" transform="rotate(-0 108 111.300781)">관측 양성 비율</text>
+   </g>
+   <g id="bin-mid-text_10">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="180.1728" y="348.646875" transform="rotate(-0 180.1728 348.646875)">n4</text>
+   </g>
+   <g id="bin-mid-text_11">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="293.5296" y="247.846875" transform="rotate(-0 293.5296 247.846875)">n5</text>
+   </g>
+   <g id="bin-mid-text_12">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="403.0848" y="132.646875" transform="rotate(-0 403.0848 132.646875)">n3</text>
+   </g>
+   <g id="bin-mid-text_13">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="518.4" y="133.797813" transform="rotate(-0 518.4 133.797813)">bin 지지도(support)</text>
+   </g>
+   <g id="bin-mid-text_14">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="561.6" y="163.246875" transform="rotate(-0 561.6 163.246875)">기술 값 — bin</text>
+   </g>
+   <g id="bin-mid-text_15">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="651.6" y="163.246875" transform="rotate(-0 651.6 163.246875)">평균</text>
+   </g>
+   <g id="bin-mid-text_16">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="745.2" y="163.246875" transform="rotate(-0 745.2 163.246875)">기술 값 — obs</text>
+   </g>
+   <g id="bin-mid-text_17">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="820.8" y="163.246875" transform="rotate(-0 820.8 163.246875)">n</text>
+   </g>
+   <g id="bin-mid-text_18">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="561.6" y="202.846875" transform="rotate(-0 561.6 202.846875)">낮음</text>
+   </g>
+   <g id="bin-mid-text_19">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="651.6" y="202.846875" transform="rotate(-0 651.6 202.846875)">0.188</text>
+   </g>
+   <g id="bin-mid-text_20">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="745.2" y="202.846875" transform="rotate(-0 745.2 202.846875)">0.250</text>
+   </g>
+   <g id="bin-mid-text_21">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="820.8" y="202.846875" transform="rotate(-0 820.8 202.846875)">4</text>
+   </g>
+   <g id="bin-mid-text_22">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="561.6" y="242.446875" transform="rotate(-0 561.6 242.446875)">중간</text>
+   </g>
+   <g id="bin-mid-text_23">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="651.6" y="242.446875" transform="rotate(-0 651.6 242.446875)">0.516</text>
+   </g>
+   <g id="bin-mid-text_24">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="745.2" y="242.446875" transform="rotate(-0 745.2 242.446875)">0.600</text>
+   </g>
+   <g id="bin-mid-text_25">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="820.8" y="242.446875" transform="rotate(-0 820.8 242.446875)">5</text>
+   </g>
+   <g id="bin-mid-text_26">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="561.6" y="282.046875" transform="rotate(-0 561.6 282.046875)">높음</text>
+   </g>
+   <g id="bin-mid-text_27">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="651.6" y="282.046875" transform="rotate(-0 651.6 282.046875)">0.833</text>
+   </g>
+   <g id="bin-mid-text_28">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="745.2" y="282.046875" transform="rotate(-0 745.2 282.046875)">1.000</text>
+   </g>
+   <g id="bin-mid-text_29">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="820.8" y="282.046875" transform="rotate(-0 820.8 282.046875)">3</text>
+   </g>
+   <g id="bin-mid-text_30">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="532.8" y="348.900781" transform="rotate(-0 532.8 348.900781)">격차 = obs - 평균 = +0.084</text>
+   </g>
+   <g id="bin-mid-text_31">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="532.8" y="380.878125" transform="rotate(-0 532.8 380.878125)">지지도(support) n = 5</text>
+   </g>
+   <g id="bin-mid-text_32">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="532.8" y="403.366875" transform="rotate(-0 532.8 403.366875)">약간 초과-예측 에서 해당 bin</text>
+   </g>
+   <g id="bin-mid-text_33">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">평균 예측확률 대 관측 양성 비율</text>
+   </g>
+   <g id="bin-mid-text_34">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 평균 예측확률 대 관측 양성 비율의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="bin-mid-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-s="bin-high"><svg role="img" aria-label="평균 예측확률 대 관측 양성 비율 — bin-높음" aria-describedby="ml-09-06-reliability-curve-bin-high-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="bin-high-figure_1">
+  <g id="bin-high-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="bin-high-axes_1">
+   <g id="bin-high-line2d_1">
+    <path d="M 115.2 417.6
+L 115.2 129.6
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-high-line2d_2">
+    <path d="M 115.2 417.6
+L 460.8 417.6
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-high-line2d_3">
+    <path d="M 201.6 417.6
+L 201.6 129.6
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-high-line2d_4">
+    <path d="M 115.2 345.6
+L 460.8 345.6
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-high-line2d_5">
+    <path d="M 288 417.6
+L 288 129.6
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-high-line2d_6">
+    <path d="M 115.2 273.6
+L 460.8 273.6
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-high-line2d_7">
+    <path d="M 374.4 417.6
+L 374.4 129.6
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-high-line2d_8">
+    <path d="M 115.2 201.6
+L 460.8 201.6
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-high-line2d_9">
+    <path d="M 460.8 417.6
+L 460.8 129.6
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-high-line2d_10">
+    <path d="M 115.2 129.6
+L 460.8 129.6
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: none; stroke: var(--viz-cream); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-high-line2d_11">
+    <path d="M 115.2 417.6
+L 460.8 417.6
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2.4; stroke-linecap: square"/>
+   </g>
+   <g id="bin-high-line2d_12">
+    <path d="M 115.2 417.6
+L 115.2 129.6
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2.4; stroke-linecap: square"/>
+   </g>
+   <g id="bin-high-line2d_13">
+    <path d="M 115.2 417.6
+L 460.8 129.6
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: none; stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: var(--viz-muted); stroke-width: 2"/>
+   </g>
+   <g id="bin-high-line2d_14">
+    <path d="M 180.1728 345.6
+L 293.5296 244.8
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="bin-high-line2d_15">
+    <path d="M 293.5296 244.8
+L 403.0848 129.6
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="bin-high-patch_2">
+    <path d="M 159.2928 366.48
+L 201.0528 366.48
+L 201.0528 324.72
+L 159.2928 324.72
+z
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-high-patch_3">
+    <path d="M 269.2296 269.1
+L 317.8296 269.1
+L 317.8296 220.5
+L 269.2296 220.5
+z
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-high-patch_4">
+    <path d="M 385.6248 147.06
+L 420.5448 147.06
+L 420.5448 112.14
+L 385.6248 112.14
+z
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 3; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-high-patch_5">
+    <path d="M 518.4 180
+L 604.8 180
+L 604.8 140.4
+L 518.4 140.4
+z
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-high-patch_6">
+    <path d="M 604.8 180
+L 698.4 180
+L 698.4 140.4
+L 604.8 140.4
+z
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-high-patch_7">
+    <path d="M 698.4 180
+L 792 180
+L 792 140.4
+L 698.4 140.4
+z
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-high-patch_8">
+    <path d="M 792 180
+L 849.6 180
+L 849.6 140.4
+L 792 140.4
+z
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-high-patch_9">
+    <path d="M 518.4 219.6
+L 604.8 219.6
+L 604.8 180
+L 518.4 180
+z
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-high-patch_10">
+    <path d="M 604.8 219.6
+L 698.4 219.6
+L 698.4 180
+L 604.8 180
+z
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-high-patch_11">
+    <path d="M 698.4 219.6
+L 792 219.6
+L 792 180
+L 698.4 180
+z
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-high-patch_12">
+    <path d="M 792 219.6
+L 849.6 219.6
+L 849.6 180
+L 792 180
+z
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-high-patch_13">
+    <path d="M 518.4 259.2
+L 604.8 259.2
+L 604.8 219.6
+L 518.4 219.6
+z
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-high-patch_14">
+    <path d="M 604.8 259.2
+L 698.4 259.2
+L 698.4 219.6
+L 604.8 219.6
+z
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-high-patch_15">
+    <path d="M 698.4 259.2
+L 792 259.2
+L 792 219.6
+L 698.4 219.6
+z
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-high-patch_16">
+    <path d="M 792 259.2
+L 849.6 259.2
+L 849.6 219.6
+L 792 219.6
+z
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-high-patch_17">
+    <path d="M 518.4 298.8
+L 604.8 298.8
+L 604.8 259.2
+L 518.4 259.2
+z
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-high-patch_18">
+    <path d="M 604.8 298.8
+L 698.4 298.8
+L 698.4 259.2
+L 604.8 259.2
+z
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-high-patch_19">
+    <path d="M 698.4 298.8
+L 792 298.8
+L 792 259.2
+L 698.4 259.2
+z
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-high-patch_20">
+    <path d="M 792 298.8
+L 849.6 298.8
+L 849.6 259.2
+L 792 259.2
+z
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-high-patch_21">
+    <path d="M 518.4 417.6
+L 878.4 417.6
+L 878.4 324
+L 518.4 324
+z
+" clip-path="url(#bin-high-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-high-text_1">
+    <text style="font-style: italic; font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="412.416" y="196.260781" transform="rotate(-0 412.416 196.260781)">y = x</text>
+   </g>
+   <g id="bin-high-text_2">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="115.2" y="439.366875" transform="rotate(-0 115.2 439.366875)">0.0</text>
+   </g>
+   <g id="bin-high-text_3">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="96.48" y="420.646875" transform="rotate(-0 96.48 420.646875)">0.0</text>
+   </g>
+   <g id="bin-high-text_4">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="288" y="439.366875" transform="rotate(-0 288 439.366875)">0.5</text>
+   </g>
+   <g id="bin-high-text_5">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="96.48" y="276.646875" transform="rotate(-0 96.48 276.646875)">0.5</text>
+   </g>
+   <g id="bin-high-text_6">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="439.366875" transform="rotate(-0 460.8 439.366875)">1.0</text>
+   </g>
+   <g id="bin-high-text_7">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="96.48" y="132.646875" transform="rotate(-0 96.48 132.646875)">1.0</text>
+   </g>
+   <g id="bin-high-text_8">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="288" y="465.540781" transform="rotate(-0 288 465.540781)">평균 예측</text>
+   </g>
+   <g id="bin-high-text_9">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="108" y="111.300781" transform="rotate(-0 108 111.300781)">관측 양성 비율</text>
+   </g>
+   <g id="bin-high-text_10">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="180.1728" y="348.646875" transform="rotate(-0 180.1728 348.646875)">n4</text>
+   </g>
+   <g id="bin-high-text_11">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="293.5296" y="247.846875" transform="rotate(-0 293.5296 247.846875)">n5</text>
+   </g>
+   <g id="bin-high-text_12">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="403.0848" y="132.646875" transform="rotate(-0 403.0848 132.646875)">n3</text>
+   </g>
+   <g id="bin-high-text_13">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="518.4" y="133.797813" transform="rotate(-0 518.4 133.797813)">bin 지지도(support)</text>
+   </g>
+   <g id="bin-high-text_14">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="561.6" y="163.246875" transform="rotate(-0 561.6 163.246875)">기술 값 — bin</text>
+   </g>
+   <g id="bin-high-text_15">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="651.6" y="163.246875" transform="rotate(-0 651.6 163.246875)">평균</text>
+   </g>
+   <g id="bin-high-text_16">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="745.2" y="163.246875" transform="rotate(-0 745.2 163.246875)">기술 값 — obs</text>
+   </g>
+   <g id="bin-high-text_17">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="820.8" y="163.246875" transform="rotate(-0 820.8 163.246875)">n</text>
+   </g>
+   <g id="bin-high-text_18">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="561.6" y="202.846875" transform="rotate(-0 561.6 202.846875)">낮음</text>
+   </g>
+   <g id="bin-high-text_19">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="651.6" y="202.846875" transform="rotate(-0 651.6 202.846875)">0.188</text>
+   </g>
+   <g id="bin-high-text_20">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="745.2" y="202.846875" transform="rotate(-0 745.2 202.846875)">0.250</text>
+   </g>
+   <g id="bin-high-text_21">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="820.8" y="202.846875" transform="rotate(-0 820.8 202.846875)">4</text>
+   </g>
+   <g id="bin-high-text_22">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="561.6" y="242.446875" transform="rotate(-0 561.6 242.446875)">중간</text>
+   </g>
+   <g id="bin-high-text_23">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="651.6" y="242.446875" transform="rotate(-0 651.6 242.446875)">0.516</text>
+   </g>
+   <g id="bin-high-text_24">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="745.2" y="242.446875" transform="rotate(-0 745.2 242.446875)">0.600</text>
+   </g>
+   <g id="bin-high-text_25">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="820.8" y="242.446875" transform="rotate(-0 820.8 242.446875)">5</text>
+   </g>
+   <g id="bin-high-text_26">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="561.6" y="282.046875" transform="rotate(-0 561.6 282.046875)">높음</text>
+   </g>
+   <g id="bin-high-text_27">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="651.6" y="282.046875" transform="rotate(-0 651.6 282.046875)">0.833</text>
+   </g>
+   <g id="bin-high-text_28">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="745.2" y="282.046875" transform="rotate(-0 745.2 282.046875)">1.000</text>
+   </g>
+   <g id="bin-high-text_29">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="820.8" y="282.046875" transform="rotate(-0 820.8 282.046875)">3</text>
+   </g>
+   <g id="bin-high-text_30">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="532.8" y="348.900781" transform="rotate(-0 532.8 348.900781)">격차 = obs - 평균 = +0.167</text>
+   </g>
+   <g id="bin-high-text_31">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="532.8" y="380.878125" transform="rotate(-0 532.8 380.878125)">obs 1.000 하지만 지지도(support) = 3</text>
+   </g>
+   <g id="bin-high-text_32">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="532.8" y="403.366875" transform="rotate(-0 532.8 403.366875)">작은 n -&gt; 실행 아님 일반화</text>
+   </g>
+   <g id="bin-high-text_33">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">평균 예측확률 대 관측 양성 비율</text>
+   </g>
+   <g id="bin-high-text_34">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 평균 예측확률 대 관측 양성 비율의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="bin-high-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div>
+<div class="note" id="state-descriptions" aria-live="polite"><div class="state-description" id="ml-09-06-reliability-curve-bin-low-description" data-s="bin-low" hidden><p class="desktop-story">원인: 낮은 예측확률 bin의 평균과 실제 양성 비율을 비교하기 때문입니다. 화면: 낮은 구간 점이 대각선과 함께 표시됩니다. 판단: 저확률 구간의 calibration 오차를 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>낮은 확률 bin</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>낮은 예측확률 bin의 평균과 실제 양성 비율을 비교하기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>낮은 구간 점이 대각선과 함께 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">y = x</span><span class="evidence-item">낮음 · 0.188</span><span class="evidence-item">0.250 · 4</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">n5</span><span class="evidence-item">중간 · 0.516</span><span class="evidence-item">0.600 · 5</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">0.5</span><span class="evidence-item">높음 · 0.833</span><span class="evidence-item">1.000 · 3</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 4</span><div class="evidence-items"><span class="evidence-item">n4</span><span class="evidence-item">격차 = obs - 평균 = +0.062</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 5</span><div class="evidence-items"><span class="evidence-item">지지도(support) n = 4</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>저확률 구간의 calibration 오차를 확인할 수 있습니다.</p></div></div></div></div><div class="state-description on" id="ml-09-06-reliability-curve-bin-mid-description" data-s="bin-mid"><p class="desktop-story">원인: 중간 예측확률 bin의 평균과 관측 비율을 비교하기 때문입니다. 화면: 중간 구간 점과 대각선 간격이 표시됩니다. 판단: 중간 확률의 과신·과소신을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>중간 확률 bin</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>중간 예측확률 bin의 평균과 관측 비율을 비교하기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>중간 구간 점과 대각선 간격이 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">y = x</span><span class="evidence-item">낮음 · 0.188</span><span class="evidence-item">0.250 · 4</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">n5</span><span class="evidence-item">중간 · 0.516</span><span class="evidence-item">0.600 · 5</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">0.5</span><span class="evidence-item">높음 · 0.833</span><span class="evidence-item">1.000 · 3</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 4</span><div class="evidence-items"><span class="evidence-item">n4</span><span class="evidence-item">격차 = obs - 평균 = +0.084</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 5</span><div class="evidence-items"><span class="evidence-item">지지도(support) n = 5</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>중간 확률의 과신·과소신을 확인할 수 있습니다.</p></div></div></div></div><div class="state-description" id="ml-09-06-reliability-curve-bin-high-description" data-s="bin-high" hidden><p class="desktop-story">원인: 높은 예측확률 bin의 평균과 관측 비율을 비교하기 때문입니다. 화면: 높은 구간 점과 신뢰선이 표시됩니다. 판단: 고신뢰 예측이 실제 빈도와 맞는지 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>높은 확률 bin</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>높은 예측확률 bin의 평균과 관측 비율을 비교하기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>높은 구간 점과 신뢰선이 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">y = x</span><span class="evidence-item">낮음 · 0.188</span><span class="evidence-item">0.250 · 4</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">n5</span><span class="evidence-item">중간 · 0.516</span><span class="evidence-item">0.600 · 5</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">0.5</span><span class="evidence-item">높음 · 0.833</span><span class="evidence-item">1.000 · 3</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 4</span><div class="evidence-items"><span class="evidence-item">n4</span><span class="evidence-item">격차 = obs - 평균 = +0.167</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 5</span><div class="evidence-items"><span class="evidence-item">obs 1.000 하지만 지지도(support) = 3</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>고신뢰 예측이 실제 빈도와 맞는지 확인할 수 있습니다.</p></div></div></div></div></div>
+<p class="math-equivalent" aria-label="수식과 수치의 텍스트 표현"><strong>수치 확인</strong> — 높음 bin의 관측-예측 격차을 fixture에서 다시 계산한 기준값은 0.167입니다.</p>
+<script type="application/json" id="viz-language-en">{"title_en": "mean predicted 대 observed fraction", "section_en": "gbdt-comparison-calibration", "states": [{"id": "bin-low", "label_en": "bin low", "alt_en": "The low-probability bin: mean predicted against the observed fraction of positives."}, {"id": "bin-mid", "label_en": "bin mid", "alt_en": "The mid bin's mean predicted against its observed rate."}, {"id": "bin-high", "label_en": "bin high", "alt_en": "The high bin, showing whether high scores are over- or under-confident."}], "learner_strings_en": ["bin", "bin support", "bin-high", "bin-low", "bin-mid", "gap = obs - mean = +0.062", "gap = obs - mean = +0.084", "gap = obs - mean = +0.167", "high", "low", "mean", "mean predicted", "mean predicted 대 observed fraction", "mid", "n", "n3", "n4", "n5", "obs", "obs 1.000 but support = 3", "observed fraction", "slight over-forecast on the bin", "small n -> do not generalize", "support n = 4", "support n = 5", "y = x", "낮은 확률 bin", "높은 확률 bin", "원인: 낮은 예측확률 bin의 평균과 실제 양성 비율을 비교하기 때문입니다. 화면: 낮은 구간 점이 대각선과 함께 표시됩니다. 판단: 저확률 구간의 calibration 오차를 확인할 수 있습니다.", "원인: 높은 예측확률 bin의 평균과 관측 비율을 비교하기 때문입니다. 화면: 높은 구간 점과 신뢰선이 표시됩니다. 판단: 고신뢰 예측이 실제 빈도와 맞는지 확인할 수 있습니다.", "원인: 중간 예측확률 bin의 평균과 관측 비율을 비교하기 때문입니다. 화면: 중간 구간 점과 대각선 간격이 표시됩니다. 판단: 중간 확률의 과신·과소신을 확인할 수 있습니다.", "중간 확률 bin"], "legacy_source": "src/ml-09-06-reliability-curve.py"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"observed": 1.0, "predicted": 0.833}, "claims": [{"id": "high-bin-gap", "shown_as": "high bin의 관측-예측 격차", "js": "observed-predicted", "ref": "observed-predicted", "value": 0.167, "tol": 0.0005, "in_asset": "+0.167"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function mean(xs){return xs.reduce(function(a,b){return a+b;},0)/xs.length;}
+function mse(a,b){return mean(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+function sigmoid(z){return 1/(1+Math.exp(-z));}
+function firstRound(eta,target,maxRound){for(var n=1;n<=maxRound;n++){if(1-Math.pow(1-eta,n)>=target)return n;}return null;}
+function gain(gl,hl,gr,hr,lam,gamma){var s=function(g,h){return g*g/(h+lam);};return .5*(s(gl,hl)+s(gr,hr)-s(gl+gr,hl+hr))-gamma;}
+function bestHistGain(gs,hs,lam){var best=-Infinity;for(var k=0;k<gs.length-1;k++){var gl=gs.slice(0,k+1).reduce(function(a,b){return a+b;},0),hl=hs.slice(0,k+1).reduce(function(a,b){return a+b;},0),gr=gs.slice(k+1).reduce(function(a,b){return a+b;},0),hr=hs.slice(k+1).reduce(function(a,b){return a+b;},0);best=Math.max(best,gain(gl,hl,gr,hr,lam,0));}return best;}
+function binCount(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function smoothedRate(pos,total,prior){return (pos+prior)/(total+2*prior);}
+function argmin1(xs){var k=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[k])k=i;return k+1;}
+function stopRound(losses,patience,minDelta){var best=Infinity,stale=0;for(var i=0;i<losses.length;i++){if(losses[i]<best-minDelta){best=losses[i];stale=0;}else{stale++;if(stale>=patience)return i+1;}}return losses.length;}
+function bestFeasibleTrees(rows,cap,floor){var ok=rows.filter(function(r){return r[0]<=cap&&r[1]>=floor;});ok.sort(function(a,b){return b[1]-a[1];});return ok[0][2];}
+function psi(ref,live){var sr=ref.reduce(function(a,b){return a+b;},0),sl=live.reduce(function(a,b){return a+b;},0),z=0;for(var i=0;i<ref.length;i++){var p=ref[i]/sr,q=live[i]/sl;z+=(q-p)*Math.log(q/p);}return z;}
+return {mean:mean,mse:mse,sigmoid:sigmoid,firstRound:firstRound,gain:gain,bestHistGain:bestHistGain,binCount:binCount,smoothedRate:smoothedRate,argmin1:argmin1,stopRound:stopRound,bestFeasibleTrees:bestFeasibleTrees,psi:psi};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll(".steps button"),fs=document.querySelectorAll(".frame"),ds=document.querySelectorAll(".state-description");bs.forEach(function(b){b.onclick=function(){bs.forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false");});fs.forEach(function(f){f.classList.toggle("on",f.dataset.s===b.dataset.s);});ds.forEach(function(d){var active=d.dataset.s===b.dataset.s;d.classList.toggle("on",active);d.hidden=!active;});};});})();</script>
+</body></html>

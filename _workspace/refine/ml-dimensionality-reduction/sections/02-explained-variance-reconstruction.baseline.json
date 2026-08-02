@@ -1,0 +1,117 @@
+{
+  "id": "explained-variance-reconstruction",
+  "title": "explained variance와 reconstruction",
+  "body": {
+    "katex": true,
+    "citations": [
+      "Jolliffe2002-pca"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 몇 개 축을 남길지 정하고, 압축 뒤 잃은 정보를 분산 비율과 원공간 복원 오차로 함께 점검할 때 씁니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 이 절에서 배우는 것\n\nexplained variance의 의미와 한계를 이해하고, 차원 수를 저장·속도·복원·downstream 성능의 다중 기준으로 선택하는 법을 배웁니다.\n\n> <span data-color=\"muted\">**TL;DR** — 어떤 데이터 상황에서 이 기법을 선택하고, 학습 뒤 어떤 오류·지표·배포 조건을 확인하는지 연결합니다.</span>"
+      },
+      {
+        "type": "text",
+        "body_md": "### explained variance는 축이 담은 퍼짐의 몫입니다\n\n성분 $k$의 비율은 해당 고유값을 전체 고유값 합으로 나눈 값입니다. 값이 크다는 것은 label을 잘 맞힌다는 뜻이 아니라, 원공간 분산을 많이 담았다는 뜻입니다.\n\nexplained variance는 label 성능이 아니라 비지도 분산 보존을 답합니다. 작은 분산 방향이 예측에 중요할 수 있으므로, downstream holdout 지표 없이 성분을 확정하면 안 됩니다."
+      },
+      {
+        "type": "visual",
+        "viz": "explained-variance-reconstruction-v1",
+        "body_md": "이 그림(scree plot)은 성분별 분산 몫과 누적값을 구분해서 보여 줍니다. 막대는 각 성분의 분산 비율, 겹친 계단선은 누적 비율입니다. 선택 성분 $k$를 5·10·20·40으로 옮기면, 초기 성분은 큰 폭으로, 뒤 성분은 작은 폭으로 누적된다는 점을 관찰하세요.",
+        "caption": "고유값 계단 — 초기 성분이 크게 담습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "### 누적 분산은 차원 수 후보를 좁힙니다\n\n90% 같은 임계값은 출발점이지 보편 정답이 아닙니다. 비용과 downstream 목적을 함께 보며 elbow 전후 후보를 비교합니다.\n\n누적 90% 같은 기준은 후보를 좁히는 출발점일 뿐입니다. elbow 주변의 여러 $k$를 저장량·latency·복원·task 성능으로 비교해야 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### inverse_transform은 부분공간 안의 근사 복원입니다\n\n원래 열 수를 되찾아도 잃은 직교 방향은 돌아오지 않습니다. 복원은 원본 복사가 아니라 선택한 부분공간의 그림자입니다."
+      },
+      {
+        "type": "formula",
+        "katex": "\\hat{X} = ZW^{\\top} + \\mu",
+        "note": "복원 $\\hat X$는 부분공간 위의 근사 — 버린 방향은 못 돌아옴",
+        "vars": [
+          {
+            "sym": "Z",
+            "meaning": "축소 좌표(score)"
+          },
+          {
+            "sym": "W",
+            "meaning": "주성분 loading"
+          },
+          {
+            "sym": "\\mu",
+            "meaning": "학습 평균"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "`inverse_transform` 결과가 원본 shape를 되찾아도 버린 직교 방향의 정보는 복구되지 않습니다. 원본처럼 보인다는 이유로 무손실이라 쓰지 말고 잔차 map과 MSE를 함께 제시해야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "explained-variance-reconstruction-v2",
+        "body_md": "이 그림은 PCA 복원의 기하를 보여 줍니다. 3차원 원점(A), PCA 평면 위의 직교 투영점(P), 복원점(R)을 잇는 잔차가 함께 표시됩니다. 선택 점을 바꾸면 잔차 길이가 갱신되며, 이 잔차 길이가 곧 복원 오차이자 '버린 방향'이라는 점을 관찰하세요.",
+        "caption": "점 → 평면 투영 → 근사 복원, 잔차가 오차"
+      },
+      {
+        "type": "text",
+        "body_md": "### 재구성 MSE는 특성 스케일의 영향을 받습니다\n\n원 스케일 MSE에서는 범위가 큰 특성이 오차를 지배합니다. 픽셀형 count를 0~1로 정규화하거나 특성별 지표를 함께 보고 단위를 명시합니다.\n\n표준화 공간과 0~1 공간의 MSE를 섞지 말고, 단위·전처리·특성별 잔차를 명시해야 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 평균 숫자가 좋아도 중요한 획이 사라질 수 있습니다\n\nOptical Digits의 64개 값은 32×32 원시 사진이 아니라 4×4 블록별 count로 만든 8×8 표현입니다. 평균 MSE가 작아도 분류에 중요한 특정 블록 차이가 희석될 수 있습니다.\n\n8×8 block-count 잔차가 특정 위치에 몰리면 표본별 복원과 downstream 오류를 직접 확인해야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "explained-variance-reconstruction-v3",
+        "body_md": "이 그림은 평균 오차와 위치별 손실을 함께 보여 줍니다. 같은 digits 표본의 8×8 count를 입력·복원·절댓값 잔차 세 장의 heatmap으로 나란히 놓았습니다. $k$를 5·20·40으로 바꾸면 복원과 잔차 범위가 달라지며, 잔차가 획 경계에 모이는지 셀 숫자로 확인하세요.",
+        "caption": "입력·복원·잔차 — 손실이 어디에 몰리나"
+      },
+      {
+        "type": "text",
+        "body_md": "### 차원 수는 Pareto 선택입니다\n\n성분을 늘리면 대체로 복원은 좋아지지만 저장량·검색 시간은 늘어납니다. 후보별 누적 분산, MSE, latency, downstream metric을 한 표에서 고릅니다.\n\n한 지표만 최고인 $k$를 자동 채택하지 말고, 사용 사례별 허용 비용을 기록해야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "explained-variance-reconstruction-v4",
+        "body_md": "이 그림은 하나의 임계값 대신 여러 비용을 함께 비교하는 Pareto 화면입니다. x축은 차원 수, y축은 복원 오차와 latency를 분리해 표시합니다. 20→40 성분의 작은 복원 이득이 비용 증가를 정당화하는지 판단하는 관점을 익히세요.",
+        "caption": "차원 수 vs 오차·지연 — 절충점 찾기"
+      },
+      {
+        "type": "text",
+        "body_md": "### train에 fit하고 holdout을 복원합니다\n\n전체 데이터로 축을 찾은 뒤 holdout MSE를 재면 holdout 구조가 이미 축에 들어갑니다. train PCA로 validation을 `transform`·`inverse_transform`해야 합니다.\n\n전체 자료로 축을 정한 evidence는 누수이므로, Pipeline 안에서 split별 fit을 다시 실행해야 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### reconstruction error는 새 패턴 경보가 될 수 있습니다\n\ntrain 부분공간에서 멀어진 입력은 복원 오차가 커질 수 있습니다. 하지만 밝기·센서 범위 변화도 오차를 키우므로 이상 label로 단정하지 않습니다.\n\n큰 reconstruction error는 train 부분공간과 다르다는 신호이지 이상 원인의 확정이 아닙니다. 정상 신규 class나 센서 변화일 수 있으므로 원본·잔차·업무 이벤트를 함께 조사해야 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### drift 기준은 기준 기간과 입력 계약에 묶습니다\n\n기준 MSE 분포, 상위 분위수, 특성별 잔차를 버전으로 저장합니다. 재학습 뒤 PCA 축이 바뀌면 이전 임계값을 그대로 쓰지 않습니다.\n\n재학습 뒤 예전 임계값을 재사용하지 말고, 새 기준 분포와 상위 분위수를 다시 봉인해야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "explained-variance-reconstruction-v5",
+        "body_md": "이 그림은 평균만으로 숨는 drift를 찾는 복원 오차 모니터입니다. 기준 batch와 현재 batch의 MSE 분포를 겹쳐 놓고, 현재 batch의 shift를 0·0.05로 전환합니다. 전체 평균 비율의 변화와 특정 블록 잔차의 상승을 구분해서 보세요.",
+        "caption": "복원 오차 모니터 — 전체 vs 국소 상승"
+      },
+      {
+        "type": "text",
+        "body_md": "### 2026 하네스는 숫자와 선택 이유를 함께 고정합니다\n\n선택한 성분 수, 누적 분산, holdout MSE, latency fixture를 실행해 표와 설명을 대조합니다. 임계값 변경은 새 artifact와 검수 기록을 요구합니다.\n\nfixture 통과를 실제 서비스 성능으로 외삽하지 않고, 변경 이유와 사람 승인을 남겨야 합니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "ml-13-02-reconstruction",
+    "ml-13-02-component-table"
+  ]
+}

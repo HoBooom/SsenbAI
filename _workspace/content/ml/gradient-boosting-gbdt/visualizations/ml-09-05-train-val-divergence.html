@@ -1,0 +1,607 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>훈련(train)은 내려가도 검증(validation)은 되돌아옵니다</title>
+<!-- DESIGN v3.1 migration: unchanged legacy fixture/state set; deterministic inline SVG. -->
+<style>
+:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+.stage{min-width:0;max-width:100%}
+.frame{display:none;min-width:0;width:100%;max-width:100%;box-sizing:border-box}.frame.on{display:block}
+.frame svg{width:100%;max-width:100%;height:auto}
+h1,.steps button,.state-description,.math-equivalent{overflow-wrap:anywhere;word-break:normal}
+.steps button{min-width:0;max-width:100%;white-space:normal;text-align:center}
+.state-description{display:none}.state-description.on{display:block}
+.desktop-story{margin:0}.mobile-flow{display:none}
+.mobile-state{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--viz-ink)}
+.mobile-sequence{display:grid;gap:9px;counter-reset:mobile-step}
+.mobile-step{position:relative;border:1px solid var(--viz-hairline);border-left:3px solid var(--viz-primary);border-radius:var(--viz-radius-panel);padding:9px 10px;background:var(--viz-paper)}
+.mobile-step+.mobile-step::before{content:"↓";position:absolute;top:-18px;left:11px;color:var(--viz-muted);font-size:13px;font-weight:900}
+.mobile-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-primary);margin-bottom:4px}
+.mobile-step p{margin:0;font-size:13px;line-height:1.55;color:var(--viz-ink)}
+.mobile-decision{border-left-color:var(--viz-accent);background:var(--viz-cream)}
+.mobile-decision .mobile-key{color:var(--viz-accent)}
+.mobile-receipt{margin-top:12px;border:1px solid var(--viz-ink);border-radius:var(--viz-radius-panel);padding:10px;background:var(--viz-paper)}
+.mobile-receipt h2{font-size:14px;line-height:1.4;margin:0 0 7px}
+.receipt-formula{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:7px 8px;background:var(--viz-cream);font-size:13px;line-height:1.45}
+.receipt-formula math{font-size:14px}.receipt-formula span{font-weight:800;font-variant-numeric:tabular-nums}
+.receipt-weights{display:flex;gap:6px 10px;flex-wrap:wrap;margin:0 0 7px;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}.receipt-weights span{width:100%;font-weight:800;color:var(--viz-muted)}.receipt-weights strong{font-size:13px}
+.receipt-rows{display:grid}.receipt-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;row-gap:1px;padding:5px 2px;border-top:1px solid var(--viz-hairline);font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+.receipt-row:first-child{border-top:0}.receipt-label{grid-column:1;grid-row:1;font-weight:800}.receipt-expression{grid-column:1;grid-row:2;color:var(--viz-muted);font-size:12px;overflow-wrap:anywhere}.receipt-row strong{grid-column:2;grid-row:1/3;align-self:center;font-size:14px;text-align:right}
+.receipt-total{border-top-color:var(--viz-ink);color:var(--viz-accent)}
+.mobile-evidence-board{margin-top:7px;border-top:1px solid var(--viz-hairline);padding-top:6px}
+.mobile-evidence-board h3{font-size:13px;line-height:1.4;margin:0 0 3px}
+.evidence-order{font-size:12px!important;line-height:1.35!important;color:var(--viz-muted)!important;margin:0 0 5px!important}
+.evidence-row{display:grid;grid-template-columns:54px minmax(0,1fr);gap:6px;border-top:1px solid var(--viz-hairline);padding:3px 0}.evidence-row:first-of-type{border-top:0}
+.evidence-row-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-muted)}
+.evidence-items{display:block;min-width:0;font-size:12px;line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.evidence-item{display:inline;font-size:12px;line-height:1.4}.evidence-item+.evidence-item::before{content:" · ";color:var(--viz-muted)}
+.has-evidence .mobile-state{margin-bottom:5px;font-size:12px;line-height:1.35}
+.has-evidence .mobile-sequence{gap:4px}
+.has-evidence .mobile-step{padding:5px 7px}
+.has-evidence .mobile-step+.mobile-step::before{display:none}
+.has-evidence .mobile-step:not(:nth-child(2)){display:grid;grid-template-columns:70px minmax(0,1fr);gap:5px}
+.has-evidence .mobile-key{margin-bottom:2px}
+.has-evidence .mobile-step:not(:nth-child(2)) .mobile-key{margin:0}
+.has-evidence .mobile-step p{font-size:12px;line-height:1.4}
+.has-evidence .mobile-evidence-board{margin-top:4px;padding-top:4px}
+.has-evidence .mobile-evidence-board h3{margin-bottom:1px}
+.has-evidence .evidence-order{margin-bottom:3px!important}
+.math-equivalent{border-left:3px solid var(--viz-primary);padding:8px 10px;margin:10px 0;color:var(--viz-muted);font-size:13px;line-height:1.65}
+@media(max-width:510px){.stage{display:none}.desktop-story{display:none}.mobile-flow{display:block}.note{margin-top:0}.receipt-asset .math-equivalent{display:none}}
+@media(max-width:260px){body{padding-inline:10px}.steps{gap:6px}.steps button{padding:6px 9px}.has-evidence .evidence-row{display:block}.has-evidence .evidence-row-key{display:inline;margin-right:6px}.has-evidence .evidence-items{display:inline}}
+</style></head><body>
+<p class="kicker">학습률과 조기 종료</p>
+<h1>훈련(train)은 내려가도 검증(validation)은 되돌아옵니다</h1>
+<div class="steps" role="group" aria-label="훈련(train)은 내려가도 검증(validation)은 되돌아옵니다 상태 선택"><button type="button" data-s="best-round" data-en="best round" aria-pressed="true" aria-describedby="ml-09-05-train-val-divergence-best-round-description">최고 단계</button><button type="button" data-s="stop-round" data-en="stop round" aria-pressed="false" aria-describedby="ml-09-05-train-val-divergence-stop-round-description">정지 단계</button></div>
+<div class="stage" role="region" aria-label="훈련(train)은 내려가도 검증(validation)은 되돌아옵니다 시각자료"><div class="frame on" data-s="best-round"><svg role="img" aria-label="훈련(train)은 내려가도 검증(validation)은 되돌아옵니다 — 최고-단계(round)" aria-describedby="ml-09-05-train-val-divergence-best-round-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="best-round-figure_1">
+  <g id="best-round-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="best-round-axes_1">
+   <g id="best-round-patch_2">
+    <path d="M 158.4 403.2
+L 806.4 403.2
+L 806.4 158.4
+L 158.4 158.4
+z
+" clip-path="url(#best-round-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="best-round-line2d_1">
+    <path d="M 158.4 356.123077
+L 806.4 356.123077
+" clip-path="url(#best-round-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="best-round-line2d_2">
+    <path d="M 158.4 299.630769
+L 806.4 299.630769
+" clip-path="url(#best-round-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="best-round-line2d_3">
+    <path d="M 158.4 243.138462
+L 806.4 243.138462
+" clip-path="url(#best-round-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="best-round-line2d_4">
+    <path d="M 158.4 186.646154
+L 806.4 186.646154
+" clip-path="url(#best-round-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="best-round-patch_3">
+    <path d="M 590.4 403.2
+L 806.4 403.2
+L 806.4 158.4
+L 590.4 158.4
+z
+" clip-path="url(#best-round-p1d96caeb3b)" style="fill: var(--viz-orange-soft); opacity: 0.5"/>
+   </g>
+   <g id="best-round-line2d_5">
+    <path d="M 590.4 403.2
+L 590.4 240.313846
+" clip-path="url(#best-round-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6.4,4.8; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 1.6"/>
+   </g>
+   <g id="best-round-line2d_6">
+    <path d="M 806.4 403.2
+L 806.4 158.4
+" clip-path="url(#best-round-p1d96caeb3b)" style="fill: none; stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 2"/>
+   </g>
+   <g id="best-round-line2d_7">
+    <path d="M 158.4 205.476923
+L 266.4 252.553846
+L 374.4 294.923077
+L 482.4 325.993846
+L 590.4 350.473846
+L 698.4 369.304615
+L 806.4 385.310769
+" clip-path="url(#best-round-p1d96caeb3b)" style="fill: none; stroke-dasharray: 12,7.2; stroke-dashoffset: 0; stroke: var(--viz-muted); stroke-width: 2.4"/>
+    <defs>
+     <path id="best-round-mb096c20198" d="M -3.5 3.5
+L 3.5 3.5
+L 3.5 -3.5
+L -3.5 -3.5
+z
+" style="stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+    </defs>
+    <g clip-path="url(#best-round-p1d96caeb3b)">
+     <use xlink:href="#best-round-mb096c20198" x="158.4" y="205.476923" style="fill: var(--viz-paper); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#best-round-mb096c20198" x="266.4" y="252.553846" style="fill: var(--viz-paper); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#best-round-mb096c20198" x="374.4" y="294.923077" style="fill: var(--viz-paper); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#best-round-mb096c20198" x="482.4" y="325.993846" style="fill: var(--viz-paper); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#best-round-mb096c20198" x="590.4" y="350.473846" style="fill: var(--viz-paper); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#best-round-mb096c20198" x="698.4" y="369.304615" style="fill: var(--viz-paper); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#best-round-mb096c20198" x="806.4" y="385.310769" style="fill: var(--viz-paper); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="best-round-text_1">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="142.56" y="359.169952" transform="rotate(-0 142.56 359.169952)">0.48</text>
+   </g>
+   <g id="best-round-text_2">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="142.56" y="302.677644" transform="rotate(-0 142.56 302.677644)">0.54</text>
+   </g>
+   <g id="best-round-text_3">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="142.56" y="246.185337" transform="rotate(-0 142.56 246.185337)">0.60</text>
+   </g>
+   <g id="best-round-text_4">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="142.56" y="189.693029" transform="rotate(-0 142.56 189.693029)">0.66</text>
+   </g>
+   <g id="best-round-text_5">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="158.4" y="425.220781" transform="rotate(-0 158.4 425.220781)">1</text>
+   </g>
+   <g id="best-round-text_6">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="266.4" y="425.220781" transform="rotate(-0 266.4 425.220781)">2</text>
+   </g>
+   <g id="best-round-text_7">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="374.4" y="425.220781" transform="rotate(-0 374.4 425.220781)">3</text>
+   </g>
+   <g id="best-round-text_8">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="482.4" y="425.220781" transform="rotate(-0 482.4 425.220781)">4</text>
+   </g>
+   <g id="best-round-text_9">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="590.4" y="425.220781" transform="rotate(-0 590.4 425.220781)">5</text>
+   </g>
+   <g id="best-round-text_10">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="698.4" y="425.220781" transform="rotate(-0 698.4 425.220781)">6</text>
+   </g>
+   <g id="best-round-text_11">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="806.4" y="425.220781" transform="rotate(-0 806.4 425.220781)">7</text>
+   </g>
+   <g id="best-round-text_12">
+    <text style="font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="482.4" y="453.333438" transform="rotate(-0 482.4 453.333438)">부스팅(boosting) 단계(round)</text>
+   </g>
+   <g id="best-round-text_13">
+    <text style="font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="110.88" y="284.928906" transform="rotate(-0 110.88 284.928906)">손실(loss)</text>
+   </g>
+   <g id="best-round-line2d_8">
+    <path d="M 158.4 166.873846
+L 266.4 203.593846
+L 374.4 229.015385
+L 482.4 239.372308
+L 590.4 240.313846
+L 698.4 238.430769
+L 806.4 236.547692
+" clip-path="url(#best-round-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.8; stroke-linecap: square"/>
+    <defs>
+     <path id="best-round-m6664eb1306" d="M 0 4
+C 1.060812 4 2.078319 3.578535 2.828427 2.828427
+C 3.578535 2.078319 4 1.060812 4 0
+C 4 -1.060812 3.578535 -2.078319 2.828427 -2.828427
+C 2.078319 -3.578535 1.060812 -4 0 -4
+C -1.060812 -4 -2.078319 -3.578535 -2.828427 -2.828427
+C -3.578535 -2.078319 -4 -1.060812 -4 0
+C -4 1.060812 -3.578535 2.078319 -2.828427 2.828427
+C -2.078319 3.578535 -1.060812 4 0 4
+z
+" style="stroke: var(--viz-primary); stroke-width: 2.2"/>
+    </defs>
+    <g clip-path="url(#best-round-p1d96caeb3b)">
+     <use xlink:href="#best-round-m6664eb1306" x="158.4" y="166.873846" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.2"/>
+     <use xlink:href="#best-round-m6664eb1306" x="266.4" y="203.593846" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.2"/>
+     <use xlink:href="#best-round-m6664eb1306" x="374.4" y="229.015385" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.2"/>
+     <use xlink:href="#best-round-m6664eb1306" x="482.4" y="239.372308" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.2"/>
+     <use xlink:href="#best-round-m6664eb1306" x="590.4" y="240.313846" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.2"/>
+     <use xlink:href="#best-round-m6664eb1306" x="698.4" y="238.430769" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.2"/>
+     <use xlink:href="#best-round-m6664eb1306" x="806.4" y="236.547692" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.2"/>
+    </g>
+   </g>
+   <g id="best-round-text_14">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-primary)" x="216" y="122.100781" transform="rotate(-0 216 122.100781)">기술 값 — val</text>
+   </g>
+   <g id="best-round-text_15">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="374.4" y="122.729453" transform="rotate(-0 374.4 122.729453)">훈련(train)</text>
+   </g>
+   <g id="best-round-text_16">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="446.4" y="226.500781" transform="rotate(-0 446.4 226.500781)">기술 값 — val 0.603</text>
+   </g>
+   <g id="best-round-text_17">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="815.04" y="176.368125" transform="rotate(-0 815.04 176.368125)">인내 횟수(patience) 구간</text>
+   </g>
+   <g id="best-round-text_18">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="47.156641" transform="rotate(-0 460.8 47.156641)">훈련(train)은 내려가도 검증(validation)은 되돌아옵니다</text>
+   </g>
+   <g id="best-round-text_19">
+    <text style="font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="87.349219" transform="rotate(-0 460.8 87.349219)">단계(round) 축  |  조기 종료: 인내 횟수(patience)=2, min_delta=0.0005</text>
+   </g>
+   <g id="best-round-line2d_9">
+    <path d="M 172.8 118.8
+L 201.6 118.8
+" clip-path="url(#best-round-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.8; stroke-linecap: square"/>
+    <g clip-path="url(#best-round-p1d96caeb3b)">
+     <use xlink:href="#best-round-m6664eb1306" x="172.8" y="118.8" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.2"/>
+     <use xlink:href="#best-round-m6664eb1306" x="201.6" y="118.8" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.2"/>
+    </g>
+   </g>
+   <g id="best-round-line2d_10">
+    <path d="M 331.2 118.8
+L 360 118.8
+" clip-path="url(#best-round-p1d96caeb3b)" style="fill: none; stroke-dasharray: 12,7.2; stroke-dashoffset: 0; stroke: var(--viz-muted); stroke-width: 2.4"/>
+    <g clip-path="url(#best-round-p1d96caeb3b)">
+     <use xlink:href="#best-round-mb096c20198" x="331.2" y="118.8" style="fill: var(--viz-paper); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#best-round-mb096c20198" x="360" y="118.8" style="fill: var(--viz-paper); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="best-round-patch_4">
+    <path d="M 374.4 208.08
+L 518.4 208.08
+L 518.4 173.52
+L 374.4 173.52
+z
+" clip-path="url(#best-round-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="best-round-text_20">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.724844" transform="rotate(-0 460.8 496.724844)">상태를 바꾸며 훈련(train)은 내려가도 검증(validation)은 되돌아옵니다의 판단 차이를 확인합니다.</text>
+   </g>
+   <g id="best-round-line2d_11">
+    <path d="M 590.4 240.313846
+" clip-path="url(#best-round-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 1.5; stroke-linecap: square"/>
+    <defs>
+     <path id="best-round-mac269b671d" d="M 0 6.5
+C 1.72382 6.5 3.377269 5.815119 4.596194 4.596194
+C 5.815119 3.377269 6.5 1.72382 6.5 0
+C 6.5 -1.72382 5.815119 -3.377269 4.596194 -4.596194
+C 3.377269 -5.815119 1.72382 -6.5 0 -6.5
+C -1.72382 -6.5 -3.377269 -5.815119 -4.596194 -4.596194
+C -5.815119 -3.377269 -6.5 -1.72382 -6.5 0
+C -6.5 1.72382 -5.815119 3.377269 -4.596194 4.596194
+C -3.377269 5.815119 -1.72382 6.5 0 6.5
+z
+" style="stroke: var(--viz-ink); stroke-width: 1.8"/>
+    </defs>
+    <g clip-path="url(#best-round-p1d96caeb3b)">
+     <use xlink:href="#best-round-mac269b671d" x="590.4" y="240.313846" style="fill: var(--viz-orange); stroke: var(--viz-ink); stroke-width: 1.8"/>
+    </g>
+   </g>
+   <g id="best-round-text_21">
+    <text style="font-weight: 700; font-size: 17px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="446.4" y="195.116406" transform="rotate(-0 446.4 195.116406)">최고 r=5</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="best-round-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-s="stop-round"><svg role="img" aria-label="훈련(train)은 내려가도 검증(validation)은 되돌아옵니다 — 정지-단계(round)" aria-describedby="ml-09-05-train-val-divergence-stop-round-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="stop-round-figure_1">
+  <g id="stop-round-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="stop-round-axes_1">
+   <g id="stop-round-patch_2">
+    <path d="M 158.4 403.2
+L 806.4 403.2
+L 806.4 158.4
+L 158.4 158.4
+z
+" clip-path="url(#stop-round-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="stop-round-line2d_1">
+    <path d="M 158.4 356.123077
+L 806.4 356.123077
+" clip-path="url(#stop-round-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="stop-round-line2d_2">
+    <path d="M 158.4 299.630769
+L 806.4 299.630769
+" clip-path="url(#stop-round-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="stop-round-line2d_3">
+    <path d="M 158.4 243.138462
+L 806.4 243.138462
+" clip-path="url(#stop-round-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="stop-round-line2d_4">
+    <path d="M 158.4 186.646154
+L 806.4 186.646154
+" clip-path="url(#stop-round-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.2; stroke-linecap: square"/>
+   </g>
+   <g id="stop-round-patch_3">
+    <path d="M 590.4 403.2
+L 806.4 403.2
+L 806.4 158.4
+L 590.4 158.4
+z
+" clip-path="url(#stop-round-p1d96caeb3b)" style="fill: var(--viz-orange-soft); opacity: 0.5"/>
+   </g>
+   <g id="stop-round-line2d_5">
+    <path d="M 590.4 403.2
+L 590.4 240.313846
+" clip-path="url(#stop-round-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6.4,4.8; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 1.6"/>
+   </g>
+   <g id="stop-round-line2d_6">
+    <path d="M 806.4 403.2
+L 806.4 158.4
+" clip-path="url(#stop-round-p1d96caeb3b)" style="fill: none; stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 2"/>
+   </g>
+   <g id="stop-round-line2d_7">
+    <path d="M 158.4 205.476923
+L 266.4 252.553846
+L 374.4 294.923077
+L 482.4 325.993846
+L 590.4 350.473846
+L 698.4 369.304615
+L 806.4 385.310769
+" clip-path="url(#stop-round-p1d96caeb3b)" style="fill: none; stroke-dasharray: 12,7.2; stroke-dashoffset: 0; stroke: var(--viz-muted); stroke-width: 2.4"/>
+    <defs>
+     <path id="stop-round-mb096c20198" d="M -3.5 3.5
+L 3.5 3.5
+L 3.5 -3.5
+L -3.5 -3.5
+z
+" style="stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+    </defs>
+    <g clip-path="url(#stop-round-p1d96caeb3b)">
+     <use xlink:href="#stop-round-mb096c20198" x="158.4" y="205.476923" style="fill: var(--viz-paper); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#stop-round-mb096c20198" x="266.4" y="252.553846" style="fill: var(--viz-paper); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#stop-round-mb096c20198" x="374.4" y="294.923077" style="fill: var(--viz-paper); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#stop-round-mb096c20198" x="482.4" y="325.993846" style="fill: var(--viz-paper); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#stop-round-mb096c20198" x="590.4" y="350.473846" style="fill: var(--viz-paper); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#stop-round-mb096c20198" x="698.4" y="369.304615" style="fill: var(--viz-paper); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#stop-round-mb096c20198" x="806.4" y="385.310769" style="fill: var(--viz-paper); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="stop-round-text_1">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="142.56" y="359.169952" transform="rotate(-0 142.56 359.169952)">0.48</text>
+   </g>
+   <g id="stop-round-text_2">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="142.56" y="302.677644" transform="rotate(-0 142.56 302.677644)">0.54</text>
+   </g>
+   <g id="stop-round-text_3">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="142.56" y="246.185337" transform="rotate(-0 142.56 246.185337)">0.60</text>
+   </g>
+   <g id="stop-round-text_4">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="142.56" y="189.693029" transform="rotate(-0 142.56 189.693029)">0.66</text>
+   </g>
+   <g id="stop-round-text_5">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="158.4" y="425.220781" transform="rotate(-0 158.4 425.220781)">1</text>
+   </g>
+   <g id="stop-round-text_6">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="266.4" y="425.220781" transform="rotate(-0 266.4 425.220781)">2</text>
+   </g>
+   <g id="stop-round-text_7">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="374.4" y="425.220781" transform="rotate(-0 374.4 425.220781)">3</text>
+   </g>
+   <g id="stop-round-text_8">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="482.4" y="425.220781" transform="rotate(-0 482.4 425.220781)">4</text>
+   </g>
+   <g id="stop-round-text_9">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="590.4" y="425.220781" transform="rotate(-0 590.4 425.220781)">5</text>
+   </g>
+   <g id="stop-round-text_10">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="698.4" y="425.220781" transform="rotate(-0 698.4 425.220781)">6</text>
+   </g>
+   <g id="stop-round-text_11">
+    <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="806.4" y="425.220781" transform="rotate(-0 806.4 425.220781)">7</text>
+   </g>
+   <g id="stop-round-text_12">
+    <text style="font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="482.4" y="453.333438" transform="rotate(-0 482.4 453.333438)">부스팅(boosting) 단계(round)</text>
+   </g>
+   <g id="stop-round-text_13">
+    <text style="font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="110.88" y="284.928906" transform="rotate(-0 110.88 284.928906)">손실(loss)</text>
+   </g>
+   <g id="stop-round-line2d_8">
+    <path d="M 158.4 166.873846
+L 266.4 203.593846
+L 374.4 229.015385
+L 482.4 239.372308
+L 590.4 240.313846
+L 698.4 238.430769
+L 806.4 236.547692
+" clip-path="url(#stop-round-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.8; stroke-linecap: square"/>
+    <defs>
+     <path id="stop-round-m6664eb1306" d="M 0 4
+C 1.060812 4 2.078319 3.578535 2.828427 2.828427
+C 3.578535 2.078319 4 1.060812 4 0
+C 4 -1.060812 3.578535 -2.078319 2.828427 -2.828427
+C 2.078319 -3.578535 1.060812 -4 0 -4
+C -1.060812 -4 -2.078319 -3.578535 -2.828427 -2.828427
+C -3.578535 -2.078319 -4 -1.060812 -4 0
+C -4 1.060812 -3.578535 2.078319 -2.828427 2.828427
+C -2.078319 3.578535 -1.060812 4 0 4
+z
+" style="stroke: var(--viz-primary); stroke-width: 2.2"/>
+    </defs>
+    <g clip-path="url(#stop-round-p1d96caeb3b)">
+     <use xlink:href="#stop-round-m6664eb1306" x="158.4" y="166.873846" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.2"/>
+     <use xlink:href="#stop-round-m6664eb1306" x="266.4" y="203.593846" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.2"/>
+     <use xlink:href="#stop-round-m6664eb1306" x="374.4" y="229.015385" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.2"/>
+     <use xlink:href="#stop-round-m6664eb1306" x="482.4" y="239.372308" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.2"/>
+     <use xlink:href="#stop-round-m6664eb1306" x="590.4" y="240.313846" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.2"/>
+     <use xlink:href="#stop-round-m6664eb1306" x="698.4" y="238.430769" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.2"/>
+     <use xlink:href="#stop-round-m6664eb1306" x="806.4" y="236.547692" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.2"/>
+    </g>
+   </g>
+   <g id="stop-round-text_14">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-primary)" x="216" y="122.100781" transform="rotate(-0 216 122.100781)">기술 값 — val</text>
+   </g>
+   <g id="stop-round-text_15">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="374.4" y="122.729453" transform="rotate(-0 374.4 122.729453)">훈련(train)</text>
+   </g>
+   <g id="stop-round-text_16">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="590.4" y="204.734627" transform="rotate(-0 590.4 204.734627)">최고 r=5</text>
+   </g>
+   <g id="stop-round-text_17">
+    <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="690.48" y="193.592969" transform="rotate(-0 690.48 193.592969)">기술 값 — 6: stale=1</text>
+   </g>
+   <g id="stop-round-text_18">
+    <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="690.48" y="222.392969" transform="rotate(-0 690.48 222.392969)">기술 값 — 7: stale=2</text>
+   </g>
+   <g id="stop-round-text_19">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="47.156641" transform="rotate(-0 460.8 47.156641)">훈련(train)은 내려가도 검증(validation)은 되돌아옵니다</text>
+   </g>
+   <g id="stop-round-text_20">
+    <text style="font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="87.349219" transform="rotate(-0 460.8 87.349219)">단계(round) 축  |  조기 종료: 인내 횟수(patience)=2, min_delta=0.0005</text>
+   </g>
+   <g id="stop-round-line2d_9">
+    <path d="M 172.8 118.8
+L 201.6 118.8
+" clip-path="url(#stop-round-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.8; stroke-linecap: square"/>
+    <g clip-path="url(#stop-round-p1d96caeb3b)">
+     <use xlink:href="#stop-round-m6664eb1306" x="172.8" y="118.8" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.2"/>
+     <use xlink:href="#stop-round-m6664eb1306" x="201.6" y="118.8" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.2"/>
+    </g>
+   </g>
+   <g id="stop-round-line2d_10">
+    <path d="M 331.2 118.8
+L 360 118.8
+" clip-path="url(#stop-round-p1d96caeb3b)" style="fill: none; stroke-dasharray: 12,7.2; stroke-dashoffset: 0; stroke: var(--viz-muted); stroke-width: 2.4"/>
+    <g clip-path="url(#stop-round-p1d96caeb3b)">
+     <use xlink:href="#stop-round-mb096c20198" x="331.2" y="118.8" style="fill: var(--viz-paper); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+     <use xlink:href="#stop-round-mb096c20198" x="360" y="118.8" style="fill: var(--viz-paper); stroke: var(--viz-muted); stroke-width: 2; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="stop-round-patch_4">
+    <path d="M 734.4 151.2
+L 878.4 151.2
+L 878.4 116.64
+L 734.4 116.64
+z
+" clip-path="url(#stop-round-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="stop-round-text_21">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.724844" transform="rotate(-0 460.8 496.724844)">상태를 바꾸며 훈련(train)은 내려가도 검증(validation)은 되돌아옵니다의 판단 차이를 확인합니다.</text>
+   </g>
+   <g id="stop-round-line2d_11">
+    <path d="M 590.4 240.313846
+" clip-path="url(#stop-round-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 1.5; stroke-linecap: square"/>
+    <defs>
+     <path id="stop-round-mac269b671d" d="M 0 6.5
+C 1.72382 6.5 3.377269 5.815119 4.596194 4.596194
+C 5.815119 3.377269 6.5 1.72382 6.5 0
+C 6.5 -1.72382 5.815119 -3.377269 4.596194 -4.596194
+C 3.377269 -5.815119 1.72382 -6.5 0 -6.5
+C -1.72382 -6.5 -3.377269 -5.815119 -4.596194 -4.596194
+C -5.815119 -3.377269 -6.5 -1.72382 -6.5 0
+C -6.5 1.72382 -5.815119 3.377269 -4.596194 4.596194
+C -3.377269 5.815119 -1.72382 6.5 0 6.5
+z
+" style="stroke: var(--viz-ink); stroke-width: 1.8"/>
+    </defs>
+    <g clip-path="url(#stop-round-p1d96caeb3b)">
+     <use xlink:href="#stop-round-mac269b671d" x="590.4" y="240.313846" style="fill: var(--viz-orange); stroke: var(--viz-ink); stroke-width: 1.8"/>
+    </g>
+   </g>
+   <g id="stop-round-text_22">
+    <text style="font-weight: 700; font-size: 17px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="806.4" y="138.236406" transform="rotate(-0 806.4 138.236406)">정지 r=7</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="stop-round-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div>
+<div class="note" id="state-descriptions" aria-live="polite"><div class="state-description on" id="ml-09-05-train-val-divergence-best-round-description" data-s="best-round"><p class="desktop-story">원인: 훈련은 계속 개선되지만 검증(validation) 손실은 5단계에서 최소이기 때문입니다. 화면: 5단계 최저점과 최고 표시가 표시됩니다. 판단: 모델 선택은 훈련(train) 최저점이 아니라 검증(validation) 최저점으로 해야 함을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>최고 단계</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>훈련은 계속 개선되지만 검증(validation) 손실은 5단계에서 최소이기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>5단계 최저점과 최고 표시가 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">단계(round) 축 | 조기 종료: 인내 횟수(patience)=2, min_delta=0.0005</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">0.66</span><span class="evidence-item">최고 r=5</span><span class="evidence-item">인내 횟수(patience) 구간</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">기술 값 — val 0.603</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 4</span><div class="evidence-items"><span class="evidence-item">0.60</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 5</span><div class="evidence-items"><span class="evidence-item">손실(loss) · 0.54</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 6</span><div class="evidence-items"><span class="evidence-item">0.48</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>모델 선택은 훈련(train) 최저점이 아니라 검증(validation) 최저점으로 해야 함을 확인할 수 있습니다.</p></div></div></div></div><div class="state-description" id="ml-09-05-train-val-divergence-stop-round-description" data-s="stop-round" hidden><p class="desktop-story">원인: 최고 뒤 두 단계 동안 검증(validation)이 개선되지 않아 인내 횟수(patience)가 소진되기 때문입니다. 화면: 7단계 정지 표시와 5단계 최고가 함께 표시됩니다. 판단: 학습은 7단계에서 멈추되 5단계 모델을 보존해야 함을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>정지 단계</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>최고 뒤 두 단계 동안 검증(validation)이 개선되지 않아 인내 횟수(patience)가 소진되기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>7단계 정지 표시와 5단계 최고가 함께 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">단계(round) 축 | 조기 종료: 인내 횟수(patience)=2, min_delta=0.0005</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">기술 값 — val</span><span class="evidence-item">훈련(train)</span><span class="evidence-item">정지 r=7</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">0.66</span><span class="evidence-item">최고 r=5</span><span class="evidence-item">기술 값 — 6: stale=1</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 4</span><div class="evidence-items"><span class="evidence-item">기술 값 — 7: stale=2</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 5</span><div class="evidence-items"><span class="evidence-item">0.60</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 6</span><div class="evidence-items"><span class="evidence-item">손실(loss) · 0.54</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 7</span><div class="evidence-items"><span class="evidence-item">0.48</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>학습은 7단계에서 멈추되 5단계 모델을 보존해야 함을 확인할 수 있습니다.</p></div></div></div></div></div>
+<p class="math-equivalent" aria-label="수식과 수치의 텍스트 표현"><strong>수치 확인</strong> — 검증(validation) 손실이 최소인 단계을 fixture에서 다시 계산한 기준값은 5입니다.</p>
+<script type="application/json" id="viz-language-en">{"title_en": "train은 내려가도 validation은 되돌아옵니다", "section_en": "learning-rate-early-stopping", "states": [{"id": "best-round", "label_en": "best round", "alt_en": "Train loss keeps dropping while validation reaches its minimum at round 5 (the best model)."}, {"id": "stop-round", "label_en": "stop round", "alt_en": "Validation has risen for the patience window by round 7, where early stopping halts."}], "learner_strings_en": ["6: stale=1", "7: stale=2", "STOP r=7", "best r=5", "best-round", "boosting round", "loss", "patience window", "round axis  |  early stopping: patience=2, min_delta=0.0005", "stop-round", "train", "train은 내려가도 validation은 되돌아옵니다", "val", "val 0.603", "원인: best 뒤 두 단계 동안 validation이 개선되지 않아 patience가 소진되기 때문입니다. 화면: 7단계 stop 표시와 5단계 best가 함께 표시됩니다. 판단: 학습은 7단계에서 멈추되 5단계 모델을 보존해야 함을 확인할 수 있습니다.", "원인: 훈련은 계속 개선되지만 validation 손실은 5단계에서 최소이기 때문입니다. 화면: 5단계 최저점과 best 표시가 표시됩니다. 판단: 모델 선택은 train 최저점이 아니라 validation 최저점으로 해야 함을 확인할 수 있습니다."], "legacy_source": "src/ml-09-05-train-val-divergence.py"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"validation": [0.681, 0.642, 0.615, 0.604, 0.603, 0.605, 0.607]}, "claims": [{"id": "best-round", "shown_as": "validation 손실이 최소인 단계", "js": "VIZMATH.argmin1(validation)", "ref": "validation.index(min(validation))+1", "value": 5, "tol": 1e-09, "in_asset": "최고 r=5"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function mean(xs){return xs.reduce(function(a,b){return a+b;},0)/xs.length;}
+function mse(a,b){return mean(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+function sigmoid(z){return 1/(1+Math.exp(-z));}
+function firstRound(eta,target,maxRound){for(var n=1;n<=maxRound;n++){if(1-Math.pow(1-eta,n)>=target)return n;}return null;}
+function gain(gl,hl,gr,hr,lam,gamma){var s=function(g,h){return g*g/(h+lam);};return .5*(s(gl,hl)+s(gr,hr)-s(gl+gr,hl+hr))-gamma;}
+function bestHistGain(gs,hs,lam){var best=-Infinity;for(var k=0;k<gs.length-1;k++){var gl=gs.slice(0,k+1).reduce(function(a,b){return a+b;},0),hl=hs.slice(0,k+1).reduce(function(a,b){return a+b;},0),gr=gs.slice(k+1).reduce(function(a,b){return a+b;},0),hr=hs.slice(k+1).reduce(function(a,b){return a+b;},0);best=Math.max(best,gain(gl,hl,gr,hr,lam,0));}return best;}
+function binCount(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function smoothedRate(pos,total,prior){return (pos+prior)/(total+2*prior);}
+function argmin1(xs){var k=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[k])k=i;return k+1;}
+function stopRound(losses,patience,minDelta){var best=Infinity,stale=0;for(var i=0;i<losses.length;i++){if(losses[i]<best-minDelta){best=losses[i];stale=0;}else{stale++;if(stale>=patience)return i+1;}}return losses.length;}
+function bestFeasibleTrees(rows,cap,floor){var ok=rows.filter(function(r){return r[0]<=cap&&r[1]>=floor;});ok.sort(function(a,b){return b[1]-a[1];});return ok[0][2];}
+function psi(ref,live){var sr=ref.reduce(function(a,b){return a+b;},0),sl=live.reduce(function(a,b){return a+b;},0),z=0;for(var i=0;i<ref.length;i++){var p=ref[i]/sr,q=live[i]/sl;z+=(q-p)*Math.log(q/p);}return z;}
+return {mean:mean,mse:mse,sigmoid:sigmoid,firstRound:firstRound,gain:gain,bestHistGain:bestHistGain,binCount:binCount,smoothedRate:smoothedRate,argmin1:argmin1,stopRound:stopRound,bestFeasibleTrees:bestFeasibleTrees,psi:psi};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll(".steps button"),fs=document.querySelectorAll(".frame"),ds=document.querySelectorAll(".state-description");bs.forEach(function(b){b.onclick=function(){bs.forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false");});fs.forEach(function(f){f.classList.toggle("on",f.dataset.s===b.dataset.s);});ds.forEach(function(d){var active=d.dataset.s===b.dataset.s;d.classList.toggle("on",active);d.hidden=!active;});};});})();</script>
+</body></html>

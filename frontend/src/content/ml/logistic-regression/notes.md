@@ -516,3 +516,76 @@ fixture·probe·solver·`random_state`는 대응 코드 셀과 글자 그대로 
 - 패치 스크립트를 재실행하면 첫 앵커에서 `AssertionError`로 멈춘다(교체 대상이 실제로 사라졌다는
   역방향 확인).
 - `sync-viz-assets.py` 실행 · 미러 `frontend/src/content/ml/<slug>/concept.json` 동기화.
+
+
+## 2026-08-01 작업 기록(`-prompt`)의 지어낸 사실 정정
+
+기록 `.md`는 코딩 에이전트가 읽고 행동의 근거로 삼는 문서다. 없는 키·없는 경로·재현 안 되는
+수치가 들어가면 에이전트는 그것을 사실로 믿는다. 아래는 **그 절의 코드·`static_output`·
+`-structure` 트리를 실제로 열어 대조한 뒤** 고친 것이다. 처리 원칙은 셋 —
+①실측으로 고친다 ②근거를 못 만들면 지운다 ③아직 없는 산출물은 "아직 없음 / 만들 것"으로
+표시하고 `## 실험 과정`에는 넣지 않는다.
+
+**markdown 전용 수정이다. code 셀은 한 개도 바꾸지 않았다**(백업 대비 전수 비교로 확인).
+
+| 절 | 지어낸 것 | 대조한 근거 | 처리 |
+|---|---|---|---|
+| 7.1 | 상황의 "지난 분기에 ... 하루치 배치가 나갔고" | `-situation`은 "지난번에 열이 뒤바뀌어 나간 적이 있습니다"뿐 — 시점·범위 없음 | 시점·범위를 지우고 "이 단계에서 확인하지 못했습니다"로 명시 |
+| 7.2 | 실험 과정 2·3 전체 (`8.9459`·`8.1546`·`0.7913`·"다섯 행 평균") | 두 fixture 다 **4행**이고 셀은 `log_loss`를 호출하지 않음. 5행 fixture는 이 절에 없음 | 실험 과정 2~5를 **이 절이 실제로 한 것**으로 재작성 |
+| 7.2 | — (검증 결과 **참**) | `4.4e-16`: 4행 fixture에서 실측 `4.44e-16` · `36.0437` = `-log(eps)` · `40.0` = 닫힌 형태 값 · `3.9563` = 그 차이 | 전부 재현되므로 **유지**하되 "한 행에서 벌어지는 값"으로 귀속 정정 |
+| 7.2 | `src/` "서빙 경로" | `-structure` 트리의 `src/`는 `losses.py`·`train.py`·`evaluate.py`뿐 | "학습·평가 경로"로 정정 |
+| 7.7 | `P4 = 60 세` (기록·`-reading` 두 곳) | 코드 `probe`의 `age`는 `[30, 40, 50, 58]` | 두 곳 모두 `58 세`로 정정 |
+| 7.7 | `rollback artifacts/2026-07-17/` · `expires` | 트리에 `artifacts/2026-07-31/` 하나뿐 | 되돌릴 이전 릴리스가 **없다**는 사실로 바꾸고 만료 지정은 "만들 것" |
+
+`check_record_facts.py logistic-regression` 잔여 항목은 전부 **참**이다 — `이 챕터 답안 14 개`
+(code 셀 14개·variant 14개 실측), `ml-05-03`의 `np.column_stack([X, X[:, 0] * X[:, 1]])`
+(`ml-05-03-xor-interaction`에 실재), `proposed`(발행 상태 정책 용어), `7.4`(절 상호참조).
+
+### 검증
+
+- `check_record_facts.py` 5챕터 재실행 — 남은 항목은 위 표 아래에 **왜 참인지** 한 줄씩 적었다.
+  0으로 만들려고 참인 문장을 지우지 않았다.
+- `check_tuning_tables.py`·`check_deferral_ledger.py`·`check_risk_lines.py` 5챕터 전부 exit 0.
+- `check_prose_citations.py`는 이번 작업 **전후 미해결 건수가 동일**하다
+  (linear-regression 2 · model-studio 3 · bagging-random-forest 7 · 나머지 0).
+  전부 내가 건드리지 않은 `-reading`/`-bridge` 셀의 기존 항목이다.
+- `validate_concept.py` 5챕터 게이트 통과 · `binds_cells` 총집합 == 셀 id 집합 · 중복 0 ·
+  code 셀 변경 0 · JSON 왕복 바이트 동일(indent 2, 파일별 끝 개행 유지) ·
+  `frontend/src/content/ml/<slug>/notebook.json` 미러 동기화.
+
+## 2026-08-01 프롬프트·하네스·읽는 법·조정 재구성 (markdown 전용)
+
+`-prompt` 7개를 실제 사용자의 상황별 요청체로 바꾸고, 인용부호 없는
+`<span data-color="primary">**prompt &gt;**</span>` 표식을 적용했다. 상세 계약은 바로 아래
+`task.md` 하네스의 `상황/계약/요구/금지`로 옮겼으며 작업 기록·실험 과정·후보·결정·날짜형
+회고는 삭제했다. `-reading` 7개는 실제 코드의 `python` fence와 실제 출력의 `text` fence 뒤에
+위험·판정·한계를 서술형 bullet로 배치했다.
+
+보호 항목은 유지했다 — `predict_proba` 값 흐름을 보는 AST 대상, `clipping_gap` 보고 항목,
+상호작용 validation 유예, threshold 비용 계약, accuracy↔비용 순위 반전, calibration 최소 분모 10,
+P4 58세와 TPR 분모 3이다. `-tuning` 2개는 C의 기존 세 설정·표 수치·최종 결정을 유지하면서
+`조정할 코드 → 표 → 변화/대가/결정`으로 재구성했다.
+
+자가검사: prompt 표식 7/7·하네스 7/7·작업 기록 0, reading python/text fence 7/7,
+tuning fence/3설정 표/세 bullet 2/2, 코드 리드인 14/14, JSON parse PASS.
+코드 셀 14개의 정규화 SHA-256은 작업 전후
+`d4cad5b76de94b1d30804013f8bce1c4373b8385597705d97faa3ac7d52816a9`로 동일하다.
+남은 약점: 모든 새 하네스는 복사용 일반명 `task.md`를 사용하므로 구조 문서의 실제 경로와
+자동으로 연결되지는 않는다. 저장 위치 계약은 후속 작업으로 남는다.
+
+## 2026-08-01 critic 1차 FAIL 보정 — 극단 fixture·전처리 계약 복원
+
+직전 기록의 계약 이동 완료 주장은 두 항목을 빠뜨렸다. 7.2 하네스에 정확한
+`z=[-40, -4, 0, 4, 40]` fixture를 복원하고, `|z|≤4`는 확률 경로와, `z=±40`은 닫힌
+형태와 대조하며 `clipping_gap`은 보고값으로 남기는 역할을 명시했다. 7.7 하네스에는 수치형
+결측 대치→표준화, 범주형 결측 별도 범주→`OneHotEncoder(handle_unknown="ignore")`,
+두 갈래를 하나의 `ColumnTransformer`·Pipeline 안에서 train에만 fit하는 계약을 복원했다.
+
+옛 decision-record는 `-structure` 7개에서 삭제했고, 7.7 `-pitfalls`의 "위 작업 기록" 참조는
+"위 하네스의 금지 항목"으로 고쳤다. dataset/model card·label mapping·reliability 표처럼
+실제 학습·서빙 계약을 지는 산출물은 보존하고, `docs/decisions/*.md` 행만 제거했다.
+
+역방향 검사에서 극단 fixture 4항목과 전처리 계약 4항목이 해당 하네스에 존재하며,
+세 노트북 전체의 `작업 기록`·`docs/decisions`·`decisions.md`는 0건이다. 셀·binds 65/65,
+JSON parse, diff-check PASS이고 코드 셀 해시는 직전 기록과 동일하다. 남은 약점은 일반명
+`task.md`의 실제 저장 위치가 아직 제품 계약으로 확정되지 않았다는 점이다.

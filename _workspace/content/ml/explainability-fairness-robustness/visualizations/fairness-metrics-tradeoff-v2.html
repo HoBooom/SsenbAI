@@ -1,6 +1,6 @@
-<!-- Same selection rate, different errors: two groups share selection rate 0.50 yet differ in TPR/FPR, showing parity in one metric hides disparity in others. Data: hardcoded fixture, deterministic. No randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Same selection rate, different errors</title><style>
+<!-- DESIGN v3.1 · source-sha256=e11da5ff0dc6f37606241bb37aa1f9d00ca2fd90f8d27cd3eae2d01b8ff650cb · Source note: Same selection rate, different errors: two groups share selection rate 0.50 yet differ in TPR/FPR, showing parity in one metric hides disparity in others. Data: hardcoded fixture, deterministic. No randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>같은 선택률, 다른 오류</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -22,26 +22,30 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
 .cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
 .note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
-</style></head><body>
-<p class="kicker">Demographic parity is not enough</p>
-<h1>Same selection rate, different errors</h1>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<p class="kicker">인구통계 동등성(DP) 만으로는 충분하지 않습니다</p>
+<h1>같은 선택률, 다른 오류</h1>
 <div class="steps" id="tabs" role="group"></div>
-<div class="stage"><svg viewBox="0 0 700 200" role="img" aria-label="confusion matrix of the selected group with derived rates"><g id="g"></g></svg></div>
+<div class="stage"><svg viewBox="0 0 700 200" role="img" aria-label="같은 선택률, 다른 오류 인터랙티브 시각자료"><g id="g"></g></svg></div>
 <div class="readout">
-<div class="cell"><div class="k">selection rate</div><div class="v" id="sel">-</div></div>
+<div class="cell"><div class="k">선택률</div><div class="v" id="sel">-</div></div>
 <div class="cell"><div class="k">TPR</div><div class="v" id="tpr">-</div></div>
 <div class="cell"><div class="k">FPR</div><div class="v" id="fpr">-</div></div>
-<div class="cell"><div class="k">DP gap A vs B</div><div class="v" id="gap">-</div></div>
+<div class="cell"><div class="k">DP 격차 A 대 B</div><div class="v" id="gap">-</div></div>
 </div>
 <p class="note" id="story"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["group A", "group B"];(function(){
 var GROUPS=[
- {label:"group A",tp:3,fn:1,fp:1,tn:3,
-  story:"Group A: selection rate 0.50 with TPR 0.75 and FPR 0.25. Now switch to group B - the selection rate will not move."},
- {label:"group B",tp:2,fn:2,fp:2,tn:2,
-  story:"Group B also selects 0.50 - the demographic-parity gap is 0.00 - yet TPR fell 0.75 to 0.50 and FPR doubled 0.25 to 0.50. Parity in one metric can hide disparity in the others."}];
-function tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){
- var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);
+ {label:"집단 A",tp:3,fn:1,fp:1,tn:3,
+  story:"선택률 0.50·TPR 0.75·FPR 0.25를 봅니다."},
+ {label:"집단 B",tp:2,fn:2,fp:2,tn:2,
+  story:"선택률은 0.50이지만 TPR 0.50·FPR 0.50임을 봅니다."}];
+function tabs(labels,cb){var t=document.getElementById("tabs");labels.forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");b.onclick=function(){cb(i);
  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
  t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}
 tabs(GROUPS.map(function(x){return x.label}),render);
@@ -53,24 +57,53 @@ function render(k){
  var d=GROUPS[k],n=d.tp+d.fn+d.fp+d.tn;
  var sel=(d.tp+d.fp)/n,tpr=d.tp/(d.tp+d.fn),fpr=d.fp/(d.fp+d.tn);
  var g='';
- g+='<text x="188" y="24" font-size="11" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">pred +</text>'
- +'<text x="290" y="24" font-size="11" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">pred -</text>'
- +'<text x="132" y="72" font-size="11" font-weight="700" text-anchor="end" fill="var(--viz-muted)">actual +</text>'
- +'<text x="132" y="150" font-size="11" font-weight="700" text-anchor="end" fill="var(--viz-muted)">actual -</text>';
+ g+='<text x="188" y="24" font-size="11" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">예측 +</text>'
+ +'<text x="290" y="24" font-size="11" font-weight="700" text-anchor="middle" fill="var(--viz-muted)">예측 −</text>'
+ +'<text x="132" y="72" font-size="11" font-weight="700" text-anchor="end" fill="var(--viz-muted)">실제 +</text>'
+ +'<text x="132" y="150" font-size="11" font-weight="700" text-anchor="end" fill="var(--viz-muted)">실제 −</text>';
  g+=cellBox(140,32,d.tp,'TP','var(--viz-primary-soft)','var(--viz-primary)');
  g+=cellBox(242,32,d.fn,'FN','var(--viz-orange-soft)','var(--viz-orange)');
  g+=cellBox(140,110,d.fp,'FP','var(--viz-orange-soft)','var(--viz-orange)');
  g+=cellBox(242,110,d.tn,'TN','var(--viz-paper)','var(--viz-hairline)');
- g+='<text x="380" y="58" font-size="13" font-weight="800" fill="var(--viz-ink)">selection = (TP+FP)/'+n+' = '+sel.toFixed(2)+'</text>'
+ g+='<text x="380" y="58" font-size="13" font-weight="800" fill="var(--viz-ink)">선택률 = (TP+FP)/'+n+' = '+sel.toFixed(2)+'</text>'
  +'<text x="380" y="94" font-size="13" font-weight="800" fill="var(--viz-accent)">TPR = TP/(TP+FN) = '+tpr.toFixed(2)+'</text>'
  +'<text x="380" y="130" font-size="13" font-weight="800" fill="var(--viz-accent)">FPR = FP/(FP+TN) = '+fpr.toFixed(2)+'</text>'
  +'<text x="380" y="164" font-size="11" font-weight="600" fill="var(--viz-muted)">'+d.label+' - n = '+n+'</text>';
- document.getElementById('g').innerHTML=g;
- document.getElementById('sel').textContent=sel.toFixed(2);
- var t=document.getElementById('tpr'),f=document.getElementById('fpr');
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("sel").textContent=sel.toFixed(2);
+ var t=document.getElementById("tpr"),f=document.getElementById("fpr");
  t.textContent=tpr.toFixed(2);f.textContent=fpr.toFixed(2);
  t.style.color='var(--viz-accent)';f.style.color='var(--viz-accent)';
- document.getElementById('gap').textContent='0.00';
- document.getElementById('story').textContent=d.story;
+ document.getElementById("gap").textContent='0.00';
+ document.getElementById("story").textContent=d.story;
 }
-render(0);})();</script></body></html>
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="fairness-metrics-tradeoff-v2-state-1-description">원인: 집단 A 조건을 선택했습니다. 화면 변화: 선택률 0.50·TPR 0.75·FPR 0.25를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 집단 A 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="fairness-metrics-tradeoff-v2-state-2-description">원인: 집단 B 조건을 선택했습니다. 화면 변화: 선택률은 0.50이지만 TPR 0.50·FPR 0.50임을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 집단 B 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Same selection rate, different errors", "states_en": ["group A", "group B"], "learner_strings_en": ["'+d.label+' - n = '+n+'", "'+n+'", "'+tag+'", "';\n document.getElementById('g').innerHTML=g;\n document.getElementById('sel').textContent=sel.toFixed(2);\n var t=document.getElementById('tpr'),f=document.getElementById('fpr');\n t.textContent=tpr.toFixed(2);f.textContent=fpr.toFixed(2);\n t.style.color='var(--viz-accent)';f.style.color='var(--viz-accent)';\n document.getElementById('gap').textContent='0.00';\n document.getElementById('story').textContent=d.story;\n}\nrender(0);})();", "';\n g+=cellBox(140,32,d.tp,'TP','var(--viz-primary-soft)','var(--viz-primary)');\n g+=cellBox(242,32,d.fn,'FN','var(--viz-orange-soft)','var(--viz-orange)');\n g+=cellBox(140,110,d.fp,'FP','var(--viz-orange-soft)','var(--viz-orange)');\n g+=cellBox(242,110,d.tn,'TN','var(--viz-paper)','var(--viz-hairline)');\n g+='", "';}\nfunction render(k){\n var d=GROUPS[k],n=d.tp+d.fn+d.fp+d.tn;\n var sel=(d.tp+d.fp)/n,tpr=d.tp/(d.tp+d.fn),fpr=d.fp/(d.fp+d.tn);\n var g='';\n g+='", "(function(){\nvar GROUPS=[\n {label:\"group A\",tp:3,fn:1,fp:1,tn:3,\n  story:\"Group A: selection rate 0.50 with TPR 0.75 and FPR 0.25. Now switch to group B - the selection rate will not move.\"},\n {label:\"group B\",tp:2,fn:2,fp:2,tn:2,\n  story:\"Group B also selects 0.50 - the demographic-parity gap is 0.00 - yet TPR fell 0.75 to 0.50 and FPR doubled 0.25 to 0.50. Parity in one metric can hide disparity in the others.\"}];\nfunction tabs(labels,cb){var t=document.getElementById('tabs');labels.forEach(function(l,i){\n var b=document.createElement('button');b.textContent=l;b.onclick=function(){cb(i);\n t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};\n t.appendChild(b)});t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');}\ntabs(GROUPS.map(function(x){return x.label}),render);\nfunction cellBox(x,y,n,tag,fill,stroke){\n return '", "- n =", "DP gap A vs B", "Demographic parity is not enough", "FN", "FP", "FPR", "FPR = FP/(FP+TN) = '+fpr.toFixed(2)+'", "Group A: selection rate 0.50 with TPR 0.75 and FPR 0.25. Now switch to group B - the selection rate will not move.", "Group B also selects 0.50 - the demographic-parity gap is 0.00 - yet TPR fell 0.75 to 0.50 and FPR doubled 0.25 to 0.50. Parity in one metric can hide disparity in the others.", "Inter", "Pretendard", "Same selection rate, different errors", "TN", "TP", "TPR", "TPR = TP/(TP+FN) = '+tpr.toFixed(2)+'", "actual +", "actual -", "confusion matrix of the selected group with derived rates", "gap", "group", "group A", "group B", "pred +", "pred -", "selection = (TP+FP)/'+n+' = '+sel.toFixed(2)+'", "selection rate", "width=device-width,initial-scale=1"], "source_sha256": "e11da5ff0dc6f37606241bb37aa1f9d00ca2fd90f8d27cd3eae2d01b8ff650cb"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"tp": 3, "fp": 1, "fn": 1, "tn": 3}, "claims": [{"id": "group-a-selection-rate", "shown_as": "집단 A의 선택률", "js": "(tp+fp)/(tp+fp+fn+tn)", "ref": "Rational(tp+fp,tp+fp+fn+tn)", "value": 0.5, "tol": 1e-09, "in_asset": "0.50"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+function mean(xs){return sum(xs)/xs.length;}
+function countInBin(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function worstBandGap(ys,x,slope,intercept,band){var center=intercept+slope*x;return Math.max.apply(null,ys.map(function(y){return Math.max(0,Math.abs(y-center)-band);}));}
+function roundedShiftMargin(points,shift){function f(x,y){return y-(387-(414/540)*(x-210));}var margins=[];points.forEach(function(p){if(f(p[0],p[1])<0)margins.push(-f(p[0]+shift,p[1]));});return Math.round(mean(margins));}
+return {sum:sum,mean:mean,countInBin:countInBin,worstBandGap:worstBandGap,roundedShiftMargin:roundedShiftMargin};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "집단 A", "description_id": "fairness-metrics-tradeoff-v2-state-1-description", "description": "원인: 집단 A 조건을 선택했습니다. 화면 변화: 선택률 0.50·TPR 0.75·FPR 0.25를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 집단 A 조건의 영향을 확인할 수 있습니다."}, {"label": "집단 B", "description_id": "fairness-metrics-tradeoff-v2-state-2-description", "description": "원인: 집단 B 조건을 선택했습니다. 화면 변화: 선택률은 0.50이지만 TPR 0.50·FPR 0.50임을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 집단 B 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"같은 선택률, 다른 오류"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

@@ -1,0 +1,63 @@
+{
+  "id": "case-vision-defect-risk",
+  "title": "실전 사례 — 비전 검출 결과와 센서로 불량 위험을 판단하기",
+  "body": {
+    "katex": false,
+    "citations": [],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 생산 이미지의 결함 후보와 센서·설비 상태를 결합해 통과·재검사·정지를 결정할 때 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — CV는 결함 신호를 추출하고 전통 ML은 맥락을 결합하며, 안전 규칙과 작업자가 최종 행동을 결정합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### CV confidence는 결함의 정답이나 원인이 아닙니다"
+      },
+      {
+        "type": "text",
+        "body_md": "작은 결함은 confidence가 낮고 반사광은 높을 수 있습니다. 같은 box도 고온·진동 이상과 함께 나타나면 위험이 달라집니다. 따라서 CV의 결함 수·최대 confidence·면적 비율을 원본 이미지·검출 모델 버전과 연결된 feature로 사용하고, 결합 ML이 온도·진동·라인 속도·설비 mode를 함께 점수화합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "설명은 어느 신호가 위험 점수를 올렸는지 보여 줄 뿐 실제 결함 원인을 확정하지 않습니다. 작업자는 이미지와 센서 원값을 다시 볼 수 있어야 하며, 카메라 보정이나 전처리 변화가 모델 설명을 바꿀 수 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### lot·설비·시간 경계를 지켜야 성능을 믿을 수 있습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "같은 lot의 연속 이미지가 train과 test에 섞이면 배경을 외운 성능이 나옵니다. lot·설비·날짜 단위 group/time split을 사용하고 라인 정지 뒤의 정비 결과는 feature에서 제외합니다. 안전 규칙, CV-only, CV+센서 결합 ML을 같은 holdout에서 비교하며 불량 놓침과 불필요한 정지 시간을 비용으로 봅니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 안전 정책은 모델 threshold보다 우선합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "온도 한계 초과나 센서 고장은 모델과 무관하게 즉시 정지합니다. 위험 `0.80` 이상은 작업자 확인 전 통과를 막고, `0.40~0.80`은 다른 각도로 재촬영하며, 낮은 위험도 무작위 감사 표본에 남깁니다. 무작위 감사가 없으면 모델이 반복해서 놓치는 새 결함을 찾기 어렵습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 공정성과 강건성은 사람 집단만의 문제가 아닙니다"
+      },
+      {
+        "type": "text",
+        "body_md": "설비·lot·제품군·교대조별 support와 놓침을 보면 특정 환경에 오류가 몰리는지 알 수 있습니다. 다만 교대조 차이를 작업자의 원인으로 단정하지 않고 조명·설비·label guideline을 함께 조사합니다. 새 조명, 초점 저하, 결측 frame, 센서 고정값은 별도 stress와 fallback으로 검증합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 전체 검사 bundle을 버전과 evidence로 묶습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "CV model, 결합 ML, sensor schema, camera calibration과 threshold policy를 한 system version으로 묶습니다. 밝기·초점·box 수·센서 범위·재검사율은 즉시 감시하고, 성숙 label 뒤 불량 놓침을 계산합니다. 어느 구성요소가 바뀌었는지 manifest로 추적하고 사람 승인과 rollback runbook이 있을 때만 승격합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — 비전 결함 시스템은 CV 신호의 한계를 설명하고 환경별 오류와 stress를 검증한 뒤 안전 규칙과 작업자가 행동을 승인합니다."
+      }
+    ]
+  },
+  "binds_cells": []
+}

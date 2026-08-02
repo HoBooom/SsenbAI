@@ -1,0 +1,96 @@
+{
+  "id": "tsne-neighbor-map",
+  "title": "t-SNE — 가까운 이웃을 펼치는 지도",
+  "body": {
+    "katex": true,
+    "citations": [
+      "vanderMaaten2008-tsne"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — PCA 그림에서 겹쳐 보이는 고차원 표본의 가까운 이웃을 2차원에서 탐색하고, 오류·중복 후보를 찾을 때 씁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 보존 목표를 분산에서 이웃으로 바꿉니다\n\nPCA는 전체 퍼짐이 큰 직선을 찾지만, t-SNE는 각 표본 주변의 가까운 점들이 2차원에서도 가깝게 남도록 배치를 조정합니다. 그래서 t-SNE 지도는 탐색 질문에는 강하지만, 축 방향과 섬 사이 거리를 원래 공간의 물리량처럼 읽으면 안 됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 거리를 이웃 확률로 바꿔 비교합니다\n\n원공간에서 가까운 점에는 큰 이웃 확률을, 먼 점에는 작은 확률을 줍니다. 저차원에서도 같은 방식으로 확률을 만들고 두 확률 분포의 차이를 줄입니다. 핵심은 좌표값 자체가 아니라 ‘누가 누구의 이웃인가’입니다."
+      },
+      {
+        "type": "visual",
+        "viz": "tsne-neighbor-map-v1",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[가까운 이웃]** 가까운 이웃을 선택해 확률 연결선이 굵어진 상태입니다.\n\n**[먼 이웃]** 먼 이웃을 선택해 확률 연결선이 얇은 상태입니다.",
+        "caption": "거리 → 이웃 확률로의 변환"
+      },
+      {
+        "type": "collapse",
+        "title": "심화 — heavy tail이 crowded center를 펼치는 이유",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "### (심화) heavy tail은 crowded center를 펼칩니다\n\n저차원 Student-t 분포의 두꺼운 꼬리는 서로 다른 이웃 무리를 더 멀리 놓을 여지를 줍니다. 이것이 군집의 실제 전역 간격을 보존한다는 뜻은 아닙니다.\n\n서로 멀리 그려졌다는 이유만으로 원공간 집단 차이가 크다고 결론내리면 안 됩니다. 섬 사이 빈 공간에는 물리적 의미가 없습니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### perplexity는 한 점이 참고하는 주변 규모입니다\n\n작은 값은 매우 가까운 무리를 강조하고, 큰 값은 조금 넓은 주변을 함께 봅니다. 같은 표본·seed·iteration에서 perplexity만 10과 30으로 바꿔야 변화의 원인을 분리할 수 있습니다. 한 설정만 보고 군집 수를 확정하지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "tsne-neighbor-map-v2",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[이웃 규모 10]** 작은 perplexity에서 국소 무리가 더 조밀한 상태입니다.\n\n**[이웃 규모 30]** 큰 perplexity에서 넓은 주변이 반영된 상태입니다.",
+        "caption": "perplexity 10 vs 30"
+      },
+      {
+        "type": "text",
+        "body_md": "### 좌표가 움직여도 이웃이 반복되는지 봅니다\n\nseed가 달라지면 지도가 회전·반전되거나 섬 위치가 달라질 수 있습니다. 축 이름과 절대 좌표는 의미가 없으므로, 여러 실행에서 같은 이웃 edge가 반복되는지 비교합니다. 실습의 좌표 두 점은 환경 재현용 지문일 뿐 해석 대상이 아닙니다."
+      },
+      {
+        "type": "visual",
+        "viz": "tsne-neighbor-map-v3",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[초깃값 1]** seed 1 배치와 공통 이웃 edge입니다.\n\n**[초깃값 2]** seed 2 — 회전됐지만 반복되는 국소 연결입니다.\n\n**[초깃값 3]** seed 3 — 반복되는 국소 구조 확인입니다.",
+        "caption": "seed별 small multiples — 반복되는 연결"
+      },
+      {
+        "type": "text",
+        "body_md": "### trustworthiness가 거짓 이웃을 벌점화합니다\n\n원공간에서는 멀었는데 2차원에서 새 이웃이 된 점이 많을수록 trustworthiness가 낮아집니다. silhouette처럼 2차원 모양만 재는 숫자와 달리 원공간 이웃 목록을 기준으로 삼습니다. label 색은 계산이 끝난 뒤 조사 보조로만 입힙니다."
+      },
+      {
+        "type": "visual",
+        "viz": "tsne-neighbor-map-v4",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[높은 overlap]** 원공간과 투영 이웃이 대부분 겹치는 상태입니다.\n\n**[거짓 이웃]** 투영에서 거짓 이웃이 새로 들어온 상태입니다.",
+        "caption": "원공간 이웃 vs 투영 이웃"
+      },
+      {
+        "type": "text",
+        "body_md": "**탐색 artifact 전체를 저장합니다.** 데이터 hash·scale·subset·perplexity·seed·iteration·라이브러리 버전·좌표·trustworthiness를 함께 저장해야 다시 비교할 수 있습니다. 일반적인 t-SNE 코드는 새 표본을 기존 지도에 안정적으로 `transform`하는 serving 좌표계가 아닙니다."
+      },
+      {
+        "type": "visual",
+        "viz": "tsne-neighbor-map-v5",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[기준 설정]** 재현에 필요한 설정 전체를 담은 기준 카드입니다.\n\n**[perplexity 변경]** perplexity를 바꿔 artifact hash가 달라진 상태입니다.\n\n**[seed 변경]** seed를 바꿔 artifact hash가 달라진 상태입니다.",
+        "caption": "탐색 artifact 카드 — 재현 조건"
+      },
+      {
+        "type": "text",
+        "body_md": "이웃 그래프를 출발점으로 삼으면서 새 점 변환 계약도 고려하려면 UMAP을 검토할 수 있습니다. 다음 절에서는 **실행하지 않은 UMAP 단계와 실행한 kNN 모사**를 분명히 나눕니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-tsne-neighbor-map-situation",
+    "nb-tsne-neighbor-map-approach",
+    "nb-tsne-neighbor-map-structure",
+    "nb-tsne-neighbor-map-prompt",
+    "ml-13-03-tsne-map",
+    "nb-tsne-neighbor-map-bridge",
+    "ml-13-03-perplexity",
+    "nb-tsne-neighbor-map-reading",
+    "nb-tsne-neighbor-map-pitfalls"
+  ]
+}

@@ -13,11 +13,11 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, "/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/src")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import clusterviz as cv
 from matplotlib.patches import Rectangle
 
-OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/frames/density-tree-persistence")
+OUT = Path(__file__).resolve().parent.parent / "frames" / "density-tree-persistence"
 
 # 결정론 fixture 재현
 rng = np.random.default_rng(12)

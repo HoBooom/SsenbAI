@@ -233,3 +233,68 @@ python3 scratchpad/validate_concept.py .../concept.json           # 게이트 �
 
 `binds_cells` 총집합 == 셀 id 집합(55, 중복 0, 각 셀 1개 절) · 코드 셀 12개 직전 markdown 전부
 `**아래 셀** —`로 끝남 · 코드 셀 백업 대비 완전 동일 · 프론트 미러 동기화.
+
+
+## 라운드 — 기록 `.md` 사실성 감사 (2·3·4·5장)
+
+`scripts/check_record_facts.py`(기록이 인용한 backtick 토큰·수치가 그 절 코드·`static_output`·
+다른 markdown에 실재하는지 대조) 결과와 본 채점 지적을 함께 처리했다. **markdown 셀만 수정했고
+code cell은 한 셀도 열지 않았다**(백업 대비 전수 비교로 확인). 원칙은 셋 — 실측으로 고치거나,
+근거를 만들 수 없으면 지우거나, 아직 없는 산출물은 "제안"임이 문면에서 분명하게.
+
+### 고친 것 (3장)
+
+- **3.6 "만들지 않는다" 닫는 문장** — 여러 절에서 반복되던 두 문장을 이 절의 사유로 바꿨다.
+  `configs/experiment.yaml`은 "먼저 적혔다", `reports/model_report.md`는 "빈칸이 보인다"로 일을
+  하는데 사후에 쓰는 `.md`는 둘 중 어느 성질도 갖지 못한다는 대비.
+
+### 참으로 판정해 그대로 둔 것 (검사기 잔여 항목)
+
+- `0.05`(3.1) — 문면이 이미 "편차 임계 `0.05`는 계산 결과가 아니라 손으로 고른 숫자"라고
+  **스스로 판정**하고 있다. 직전 라운드의 결론과 어긋나지 않는다.
+- `stratify=None`(3.2) — 리드인이 셀의 `("random", None)` 분기를 설명한 말. 코드의 호출은
+  `train_test_split(..., stratify=stratify)`이고 첫 분기의 `stratify`가 `None`이다.
+
+### 대조해 참을 확인한 것
+
+- 3.1 `## 실험 과정` 전 단계 — 569 / test 114 / dev 455 / train 341 · val 114,
+  pos_rate 0.628 · 0.623 · 0.632(최대-최소 0.009), C 후보 0.939 · 0.974 · 0.991 → C=1.0,
+  test 0.982. 두 셀의 `static_output`과 전부 일치.
+- 3.6 "만들지 않는다"가 위임한 두 파일(`configs/experiment.yaml`·`reports/model_report.md`)이
+  `-structure` 트리에 실재한다.
+
+### 검증
+
+- `check_record_facts.py` 2·3·4·5장 — 남은 항목은 위에 한 줄씩 참/제안 사유를 적은 것뿐.
+  0으로 만들려고 참인 문장을 지우지 않았다.
+- `check_tuning_tables.py`(17셀 unmeasured 0) · `check_prose_citations.py`(0) ·
+  `check_deferral_ledger.py`(consistent) · `check_risk_lines.py`(all consistent) 전부 통과.
+- `validate_concept.py` 4챕터 전부 게이트 통과 · `binds_cells` 총집합 == 셀 id 집합 · 중복 0.
+- 백업 대비 전수 비교 — **code cell 변경 0**, 리드인(`**아래 셀**`) 수 불변,
+  5항목 기록 수 불변(2장 6 · 3장 5 · 4장 6 · 5장 7).
+- 직렬화는 파일별 원형 유지(indent 2, 4·5장은 끝 개행 없음) · 프론트 미러 동기화.
+
+## 2026-08-01 프롬프트→하네스·읽는 법 재구성 (markdown 전용)
+
+공통 브리프 `_workspace/refine/ml-code-understanding/BRIEF.md`와 갱신된 `notebook-authoring.md`를 적용했습니다. 변경 대상은 `-prompt` 6개, `-reading` 6개, `-tuning` 1개로 **총 13개 markdown 셀**입니다.
+
+- 6개 프롬프트를 실제 요청체 1~4문장으로 줄이고, 인용부호 없는 `<span data-color="primary">**prompt &gt;**</span>` 표식을 셀마다 한 번만 넣었습니다. 3분할·group·시간·baseline·누수·일반화의 핵심 행동을 각각 직접 요청합니다.
+- 기존 계약·요구·금지는 바로 아래 복사 가능한 작업 하네스 `.md`의 `상황/계약/요구/금지`로 옮겼습니다. 회고성 `작업 기록`·실험 과정·후보·결정·날짜 문단은 삭제했고, 마지막 `**아래 셀** —` 리드인은 보존했습니다.
+- `-reading` 6개는 실제 코드 `python` fence, 실측 `text` fence, 서술형 `위험/판정/한계`로 재구성했습니다. 341/114/114와 C=1.0·test 0.982, stratified 양성 1·group overlap 없음, cutoff와 gap 1, Dummy 0.629/0.500·규칙 F1 0.857, 누수 delta 0.433·차단 2열, 학습 곡선 gap 0.022→0.009·seed std 0.012를 보존했습니다. 꺼진 `label_resolved_at` 검사와 후보 B 미학습 한계도 유지했습니다.
+- `-tuning`은 정확한 RandomForest 생성 줄 → 기존 `max_depth` 1/4/None 실측표 → `변화/대가/결정` 순으로 정리했습니다. mean/std/range·짝비교·노드 수와 최종 `max_depth=4` 선택은 무변경입니다.
+- 모든 코드 셀 객체와 전체 cell id·순서는 라운드 전 백업과 완전 동일합니다.
+
+자가검사: JSON parse 통과 · prompt마다 표식 1/하네스 1/회고 기록 0 · reading마다 python/text fence · tuning의 fence/3설정 표/변화·대가·결정 · fence 안 모든 코드·출력 줄의 실재 확인을 통과했습니다. 새 하네스 이름은 실제 저장소 경로가 아니라 복사용 작업명이므로, 이를 물리 파일로 생성·연결하는 일은 이번 markdown 라운드에 포함하지 않았습니다.
+
+추가 실행 검증: backend `validate_notebook`·`validate_concept` 위반 0 · 외부 검증 venv로 tuning 재현 스크립트 재실행 후 표 23값 전량 대조 · `check_prose_citations.py` unresolved 0 · `check_risk_lines.py` all consistent · `check_deferral_ledger.py` consistent.
+
+## 2026-08-01 크리틱 1차 반영 — 레거시 기록 참조 정리
+
+크리틱이 지적한 하네스 연결 누락만 국소 수정했습니다. 변경 대상은 `-structure` 5개, `-pitfalls` 2개, `-prompt` 1개로 **총 8개 markdown 셀**입니다.
+
+- 다섯 구조 셀에서 `docs/decisions/*.md` 행을 제거해, 물리 파일을 만든 것처럼 보이는 레거시 작업 기록 경로를 없앴습니다.
+- group 분할과 baseline의 `-pitfalls`가 `위 작업 기록` 대신 실제로 존재하는 **위 하네스**의 금지·요구를 가리키게 했습니다.
+- baseline 하네스 요구에 후보 향상폭을 월 처리 건수와 유지비로 환산하는 조건을 넣어, 아래 실수 설명의 근거가 같은 셀 안에 존재하도록 맞췄습니다.
+- 직전 기록의 잘못된 `+##` 헤더를 정상 Markdown 헤더로 바로잡았습니다.
+
+코드 셀 객체·출력·cell id·순서·`binds_cells`는 수정하지 않았습니다. 새 `docs/decisions/` 파일은 만들지 않았습니다.

@@ -552,3 +552,40 @@ fixture·probe·solver·`random_state`는 대응 코드 셀과 글자 그대로 
 - `validate_concept.py` 5챕터 게이트 통과 · `binds_cells` 총집합 == 셀 id 집합 · 중복 0 ·
   code 셀 변경 0 · JSON 왕복 바이트 동일(indent 2, 파일별 끝 개행 유지) ·
   `frontend/src/content/ml/<slug>/notebook.json` 미러 동기화.
+
+## 2026-08-01 프롬프트·하네스·읽는 법·조정 재구성 (markdown 전용)
+
+`-prompt` 7개를 실제 사용자의 상황별 요청체로 바꾸고, 인용부호 없는
+`<span data-color="primary">**prompt &gt;**</span>` 표식을 적용했다. 상세 계약은 바로 아래
+`task.md` 하네스의 `상황/계약/요구/금지`로 옮겼으며 작업 기록·실험 과정·후보·결정·날짜형
+회고는 삭제했다. `-reading` 7개는 실제 코드의 `python` fence와 실제 출력의 `text` fence 뒤에
+위험·판정·한계를 서술형 bullet로 배치했다.
+
+보호 항목은 유지했다 — `predict_proba` 값 흐름을 보는 AST 대상, `clipping_gap` 보고 항목,
+상호작용 validation 유예, threshold 비용 계약, accuracy↔비용 순위 반전, calibration 최소 분모 10,
+P4 58세와 TPR 분모 3이다. `-tuning` 2개는 C의 기존 세 설정·표 수치·최종 결정을 유지하면서
+`조정할 코드 → 표 → 변화/대가/결정`으로 재구성했다.
+
+자가검사: prompt 표식 7/7·하네스 7/7·작업 기록 0, reading python/text fence 7/7,
+tuning fence/3설정 표/세 bullet 2/2, 코드 리드인 14/14, JSON parse PASS.
+코드 셀 14개의 정규화 SHA-256은 작업 전후
+`d4cad5b76de94b1d30804013f8bce1c4373b8385597705d97faa3ac7d52816a9`로 동일하다.
+남은 약점: 모든 새 하네스는 복사용 일반명 `task.md`를 사용하므로 구조 문서의 실제 경로와
+자동으로 연결되지는 않는다. 저장 위치 계약은 후속 작업으로 남는다.
+
+## 2026-08-01 critic 1차 FAIL 보정 — 극단 fixture·전처리 계약 복원
+
+직전 기록의 계약 이동 완료 주장은 두 항목을 빠뜨렸다. 7.2 하네스에 정확한
+`z=[-40, -4, 0, 4, 40]` fixture를 복원하고, `|z|≤4`는 확률 경로와, `z=±40`은 닫힌
+형태와 대조하며 `clipping_gap`은 보고값으로 남기는 역할을 명시했다. 7.7 하네스에는 수치형
+결측 대치→표준화, 범주형 결측 별도 범주→`OneHotEncoder(handle_unknown="ignore")`,
+두 갈래를 하나의 `ColumnTransformer`·Pipeline 안에서 train에만 fit하는 계약을 복원했다.
+
+옛 decision-record는 `-structure` 7개에서 삭제했고, 7.7 `-pitfalls`의 "위 작업 기록" 참조는
+"위 하네스의 금지 항목"으로 고쳤다. dataset/model card·label mapping·reliability 표처럼
+실제 학습·서빙 계약을 지는 산출물은 보존하고, `docs/decisions/*.md` 행만 제거했다.
+
+역방향 검사에서 극단 fixture 4항목과 전처리 계약 4항목이 해당 하네스에 존재하며,
+세 노트북 전체의 `작업 기록`·`docs/decisions`·`decisions.md`는 0건이다. 셀·binds 65/65,
+JSON parse, diff-check PASS이고 코드 셀 해시는 직전 기록과 동일하다. 남은 약점은 일반명
+`task.md`의 실제 저장 위치가 아직 제품 계약으로 확정되지 않았다는 점이다.

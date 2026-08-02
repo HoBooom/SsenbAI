@@ -1,0 +1,82 @@
+{
+  "id": "visual-cluster-traps",
+  "title": "보기 좋은 군집의 함정과 왜곡 검증",
+  "body": {
+    "katex": true,
+    "citations": [
+      "vanderMaaten2008-tsne",
+      "sklearn-manifold"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — PCA·t-SNE·UMAP의 2차원 그림이 원공간 구조를 제대로 보존했는지 검증하고, 과장된 군집 해석을 막을 때 씁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 예쁜 그림을 결론이 아니라 가설로 봅니다\n\n2차원에서 두 섬이 선명하면 서로 다른 집단처럼 느껴집니다. 하지만 알고리즘이 저차원에서만 label별 위치를 벌려 놓아도 같은 모양을 만들 수 있습니다. 실습 반례는 silhouette가 0.929로 높지만 원공간 이웃 보존은 trustworthiness 0.503에 그칩니다."
+      },
+      {
+        "type": "visual",
+        "viz": "visual-cluster-traps-v1",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[분리 0]** 2D label 분리가 없는 상태입니다.\n\n**[분리 5]** 2D는 선명히 분리되지만 원공간 trust는 낮은 반례입니다.",
+        "caption": "선명한 2D vs 뒤섞인 원공간"
+      },
+      {
+        "type": "text",
+        "body_md": "### 지표마다 답하는 공간이 다릅니다\n\nSilhouette는 **측정한 공간 안에서** 군집이 얼마나 분리됐는지 답합니다. Trustworthiness는 원공간에서 멀던 점이 투영에서 거짓 이웃이 되었는지 봅니다. Neighbor overlap은 두 이웃 목록이 실제로 얼마나 겹치는지 세며, 전역 거리 보존은 별도 상관이나 stress로 확인합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "visual-cluster-traps-v2",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[실루엣]** silhouette가 답하는 것과 놓치는 것입니다.\n\n**[신뢰도]** trustworthiness가 답하는 것과 놓치는 것입니다.\n\n**[이웃 겹침]** neighbor overlap이 답하는 것과 놓치는 것입니다.",
+        "caption": "세 지표의 질문 차이"
+      },
+      {
+        "type": "text",
+        "body_md": "### seed 반복으로 우연한 모양을 걸러냅니다\n\n한 번의 지도는 회전과 지역 최적점에 흔들립니다. 표본·전처리·파라미터를 고정하고 seed만 바꾼 small multiples에서 trust와 이웃 overlap을 비교합니다. 섬 위치가 달라도 반복되는 이웃이 많다면 국소 구조는 더 믿을 만합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "visual-cluster-traps-v3",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[초깃값 1]** seed 1 배치와 이웃 overlap 막대입니다.\n\n**[초깃값 2]** seed 2 — 방향은 달라도 overlap 약 0.925로 국소 구조 반복입니다.",
+        "caption": "seed 안정성 — 방향은 달라도 이웃은 반복"
+      },
+      {
+        "type": "text",
+        "body_md": "### 좋은 배치만 고르는 선택 편향을 막습니다\n\n여러 perplexity·seed 중 가장 보기 좋은 그림만 보고하면 실패한 조건이 숨습니다. 모든 실행의 설정과 지표를 한 표에 남기고, label은 투영이 끝난 뒤 입혀 이상 표본의 원자료·최근접 이웃·출처를 역추적합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "visual-cluster-traps-v4",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[8×8 개수]** 선택 표본의 8x8 count map 탭입니다.\n\n**[정답 label]** label 확인 탭입니다.\n\n**[최근접 표본]** 최근접 표본 탭입니다.\n\n**[데이터 출처]** 원 provenance 확인 탭입니다.",
+        "caption": "의심 표본 조사 카드"
+      },
+      {
+        "type": "text",
+        "body_md": "### 그림과 함께 판단 경로를 저장합니다\n\nPalmer Penguins에서 종별 섬이 보여도 인과관계를 증명하지는 않습니다. data hash, 전처리, 모든 배치, 지표표, 검토한 표본, 승인 이유를 evidence bundle로 남겨야 다른 사람이 같은 판단을 감사할 수 있습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "visual-cluster-traps-v5",
+        "body_md": "상태 버튼으로 고정값과 변화를 비교합니다.\n\n**[증거 묶음]** 판단 경로 전체가 담긴 폴더 트리입니다.\n\n**[선택 배치]** 선택된 배치 파일 강조입니다.\n\n**[사람 승인]** 사람 검토·서명 단계 강조입니다.",
+        "caption": "왜곡 검증 evidence bundle"
+      },
+      {
+        "type": "text",
+        "body_md": "검증을 통과한 표현은 이제 실제 업무 지표로 시험해야 합니다. 다음 절에서는 2차원 그림이 아니라 **검색 거리·순위와 새 batch 복원 오차**로 차원축소의 효용을 확인합니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-visual-cluster-traps-situation",
+    "nb-visual-cluster-traps-approach",
+    "nb-visual-cluster-traps-structure",
+    "nb-visual-cluster-traps-prompt",
+    "ml-13-05-pretty-trap",
+    "nb-visual-cluster-traps-bridge",
+    "ml-13-05-seed-stability",
+    "nb-visual-cluster-traps-reading",
+    "nb-visual-cluster-traps-pitfalls"
+  ]
+}

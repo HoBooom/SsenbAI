@@ -1,0 +1,123 @@
+{
+  "id": "ops-harness-repo-structure",
+  "title": "운영 하네스 — 폴더와 파일로 AI 변경을 통제하기",
+  "body": {
+    "katex": false,
+    "citations": [],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — AI 코딩 도구나 사람이 feature·모델·threshold·프롬프트를 바꾸더라도, 허용된 파일만 수정하고 같은 데이터·환경에서 테스트하며 승인된 증거가 있는 버전만 서비스로 보내기 위해 씁니다. 하네스는 ‘좋은 프롬프트’가 아니라 파일 구조, 실행 권한, 테스트, evidence, 승인 절차를 묶은 통제 장치입니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 이 절에서는 추상적인 하네스 설명을 실제 프로젝트 트리와 파일별 책임으로 바꿉니다. 학습을 마치면 모델 파일 하나가 아니라 데이터 snapshot, 전처리, schema, 평가셋, 정책, 프롬프트, 검색 인덱스, 테스트 결과를 함께 고정해야 재현 가능한 AI 시스템이 된다는 점을 설명할 수 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 세 가지 실제 변경 상황"
+      },
+      {
+        "type": "text",
+        "body_md": "| 변경 요청 | 허용 범위 | 반드시 다시 만들 증거 |\n|---|---|---|\n| 결측 처리와 feature 추가 | `features/`, `contracts/data_schema.json` | 누수·schema·train-serving parity·offline 비교 |\n| prompt와 검색 corpus 갱신 | `ai_system/`, retrieval snapshot | retrieval recall·근거 충실성·금지 행동·비용 |\n| threshold와 fallback 변경 | `routing_policy.yaml` | 처리 용량·오류 비용·집단별 영향·승인 기록 |"
+      },
+      {
+        "type": "text",
+        "body_md": "세 변경은 모두 ‘AI가 제안할 수 있는 일’이지만, 영향받는 파일과 검증 범위가 다릅니다. 하네스는 자연어 요청을 이처럼 제한된 변경과 evidence 의무로 번역합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 먼저 실제 프로젝트 트리를 봅니다"
+      },
+      {
+        "type": "text",
+        "body_md": "```text\nai-ml-service/\n├── contracts/\n│   ├── problem.yaml\n│   ├── data_schema.json\n│   ├── response_schema.json\n│   └── label_policy.md\n├── data/\n│   └── snapshots/2026-07-24/manifest.json\n├── features/\n│   ├── build.py\n│   └── feature_spec.yaml\n├── models/\n│   ├── train.py\n│   ├── calibrate.py\n│   └── model_config.yaml\n├── ai_system/\n│   ├── prompt.md\n│   ├── tool_schema.json\n│   ├── retrieval_manifest.json\n│   └── routing_policy.yaml\n├── evaluation/\n│   ├── cases.jsonl\n│   ├── metrics.yaml\n│   └── slices.yaml\n├── serving/\n│   ├── predict.py\n│   └── fallback_policy.yaml\n├── tests/\n│   ├── test_data_contract.py\n│   ├── test_no_leakage.py\n│   ├── test_pipeline_parity.py\n│   ├── test_eval_regression.py\n│   └── test_forbidden_actions.py\n├── artifacts/v12/\n│   ├── model.bin\n│   ├── preprocessor.bin\n│   ├── manifest.json\n│   └── evidence.json\n├── requirements.lock\n└── .github/workflows/validate-candidate.yml\n```"
+      },
+      {
+        "type": "text",
+        "body_md": "폴더 구조는 예쁘게 정리하기 위한 것이 아닙니다. 무엇이 바뀌었는지, 어떤 테스트를 다시 해야 하는지, 누가 쓸 수 있는지를 기계가 판별하게 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 파일별로 바뀌면 안 되는 약속을 둡니다"
+      },
+      {
+        "type": "text",
+        "body_md": "| 파일 | 고정하는 약속 | 바뀌면 반드시 다시 할 검증 |\n|---|---|---|\n| `problem.yaml` | 예측 대상·시점·행동·금지 용도 | 도메인 승인, label 재검토 |\n| `data_schema.json` | 열·dtype·범위·결측·시간 의미 | contract test, replay |\n| `feature_spec.yaml` | 원천열→파생열 계보와 cutoff | 누수·parity test |\n| `model_config.yaml` | 모델·seed·search budget | offline 평가, 자원 측정 |\n| `routing_policy.yaml` | threshold·fallback·사람 검토 | 비용·처리량·금지 행동 test |\n| `prompt.md`·`tool_schema.json` | LLM 지시와 허용 도구 | eval regression, prompt injection test |\n| `retrieval_manifest.json` | corpus·embedding model·index version | retrieval recall, 근거 무결성 |\n| `evidence.json` | 실제 통과한 명령·환경·결과·hash | 승인자가 확인할 정본 |"
+      },
+      {
+        "type": "text",
+        "body_md": "### AI는 proposal만 만들고 trusted runner가 실행합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "AI 도구에는 운영 credential, registry alias 변경 권한, production 데이터 쓰기 권한을 주지 않습니다. AI는 다음처럼 제한된 제안서를 만듭니다."
+      },
+      {
+        "type": "text",
+        "body_md": "```yaml\nobjective: \"이탈 recall 개선\"\nallowed_files:\n  - models/model_config.yaml\n  - evaluation/metrics.yaml\ndata_snapshot: \"2026-07-24\"\nexpected_risk:\n  - \"상담 대상 증가\"\nrequired_tests:\n  - test_no_leakage\n  - test_eval_regression\n  - test_pipeline_parity\n```"
+      },
+      {
+        "type": "text",
+        "body_md": "runner는 제안서의 허용 범위, dependency lock, 데이터 snapshot, CPU·시간 제한, 네트워크 정책을 확인한 뒤 실행합니다. 설명이 그럴듯해도 허용되지 않은 파일을 바꾸거나 테스트를 건너뛰면 실패입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 한 명령이 같은 evidence를 만들어야 합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "```text\nmake validate-candidate VERSION=v12\n  1. schema 검사\n  2. 누수 검사\n  3. train snapshot 확인\n  4. model 학습·보정\n  5. 동일 eval rows에서 champion과 비교\n  6. slice·latency·cost·금지 행동 검사\n  7. artifact와 evidence hash 생성\n```"
+      },
+      {
+        "type": "text",
+        "body_md": "재현성은 `seed=42` 한 줄로 끝나지 않습니다. 데이터 hash, 코드 commit, lockfile, container image, timezone, thread 수, 평가 행 ID가 evidence에 들어갑니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### evidence가 없는 PASS는 PASS가 아닙니다"
+      },
+      {
+        "type": "text",
+        "body_md": "```json\n{\n  \"candidate\": \"v12\",\n  \"data_snapshot\": \"2026-07-24\",\n  \"tests\": {\n    \"schema\": {\"status\": \"pass\", \"report\": \"reports/schema.json\"},\n    \"leakage\": {\"status\": \"pass\", \"report\": \"reports/leakage.json\"},\n    \"slice_guardrail\": {\"status\": \"fail\", \"report\": \"reports/slices.json\"}\n  },\n  \"release_allowed\": false\n}\n```"
+      },
+      {
+        "type": "text",
+        "body_md": "평균 성능이 좋아도 `slice_guardrail`이 실패하면 출시할 수 없습니다. `skipped`도 `pass`가 아닙니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 권한은 역할과 행동으로 나눕니다"
+      },
+      {
+        "type": "text",
+        "body_md": "| 역할 | 읽기 | 쓰기 | 승인 |\n|---|---|---|---|\n| AI 제안자 | 허용된 context·실패 report | proposal·허용 patch | 없음 |\n| trusted runner | snapshot·source·lockfile | 격리된 output·evidence | 없음 |\n| reviewer | patch·모든 report | review comment | candidate 승인 |\n| release service | 승인된 artifact | registry alias·배포 기록 | 정책 조건 충족 시 실행 |\n| serving service | exact approved version | prediction log | 없음 |"
+      },
+      {
+        "type": "text",
+        "body_md": "AI와 trainer가 release 권한까지 가지면 검증 실패를 건너뛸 수 있습니다. 권한 분리는 사람을 불신해서가 아니라 실수를 구조적으로 막기 위해 필요합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### ML뿐 아니라 전체 AI 시스템을 버전으로 묶습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "LLM 시스템에서는 `model.bin`이 없을 수도 있습니다. 대신 provider model version, prompt, tool schema, retrieval corpus, embedding model, index, routing ML model, eval cases, guardrail policy가 함께 바뀝니다. `manifest.json`은 이 조합을 하나의 system version으로 묶어야 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 독립 gate를 확인합니다"
+      },
+      {
+        "type": "code",
+        "language": "python",
+        "framework": "python",
+        "code": "checks = {\n    \"schema\": True,\n    \"leakage\": True,\n    \"offline_metric\": True,\n    \"slice_guardrail\": False,\n    \"forbidden_actions\": True,\n    \"human_approval\": False,\n}\nfailed = [name for name, passed in checks.items() if not passed]\nprint(\"failed\", failed)\nprint(\"release_allowed\", len(failed) == 0)",
+        "explanation_md": "평균 성능이 좋아도 `slice_guardrail`이 실패하면 출시할 수 없습니다. `skipped`도 `pass`가 아닙니다. 모든 gate가 독립적으로 통과해야 release가 허용됩니다.",
+        "static_output": "failed ['slice_guardrail', 'human_approval']\nrelease_allowed False"
+      },
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — 하네스는 AI에게 길게 지시하는 문장이 아니라, 변경 가능 범위·재현 환경·테스트·증거·승인 권한을 파일과 실행 경로로 강제하는 시스템입니다."
+      }
+    ]
+  },
+  "binds_cells": []
+}

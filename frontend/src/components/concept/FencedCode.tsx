@@ -1,6 +1,6 @@
 "use client";
 
-import { isValidElement, type ReactNode } from "react";
+import { Children, isValidElement, type ReactNode } from "react";
 import { PyCode } from "@/components/notebook/PyCode";
 
 /**
@@ -42,6 +42,27 @@ export function FencedCodeBlock({ lang, code }: { lang: string; code: string }) 
   if (lang === "diff") return <DiffCard code={code} />;
   if (CODE_LANGS.has(lang)) return <IdeCard lang={lang} code={code} />;
   return <TerminalCard lang={lang} code={code} />;
+}
+
+/**
+ * AI에게 건넨 프롬프트 문단 — 실제 CLI에 한 줄을 입력하는 장면처럼 렌더한다.
+ * 첫 자식(`prompt >`)은 고정 프롬프트 기호, 나머지는 줄바꿈 가능한 입력문이다.
+ */
+export function PromptCliCard({ children }: { children?: ReactNode }) {
+  const [marker, ...prompt] = Children.toArray(children);
+
+  return (
+    <figure
+      aria-label="AI CLI 프롬프트"
+      className="ssb-prompt-cli my-4 overflow-hidden rounded-slot border border-[#26251F] bg-[#2F2E2B]"
+    >
+      <TitleBar label="AI CLI" dark />
+      <div className="grid grid-cols-[max-content_minmax(0,1fr)] items-start gap-x-2.5 px-3.5 py-3 font-mono text-[13px] leading-[1.7] text-[#E9E7E2]">
+        <span className="select-none whitespace-nowrap">{marker}</span>
+        <span className="min-w-0 whitespace-normal break-keep">{prompt}</span>
+      </div>
+    </figure>
+  );
 }
 
 /** 슬림 타이틀 바 — 신호등 점 3개 + 우측 라벨. tone에 따라 밝음/어둠. */

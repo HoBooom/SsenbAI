@@ -1,0 +1,838 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>원시 초과점에서 에피소드 티켓까지</title>
+<!-- DESIGN v3.1 migration. Fixture, seed, state count/order and learning intent are preserved from render_all.v2-frames.py.bak. -->
+<style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}body{margin:0;padding:14px;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);-webkit-font-smoothing:antialiased}
+.kicker{margin:0 0 4px;color:var(--viz-accent);font-size:11px;font-weight:800;letter-spacing:.08em}h1{margin:0 0 7px;font-size:18px;line-height:1.3}.purpose{margin:0 0 10px;color:var(--viz-ink-70);font-size:12.5px;line-height:1.5}
+.steps{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}.steps button{border:1px solid var(--viz-ink);border-radius:var(--viz-radius-btn);background:var(--viz-paper);color:var(--viz-ink);padding:6px 11px;font:700 12px var(--viz-font);cursor:pointer}.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);background:var(--viz-paper);overflow:hidden}.frame{display:none}.frame.on{display:block}.frame svg{display:block;width:100%;height:auto}.story{display:none;min-height:42px;margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--viz-primary);background:var(--viz-primary-soft);font-size:12.5px;line-height:1.55}.story.on{display:block}.boundary{margin:8px 0 0;color:var(--viz-muted);font-size:11.5px;line-height:1.5}.boundary strong{color:var(--viz-accent)}
+@media(max-width:480px){body{padding:10px}h1{font-size:16px}.purpose,.story{font-size:11.5px}.steps button{font-size:11px;padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<p class="kicker" data-en="chapter 14 · anomaly detection">14장 · 이상탐지와 희귀 사건</p>
+<h1 data-en="sensor-anomaly-ops-review-v1">원시 초과점에서 에피소드 티켓까지</h1>
+<p class="purpose">상태를 바꾸며 무엇이 고정되고 어떤 운영 판단이 달라지는지 확인합니다.</p>
+<div class="steps" role="group" aria-label="시각자료 상태"><button type="button" data-state="cooldown-short" aria-pressed="true" data-en="cooldown 2min">짧은 cooldown</button><button type="button" data-state="cooldown-long" aria-pressed="false" data-en="cooldown 8min">긴 cooldown</button></div>
+<div class="stage"><div class="frame on" data-state="cooldown-short"><svg role="img" aria-label="짧은 cooldown에서 연속 hit가 여러 episode ticket으로 나뉜 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="sensor-anomaly-ops-review-v1-cooldown-short-figure_1">
+  <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="sensor-anomaly-ops-review-v1-cooldown-short-axes_1">
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_2">
+    <path d="M 73.728 259.2
+L 884.736 259.2
+L 884.736 72.576
+L 73.728 72.576
+L 73.728 259.2
+z
+" style="fill: none"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_3">
+    <path d="M 110.592 259.2
+L 140.381091 259.2
+L 140.381091 223.652571
+L 110.592 223.652571
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_4">
+    <path d="M 147.828364 259.2
+L 177.617455 259.2
+L 177.617455 205.878857
+L 147.828364 205.878857
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_5">
+    <path d="M 185.064727 259.2
+L 214.853818 259.2
+L 214.853818 214.765714
+L 185.064727 214.765714
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_6">
+    <path d="M 222.301091 259.2
+L 252.090182 259.2
+L 252.090182 188.105143
+L 222.301091 188.105143
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_7">
+    <path d="M 259.537455 259.2
+L 289.326545 259.2
+L 289.326545 95.681829
+L 259.537455 95.681829
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_8">
+    <path d="M 296.773818 259.2
+L 326.562909 259.2
+L 326.562909 92.127086
+L 296.773818 92.127086
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_9">
+    <path d="M 334.010182 259.2
+L 363.799273 259.2
+L 363.799273 97.4592
+L 334.010182 97.4592
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_10">
+    <path d="M 371.246545 259.2
+L 401.035636 259.2
+L 401.035636 90.349714
+L 371.246545 90.349714
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_11">
+    <path d="M 408.482909 259.2
+L 438.272 259.2
+L 438.272 93.904457
+L 408.482909 93.904457
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_12">
+    <path d="M 445.719273 259.2
+L 475.508364 259.2
+L 475.508364 196.992
+L 445.719273 196.992
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_13">
+    <path d="M 482.955636 259.2
+L 512.744727 259.2
+L 512.744727 209.4336
+L 482.955636 209.4336
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_14">
+    <path d="M 520.192 259.2
+L 549.981091 259.2
+L 549.981091 220.097829
+L 520.192 220.097829
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_15">
+    <path d="M 557.428364 259.2
+L 587.217455 259.2
+L 587.217455 205.878857
+L 557.428364 205.878857
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_16">
+    <path d="M 594.664727 259.2
+L 624.453818 259.2
+L 624.453818 214.765714
+L 594.664727 214.765714
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_17">
+    <path d="M 631.901091 259.2
+L 661.690182 259.2
+L 661.690182 99.236571
+L 631.901091 99.236571
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_18">
+    <path d="M 669.137455 259.2
+L 698.926545 259.2
+L 698.926545 95.681829
+L 669.137455 95.681829
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_19">
+    <path d="M 706.373818 259.2
+L 736.162909 259.2
+L 736.162909 204.101486
+L 706.373818 204.101486
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_20">
+    <path d="M 743.610182 259.2
+L 773.399273 259.2
+L 773.399273 223.652571
+L 743.610182 223.652571
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_21">
+    <path d="M 780.846545 259.2
+L 810.635636 259.2
+L 810.635636 216.543086
+L 780.846545 216.543086
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_22">
+    <path d="M 818.082909 259.2
+L 847.872 259.2
+L 847.872 209.4336
+L 818.082909 209.4336
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-matplotlib.axis_1"/>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-matplotlib.axis_2">
+    <g id="sensor-anomaly-ops-review-v1-cooldown-short-ytick_1">
+     <g id="sensor-anomaly-ops-review-v1-cooldown-short-line2d_1">
+      <defs>
+       <path id="sensor-anomaly-ops-review-v1-cooldown-short-mc93af8e3e3" d="M 0 0
+L -3.5 0
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-short-mc93af8e3e3" x="73.728" y="259.2" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="sensor-anomaly-ops-review-v1-cooldown-short-text_1">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="263.958301" transform="rotate(-0 66.728 263.958301)">0.0</text>
+     </g>
+    </g>
+    <g id="sensor-anomaly-ops-review-v1-cooldown-short-ytick_2">
+     <g id="sensor-anomaly-ops-review-v1-cooldown-short-line2d_2">
+      <g>
+       <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-short-mc93af8e3e3" x="73.728" y="223.652571" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="sensor-anomaly-ops-review-v1-cooldown-short-text_2">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="228.410872" transform="rotate(-0 66.728 228.410872)">0.2</text>
+     </g>
+    </g>
+    <g id="sensor-anomaly-ops-review-v1-cooldown-short-ytick_3">
+     <g id="sensor-anomaly-ops-review-v1-cooldown-short-line2d_3">
+      <g>
+       <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-short-mc93af8e3e3" x="73.728" y="188.105143" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="sensor-anomaly-ops-review-v1-cooldown-short-text_3">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="192.863444" transform="rotate(-0 66.728 192.863444)">0.4</text>
+     </g>
+    </g>
+    <g id="sensor-anomaly-ops-review-v1-cooldown-short-ytick_4">
+     <g id="sensor-anomaly-ops-review-v1-cooldown-short-line2d_4">
+      <g>
+       <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-short-mc93af8e3e3" x="73.728" y="152.557714" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="sensor-anomaly-ops-review-v1-cooldown-short-text_4">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="157.316015" transform="rotate(-0 66.728 157.316015)">0.6</text>
+     </g>
+    </g>
+    <g id="sensor-anomaly-ops-review-v1-cooldown-short-ytick_5">
+     <g id="sensor-anomaly-ops-review-v1-cooldown-short-line2d_5">
+      <g>
+       <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-short-mc93af8e3e3" x="73.728" y="117.010286" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="sensor-anomaly-ops-review-v1-cooldown-short-text_5">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="121.768586" transform="rotate(-0 66.728 121.768586)">0.8</text>
+     </g>
+    </g>
+    <g id="sensor-anomaly-ops-review-v1-cooldown-short-ytick_6">
+     <g id="sensor-anomaly-ops-review-v1-cooldown-short-line2d_6">
+      <g>
+       <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-short-mc93af8e3e3" x="73.728" y="81.462857" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="sensor-anomaly-ops-review-v1-cooldown-short-text_6">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="86.221158" transform="rotate(-0 66.728 86.221158)">1.0</text>
+     </g>
+    </g>
+    <g id="sensor-anomaly-ops-review-v1-cooldown-short-text_7">
+     <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle" x="45.344406" y="165.888" transform="rotate(-90 45.344406 165.888)">점수(score)</text>
+    </g>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-line2d_7">
+    <path d="M 73.728 99.236571
+L 884.736 99.236571
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb)" style="fill: none; stroke-dasharray: 6.66,2.88; stroke-dashoffset: 0; stroke: var(--viz-ink); stroke-width: 1.8"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_23">
+    <path d="M 73.728 259.2
+L 73.728 72.576
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_24">
+    <path d="M 73.728 259.2
+L 884.736 259.2
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-text_8">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="129.210182" y="95.681829" transform="rotate(-0 129.210182 95.681829)">임계선(임계선(threshold)) 0.9</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-text_9">
+    <text style="font-weight: 700; font-size: 16px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="479.232" y="66.576" transform="rotate(-0 479.232 66.576)">원시 hits -&gt; cooldown merge -&gt; 에피소드(episode) tickets (cooldown = 2분)</text>
+   </g>
+  </g>
+  <g id="sensor-anomaly-ops-review-v1-cooldown-short-axes_2">
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_25">
+    <path d="M 239.98464 430.272
+L 272.42496 430.272
+L 272.42496 388.8
+L 239.98464 388.8
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-p7d2d2ab1b4)" style="fill: var(--viz-green-soft); stroke: var(--viz-green); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_26">
+    <path d="M 321.08544 430.272
+L 353.52576 430.272
+L 353.52576 388.8
+L 321.08544 388.8
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-p7d2d2ab1b4)" style="fill: var(--viz-green-soft); stroke: var(--viz-green); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_27">
+    <path d="M 402.18624 430.272
+L 434.62656 430.272
+L 434.62656 388.8
+L 402.18624 388.8
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-p7d2d2ab1b4)" style="fill: var(--viz-green-soft); stroke: var(--viz-green); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-patch_28">
+    <path d="M 645.48864 430.272
+L 677.92896 430.272
+L 677.92896 388.8
+L 645.48864 388.8
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-p7d2d2ab1b4)" style="fill: var(--viz-green-soft); stroke: var(--viz-green); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-text_10">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-accent)" x="81.83808" y="346.051471" transform="rotate(-0 81.83808 346.051471)">원시 hits</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-text_11">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="256.2048" y="413.443471" transform="rotate(-0 256.2048 413.443471)">E1</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-text_12">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="337.3056" y="413.443471" transform="rotate(-0 337.3056 413.443471)">E2</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-text_13">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="418.4064" y="413.443471" transform="rotate(-0 418.4064 413.443471)">E3</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-text_14">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="661.7088" y="413.443471" transform="rotate(-0 661.7088 413.443471)">E4</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-text_15">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-green)" x="81.83808" y="413.443471" transform="rotate(-0 81.83808 413.443471)">에피소드</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-PathCollection_1">
+    <defs>
+     <path id="sensor-anomaly-ops-review-v1-cooldown-short-mcc970d92dc" d="M -0 4.1833
+L 4.1833 -4.1833
+L -4.1833 -4.1833
+z
+" style="stroke: var(--viz-accent)"/>
+    </defs>
+    <g clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-p7d2d2ab1b4)">
+     <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-short-mcc970d92dc" x="256.2048" y="342.144" style="fill: var(--viz-accent); stroke: var(--viz-accent)"/>
+    </g>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-PathCollection_2">
+    <g clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-p7d2d2ab1b4)">
+     <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-short-mcc970d92dc" x="296.7552" y="342.144" style="fill: var(--viz-accent); stroke: var(--viz-accent)"/>
+    </g>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-PathCollection_3">
+    <g clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-p7d2d2ab1b4)">
+     <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-short-mcc970d92dc" x="337.3056" y="342.144" style="fill: var(--viz-accent); stroke: var(--viz-accent)"/>
+    </g>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-PathCollection_4">
+    <g clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-p7d2d2ab1b4)">
+     <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-short-mcc970d92dc" x="377.856" y="342.144" style="fill: var(--viz-accent); stroke: var(--viz-accent)"/>
+    </g>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-PathCollection_5">
+    <g clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-p7d2d2ab1b4)">
+     <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-short-mcc970d92dc" x="418.4064" y="342.144" style="fill: var(--viz-accent); stroke: var(--viz-accent)"/>
+    </g>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-PathCollection_6">
+    <g clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-p7d2d2ab1b4)">
+     <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-short-mcc970d92dc" x="661.7088" y="342.144" style="fill: var(--viz-accent); stroke: var(--viz-accent)"/>
+    </g>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-short-PathCollection_7">
+    <g clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-short-p7d2d2ab1b4)">
+     <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-short-mcc970d92dc" x="702.2592" y="342.144" style="fill: var(--viz-accent); stroke: var(--viz-accent)"/>
+    </g>
+   </g>
+  </g>
+  <g id="sensor-anomaly-ops-review-v1-cooldown-short-text_16">
+   <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="508.032" transform="rotate(-0 460.8 508.032)">원시 임계선(임계선(threshold)) hits = 7    emitted episodes = 4    suppressed = 3</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="sensor-anomaly-ops-review-v1-cooldown-short-pf9c7d564eb">
+   <rect x="73.728" y="72.576" width="811.008" height="186.624"/>
+  </clipPath>
+  <clipPath id="sensor-anomaly-ops-review-v1-cooldown-short-p7d2d2ab1b4">
+   <rect x="73.728" y="300.672" width="811.008" height="155.52"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-state="cooldown-long"><svg role="img" aria-label="긴 cooldown에서 연속 hit 다섯 개가 하나의 episode로 묶인 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="sensor-anomaly-ops-review-v1-cooldown-long-figure_1">
+  <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="sensor-anomaly-ops-review-v1-cooldown-long-axes_1">
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_2">
+    <path d="M 73.728 259.2
+L 884.736 259.2
+L 884.736 72.576
+L 73.728 72.576
+L 73.728 259.2
+z
+" style="fill: none"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_3">
+    <path d="M 110.592 259.2
+L 140.381091 259.2
+L 140.381091 223.652571
+L 110.592 223.652571
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_4">
+    <path d="M 147.828364 259.2
+L 177.617455 259.2
+L 177.617455 205.878857
+L 147.828364 205.878857
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_5">
+    <path d="M 185.064727 259.2
+L 214.853818 259.2
+L 214.853818 214.765714
+L 185.064727 214.765714
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_6">
+    <path d="M 222.301091 259.2
+L 252.090182 259.2
+L 252.090182 188.105143
+L 222.301091 188.105143
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_7">
+    <path d="M 259.537455 259.2
+L 289.326545 259.2
+L 289.326545 95.681829
+L 259.537455 95.681829
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_8">
+    <path d="M 296.773818 259.2
+L 326.562909 259.2
+L 326.562909 92.127086
+L 296.773818 92.127086
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_9">
+    <path d="M 334.010182 259.2
+L 363.799273 259.2
+L 363.799273 97.4592
+L 334.010182 97.4592
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_10">
+    <path d="M 371.246545 259.2
+L 401.035636 259.2
+L 401.035636 90.349714
+L 371.246545 90.349714
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_11">
+    <path d="M 408.482909 259.2
+L 438.272 259.2
+L 438.272 93.904457
+L 408.482909 93.904457
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_12">
+    <path d="M 445.719273 259.2
+L 475.508364 259.2
+L 475.508364 196.992
+L 445.719273 196.992
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_13">
+    <path d="M 482.955636 259.2
+L 512.744727 259.2
+L 512.744727 209.4336
+L 482.955636 209.4336
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_14">
+    <path d="M 520.192 259.2
+L 549.981091 259.2
+L 549.981091 220.097829
+L 520.192 220.097829
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_15">
+    <path d="M 557.428364 259.2
+L 587.217455 259.2
+L 587.217455 205.878857
+L 557.428364 205.878857
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_16">
+    <path d="M 594.664727 259.2
+L 624.453818 259.2
+L 624.453818 214.765714
+L 594.664727 214.765714
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_17">
+    <path d="M 631.901091 259.2
+L 661.690182 259.2
+L 661.690182 99.236571
+L 631.901091 99.236571
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_18">
+    <path d="M 669.137455 259.2
+L 698.926545 259.2
+L 698.926545 95.681829
+L 669.137455 95.681829
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb)" style="fill: var(--viz-accent); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_19">
+    <path d="M 706.373818 259.2
+L 736.162909 259.2
+L 736.162909 204.101486
+L 706.373818 204.101486
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_20">
+    <path d="M 743.610182 259.2
+L 773.399273 259.2
+L 773.399273 223.652571
+L 743.610182 223.652571
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_21">
+    <path d="M 780.846545 259.2
+L 810.635636 259.2
+L 810.635636 216.543086
+L 780.846545 216.543086
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_22">
+    <path d="M 818.082909 259.2
+L 847.872 259.2
+L 847.872 209.4336
+L 818.082909 209.4336
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-matplotlib.axis_1"/>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-matplotlib.axis_2">
+    <g id="sensor-anomaly-ops-review-v1-cooldown-long-ytick_1">
+     <g id="sensor-anomaly-ops-review-v1-cooldown-long-line2d_1">
+      <defs>
+       <path id="sensor-anomaly-ops-review-v1-cooldown-long-mc93af8e3e3" d="M 0 0
+L -3.5 0
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-long-mc93af8e3e3" x="73.728" y="259.2" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="sensor-anomaly-ops-review-v1-cooldown-long-text_1">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="263.958301" transform="rotate(-0 66.728 263.958301)">0.0</text>
+     </g>
+    </g>
+    <g id="sensor-anomaly-ops-review-v1-cooldown-long-ytick_2">
+     <g id="sensor-anomaly-ops-review-v1-cooldown-long-line2d_2">
+      <g>
+       <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-long-mc93af8e3e3" x="73.728" y="223.652571" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="sensor-anomaly-ops-review-v1-cooldown-long-text_2">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="228.410872" transform="rotate(-0 66.728 228.410872)">0.2</text>
+     </g>
+    </g>
+    <g id="sensor-anomaly-ops-review-v1-cooldown-long-ytick_3">
+     <g id="sensor-anomaly-ops-review-v1-cooldown-long-line2d_3">
+      <g>
+       <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-long-mc93af8e3e3" x="73.728" y="188.105143" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="sensor-anomaly-ops-review-v1-cooldown-long-text_3">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="192.863444" transform="rotate(-0 66.728 192.863444)">0.4</text>
+     </g>
+    </g>
+    <g id="sensor-anomaly-ops-review-v1-cooldown-long-ytick_4">
+     <g id="sensor-anomaly-ops-review-v1-cooldown-long-line2d_4">
+      <g>
+       <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-long-mc93af8e3e3" x="73.728" y="152.557714" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="sensor-anomaly-ops-review-v1-cooldown-long-text_4">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="157.316015" transform="rotate(-0 66.728 157.316015)">0.6</text>
+     </g>
+    </g>
+    <g id="sensor-anomaly-ops-review-v1-cooldown-long-ytick_5">
+     <g id="sensor-anomaly-ops-review-v1-cooldown-long-line2d_5">
+      <g>
+       <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-long-mc93af8e3e3" x="73.728" y="117.010286" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="sensor-anomaly-ops-review-v1-cooldown-long-text_5">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="121.768586" transform="rotate(-0 66.728 121.768586)">0.8</text>
+     </g>
+    </g>
+    <g id="sensor-anomaly-ops-review-v1-cooldown-long-ytick_6">
+     <g id="sensor-anomaly-ops-review-v1-cooldown-long-line2d_6">
+      <g>
+       <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-long-mc93af8e3e3" x="73.728" y="81.462857" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="sensor-anomaly-ops-review-v1-cooldown-long-text_6">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="66.728" y="86.221158" transform="rotate(-0 66.728 86.221158)">1.0</text>
+     </g>
+    </g>
+    <g id="sensor-anomaly-ops-review-v1-cooldown-long-text_7">
+     <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: middle" x="45.344406" y="165.888" transform="rotate(-90 45.344406 165.888)">점수(score)</text>
+    </g>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-line2d_7">
+    <path d="M 73.728 99.236571
+L 884.736 99.236571
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb)" style="fill: none; stroke-dasharray: 6.66,2.88; stroke-dashoffset: 0; stroke: var(--viz-ink); stroke-width: 1.8"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_23">
+    <path d="M 73.728 259.2
+L 73.728 72.576
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_24">
+    <path d="M 73.728 259.2
+L 884.736 259.2
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-text_8">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="129.210182" y="95.681829" transform="rotate(-0 129.210182 95.681829)">임계선(임계선(threshold)) 0.9</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-text_9">
+    <text style="font-weight: 700; font-size: 16px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="479.232" y="66.576" transform="rotate(-0 479.232 66.576)">원시 hits -&gt; cooldown merge -&gt; 에피소드(episode) tickets (cooldown = 8분)</text>
+   </g>
+  </g>
+  <g id="sensor-anomaly-ops-review-v1-cooldown-long-axes_2">
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_25">
+    <path d="M 239.98464 430.272
+L 272.42496 430.272
+L 272.42496 388.8
+L 239.98464 388.8
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-p7d2d2ab1b4)" style="fill: var(--viz-green-soft); stroke: var(--viz-green); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-patch_26">
+    <path d="M 645.48864 430.272
+L 677.92896 430.272
+L 677.92896 388.8
+L 645.48864 388.8
+z
+" clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-p7d2d2ab1b4)" style="fill: var(--viz-green-soft); stroke: var(--viz-green); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-text_10">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-accent)" x="81.83808" y="346.051471" transform="rotate(-0 81.83808 346.051471)">원시 hits</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-text_11">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="256.2048" y="413.443471" transform="rotate(-0 256.2048 413.443471)">E1</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-text_12">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-green)" x="661.7088" y="413.443471" transform="rotate(-0 661.7088 413.443471)">E2</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-text_13">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-green)" x="81.83808" y="413.443471" transform="rotate(-0 81.83808 413.443471)">에피소드</text>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-PathCollection_1">
+    <defs>
+     <path id="sensor-anomaly-ops-review-v1-cooldown-long-mcc970d92dc" d="M -0 4.1833
+L 4.1833 -4.1833
+L -4.1833 -4.1833
+z
+" style="stroke: var(--viz-accent)"/>
+    </defs>
+    <g clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-p7d2d2ab1b4)">
+     <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-long-mcc970d92dc" x="256.2048" y="342.144" style="fill: var(--viz-accent); stroke: var(--viz-accent)"/>
+    </g>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-PathCollection_2">
+    <g clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-p7d2d2ab1b4)">
+     <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-long-mcc970d92dc" x="296.7552" y="342.144" style="fill: var(--viz-accent); stroke: var(--viz-accent)"/>
+    </g>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-PathCollection_3">
+    <g clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-p7d2d2ab1b4)">
+     <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-long-mcc970d92dc" x="337.3056" y="342.144" style="fill: var(--viz-accent); stroke: var(--viz-accent)"/>
+    </g>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-PathCollection_4">
+    <g clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-p7d2d2ab1b4)">
+     <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-long-mcc970d92dc" x="377.856" y="342.144" style="fill: var(--viz-accent); stroke: var(--viz-accent)"/>
+    </g>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-PathCollection_5">
+    <g clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-p7d2d2ab1b4)">
+     <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-long-mcc970d92dc" x="418.4064" y="342.144" style="fill: var(--viz-accent); stroke: var(--viz-accent)"/>
+    </g>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-PathCollection_6">
+    <g clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-p7d2d2ab1b4)">
+     <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-long-mcc970d92dc" x="661.7088" y="342.144" style="fill: var(--viz-accent); stroke: var(--viz-accent)"/>
+    </g>
+   </g>
+   <g id="sensor-anomaly-ops-review-v1-cooldown-long-PathCollection_7">
+    <g clip-path="url(#sensor-anomaly-ops-review-v1-cooldown-long-p7d2d2ab1b4)">
+     <use xlink:href="#sensor-anomaly-ops-review-v1-cooldown-long-mcc970d92dc" x="702.2592" y="342.144" style="fill: var(--viz-accent); stroke: var(--viz-accent)"/>
+    </g>
+   </g>
+  </g>
+  <g id="sensor-anomaly-ops-review-v1-cooldown-long-text_14">
+   <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="508.032" transform="rotate(-0 460.8 508.032)">원시 임계선(임계선(threshold)) hits = 7    emitted episodes = 2    suppressed = 5</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="sensor-anomaly-ops-review-v1-cooldown-long-pf9c7d564eb">
+   <rect x="73.728" y="72.576" width="811.008" height="186.624"/>
+  </clipPath>
+  <clipPath id="sensor-anomaly-ops-review-v1-cooldown-long-p7d2d2ab1b4">
+   <rect x="73.728" y="300.672" width="811.008" height="155.52"/>
+  </clipPath>
+ </defs>
+</svg></div></div><p class="story on" data-state="cooldown-short"><strong>관찰</strong> — 짧은 cooldown에서 연속 hit가 여러 episode ticket으로 나뉜 상태</p><p class="story" data-state="cooldown-long"><strong>관찰</strong> — 긴 cooldown에서 연속 hit 다섯 개가 하나의 episode로 묶인 상태</p>
+<p class="boundary"><strong>해석 경계</strong> — 표시된 이상 점수는 고장 확률이 아니라 조사 순위를 위한 신호입니다. 교육용 결정론 fixture의 수치와 정책 가정을 사용했습니다. AI4I가 언급되면 실제 공장 이력이 아닌 CC BY 4.0 합성 데이터로 읽습니다.</p>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"scores": [0.2, 0.3, 0.25, 0.4, 0.92, 0.94, 0.91, 0.95, 0.93, 0.35, 0.28, 0.22, 0.3, 0.25, 0.9, 0.92, 0.31, 0.2, 0.24, 0.28], "threshold": 0.9}, "claims": [{"id": "raw_hits", "shown_as": "raw_hits", "js": "VIZMATH.countGe(scores,threshold)", "ref": "sum([int(x >= threshold) for x in scores])", "value": 7.0, "tol": 1e-09, "in_asset": "hits = 7"}, {"id": "episodes_c2", "shown_as": "episodes_c2", "js": "VIZMATH.episodes(scores,threshold,2)", "ref": "(lambda hs: (lambda out: ([out.append(h) for h in hs if not out or h-out[-1] >= 2], len(out))[1])([]))([i for i,x in enumerate(scores) if x >= threshold])", "value": 4.0, "tol": 1e-09, "in_asset": "emitted episodes = 4"}, {"id": "episodes_c8", "shown_as": "episodes_c8", "js": "VIZMATH.episodes(scores,threshold,8)", "ref": "(lambda hs: (lambda out: ([out.append(h) for h in hs if not out or h-out[-1] >= 8], len(out))[1])([]))([i for i,x in enumerate(scores) if x >= threshold])", "value": 2.0, "tol": 1e-09, "in_asset": "emitted episodes = 2"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+  function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+  function mean(xs){return sum(xs)/xs.length;}
+  function countGe(xs,t){return xs.filter(function(x){return x>=t;}).length;}
+  function countLe(xs,t){return xs.filter(function(x){return x<=t;}).length;}
+  function countLt(xs,t){return xs.filter(function(x){return x<t;}).length;}
+  function episodes(xs,t,c){var hs=[],last=-1e9; xs.forEach(function(x,i){
+    if(x>=t && i-last>=c){hs.push(i);last=i;}}); return hs.length;}
+  function colMean(a,j){return mean(a.map(function(r){return r[j];}));}
+  function sqdist(a,b){return sum(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+  function standardized(rows){var d=rows[0].length, mu=[],sd=[];
+    for(var j=0;j<d;j++){mu[j]=mean(rows.map(function(r){return r[j];}));
+      sd[j]=Math.sqrt(mean(rows.map(function(r){var z=r[j]-mu[j];return z*z;})));}
+    return rows.map(function(r){return r.map(function(x,j){return (x-mu[j])/sd[j];});});}
+  function kthDistance(points,probe,k){var ds=points.map(function(p){return Math.sqrt(sqdist(p,probe));});
+    ds.sort(function(a,b){return a-b;}); return ds[Math.min(k,ds.length-1)];}
+  function topIndices(scores,k){return scores.map(function(x,i){return [x,i];})
+    .sort(function(a,b){return b[0]-a[0];}).slice(0,k).map(function(x){return x[1];});}
+  function caught(labels,scores,k){return sum(topIndices(scores,k).map(function(i){return labels[i];}));}
+  function precision(labels,scores,k){return caught(labels,scores,k)/k;}
+  function recall(labels,scores,k){return caught(labels,scores,k)/sum(labels);}
+  function kthDesc(xs,k){var a=xs.slice().sort(function(a,b){return b-a;});return a[k-1];}
+  function argmin(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[m])m=i;return m;}
+  function argmax(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]>xs[m])m=i;return m;}
+  function bestAlerts(alerts,tp,totalFaults,missCost,capacity){var bi=-1,bc=Infinity;
+    alerts.forEach(function(a,i){if(a<=capacity){var c=a+(totalFaults-tp[i])*missCost;
+      if(c<bc){bc=c;bi=i;}}});return alerts[bi];}
+  function lof(lrd,neighbors,target){return mean(neighbors[target].map(function(i){return lrd[i];}))/lrd[target];}
+  function wilsonWidth(p,n,z){var den=1+z*z/n;
+    var half=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/den;return 2*half;}
+  function uniqueCount(xs){return new Set(xs).size;}
+  function minutes(a,b){return b-a;}
+  function windowFault(windows,i){return windows[i].slice(2).reduce(function(a,b){return a+b;},0);}
+  function ocsvmDecision(m){var q=m.probe.map(function(x,j){return (x-m.mean[j])/m.scale[j];});
+    var s=m.intercept; for(var i=0;i<m.support.length;i++){
+      s+=m.coef[i]*Math.exp(-m.gamma*sqdist(q,m.support[i]));} return s;}
+  return {sum:sum,mean:mean,countGe:countGe,countLe:countLe,countLt:countLt,
+    episodes:episodes,colMean:colMean,sqdist:sqdist,standardized:standardized,
+    kthDistance:kthDistance,caught:caught,precision:precision,recall:recall,
+    kthDesc:kthDesc,argmin:argmin,argmax:argmax,bestAlerts:bestAlerts,lof:lof,
+    wilsonWidth:wilsonWidth,uniqueCount:uniqueCount,minutes:minutes,
+    windowFault:windowFault,ocsvmDecision:ocsvmDecision};
+})();
+if(typeof module!=='undefined')module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll('.steps button'),fs=document.querySelectorAll('.frame'),ss=document.querySelectorAll('.story');bs.forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.state;bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});fs.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)});ss.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)})})})})();</script>
+</body></html>

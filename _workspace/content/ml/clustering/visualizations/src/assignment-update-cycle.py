@@ -12,12 +12,12 @@
 import sys
 from pathlib import Path
 
-SRC = "/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/src"
+SRC = str(Path(__file__).resolve().parent)
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 import clusterviz as cv
 
-OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/frames/assignment-update-cycle")
+OUT = Path(__file__).resolve().parent.parent / "frames" / "assignment-update-cycle"
 
 # 결정론 하드코딩 데이터
 PTS = [[0, 0], [0, 2], [2, 0], [8, 8], [8, 10], [10, 8]]

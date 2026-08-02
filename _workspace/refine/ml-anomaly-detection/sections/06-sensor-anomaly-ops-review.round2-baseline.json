@@ -1,0 +1,110 @@
+{
+  "id": "sensor-anomaly-ops-review",
+  "title": "센서 이상 운영 심의 — alert에서 feedback까지",
+  "body": {
+    "katex": true,
+    "citations": [
+      "uci-ai4i-2020"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 센서 score를 episode·사람 검토·지연 label로 연결할 때 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — schema gate→episode→evidence→maturity 순서로 운영하며 score를 자동 fault verdict와 분리합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 운영 단위는 point가 아니라 episode입니다\n\n연속 hit를 매번 ticket로 만들지 않고 cooldown·최소 지속시간·회복 조건으로 묶습니다. 너무 짧으면 flood, 너무 길면 서로 다른 fault를 합치므로 raw score와 policy version을 남겨 replay합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "sensor-anomaly-ops-review-v1",
+        "caption": "raw hit에서 episode ticket까지",
+        "body_md": "20분 score와 threshold는 고정하고 cooldown만 바꿉니다.\n\n**[짧은 cooldown]** — 가까운 hit도 별도 episode가 되어 ticket가 많습니다.\n\n**[긴 cooldown]** — 연속 hit를 더 길게 묶어 workload를 줄입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### detector 전에 schema gate가 섭니다\n\n센서 이름·단위·sampling rate·timezone·machine ID·valid range를 검사합니다. 단위 오류·시간 역전·누락은 0으로 채우지 않고 quarantine과 data-quality alert로 분리합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "sensor-anomaly-ops-review-v2",
+        "caption": "sensor ingestion schema gate",
+        "body_md": "schema version과 오류 code는 고정하고 요청 fixture만 바꿉니다.\n\n**[정상 입력]** — 검증을 통과해 detector로 갑니다.\n\n**[단위 오류]** — 범위를 벗어난 단위를 격리합니다.\n\n**[시간 역전]** — 이전 event time보다 빠른 요청을 차단합니다.\n\n**[센서 누락]** — 필수 필드가 없어 score를 만들지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### model과 policy를 독립 version으로 기록합니다\n\ndetector에는 scaler·feature order·score direction을, policy에는 threshold·top-k·cooldown·rollback을 둡니다. 설정 변경도 shadow replay를 거칩니다."
+      },
+      {
+        "type": "visual",
+        "viz": "sensor-anomaly-ops-review-v3",
+        "caption": "detector×policy 조합 matrix",
+        "body_md": "같은 replay score에서 한 축만 바꿔 원인을 분리합니다.\n\n**[detector 고정]** — policy p1→p2만 바꿔 alert가 8→14건이 됩니다.\n\n**[정책 고정]** — detector v1→v2만 바꿔 alert가 8→9건이 됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### review queue에는 맥락과 불확실성을 줍니다\n\nreviewer는 score와 함께 전후 sensor·mode·정비 log·quality flag·version을 봅니다. 결과는 fault·정상 변동·sensor 오류·정보 부족으로 남깁니다."
+      },
+      {
+        "type": "visual",
+        "viz": "sensor-anomaly-ops-review-v4",
+        "caption": "reviewer evidence panel",
+        "body_md": "필수 evidence field는 고정하고 episode를 바꿉니다.\n\n**[에피소드 A]** — A의 시간창·특징 편차·정비 이력이 같은 패널에 맞춰집니다.\n\n**[에피소드 B]** — B로 바꾸면 모든 패널이 새 시간창으로 함께 갱신됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### feedback은 성숙 규칙이 있는 사건 계보입니다\n\nreview·work order·후속 fault·adjudication을 별도 event로 저장합니다. pending을 보존하고 random audit·실제 fault log도 연결합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "sensor-anomaly-ops-review-v5",
+        "caption": "alert–review–maintenance–label 계보",
+        "body_md": "ID schema와 maturity rule은 고정하고 evidence 완성 상태를 바꿉니다.\n\n**[성숙 완료]** — 모든 근거가 연결되어 재학습 후보에 들어갑니다.\n\n**[미성숙]** — pending은 음성 label이 아니며 재학습에서 제외됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### label 전과 후의 monitor를 나눕니다\n\n즉시에는 schema error·score distribution·alert rate를, label 성숙 뒤에는 episode precision·recall·lead time을 봅니다."
+      },
+      {
+        "type": "visual",
+        "viz": "sensor-anomaly-ops-review-v6",
+        "caption": "조기 신호와 지연 성능 monitor",
+        "body_md": "label horizon과 metric 정의는 고정하고 기간만 바꿉니다.\n\n**[최근 기간]** — 즉시 지표만 보이고 성능은 pending입니다.\n\n**[성숙 완료]** — 과거 label이 성숙해 성능 지표를 확정합니다."
+      },
+      {
+        "type": "collapse",
+        "title": "더 살펴보기 — retraining·보안·고위험 action",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "alert flood에 자동 재학습하면 실제 fault regime를 정상으로 흡수할 수 있습니다. data quality와 process change를 조사하고 새 reference를 승인한 뒤 shadow→time holdout→random audit→canary를 통과합니다. 설비 정지 같은 action에는 이중 확인·rate limit·manual override·immutable log·rollback이 필요합니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### AI4I와 release 경계\n\nAI4I는 10,000행 CC BY 4.0 **합성 데이터**이고 policy 수치는 illustrative입니다. 실제 승인은 현장 shadow·canary·사람 검토를 요구합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 코드로 확인하기\n\n오른쪽 실습은 다섯 threshold hit를 세 episode로 묶고, 별도 monitor fixture에서 즉시 alert rate와 성숙 feedback precision을 분리합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 마무리\n\n> **한 줄 정리** — 안전한 이상탐지 운영은 schema·episode·version·evidence·maturity·release gate를 연결하되 score와 자동 fault 판정을 분리합니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-sensor-anomaly-ops-review-situation",
+    "nb-sensor-anomaly-ops-review-approach",
+    "nb-sensor-anomaly-ops-review-structure",
+    "nb-sensor-anomaly-ops-review-prompt",
+    "ml-14-06-alert-cooldown",
+    "nb-sensor-anomaly-ops-review-bridge",
+    "ml-14-06-monitor-feedback",
+    "nb-sensor-anomaly-ops-review-reading",
+    "nb-sensor-anomaly-ops-review-pitfalls"
+  ]
+}

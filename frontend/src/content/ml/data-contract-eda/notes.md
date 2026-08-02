@@ -300,3 +300,93 @@ DESIGN.md v2(2026-07-24)에 맞춰 전면 개정했다: 인터랙티브 HTML 29�
 코드 셀 12개 `static_output`·`slots`·`block_split`·`outputs` 무변경 확인 ·
 코드 셀 직전 markdown이 `**아래 셀** —`로 끝남 12/12 ·
 `sync-viz-assets.py` 실행 · `frontend/src/content/ml/data-contract-eda/` 미러 동기화.
+
+
+## 라운드 — 기록 `.md` 사실성 감사 (2·3·4·5장)
+
+`scripts/check_record_facts.py`(기록이 인용한 backtick 토큰·수치가 그 절 코드·`static_output`·
+다른 markdown에 실재하는지 대조) 결과와 본 채점 지적을 함께 처리했다. **markdown 셀만 수정했고
+code cell은 한 셀도 열지 않았다**(백업 대비 전수 비교로 확인). 원칙은 셋 — 실측으로 고치거나,
+근거를 만들 수 없으면 지우거나, 아직 없는 산출물은 "제안"임이 문면에서 분명하게.
+
+### 고친 것 (2장)
+
+- **2.3 `## 실험 과정` 1** — `pd.to_numeric(errors="coerce")`는 존재하지 않는 호출 형태였다.
+  주장 자체(그 한 줄이면 결측 3건, 원인 구분 불가)는 참이라 값은 두고 표기만
+  `pd.to_numeric` + `errors="coerce"`로 갈랐다. 실측 재확인: coerce 단독 결측 총 3건.
+- **2.3 `## 고른 것과 그 이유`** — "변환 함수가 표와 리포트를 **함께 반환**"이 같은 절
+  `-structure` 트리(`03_cast.py`와 `04_quality_report.py`가 따로)를 반박하고 있었다. 트리에서
+  `data/interim/trips.parquet`와 `reports/quality/YYYY-MM.json`을 함께 내는 것은 **04 단계**이므로,
+  "같은 단계에서 함께 내보낸다"로 고쳐 트리와 방향을 맞췄다.
+- **2.1 "만들지 않는다" 닫는 문장** — 12절 중 9건에서 반복되던 두 문장을 이 절의 사유로 바꿨다.
+  `join_cardinality.yaml`은 어긋나면 실행이 멈추고 `.md` 사본은 신호 없이 낡는다는 대비.
+
+### 참으로 판정해 그대로 둔 것 (검사기 잔여 항목)
+
+- `25`(2.3) — `fare_amount` 실패율 1/4. `static_output`의 `parse_failed=1`·`rows: 4`에서 나온다.
+- `65`·`75`·`75 − 65 == 10`(2.4) — fixture 5행 amount 합 75, 정확 중복 E1(10)을 뺀 65. 셀이
+  합계를 찍지는 않지만 화면의 행에서 그대로 나오는 값이다.
+- `clear 6`·`mist 2`(2.5) — `static_output`의 `value_counts` 표와 같은 값, 표기만 한 줄.
+- `p = 0.03`(2.5) — 표본 10건에 정규성 검정을 붙이면 따라붙는 **가상의 숫자**를 금지 예시로 든
+  것. "같은 숫자가 붙는 순간"이라는 문면이 가정임을 드러낸다.
+- `proposed_label`·`evidence_span`·`abstain_reason`(2.7) — 같은 셀 위쪽 AI 프롬프트 명세가
+  요구하는 출력 필드. 측정값이 아니라 요청 형식이다.
+- `aggregate_labels(annotations) -> (labels, adjudication_queue)`(2.7) — `-structure` 트리의
+  `aggregate.py`가 `labels/`와 `review/adjudication_queue.csv` 둘을 내는 것과 같은 형태의
+  **인터페이스 결정**. "쟀다"가 아니라 "이렇게 둔다"로 적혀 있다.
+- `10`·`25`(2.7) — 4건 중 `ham->spam` 1건 = 한 방향 25%, 순 이동 0%. `10`은 그 자리에서 시험한
+  기준 후보값. `change rate: 0.50`·전이표와 정합.
+- `group, n, n_positive, selection_rate, tpr, verdict`·`min_n`·`slice_report(..., *, min_n)`·
+  `insufficient_evidence`(2.9) — 운영 리포트 형식 **제안**. 기록 바로 아래 문단이 "실습은 적용하지
+  않고 셀이 경고를 print 한다"고 범위를 명시한다.
+- `CC BY 4.0`(2.11) — 추측으로 채워진 license 칸의 예시. 이 데이터의 license가 아니다.
+- `status == proposed`(2.11) — 운영 manifest 규칙. 기록이 "실습 ①의 네 칸 축약본에는 `status`도
+  `license`도 없다"고 스스로 범위를 잘라 두었다.
+
+### 눈으로 본 것 중 손대지 않은 것
+
+- **`열 배`(2.9)** — y축을 `(0.2, 0.6)`으로 두면 0.50과 0.25의 막대 길이 비는 0.30 : 0.05 = **6배**로,
+  "열 배"는 과장이다. 다만 이 표현은 기록·`-reading`·**코드 셀 주석**·실수 표 네 곳에 함께 있어
+  기록만 고치면 화면과 어긋난다. 코드 셀은 이번 범위 밖이라 **보고만 하고 두었다.**
+
+### 검증
+
+- `check_record_facts.py` 2·3·4·5장 — 남은 항목은 위에 한 줄씩 참/제안 사유를 적은 것뿐.
+  0으로 만들려고 참인 문장을 지우지 않았다.
+- `check_tuning_tables.py`(17셀 unmeasured 0) · `check_prose_citations.py`(0) ·
+  `check_deferral_ledger.py`(consistent) · `check_risk_lines.py`(all consistent) 전부 통과.
+- `validate_concept.py` 4챕터 전부 게이트 통과 · `binds_cells` 총집합 == 셀 id 집합 · 중복 0.
+- 백업 대비 전수 비교 — **code cell 변경 0**, 리드인(`**아래 셀**`) 수 불변,
+  5항목 기록 수 불변(2장 6 · 3장 5 · 4장 6 · 5장 7).
+- 직렬화는 파일별 원형 유지(indent 2, 4·5장은 끝 개행 없음) · 프론트 미러 동기화.
+
+## 2026-08-01 프롬프트→하네스·읽는 법 재구성 (markdown 전용)
+
+공통 브리프 `_workspace/refine/ml-code-understanding/BRIEF.md`와 갱신된 `notebook-authoring.md`를 적용했습니다. 변경 대상은 `-prompt` 8개, `-reading` 8개, `-tuning` 1개로 **총 17개 markdown 셀**입니다.
+
+- 프롬프트는 상황과 핵심 행동을 담은 실제 요청체 1~4문장으로 줄였습니다. 각 셀에 인용부호 없이 `<span data-color="primary">**prompt &gt;**</span>` 표식을 한 번만 두었고, 표식 밖 문면에는 색 span을 쓰지 않았습니다.
+- 기존 계약·요구·금지는 바로 아래 복사 가능한 작업 하네스 `.md`의 `상황/계약/요구/금지`로 옮겼습니다. 회고성 `작업 기록`·실험 과정·후보·결정·날짜 문단은 모두 삭제했습니다. 하네스 이름은 실제 저장소 경로로 주장하지 않는 일반 작업명입니다.
+- `-reading` 8개는 실제 코드 줄의 `python` fence와 실측 출력의 `text` fence, 서술형 `위험/판정/한계` 2~5개 bullet로 재구성했습니다. grain 22.0·조인 3→3/71.0, 결측 2·0/0·1, 정확 중복 1·E2, p90 33.3·희귀 기준 2, 재심 3·변경률 0.50, governance 후보 2열, 집단 지표 0.50/0.25와 TPR 0.5/0.5, snapshot 53바이트·5노드 순서를 보존했습니다.
+- `-tuning` 1개는 실제 `rare_categories` 줄 → 기존 3설정 표 → `변화/대가/결정` 순으로 정리했습니다. `<1/<2/<3`, 남는 관측 10/10·8/10·6/10과 최종 `<2` 선택은 무변경입니다.
+- 모든 코드 셀 객체(`full_solution`·variants·slots·`block_split`·`static_output`·`outputs` 포함)는 라운드 전 백업과 완전 동일하고, 전체 cell id·순서도 동일합니다. 12개 코드 직전 `**아래 셀** —` 리드인은 유지했습니다.
+
+자가검사: JSON parse 통과 · prompt마다 표식 1/하네스 1/회고 기록 0 · reading마다 python/text fence · tuning의 fence/3설정 표/변화·대가·결정 · fence 안 모든 코드 줄과 출력 줄이 실제 코드·`static_output`에 존재합니다. 남은 열린 항목은 새 하네스 문서명이 실제 파일 경로가 아니라 복사용 작업명이라는 점이며, 구조 문서와 물리 파일의 1:1 생성은 이번 markdown 라운드 범위가 아닙니다.
+
+추가 실행 검증: backend `validate_notebook`·`validate_concept` 위반 0 · 외부 검증 venv로 tuning 재현 스크립트 재실행 후 표 12값 전량 대조 · `check_prose_citations.py` unresolved 0 · `check_risk_lines.py` all consistent · `check_deferral_ledger.py` consistent.
+
+## 2026-08-01 크리틱 1차 반영 — 레거시 기록 참조·출처 보존
+
+크리틱이 지적한 직접 참조와 출처 보존 회귀만 국소 수정했습니다. 변경 대상은 `-structure` 6개, `-prompt` 2개, `-pitfalls` 1개로 **총 9개 markdown 셀**입니다.
+
+- 여섯 구조 셀에서 `docs/decisions/*.md` 행을 제거해, 물리 파일을 만든 것처럼 보이는 레거시 작업 기록 경로를 없앴습니다.
+- 분포 절의 자동 검사 승격 조건과 첫 후보를 실제 하네스의 계약·요구에 넣고, `-pitfalls`의 두 문단은 `위 기록 .md`가 아니라 **위 하네스**를 가리키도록 고쳤습니다.
+- snapshot 프롬프트와 하네스에 사용한 AI 모델 버전과 입력 프롬프트 원문 보존을 복원했습니다. `tool_version`은 반입 도구 metadata일 뿐 AI 모델 버전을 대신하지 않는다고 분리했습니다.
+- 직전 기록의 잘못된 `+##` 헤더를 정상 Markdown 헤더로 바로잡았습니다.
+
+코드 셀 객체·출력·cell id·순서·`binds_cells`는 수정하지 않았습니다. 이 기록은 실제 적용 범위만 설명하며, 새 `docs/decisions/` 파일은 만들지 않았습니다.
+
+## 2026-08-02 선재 정합성 부채 재검증
+
+2.9의 `열 배` 표기는 실제 축 길이 비가 0.30 : 0.05인 점에 맞춰 **6배**로 정정했습니다.
+같은 주장을 담은 코드 셀 주석·읽는 법·실수 표를 함께 고쳤고, 코드의 계산·출력·셀 식별자는
+변경하지 않았습니다. 학습 콘텐츠와 프런트 미러에서 `열 배` 잔존 0건을 확인했습니다.

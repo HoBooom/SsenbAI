@@ -12,12 +12,12 @@
 import sys
 from pathlib import Path
 
-SRC = "/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/src"
+SRC = str(Path(__file__).resolve().parent)
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 import clusterviz as cv
 
-OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/frames/raw-vs-standardized-partition")
+OUT = Path(__file__).resolve().parent.parent / "frames" / "raw-vs-standardized-partition"
 
 # [bill_len_mm, bill_depth_mm, flipper_mm, body_mass_g]
 ROWS = [

@@ -10,11 +10,11 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, "/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/src")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import clusterviz as cv
 from matplotlib.patches import Circle
 
-OUT = Path("/Users/hobongs/Desktop/SsenbAI/_workspace/content/ml/clustering/visualizations/frames/core-border-noise-radius")
+OUT = Path(__file__).resolve().parent.parent / "frames" / "core-border-noise-radius"
 
 # 결정론 고정 fixture (프롬프트 명시)
 PTS = [[0.0, 0.0], [0.1, 0.0], [0.0, 0.1], [0.1, 0.1], [0.2, 0.05],

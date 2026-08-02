@@ -1,0 +1,1113 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>왼쪽 · 오른쪽 · 부모 · 비용 영수증</title>
+<!-- DESIGN v3.1 migration: unchanged legacy fixture/state set; deterministic inline SVG. -->
+<style>
+:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+.stage{min-width:0;max-width:100%}
+.frame{display:none;min-width:0;width:100%;max-width:100%;box-sizing:border-box}.frame.on{display:block}
+.frame svg{width:100%;max-width:100%;height:auto}
+h1,.steps button,.state-description,.math-equivalent{overflow-wrap:anywhere;word-break:normal}
+.steps button{min-width:0;max-width:100%;white-space:normal;text-align:center}
+.state-description{display:none}.state-description.on{display:block}
+.desktop-story{margin:0}.mobile-flow{display:none}
+.mobile-state{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--viz-ink)}
+.mobile-sequence{display:grid;gap:9px;counter-reset:mobile-step}
+.mobile-step{position:relative;border:1px solid var(--viz-hairline);border-left:3px solid var(--viz-primary);border-radius:var(--viz-radius-panel);padding:9px 10px;background:var(--viz-paper)}
+.mobile-step+.mobile-step::before{content:"↓";position:absolute;top:-18px;left:11px;color:var(--viz-muted);font-size:13px;font-weight:900}
+.mobile-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-primary);margin-bottom:4px}
+.mobile-step p{margin:0;font-size:13px;line-height:1.55;color:var(--viz-ink)}
+.mobile-decision{border-left-color:var(--viz-accent);background:var(--viz-cream)}
+.mobile-decision .mobile-key{color:var(--viz-accent)}
+.mobile-receipt{margin-top:12px;border:1px solid var(--viz-ink);border-radius:var(--viz-radius-panel);padding:10px;background:var(--viz-paper)}
+.mobile-receipt h2{font-size:14px;line-height:1.4;margin:0 0 7px}
+.receipt-formula{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:7px 8px;background:var(--viz-cream);font-size:13px;line-height:1.45}
+.receipt-formula math{font-size:14px}.receipt-formula span{font-weight:800;font-variant-numeric:tabular-nums}
+.receipt-weights{display:flex;gap:6px 10px;flex-wrap:wrap;margin:0 0 7px;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}.receipt-weights span{width:100%;font-weight:800;color:var(--viz-muted)}.receipt-weights strong{font-size:13px}
+.receipt-rows{display:grid}.receipt-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;row-gap:1px;padding:5px 2px;border-top:1px solid var(--viz-hairline);font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+.receipt-row:first-child{border-top:0}.receipt-label{grid-column:1;grid-row:1;font-weight:800}.receipt-expression{grid-column:1;grid-row:2;color:var(--viz-muted);font-size:12px;overflow-wrap:anywhere}.receipt-row strong{grid-column:2;grid-row:1/3;align-self:center;font-size:14px;text-align:right}
+.receipt-total{border-top-color:var(--viz-ink);color:var(--viz-accent)}
+.mobile-evidence-board{margin-top:7px;border-top:1px solid var(--viz-hairline);padding-top:6px}
+.mobile-evidence-board h3{font-size:13px;line-height:1.4;margin:0 0 3px}
+.evidence-order{font-size:12px!important;line-height:1.35!important;color:var(--viz-muted)!important;margin:0 0 5px!important}
+.evidence-row{display:grid;grid-template-columns:54px minmax(0,1fr);gap:6px;border-top:1px solid var(--viz-hairline);padding:3px 0}.evidence-row:first-of-type{border-top:0}
+.evidence-row-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-muted)}
+.evidence-items{display:block;min-width:0;font-size:12px;line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.evidence-item{display:inline;font-size:12px;line-height:1.4}.evidence-item+.evidence-item::before{content:" · ";color:var(--viz-muted)}
+.has-evidence .mobile-state{margin-bottom:5px;font-size:12px;line-height:1.35}
+.has-evidence .mobile-sequence{gap:4px}
+.has-evidence .mobile-step{padding:5px 7px}
+.has-evidence .mobile-step+.mobile-step::before{display:none}
+.has-evidence .mobile-step:not(:nth-child(2)){display:grid;grid-template-columns:70px minmax(0,1fr);gap:5px}
+.has-evidence .mobile-key{margin-bottom:2px}
+.has-evidence .mobile-step:not(:nth-child(2)) .mobile-key{margin:0}
+.has-evidence .mobile-step p{font-size:12px;line-height:1.4}
+.has-evidence .mobile-evidence-board{margin-top:4px;padding-top:4px}
+.has-evidence .mobile-evidence-board h3{margin-bottom:1px}
+.has-evidence .evidence-order{margin-bottom:3px!important}
+.math-equivalent{border-left:3px solid var(--viz-primary);padding:8px 10px;margin:10px 0;color:var(--viz-muted);font-size:13px;line-height:1.65}
+@media(max-width:510px){.stage{display:none}.desktop-story{display:none}.mobile-flow{display:block}.note{margin-top:0}.receipt-asset .math-equivalent{display:none}}
+@media(max-width:260px){body{padding-inline:10px}.steps{gap:6px}.steps button{padding:6px 9px}.has-evidence .evidence-row{display:block}.has-evidence .evidence-row-key{display:inline;margin-right:6px}.has-evidence .evidence-items{display:inline}}
+</style></head><body class="receipt-asset">
+<p class="kicker">XGBoost 정규화와 분할</p>
+<h1>왼쪽 · 오른쪽 · 부모 · 비용 영수증</h1>
+<div class="steps" role="group" aria-label="왼쪽 · 오른쪽 · 부모 · 비용 영수증 상태 선택"><button type="button" data-s="parent" data-en="parent" aria-pressed="false" aria-describedby="ml-09-02-gh-receipt-parent-description">부모</button><button type="button" data-s="left" data-en="left" aria-pressed="false" aria-describedby="ml-09-02-gh-receipt-left-description">왼쪽</button><button type="button" data-s="right" data-en="right" aria-pressed="false" aria-describedby="ml-09-02-gh-receipt-right-description">오른쪽</button><button type="button" data-s="final" data-en="gain" aria-pressed="true" aria-describedby="ml-09-02-gh-receipt-final-description">이득</button></div>
+<div class="stage" role="region" aria-label="왼쪽 · 오른쪽 · 부모 · 비용 영수증 시각자료"><div class="frame" data-s="parent"><svg role="img" aria-label="왼쪽 · 오른쪽 · 부모 · 비용 영수증 — 부모" aria-describedby="ml-09-02-gh-receipt-parent-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="parent-figure_1">
+  <g id="parent-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="parent-axes_1">
+   <g id="parent-line2d_1">
+    <path d="M 115.2 334.8
+L 532.8 334.8
+" clip-path="url(#parent-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6.4,4.8; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.6"/>
+   </g>
+   <g id="parent-line2d_2">
+    <path d="M 115.2 370.8
+L 532.8 370.8
+" clip-path="url(#parent-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6.4,4.8; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.6"/>
+   </g>
+   <g id="parent-line2d_3">
+    <path d="M 115.2 414
+L 532.8 414
+" clip-path="url(#parent-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6.4,4.8; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.6"/>
+   </g>
+   <g id="parent-line2d_4">
+    <path d="M 100.8 277.2
+L 547.2 277.2
+" clip-path="url(#parent-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="parent-patch_2">
+    <path d="M 86.4 446.4
+L 561.6 446.4
+L 561.6 115.2
+L 86.4 115.2
+z
+" clip-path="url(#parent-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="parent-patch_3">
+    <path d="M 86.4 158.4
+L 561.6 158.4
+L 561.6 115.2
+L 86.4 115.2
+z
+" clip-path="url(#parent-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="parent-patch_4">
+    <path d="M 604.8 331.2
+L 892.8 331.2
+L 892.8 115.2
+L 604.8 115.2
+z
+" clip-path="url(#parent-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="parent-patch_5">
+    <path d="M 604.8 446.4
+L 892.8 446.4
+L 892.8 352.8
+L 604.8 352.8
+z
+" clip-path="url(#parent-p1d96caeb3b)" style="fill: var(--viz-paper); stroke-dasharray: 12,7.2; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="parent-text_1">
+    <text style="font-weight: 700; font-size: 16px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="324" y="141.51125" transform="rotate(-0 324 141.51125)">SPLIT 이득(gain) 영수증</text>
+   </g>
+   <g id="parent-text_2">
+    <text style="font-weight: 700; font-size: 13.5px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="115.2" y="187.027734" transform="rotate(-0 115.2 187.027734)">L  점수   36/6</text>
+   </g>
+   <g id="parent-text_3">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-ink)" x="532.8" y="187.154688" transform="rotate(-0 532.8 187.154688)">+6.0000</text>
+   </g>
+   <g id="parent-text_4">
+    <text style="font-weight: 700; font-size: 13.5px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="115.2" y="223.027734" transform="rotate(-0 115.2 223.027734)">R  점수   4/5</text>
+   </g>
+   <g id="parent-text_5">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-ink)" x="532.8" y="223.154688" transform="rotate(-0 532.8 223.154688)">+0.8000</text>
+   </g>
+   <g id="parent-text_6">
+    <text style="font-weight: 700; font-size: 13.5px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="115.2" y="259.027734" transform="rotate(-0 115.2 259.027734)">P  점수   16/9</text>
+   </g>
+   <g id="parent-text_7">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-ink)" x="532.8" y="259.154688" transform="rotate(-0 532.8 259.154688)">-1.7778</text>
+   </g>
+   <g id="parent-text_8">
+    <text style="font-weight: 700; font-size: 13.5px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="115.2" y="302.227734" transform="rotate(-0 115.2 302.227734)">합 중 점수</text>
+   </g>
+   <g id="parent-text_9">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-ink)" x="532.8" y="302.354688" transform="rotate(-0 532.8 302.354688)"> 5.0222</text>
+   </g>
+   <g id="parent-text_10">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="86.4" y="105.794688" transform="rotate(-0 86.4 105.794688)">단계 3 / 4 : 빼기 부모</text>
+   </g>
+   <g id="parent-text_11">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="748.8" y="147.808594" transform="rotate(-0 748.8 147.808594)">leaf 가중치</text>
+   </g>
+   <g id="parent-text_12">
+    <!-- $w^{*}=-G/(H+\lambda)$ -->
+    <g style="fill: var(--viz-muted)" transform="translate(694.41 188.160938)">
+     <text>
+      <tspan x="0" y="-0.367188" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">w</tspan>
+      <tspan x="46.274284" y="-0.367188" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">G</tspan>
+      <tspan x="67.301628" y="-0.367188" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">H</tspan>
+      <tspan x="95.014518" y="-0.367188" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">λ</tspan>
+      <tspan x="12.075456" y="-5.726562" style="font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-muted)">*</tspan>
+      <tspan x="20.085807" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="34.543815" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">−</tspan>
+      <tspan x="57.122917" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">/</tspan>
+      <tspan x="61.839714" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">(</tspan>
+      <tspan x="80.55651" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">+</tspan>
+      <tspan x="103.299674" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">)</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="parent-text_13">
+    <!-- $w_L=-(-6)/(4+2)$ -->
+    <g style="fill: var(--viz-ink)" transform="translate(684.54 234.120937)">
+     <text>
+      <tspan x="0" y="-0.375" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">w</tspan>
+      <tspan x="11.450195" y="1.921875" style="font-style: oblique; font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-ink)">L</tspan>
+      <tspan x="20.02041" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">=</tspan>
+      <tspan x="34.478418" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">−</tspan>
+      <tspan x="46.208887" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">(</tspan>
+      <tspan x="51.670801" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">−</tspan>
+      <tspan x="63.40127" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">6</tspan>
+      <tspan x="72.308496" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">)</tspan>
+      <tspan x="77.77041" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">/</tspan>
+      <tspan x="82.487207" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">(</tspan>
+      <tspan x="87.949121" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">4</tspan>
+      <tspan x="99.583887" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">+</tspan>
+      <tspan x="114.041895" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">2</tspan>
+      <tspan x="122.949121" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">)</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="parent-text_14">
+    <!-- $=\ 1.0000$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(710.85 263.008594)">
+     <text>
+      <tspan x="2.922363" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">=</tspan>
+      <tspan x="23.283643" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">1</tspan>
+      <tspan x="32.8271" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">.</tspan>
+      <tspan x="37.595166" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="47.138623" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="56.68208" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="66.225537" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="parent-text_15">
+    <!-- $w_R=-(2)/(3+2)$ -->
+    <g style="fill: var(--viz-ink)" transform="translate(689.72 298.920937)">
+     <text>
+      <tspan x="0" y="-0.375" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">w</tspan>
+      <tspan x="11.450195" y="1.921875" style="font-style: oblique; font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-ink)">R</tspan>
+      <tspan x="21.369824" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">=</tspan>
+      <tspan x="35.827832" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">−</tspan>
+      <tspan x="47.558301" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">(</tspan>
+      <tspan x="53.020215" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">2</tspan>
+      <tspan x="61.927441" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">)</tspan>
+      <tspan x="67.389355" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">/</tspan>
+      <tspan x="72.106152" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">(</tspan>
+      <tspan x="77.568066" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">3</tspan>
+      <tspan x="89.202832" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">+</tspan>
+      <tspan x="103.66084" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">2</tspan>
+      <tspan x="112.568066" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">)</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="parent-text_16">
+    <!-- $=\ -0.4000$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(701.7 327.808594)">
+     <text>
+      <tspan x="2.922363" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">=</tspan>
+      <tspan x="26.206006" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">−</tspan>
+      <tspan x="41.696729" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="51.240186" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">.</tspan>
+      <tspan x="56.008252" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">4</tspan>
+      <tspan x="65.551709" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="75.095166" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="84.638623" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="parent-text_17">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="748.8" y="383.460781" transform="rotate(-0 748.8 383.460781)">빼기 P 점수</text>
+   </g>
+   <g id="parent-text_18">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="748.8" y="409.380781" transform="rotate(-0 748.8 409.380781)">= 분할 전 기준선</text>
+   </g>
+   <g id="parent-text_19">
+    <text style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="748.8" y="433.733828" transform="rotate(-0 748.8 433.733828)">건너뛰기 -&gt; 과대평가</text>
+   </g>
+   <g id="parent-text_20">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">왼쪽 · 오른쪽 · 부모 · 비용 영수증</text>
+   </g>
+   <g id="parent-text_21">
+    <!-- $structure(G,H)=G^2/(H+\lambda),\ \ \lambda=2$ -->
+    <g style="fill: var(--viz-muted)" transform="translate(331.5 87.686719)">
+     <text>
+      <tspan x="0" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">s</tspan>
+      <tspan x="7.814941" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">t</tspan>
+      <tspan x="13.696289" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">r</tspan>
+      <tspan x="19.863281" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">u</tspan>
+      <tspan x="29.370117" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">c</tspan>
+      <tspan x="37.617188" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">t</tspan>
+      <tspan x="43.498535" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">u</tspan>
+      <tspan x="53.005371" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">r</tspan>
+      <tspan x="59.172363" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">e</tspan>
+      <tspan x="74.25293" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">G</tspan>
+      <tspan x="93.566895" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">H</tspan>
+      <tspan x="129.111328" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">G</tspan>
+      <tspan x="159.812373" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">H</tspan>
+      <tspan x="189.504756" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">λ</tspan>
+      <tspan x="221.665303" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">λ</tspan>
+      <tspan x="68.400879" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">(</tspan>
+      <tspan x="85.876465" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">,</tspan>
+      <tspan x="104.846191" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">)</tspan>
+      <tspan x="113.620605" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="148.906611" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">/</tspan>
+      <tspan x="153.960322" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">(</tspan>
+      <tspan x="174.014033" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">+</tspan>
+      <tspan x="198.381709" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">)</tspan>
+      <tspan x="204.23376" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">,</tspan>
+      <tspan x="233.464619" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="248.955342" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">2</tspan>
+      <tspan x="141.816035" y="-6.201563" style="font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">2</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="parent-text_22">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 왼쪽 · 오른쪽 · 부모 · 비용 영수증의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="parent-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-s="left"><svg role="img" aria-label="왼쪽 · 오른쪽 · 부모 · 비용 영수증 — 왼쪽" aria-describedby="ml-09-02-gh-receipt-left-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="left-figure_1">
+  <g id="left-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="left-axes_1">
+   <g id="left-line2d_1">
+    <path d="M 115.2 219.6
+L 532.8 219.6
+" clip-path="url(#left-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6.4,4.8; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.6"/>
+   </g>
+   <g id="left-line2d_2">
+    <path d="M 115.2 255.6
+L 532.8 255.6
+" clip-path="url(#left-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6.4,4.8; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.6"/>
+   </g>
+   <g id="left-line2d_3">
+    <path d="M 115.2 298.8
+L 532.8 298.8
+" clip-path="url(#left-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6.4,4.8; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.6"/>
+   </g>
+   <g id="left-line2d_4">
+    <path d="M 115.2 334.8
+L 532.8 334.8
+" clip-path="url(#left-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6.4,4.8; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.6"/>
+   </g>
+   <g id="left-line2d_5">
+    <path d="M 115.2 370.8
+L 532.8 370.8
+" clip-path="url(#left-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6.4,4.8; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.6"/>
+   </g>
+   <g id="left-line2d_6">
+    <path d="M 115.2 414
+L 532.8 414
+" clip-path="url(#left-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6.4,4.8; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.6"/>
+   </g>
+   <g id="left-line2d_7">
+    <path d="M 100.8 277.2
+L 547.2 277.2
+" clip-path="url(#left-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="left-patch_2">
+    <path d="M 86.4 446.4
+L 561.6 446.4
+L 561.6 115.2
+L 86.4 115.2
+z
+" clip-path="url(#left-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="left-patch_3">
+    <path d="M 86.4 158.4
+L 561.6 158.4
+L 561.6 115.2
+L 86.4 115.2
+z
+" clip-path="url(#left-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="left-patch_4">
+    <path d="M 604.8 331.2
+L 892.8 331.2
+L 892.8 115.2
+L 604.8 115.2
+z
+" clip-path="url(#left-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="left-patch_5">
+    <path d="M 604.8 446.4
+L 892.8 446.4
+L 892.8 352.8
+L 604.8 352.8
+z
+" clip-path="url(#left-p1d96caeb3b)" style="fill: var(--viz-paper); stroke-dasharray: 12,7.2; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="left-text_1">
+    <text style="font-weight: 700; font-size: 16px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="324" y="141.51125" transform="rotate(-0 324 141.51125)">SPLIT 이득(gain) 영수증</text>
+   </g>
+   <g id="left-text_2">
+    <text style="font-weight: 700; font-size: 13.5px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="115.2" y="187.027734" transform="rotate(-0 115.2 187.027734)">L  점수   36/6</text>
+   </g>
+   <g id="left-text_3">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-ink)" x="532.8" y="187.154688" transform="rotate(-0 532.8 187.154688)">+6.0000</text>
+   </g>
+   <g id="left-text_4">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="86.4" y="105.794688" transform="rotate(-0 86.4 105.794688)">단계 1 / 4 : 왼쪽 leaf 점수</text>
+   </g>
+   <g id="left-text_5">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="748.8" y="147.808594" transform="rotate(-0 748.8 147.808594)">leaf 가중치</text>
+   </g>
+   <g id="left-text_6">
+    <!-- $w^{*}=-G/(H+\lambda)$ -->
+    <g style="fill: var(--viz-muted)" transform="translate(694.41 188.160938)">
+     <text>
+      <tspan x="0" y="-0.367188" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">w</tspan>
+      <tspan x="46.274284" y="-0.367188" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">G</tspan>
+      <tspan x="67.301628" y="-0.367188" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">H</tspan>
+      <tspan x="95.014518" y="-0.367188" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">λ</tspan>
+      <tspan x="12.075456" y="-5.726562" style="font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-muted)">*</tspan>
+      <tspan x="20.085807" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="34.543815" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">−</tspan>
+      <tspan x="57.122917" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">/</tspan>
+      <tspan x="61.839714" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">(</tspan>
+      <tspan x="80.55651" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">+</tspan>
+      <tspan x="103.299674" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">)</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="left-text_7">
+    <!-- $w_L=-(-6)/(4+2)$ -->
+    <g style="fill: var(--viz-ink)" transform="translate(684.54 234.120937)">
+     <text>
+      <tspan x="0" y="-0.375" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">w</tspan>
+      <tspan x="11.450195" y="1.921875" style="font-style: oblique; font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-ink)">L</tspan>
+      <tspan x="20.02041" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">=</tspan>
+      <tspan x="34.478418" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">−</tspan>
+      <tspan x="46.208887" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">(</tspan>
+      <tspan x="51.670801" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">−</tspan>
+      <tspan x="63.40127" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">6</tspan>
+      <tspan x="72.308496" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">)</tspan>
+      <tspan x="77.77041" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">/</tspan>
+      <tspan x="82.487207" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">(</tspan>
+      <tspan x="87.949121" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">4</tspan>
+      <tspan x="99.583887" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">+</tspan>
+      <tspan x="114.041895" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">2</tspan>
+      <tspan x="122.949121" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">)</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="left-text_8">
+    <!-- $=\ 1.0000$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(710.85 263.008594)">
+     <text>
+      <tspan x="2.922363" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">=</tspan>
+      <tspan x="23.283643" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">1</tspan>
+      <tspan x="32.8271" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">.</tspan>
+      <tspan x="37.595166" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="47.138623" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="56.68208" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="66.225537" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="left-text_9">
+    <!-- $w_R=-(2)/(3+2)$ -->
+    <g style="fill: var(--viz-ink)" transform="translate(689.72 298.920937)">
+     <text>
+      <tspan x="0" y="-0.375" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">w</tspan>
+      <tspan x="11.450195" y="1.921875" style="font-style: oblique; font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-ink)">R</tspan>
+      <tspan x="21.369824" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">=</tspan>
+      <tspan x="35.827832" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">−</tspan>
+      <tspan x="47.558301" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">(</tspan>
+      <tspan x="53.020215" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">2</tspan>
+      <tspan x="61.927441" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">)</tspan>
+      <tspan x="67.389355" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">/</tspan>
+      <tspan x="72.106152" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">(</tspan>
+      <tspan x="77.568066" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">3</tspan>
+      <tspan x="89.202832" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">+</tspan>
+      <tspan x="103.66084" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">2</tspan>
+      <tspan x="112.568066" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">)</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="left-text_10">
+    <!-- $=\ -0.4000$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(701.7 327.808594)">
+     <text>
+      <tspan x="2.922363" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">=</tspan>
+      <tspan x="26.206006" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">−</tspan>
+      <tspan x="41.696729" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="51.240186" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">.</tspan>
+      <tspan x="56.008252" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">4</tspan>
+      <tspan x="65.551709" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="75.095166" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="84.638623" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="left-text_11">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="748.8" y="383.460781" transform="rotate(-0 748.8 383.460781)">빼기 P 점수</text>
+   </g>
+   <g id="left-text_12">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="748.8" y="409.380781" transform="rotate(-0 748.8 409.380781)">= 분할 전 기준선</text>
+   </g>
+   <g id="left-text_13">
+    <text style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="748.8" y="433.733828" transform="rotate(-0 748.8 433.733828)">건너뛰기 -&gt; 과대평가</text>
+   </g>
+   <g id="left-text_14">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">왼쪽 · 오른쪽 · 부모 · 비용 영수증</text>
+   </g>
+   <g id="left-text_15">
+    <!-- $structure(G,H)=G^2/(H+\lambda),\ \ \lambda=2$ -->
+    <g style="fill: var(--viz-muted)" transform="translate(331.5 87.686719)">
+     <text>
+      <tspan x="0" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">s</tspan>
+      <tspan x="7.814941" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">t</tspan>
+      <tspan x="13.696289" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">r</tspan>
+      <tspan x="19.863281" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">u</tspan>
+      <tspan x="29.370117" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">c</tspan>
+      <tspan x="37.617188" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">t</tspan>
+      <tspan x="43.498535" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">u</tspan>
+      <tspan x="53.005371" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">r</tspan>
+      <tspan x="59.172363" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">e</tspan>
+      <tspan x="74.25293" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">G</tspan>
+      <tspan x="93.566895" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">H</tspan>
+      <tspan x="129.111328" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">G</tspan>
+      <tspan x="159.812373" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">H</tspan>
+      <tspan x="189.504756" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">λ</tspan>
+      <tspan x="221.665303" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">λ</tspan>
+      <tspan x="68.400879" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">(</tspan>
+      <tspan x="85.876465" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">,</tspan>
+      <tspan x="104.846191" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">)</tspan>
+      <tspan x="113.620605" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="148.906611" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">/</tspan>
+      <tspan x="153.960322" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">(</tspan>
+      <tspan x="174.014033" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">+</tspan>
+      <tspan x="198.381709" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">)</tspan>
+      <tspan x="204.23376" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">,</tspan>
+      <tspan x="233.464619" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="248.955342" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">2</tspan>
+      <tspan x="141.816035" y="-6.201563" style="font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">2</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="left-text_16">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 왼쪽 · 오른쪽 · 부모 · 비용 영수증의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="left-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-s="right"><svg role="img" aria-label="왼쪽 · 오른쪽 · 부모 · 비용 영수증 — 오른쪽" aria-describedby="ml-09-02-gh-receipt-right-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="right-figure_1">
+  <g id="right-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="right-axes_1">
+   <g id="right-line2d_1">
+    <path d="M 115.2 255.6
+L 532.8 255.6
+" clip-path="url(#right-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6.4,4.8; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.6"/>
+   </g>
+   <g id="right-line2d_2">
+    <path d="M 115.2 298.8
+L 532.8 298.8
+" clip-path="url(#right-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6.4,4.8; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.6"/>
+   </g>
+   <g id="right-line2d_3">
+    <path d="M 115.2 334.8
+L 532.8 334.8
+" clip-path="url(#right-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6.4,4.8; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.6"/>
+   </g>
+   <g id="right-line2d_4">
+    <path d="M 115.2 370.8
+L 532.8 370.8
+" clip-path="url(#right-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6.4,4.8; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.6"/>
+   </g>
+   <g id="right-line2d_5">
+    <path d="M 115.2 414
+L 532.8 414
+" clip-path="url(#right-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6.4,4.8; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.6"/>
+   </g>
+   <g id="right-line2d_6">
+    <path d="M 100.8 277.2
+L 547.2 277.2
+" clip-path="url(#right-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="right-patch_2">
+    <path d="M 86.4 446.4
+L 561.6 446.4
+L 561.6 115.2
+L 86.4 115.2
+z
+" clip-path="url(#right-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="right-patch_3">
+    <path d="M 86.4 158.4
+L 561.6 158.4
+L 561.6 115.2
+L 86.4 115.2
+z
+" clip-path="url(#right-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="right-patch_4">
+    <path d="M 604.8 331.2
+L 892.8 331.2
+L 892.8 115.2
+L 604.8 115.2
+z
+" clip-path="url(#right-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="right-patch_5">
+    <path d="M 604.8 446.4
+L 892.8 446.4
+L 892.8 352.8
+L 604.8 352.8
+z
+" clip-path="url(#right-p1d96caeb3b)" style="fill: var(--viz-paper); stroke-dasharray: 12,7.2; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="right-text_1">
+    <text style="font-weight: 700; font-size: 16px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="324" y="141.51125" transform="rotate(-0 324 141.51125)">SPLIT 이득(gain) 영수증</text>
+   </g>
+   <g id="right-text_2">
+    <text style="font-weight: 700; font-size: 13.5px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="115.2" y="187.027734" transform="rotate(-0 115.2 187.027734)">L  점수   36/6</text>
+   </g>
+   <g id="right-text_3">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-ink)" x="532.8" y="187.154688" transform="rotate(-0 532.8 187.154688)">+6.0000</text>
+   </g>
+   <g id="right-text_4">
+    <text style="font-weight: 700; font-size: 13.5px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="115.2" y="223.027734" transform="rotate(-0 115.2 223.027734)">R  점수   4/5</text>
+   </g>
+   <g id="right-text_5">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-ink)" x="532.8" y="223.154688" transform="rotate(-0 532.8 223.154688)">+0.8000</text>
+   </g>
+   <g id="right-text_6">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="86.4" y="105.794688" transform="rotate(-0 86.4 105.794688)">단계 2 / 4 : 오른쪽 leaf 점수</text>
+   </g>
+   <g id="right-text_7">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="748.8" y="147.808594" transform="rotate(-0 748.8 147.808594)">leaf 가중치</text>
+   </g>
+   <g id="right-text_8">
+    <!-- $w^{*}=-G/(H+\lambda)$ -->
+    <g style="fill: var(--viz-muted)" transform="translate(694.41 188.160938)">
+     <text>
+      <tspan x="0" y="-0.367188" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">w</tspan>
+      <tspan x="46.274284" y="-0.367188" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">G</tspan>
+      <tspan x="67.301628" y="-0.367188" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">H</tspan>
+      <tspan x="95.014518" y="-0.367188" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">λ</tspan>
+      <tspan x="12.075456" y="-5.726562" style="font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-muted)">*</tspan>
+      <tspan x="20.085807" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="34.543815" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">−</tspan>
+      <tspan x="57.122917" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">/</tspan>
+      <tspan x="61.839714" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">(</tspan>
+      <tspan x="80.55651" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">+</tspan>
+      <tspan x="103.299674" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">)</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="right-text_9">
+    <!-- $w_L=-(-6)/(4+2)$ -->
+    <g style="fill: var(--viz-ink)" transform="translate(684.54 234.120937)">
+     <text>
+      <tspan x="0" y="-0.375" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">w</tspan>
+      <tspan x="11.450195" y="1.921875" style="font-style: oblique; font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-ink)">L</tspan>
+      <tspan x="20.02041" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">=</tspan>
+      <tspan x="34.478418" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">−</tspan>
+      <tspan x="46.208887" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">(</tspan>
+      <tspan x="51.670801" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">−</tspan>
+      <tspan x="63.40127" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">6</tspan>
+      <tspan x="72.308496" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">)</tspan>
+      <tspan x="77.77041" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">/</tspan>
+      <tspan x="82.487207" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">(</tspan>
+      <tspan x="87.949121" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">4</tspan>
+      <tspan x="99.583887" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">+</tspan>
+      <tspan x="114.041895" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">2</tspan>
+      <tspan x="122.949121" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">)</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="right-text_10">
+    <!-- $=\ 1.0000$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(710.85 263.008594)">
+     <text>
+      <tspan x="2.922363" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">=</tspan>
+      <tspan x="23.283643" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">1</tspan>
+      <tspan x="32.8271" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">.</tspan>
+      <tspan x="37.595166" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="47.138623" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="56.68208" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="66.225537" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="right-text_11">
+    <!-- $w_R=-(2)/(3+2)$ -->
+    <g style="fill: var(--viz-ink)" transform="translate(689.72 298.920937)">
+     <text>
+      <tspan x="0" y="-0.375" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">w</tspan>
+      <tspan x="11.450195" y="1.921875" style="font-style: oblique; font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-ink)">R</tspan>
+      <tspan x="21.369824" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">=</tspan>
+      <tspan x="35.827832" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">−</tspan>
+      <tspan x="47.558301" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">(</tspan>
+      <tspan x="53.020215" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">2</tspan>
+      <tspan x="61.927441" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">)</tspan>
+      <tspan x="67.389355" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">/</tspan>
+      <tspan x="72.106152" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">(</tspan>
+      <tspan x="77.568066" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">3</tspan>
+      <tspan x="89.202832" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">+</tspan>
+      <tspan x="103.66084" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">2</tspan>
+      <tspan x="112.568066" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">)</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="right-text_12">
+    <!-- $=\ -0.4000$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(701.7 327.808594)">
+     <text>
+      <tspan x="2.922363" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">=</tspan>
+      <tspan x="26.206006" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">−</tspan>
+      <tspan x="41.696729" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="51.240186" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">.</tspan>
+      <tspan x="56.008252" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">4</tspan>
+      <tspan x="65.551709" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="75.095166" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="84.638623" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="right-text_13">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="748.8" y="383.460781" transform="rotate(-0 748.8 383.460781)">빼기 P 점수</text>
+   </g>
+   <g id="right-text_14">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="748.8" y="409.380781" transform="rotate(-0 748.8 409.380781)">= 분할 전 기준선</text>
+   </g>
+   <g id="right-text_15">
+    <text style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="748.8" y="433.733828" transform="rotate(-0 748.8 433.733828)">건너뛰기 -&gt; 과대평가</text>
+   </g>
+   <g id="right-text_16">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">왼쪽 · 오른쪽 · 부모 · 비용 영수증</text>
+   </g>
+   <g id="right-text_17">
+    <!-- $structure(G,H)=G^2/(H+\lambda),\ \ \lambda=2$ -->
+    <g style="fill: var(--viz-muted)" transform="translate(331.5 87.686719)">
+     <text>
+      <tspan x="0" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">s</tspan>
+      <tspan x="7.814941" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">t</tspan>
+      <tspan x="13.696289" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">r</tspan>
+      <tspan x="19.863281" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">u</tspan>
+      <tspan x="29.370117" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">c</tspan>
+      <tspan x="37.617188" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">t</tspan>
+      <tspan x="43.498535" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">u</tspan>
+      <tspan x="53.005371" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">r</tspan>
+      <tspan x="59.172363" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">e</tspan>
+      <tspan x="74.25293" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">G</tspan>
+      <tspan x="93.566895" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">H</tspan>
+      <tspan x="129.111328" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">G</tspan>
+      <tspan x="159.812373" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">H</tspan>
+      <tspan x="189.504756" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">λ</tspan>
+      <tspan x="221.665303" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">λ</tspan>
+      <tspan x="68.400879" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">(</tspan>
+      <tspan x="85.876465" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">,</tspan>
+      <tspan x="104.846191" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">)</tspan>
+      <tspan x="113.620605" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="148.906611" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">/</tspan>
+      <tspan x="153.960322" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">(</tspan>
+      <tspan x="174.014033" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">+</tspan>
+      <tspan x="198.381709" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">)</tspan>
+      <tspan x="204.23376" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">,</tspan>
+      <tspan x="233.464619" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="248.955342" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">2</tspan>
+      <tspan x="141.816035" y="-6.201563" style="font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">2</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="right-text_18">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 왼쪽 · 오른쪽 · 부모 · 비용 영수증의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="right-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame on" data-s="final"><svg role="img" aria-label="왼쪽 · 오른쪽 · 부모 · 비용 영수증 — 최종" aria-describedby="ml-09-02-gh-receipt-final-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="final-figure_1">
+  <g id="final-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="final-axes_1">
+   <g id="final-line2d_1">
+    <path d="M 100.8 277.2
+L 547.2 277.2
+" clip-path="url(#final-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="final-line2d_2">
+    <path d="M 100.8 391.68
+L 547.2 391.68
+" clip-path="url(#final-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="final-patch_2">
+    <path d="M 86.4 446.4
+L 561.6 446.4
+L 561.6 115.2
+L 86.4 115.2
+z
+" clip-path="url(#final-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="final-patch_3">
+    <path d="M 86.4 158.4
+L 561.6 158.4
+L 561.6 115.2
+L 86.4 115.2
+z
+" clip-path="url(#final-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="final-patch_4">
+    <path d="M 604.8 331.2
+L 892.8 331.2
+L 892.8 115.2
+L 604.8 115.2
+z
+" clip-path="url(#final-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="final-patch_5">
+    <path d="M 604.8 446.4
+L 892.8 446.4
+L 892.8 352.8
+L 604.8 352.8
+z
+" clip-path="url(#final-p1d96caeb3b)" style="fill: var(--viz-paper); stroke-dasharray: 12,7.2; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="final-text_1">
+    <text style="font-weight: 700; font-size: 16px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="324" y="141.51125" transform="rotate(-0 324 141.51125)">SPLIT 이득(gain) 영수증</text>
+   </g>
+   <g id="final-text_2">
+    <text style="font-weight: 700; font-size: 13.5px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="115.2" y="187.027734" transform="rotate(-0 115.2 187.027734)">L  점수   36/6</text>
+   </g>
+   <g id="final-text_3">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-ink)" x="532.8" y="187.154688" transform="rotate(-0 532.8 187.154688)">+6.0000</text>
+   </g>
+   <g id="final-text_4">
+    <text style="font-weight: 700; font-size: 13.5px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="115.2" y="223.027734" transform="rotate(-0 115.2 223.027734)">R  점수   4/5</text>
+   </g>
+   <g id="final-text_5">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-ink)" x="532.8" y="223.154688" transform="rotate(-0 532.8 223.154688)">+0.8000</text>
+   </g>
+   <g id="final-text_6">
+    <text style="font-weight: 700; font-size: 13.5px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="115.2" y="259.027734" transform="rotate(-0 115.2 259.027734)">P  점수   16/9</text>
+   </g>
+   <g id="final-text_7">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-ink)" x="532.8" y="259.154688" transform="rotate(-0 532.8 259.154688)">-1.7778</text>
+   </g>
+   <g id="final-text_8">
+    <text style="font-weight: 700; font-size: 13.5px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="115.2" y="302.227734" transform="rotate(-0 115.2 302.227734)">합 중 점수</text>
+   </g>
+   <g id="final-text_9">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-ink)" x="532.8" y="302.354688" transform="rotate(-0 532.8 302.354688)"> 5.0222</text>
+   </g>
+   <g id="final-text_10">
+    <text style="font-weight: 700; font-size: 13.5px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="115.2" y="338.847891" transform="rotate(-0 115.2 338.847891)">x 1/2  (절반)</text>
+   </g>
+   <g id="final-text_11">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-ink)" x="532.8" y="338.354687" transform="rotate(-0 532.8 338.354687)"> 2.5111</text>
+   </g>
+   <g id="final-text_12">
+    <text style="font-weight: 700; font-size: 13.5px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="115.2" y="374.775117" transform="rotate(-0 115.2 374.775117)">비용  -gamma</text>
+   </g>
+   <g id="final-text_13">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-ink)" x="532.8" y="374.354687" transform="rotate(-0 532.8 374.354687)">-0.5000</text>
+   </g>
+   <g id="final-text_14">
+    <text style="font-weight: 700; font-size: 13.5px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-primary)" x="115.2" y="417.975117" transform="rotate(-0 115.2 417.975117)">이득(gain)</text>
+   </g>
+   <g id="final-text_15">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-primary)" x="532.8" y="417.554688" transform="rotate(-0 532.8 417.554688)"> 2.0111</text>
+   </g>
+   <g id="final-text_16">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="86.4" y="106.362344" transform="rotate(-0 86.4 106.362344)">단계 4 / 4 : 비용 + 최종 이득(gain)</text>
+   </g>
+   <g id="final-text_17">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="748.8" y="147.808594" transform="rotate(-0 748.8 147.808594)">leaf 가중치</text>
+   </g>
+   <g id="final-text_18">
+    <!-- $w^{*}=-G/(H+\lambda)$ -->
+    <g style="fill: var(--viz-muted)" transform="translate(694.41 188.160938)">
+     <text>
+      <tspan x="0" y="-0.367188" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">w</tspan>
+      <tspan x="46.274284" y="-0.367188" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">G</tspan>
+      <tspan x="67.301628" y="-0.367188" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">H</tspan>
+      <tspan x="95.014518" y="-0.367188" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">λ</tspan>
+      <tspan x="12.075456" y="-5.726562" style="font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-muted)">*</tspan>
+      <tspan x="20.085807" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="34.543815" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">−</tspan>
+      <tspan x="57.122917" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">/</tspan>
+      <tspan x="61.839714" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">(</tspan>
+      <tspan x="80.55651" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">+</tspan>
+      <tspan x="103.299674" y="-0.367188" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-muted)">)</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="final-text_19">
+    <!-- $w_L=-(-6)/(4+2)$ -->
+    <g style="fill: var(--viz-ink)" transform="translate(684.54 234.120937)">
+     <text>
+      <tspan x="0" y="-0.375" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">w</tspan>
+      <tspan x="11.450195" y="1.921875" style="font-style: oblique; font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-ink)">L</tspan>
+      <tspan x="20.02041" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">=</tspan>
+      <tspan x="34.478418" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">−</tspan>
+      <tspan x="46.208887" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">(</tspan>
+      <tspan x="51.670801" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">−</tspan>
+      <tspan x="63.40127" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">6</tspan>
+      <tspan x="72.308496" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">)</tspan>
+      <tspan x="77.77041" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">/</tspan>
+      <tspan x="82.487207" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">(</tspan>
+      <tspan x="87.949121" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">4</tspan>
+      <tspan x="99.583887" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">+</tspan>
+      <tspan x="114.041895" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">2</tspan>
+      <tspan x="122.949121" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">)</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="final-text_20">
+    <!-- $=\ 1.0000$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(710.85 263.008594)">
+     <text>
+      <tspan x="2.922363" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">=</tspan>
+      <tspan x="23.283643" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">1</tspan>
+      <tspan x="32.8271" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">.</tspan>
+      <tspan x="37.595166" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="47.138623" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="56.68208" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="66.225537" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="final-text_21">
+    <!-- $w_R=-(2)/(3+2)$ -->
+    <g style="fill: var(--viz-ink)" transform="translate(689.72 298.920937)">
+     <text>
+      <tspan x="0" y="-0.375" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">w</tspan>
+      <tspan x="11.450195" y="1.921875" style="font-style: oblique; font-size: 9.8px; font-family:var(--viz-font); fill: var(--viz-ink)">R</tspan>
+      <tspan x="21.369824" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">=</tspan>
+      <tspan x="35.827832" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">−</tspan>
+      <tspan x="47.558301" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">(</tspan>
+      <tspan x="53.020215" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">2</tspan>
+      <tspan x="61.927441" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">)</tspan>
+      <tspan x="67.389355" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">/</tspan>
+      <tspan x="72.106152" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">(</tspan>
+      <tspan x="77.568066" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">3</tspan>
+      <tspan x="89.202832" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">+</tspan>
+      <tspan x="103.66084" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">2</tspan>
+      <tspan x="112.568066" y="-0.375" style="font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">)</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="final-text_22">
+    <!-- $=\ -0.4000$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(701.7 327.808594)">
+     <text>
+      <tspan x="2.922363" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">=</tspan>
+      <tspan x="26.206006" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">−</tspan>
+      <tspan x="41.696729" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="51.240186" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">.</tspan>
+      <tspan x="56.008252" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">4</tspan>
+      <tspan x="65.551709" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="75.095166" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="84.638623" y="-0.859375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="final-text_23">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="748.8" y="383.460781" transform="rotate(-0 748.8 383.460781)">빼기 P 점수</text>
+   </g>
+   <g id="final-text_24">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="748.8" y="409.380781" transform="rotate(-0 748.8 409.380781)">= 분할 전 기준선</text>
+   </g>
+   <g id="final-text_25">
+    <text style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="748.8" y="433.733828" transform="rotate(-0 748.8 433.733828)">건너뛰기 -&gt; 과대평가</text>
+   </g>
+   <g id="final-text_26">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">왼쪽 · 오른쪽 · 부모 · 비용 영수증</text>
+   </g>
+   <g id="final-text_27">
+    <!-- $structure(G,H)=G^2/(H+\lambda),\ \ \lambda=2$ -->
+    <g style="fill: var(--viz-muted)" transform="translate(331.5 87.686719)">
+     <text>
+      <tspan x="0" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">s</tspan>
+      <tspan x="7.814941" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">t</tspan>
+      <tspan x="13.696289" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">r</tspan>
+      <tspan x="19.863281" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">u</tspan>
+      <tspan x="29.370117" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">c</tspan>
+      <tspan x="37.617188" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">t</tspan>
+      <tspan x="43.498535" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">u</tspan>
+      <tspan x="53.005371" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">r</tspan>
+      <tspan x="59.172363" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">e</tspan>
+      <tspan x="74.25293" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">G</tspan>
+      <tspan x="93.566895" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">H</tspan>
+      <tspan x="129.111328" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">G</tspan>
+      <tspan x="159.812373" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">H</tspan>
+      <tspan x="189.504756" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">λ</tspan>
+      <tspan x="221.665303" y="-0.459375" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">λ</tspan>
+      <tspan x="68.400879" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">(</tspan>
+      <tspan x="85.876465" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">,</tspan>
+      <tspan x="104.846191" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">)</tspan>
+      <tspan x="113.620605" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="148.906611" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">/</tspan>
+      <tspan x="153.960322" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">(</tspan>
+      <tspan x="174.014033" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">+</tspan>
+      <tspan x="198.381709" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">)</tspan>
+      <tspan x="204.23376" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">,</tspan>
+      <tspan x="233.464619" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="248.955342" y="-0.459375" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">2</tspan>
+      <tspan x="141.816035" y="-6.201563" style="font-size: 10.5px; font-family:var(--viz-font); fill: var(--viz-muted)">2</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="final-text_28">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 왼쪽 · 오른쪽 · 부모 · 비용 영수증의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="final-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div>
+<div class="note" id="state-descriptions" aria-live="polite"><div class="state-description" id="ml-09-02-gh-receipt-parent-description" data-s="parent" hidden><p class="desktop-story">원인: 분할 전 부모 노드의 G와 H 점수를 기준으로 잡기 때문입니다. 화면: 부모 항이 차감 항으로 표시됩니다. 판단: 자식 점수만 더하면 이득을 과대평가한다는 점을 확인할 수 있습니다.</p><div class="mobile-flow"><p class="mobile-state">현재 상태 · <strong>부모</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>분할 전 부모 노드의 G와 H 점수를 기준으로 잡기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>부모 항이 차감 항으로 표시됩니다.</p></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>자식 점수만 더하면 이득을 과대평가한다는 점을 확인할 수 있습니다.</p></div></div><section class="mobile-receipt" aria-label="현재 상태의 분할 이득 계산 영수증"><h2>현재 상태의 계산 영수증</h2><p class="receipt-formula"><math display="inline"><mi>s</mi><mo>(</mo><mi>G</mi><mo>,</mo><mi>H</mi><mo>)</mo><mo>=</mo><mfrac><msup><mi>G</mi><mn>2</mn></msup><mrow><mi>H</mi><mo>+</mo><mi>λ</mi></mrow></mfrac></math><span>λ = 2</span></p><p class="receipt-weights"><span>leaf 가중치</span><strong>w_L = 1.0000</strong><strong>w_R = −0.4000</strong></p><div class="receipt-rows"><div class="receipt-row"><span class="receipt-label">왼쪽 L 점수</span><span class="receipt-expression">36 ÷ 6</span><strong>+6.0000</strong></div><div class="receipt-row"><span class="receipt-label">오른쪽 R 점수</span><span class="receipt-expression">4 ÷ 5</span><strong>+0.8000</strong></div><div class="receipt-row"><span class="receipt-label">부모 P 점수 차감</span><span class="receipt-expression">16 ÷ 9</span><strong>−1.7778</strong></div><div class="receipt-row receipt-total"><span class="receipt-label">자식 합 − 부모</span><span class="receipt-expression">6.0000 + 0.8000 − 1.7778</span><strong>5.0222</strong></div></div></section></div></div><div class="state-description" id="ml-09-02-gh-receipt-left-description" data-s="left" hidden><p class="desktop-story">원인: 왼쪽 자식의 gradient 합과 hessian 합을 대입하기 때문입니다. 화면: 왼쪽 점수 항이 영수증에 추가되어 표시됩니다. 판단: 왼쪽 자식이 만드는 손실 감소 기여를 확인할 수 있습니다.</p><div class="mobile-flow"><p class="mobile-state">현재 상태 · <strong>왼쪽</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>왼쪽 자식의 gradient 합과 hessian 합을 대입하기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>왼쪽 점수 항이 영수증에 추가되어 표시됩니다.</p></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>왼쪽 자식이 만드는 손실 감소 기여를 확인할 수 있습니다.</p></div></div><section class="mobile-receipt" aria-label="현재 상태의 분할 이득 계산 영수증"><h2>현재 상태의 계산 영수증</h2><p class="receipt-formula"><math display="inline"><mi>s</mi><mo>(</mo><mi>G</mi><mo>,</mo><mi>H</mi><mo>)</mo><mo>=</mo><mfrac><msup><mi>G</mi><mn>2</mn></msup><mrow><mi>H</mi><mo>+</mo><mi>λ</mi></mrow></mfrac></math><span>λ = 2</span></p><p class="receipt-weights"><span>leaf 가중치</span><strong>w_L = 1.0000</strong><strong>w_R = −0.4000</strong></p><div class="receipt-rows"><div class="receipt-row"><span class="receipt-label">왼쪽 L 점수</span><span class="receipt-expression">36 ÷ 6</span><strong>+6.0000</strong></div></div></section></div></div><div class="state-description" id="ml-09-02-gh-receipt-right-description" data-s="right" hidden><p class="desktop-story">원인: 오른쪽 자식의 gradient 합과 hessian 합을 대입하기 때문입니다. 화면: 오른쪽 점수 항이 영수증에 추가되어 표시됩니다. 판단: 두 자식의 기여를 따로 계산해야 함을 확인할 수 있습니다.</p><div class="mobile-flow"><p class="mobile-state">현재 상태 · <strong>오른쪽</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>오른쪽 자식의 gradient 합과 hessian 합을 대입하기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>오른쪽 점수 항이 영수증에 추가되어 표시됩니다.</p></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>두 자식의 기여를 따로 계산해야 함을 확인할 수 있습니다.</p></div></div><section class="mobile-receipt" aria-label="현재 상태의 분할 이득 계산 영수증"><h2>현재 상태의 계산 영수증</h2><p class="receipt-formula"><math display="inline"><mi>s</mi><mo>(</mo><mi>G</mi><mo>,</mo><mi>H</mi><mo>)</mo><mo>=</mo><mfrac><msup><mi>G</mi><mn>2</mn></msup><mrow><mi>H</mi><mo>+</mo><mi>λ</mi></mrow></mfrac></math><span>λ = 2</span></p><p class="receipt-weights"><span>leaf 가중치</span><strong>w_L = 1.0000</strong><strong>w_R = −0.4000</strong></p><div class="receipt-rows"><div class="receipt-row"><span class="receipt-label">왼쪽 L 점수</span><span class="receipt-expression">36 ÷ 6</span><strong>+6.0000</strong></div><div class="receipt-row"><span class="receipt-label">오른쪽 R 점수</span><span class="receipt-expression">4 ÷ 5</span><strong>+0.8000</strong></div></div></section></div></div><div class="state-description on" id="ml-09-02-gh-receipt-final-description" data-s="final"><p class="desktop-story">원인: 왼쪽과 오른쪽 점수를 더한 뒤 부모 점수와 비용을 빼기 때문입니다. 화면: 최종 이득(gain) 영수증이 완성되어 표시됩니다. 판단: 분할 채택 여부는 순이득으로 판단해야 함을 확인할 수 있습니다.</p><div class="mobile-flow"><p class="mobile-state">현재 상태 · <strong>이득</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>왼쪽과 오른쪽 점수를 더한 뒤 부모 점수와 비용을 빼기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>최종 이득(gain) 영수증이 완성되어 표시됩니다.</p></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>분할 채택 여부는 순이득으로 판단해야 함을 확인할 수 있습니다.</p></div></div><section class="mobile-receipt" aria-label="현재 상태의 분할 이득 계산 영수증"><h2>현재 상태의 계산 영수증</h2><p class="receipt-formula"><math display="inline"><mi>s</mi><mo>(</mo><mi>G</mi><mo>,</mo><mi>H</mi><mo>)</mo><mo>=</mo><mfrac><msup><mi>G</mi><mn>2</mn></msup><mrow><mi>H</mi><mo>+</mo><mi>λ</mi></mrow></mfrac></math><span>λ = 2</span></p><p class="receipt-weights"><span>leaf 가중치</span><strong>w_L = 1.0000</strong><strong>w_R = −0.4000</strong></p><div class="receipt-rows"><div class="receipt-row"><span class="receipt-label">왼쪽 L 점수</span><span class="receipt-expression">36 ÷ 6</span><strong>+6.0000</strong></div><div class="receipt-row"><span class="receipt-label">오른쪽 R 점수</span><span class="receipt-expression">4 ÷ 5</span><strong>+0.8000</strong></div><div class="receipt-row"><span class="receipt-label">부모 P 점수 차감</span><span class="receipt-expression">16 ÷ 9</span><strong>−1.7778</strong></div><div class="receipt-row"><span class="receipt-label">자식 합 − 부모</span><span class="receipt-expression">6.0000 + 0.8000 − 1.7778</span><strong>5.0222</strong></div><div class="receipt-row"><span class="receipt-label">절반 반영</span><span class="receipt-expression">5.0222 × 1/2</span><strong>2.5111</strong></div><div class="receipt-row receipt-total"><span class="receipt-label">분할 비용 차감</span><span class="receipt-expression">2.5111 − 0.5000</span><strong>2.0111</strong></div></div></section></div></div></div>
+<p class="math-equivalent" aria-label="수식과 수치의 텍스트 표현"><strong>수치 확인</strong> — 영수증의 최종 이득(gain)을 fixture에서 다시 계산한 기준값은 2.0111입니다.</p>
+<script type="application/json" id="viz-language-en">{"title_en": "left · right · parent · 비용 영수증", "section_en": "xgboost-regularization-splits", "states": [{"id": "parent", "label_en": "parent", "alt_en": "The parent node's score, which must be subtracted to get the true gain."}, {"id": "left", "label_en": "left", "alt_en": "The left child's summed gradient and hessian (G_L, H_L) as one term of the split score."}, {"id": "right", "label_en": "right", "alt_en": "The right child's summed gradient and hessian (G_R, H_R) as the other term."}, {"id": "final", "label_en": "gain", "alt_en": "The final gain receipt: left + right minus parent; skipping the parent overstates the gain."}], "learner_strings_en": ["$structure(G,H)=G^2/(H+\\lambda),\\ \\ \\lambda=2$", "$w^{*}=-G/(H+\\lambda)$", "$w_L=-(-6)/(4+2)$", "$w_R=-(2)/(3+2)$", "= pre-split baseline", "GAIN", "L  score   36/6", "P  score   16/9", "R  score   4/5", "SPLIT GAIN RECEIPT", "cost  -gamma", "final", "leaf weights", "left · right · parent · 비용 영수증", "skip it -> overestimate", "step 1 / 4 : left leaf score", "step 2 / 4 : right leaf score", "step 3 / 4 : subtract parent", "step 4 / 4 : cost + final gain", "subtract P score", "sum of scores", "x 1/2  (half)", "원인: 분할 전 부모 노드의 G와 H 점수를 기준으로 잡기 때문입니다. 화면: 부모 항이 차감 항으로 표시됩니다. 판단: 자식 점수만 더하면 이득을 과대평가한다는 점을 확인할 수 있습니다.", "원인: 오른쪽 자식의 gradient 합과 hessian 합을 대입하기 때문입니다. 화면: 오른쪽 점수 항이 영수증에 추가되어 표시됩니다. 판단: 두 자식의 기여를 따로 계산해야 함을 확인할 수 있습니다.", "원인: 왼쪽 자식의 gradient 합과 hessian 합을 대입하기 때문입니다. 화면: 왼쪽 점수 항이 영수증에 추가되어 표시됩니다. 판단: 왼쪽 자식이 만드는 손실 감소 기여를 확인할 수 있습니다.", "원인: 왼쪽과 오른쪽 점수를 더한 뒤 부모 점수와 비용을 빼기 때문입니다. 화면: 최종 gain 영수증이 완성되어 표시됩니다. 판단: 분할 채택 여부는 순이득으로 판단해야 함을 확인할 수 있습니다."], "legacy_source": "src/ml-09-02-gh-receipt.py"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"gl": -6, "hl": 4, "gr": 2, "hr": 3, "lam": 2, "gamma": 0.5}, "claims": [{"id": "receipt-gain", "shown_as": "영수증의 최종 GAIN", "js": "VIZMATH.gain(gl,hl,gr,hr,lam,gamma)", "ref": "Rational(1,2)*(gl**2/(hl+lam)+gr**2/(hr+lam)-(gl+gr)**2/(hl+hr+lam))-gamma", "value": 2.0111, "tol": 5e-05, "in_asset": "2.0111"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function mean(xs){return xs.reduce(function(a,b){return a+b;},0)/xs.length;}
+function mse(a,b){return mean(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+function sigmoid(z){return 1/(1+Math.exp(-z));}
+function firstRound(eta,target,maxRound){for(var n=1;n<=maxRound;n++){if(1-Math.pow(1-eta,n)>=target)return n;}return null;}
+function gain(gl,hl,gr,hr,lam,gamma){var s=function(g,h){return g*g/(h+lam);};return .5*(s(gl,hl)+s(gr,hr)-s(gl+gr,hl+hr))-gamma;}
+function bestHistGain(gs,hs,lam){var best=-Infinity;for(var k=0;k<gs.length-1;k++){var gl=gs.slice(0,k+1).reduce(function(a,b){return a+b;},0),hl=hs.slice(0,k+1).reduce(function(a,b){return a+b;},0),gr=gs.slice(k+1).reduce(function(a,b){return a+b;},0),hr=hs.slice(k+1).reduce(function(a,b){return a+b;},0);best=Math.max(best,gain(gl,hl,gr,hr,lam,0));}return best;}
+function binCount(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function smoothedRate(pos,total,prior){return (pos+prior)/(total+2*prior);}
+function argmin1(xs){var k=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[k])k=i;return k+1;}
+function stopRound(losses,patience,minDelta){var best=Infinity,stale=0;for(var i=0;i<losses.length;i++){if(losses[i]<best-minDelta){best=losses[i];stale=0;}else{stale++;if(stale>=patience)return i+1;}}return losses.length;}
+function bestFeasibleTrees(rows,cap,floor){var ok=rows.filter(function(r){return r[0]<=cap&&r[1]>=floor;});ok.sort(function(a,b){return b[1]-a[1];});return ok[0][2];}
+function psi(ref,live){var sr=ref.reduce(function(a,b){return a+b;},0),sl=live.reduce(function(a,b){return a+b;},0),z=0;for(var i=0;i<ref.length;i++){var p=ref[i]/sr,q=live[i]/sl;z+=(q-p)*Math.log(q/p);}return z;}
+return {mean:mean,mse:mse,sigmoid:sigmoid,firstRound:firstRound,gain:gain,bestHistGain:bestHistGain,binCount:binCount,smoothedRate:smoothedRate,argmin1:argmin1,stopRound:stopRound,bestFeasibleTrees:bestFeasibleTrees,psi:psi};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll(".steps button"),fs=document.querySelectorAll(".frame"),ds=document.querySelectorAll(".state-description");bs.forEach(function(b){b.onclick=function(){bs.forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false");});fs.forEach(function(f){f.classList.toggle("on",f.dataset.s===b.dataset.s);});ds.forEach(function(d){var active=d.dataset.s===b.dataset.s;d.classList.toggle("on",active);d.hidden=!active;});};});})();</script>
+</body></html>

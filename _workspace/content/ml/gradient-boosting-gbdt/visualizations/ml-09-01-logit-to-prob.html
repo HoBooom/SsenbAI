@@ -1,0 +1,1162 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>logit 한 칸 이동 → 확률은 위치마다 다르게</title>
+<!-- DESIGN v3.1 migration: unchanged legacy fixture/state set; deterministic inline SVG. -->
+<style>
+:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+.stage{min-width:0;max-width:100%}
+.frame{display:none;min-width:0;width:100%;max-width:100%;box-sizing:border-box}.frame.on{display:block}
+.frame svg{width:100%;max-width:100%;height:auto}
+h1,.steps button,.state-description,.math-equivalent{overflow-wrap:anywhere;word-break:normal}
+.steps button{min-width:0;max-width:100%;white-space:normal;text-align:center}
+.state-description{display:none}.state-description.on{display:block}
+.desktop-story{margin:0}.mobile-flow{display:none}
+.mobile-state{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--viz-ink)}
+.mobile-sequence{display:grid;gap:9px;counter-reset:mobile-step}
+.mobile-step{position:relative;border:1px solid var(--viz-hairline);border-left:3px solid var(--viz-primary);border-radius:var(--viz-radius-panel);padding:9px 10px;background:var(--viz-paper)}
+.mobile-step+.mobile-step::before{content:"↓";position:absolute;top:-18px;left:11px;color:var(--viz-muted);font-size:13px;font-weight:900}
+.mobile-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-primary);margin-bottom:4px}
+.mobile-step p{margin:0;font-size:13px;line-height:1.55;color:var(--viz-ink)}
+.mobile-decision{border-left-color:var(--viz-accent);background:var(--viz-cream)}
+.mobile-decision .mobile-key{color:var(--viz-accent)}
+.mobile-receipt{margin-top:12px;border:1px solid var(--viz-ink);border-radius:var(--viz-radius-panel);padding:10px;background:var(--viz-paper)}
+.mobile-receipt h2{font-size:14px;line-height:1.4;margin:0 0 7px}
+.receipt-formula{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:7px 8px;background:var(--viz-cream);font-size:13px;line-height:1.45}
+.receipt-formula math{font-size:14px}.receipt-formula span{font-weight:800;font-variant-numeric:tabular-nums}
+.receipt-weights{display:flex;gap:6px 10px;flex-wrap:wrap;margin:0 0 7px;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}.receipt-weights span{width:100%;font-weight:800;color:var(--viz-muted)}.receipt-weights strong{font-size:13px}
+.receipt-rows{display:grid}.receipt-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;row-gap:1px;padding:5px 2px;border-top:1px solid var(--viz-hairline);font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+.receipt-row:first-child{border-top:0}.receipt-label{grid-column:1;grid-row:1;font-weight:800}.receipt-expression{grid-column:1;grid-row:2;color:var(--viz-muted);font-size:12px;overflow-wrap:anywhere}.receipt-row strong{grid-column:2;grid-row:1/3;align-self:center;font-size:14px;text-align:right}
+.receipt-total{border-top-color:var(--viz-ink);color:var(--viz-accent)}
+.mobile-evidence-board{margin-top:7px;border-top:1px solid var(--viz-hairline);padding-top:6px}
+.mobile-evidence-board h3{font-size:13px;line-height:1.4;margin:0 0 3px}
+.evidence-order{font-size:12px!important;line-height:1.35!important;color:var(--viz-muted)!important;margin:0 0 5px!important}
+.evidence-row{display:grid;grid-template-columns:54px minmax(0,1fr);gap:6px;border-top:1px solid var(--viz-hairline);padding:3px 0}.evidence-row:first-of-type{border-top:0}
+.evidence-row-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-muted)}
+.evidence-items{display:block;min-width:0;font-size:12px;line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.evidence-item{display:inline;font-size:12px;line-height:1.4}.evidence-item+.evidence-item::before{content:" · ";color:var(--viz-muted)}
+.has-evidence .mobile-state{margin-bottom:5px;font-size:12px;line-height:1.35}
+.has-evidence .mobile-sequence{gap:4px}
+.has-evidence .mobile-step{padding:5px 7px}
+.has-evidence .mobile-step+.mobile-step::before{display:none}
+.has-evidence .mobile-step:not(:nth-child(2)){display:grid;grid-template-columns:70px minmax(0,1fr);gap:5px}
+.has-evidence .mobile-key{margin-bottom:2px}
+.has-evidence .mobile-step:not(:nth-child(2)) .mobile-key{margin:0}
+.has-evidence .mobile-step p{font-size:12px;line-height:1.4}
+.has-evidence .mobile-evidence-board{margin-top:4px;padding-top:4px}
+.has-evidence .mobile-evidence-board h3{margin-bottom:1px}
+.has-evidence .evidence-order{margin-bottom:3px!important}
+.math-equivalent{border-left:3px solid var(--viz-primary);padding:8px 10px;margin:10px 0;color:var(--viz-muted);font-size:13px;line-height:1.65}
+@media(max-width:510px){.stage{display:none}.desktop-story{display:none}.mobile-flow{display:block}.note{margin-top:0}.receipt-asset .math-equivalent{display:none}}
+@media(max-width:260px){body{padding-inline:10px}.steps{gap:6px}.steps button{padding:6px 9px}.has-evidence .evidence-row{display:block}.has-evidence .evidence-row-key{display:inline;margin-right:6px}.has-evidence .evidence-items{display:inline}}
+</style></head><body>
+<p class="kicker">잔차 부스팅</p>
+<h1>logit 한 칸 이동 → 확률은 위치마다 다르게</h1>
+<div class="steps" role="group" aria-label="logit 한 칸 이동 → 확률은 위치마다 다르게 상태 선택"><button type="button" data-s="logit-neg" data-en="logit -0.15" aria-pressed="false" aria-describedby="ml-09-01-logit-to-prob-logit-neg-description">기술 값 — logit -0.15</button><button type="button" data-s="logit-zero" data-en="logit 0" aria-pressed="true" aria-describedby="ml-09-01-logit-to-prob-logit-zero-description">기술 값 — logit 0</button><button type="button" data-s="logit-pos" data-en="logit +0.15" aria-pressed="false" aria-describedby="ml-09-01-logit-to-prob-logit-pos-description">기술 값 — logit +0.15</button></div>
+<div class="stage" role="region" aria-label="logit 한 칸 이동 → 확률은 위치마다 다르게 시각자료"><div class="frame" data-s="logit-neg"><svg role="img" aria-label="logit 한 칸 이동 → 확률은 위치마다 다르게 — 기술 값 — logit-neg" aria-describedby="ml-09-01-logit-to-prob-logit-neg-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="logit-neg-figure_1">
+  <g id="logit-neg-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="logit-neg-axes_1">
+   <g id="logit-neg-line2d_1">
+    <path d="M 115.2 382.0032
+L 115.2 136.3968
+" clip-path="url(#logit-neg-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2.4; stroke-linecap: square"/>
+   </g>
+   <g id="logit-neg-line2d_2">
+    <path d="M 99.36 316.764
+L 131.04 316.764
+" clip-path="url(#logit-neg-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="logit-neg-line2d_3">
+    <path d="M 99.36 259.2
+L 131.04 259.2
+" clip-path="url(#logit-neg-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="logit-neg-line2d_4">
+    <path d="M 99.36 201.636
+L 131.04 201.636
+" clip-path="url(#logit-neg-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="logit-neg-line2d_5">
+    <path d="M 309.6 403.2
+L 842.4 403.2
+" clip-path="url(#logit-neg-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="logit-neg-line2d_6">
+    <path d="M 309.6 403.2
+L 309.6 115.2
+" clip-path="url(#logit-neg-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="logit-neg-line2d_7">
+    <path d="M 309.6 259.2
+L 842.4 259.2
+" clip-path="url(#logit-neg-p1d96caeb3b)" style="fill: none; stroke-dasharray: 5.6,4.2; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.4"/>
+   </g>
+   <g id="logit-neg-line2d_8">
+    <path d="M 560.016 269.9712
+L 446.4 331.2
+" clip-path="url(#logit-neg-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="logit-neg-line2d_9">
+    <path d="M 576 259.2
+L 432 187.2
+" clip-path="url(#logit-neg-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="logit-neg-line2d_10">
+    <path d="M 591.984 248.4288
+L 799.2 230.4
+" clip-path="url(#logit-neg-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="logit-neg-line2d_11">
+    <path d="M 309.6 381.352844
+L 320.746444 379.144992
+L 331.892887 376.736201
+L 343.039331 374.112783
+L 354.185774 371.261059
+L 365.332218 368.167581
+L 376.478661 364.81939
+L 387.625105 361.204323
+L 398.771548 357.311349
+L 409.917992 353.130948
+L 421.064435 348.655513
+L 429.98159 344.859111
+L 441.128033 339.841186
+L 452.274477 334.520735
+L 463.420921 328.901276
+L 474.567364 322.990179
+L 485.713808 316.79894
+L 496.860251 310.34337
+L 508.006695 303.643657
+L 521.382427 295.316526
+L 534.758159 286.723399
+L 550.36318 276.439104
+L 572.656067 261.459229
+L 606.095397 238.999369
+L 621.700418 228.786085
+L 635.076151 220.27557
+L 648.451883 212.048634
+L 659.598326 205.443876
+L 670.74477 199.091861
+L 681.891213 193.011027
+L 693.037657 187.215441
+L 704.1841 181.714924
+L 715.330544 176.515265
+L 726.476987 171.618539
+L 737.623431 167.02347
+L 748.769874 162.725847
+L 759.916318 158.718946
+L 771.062762 154.993965
+L 782.209205 151.540428
+L 793.355649 148.346582
+L 804.502092 145.399749
+L 815.648536 142.686643
+L 826.794979 140.193648
+L 837.941423 137.907055
+L 842.4 137.047156
+L 842.4 137.047156
+" clip-path="url(#logit-neg-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 3; stroke-linecap: square"/>
+   </g>
+   <g id="logit-neg-patch_2">
+    <path d="M 133.2 316.764
+Q 339.408 293.3676 543.394187 270.223287
+" clip-path="url(#logit-neg-p1d96caeb3b)" style="fill: none; stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 2; stroke-linecap: round"/>
+    <path d="M 536.67423 267.765204
+L 543.394187 270.223287
+L 537.395746 274.124403
+z
+" clip-path="url(#logit-neg-p1d96caeb3b)" style="fill: var(--viz-orange); stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="logit-neg-text_1">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="115.2" y="118.919144" transform="rotate(-0 115.2 118.919144)">기술 값 — logit</text>
+   </g>
+   <g id="logit-neg-text_2">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-orange)" x="82.8" y="320.064781" transform="rotate(-0 82.8 320.064781)">-0.15</text>
+   </g>
+   <g id="logit-neg-text_3">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="82.8" y="262.500781" transform="rotate(-0 82.8 262.500781)">0.00</text>
+   </g>
+   <g id="logit-neg-text_4">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="82.8" y="204.936781" transform="rotate(-0 82.8 204.936781)">+0.15</text>
+   </g>
+   <g id="logit-neg-text_5">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="293.76" y="406.246875" transform="rotate(-0 293.76 406.246875)">0.0</text>
+   </g>
+   <g id="logit-neg-text_6">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="293.76" y="262.246875" transform="rotate(-0 293.76 262.246875)">0.5</text>
+   </g>
+   <g id="logit-neg-text_7">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="293.76" y="118.246875" transform="rotate(-0 293.76 118.246875)">1.0</text>
+   </g>
+   <g id="logit-neg-text_8">
+    <!-- $p$ -->
+    <g style="fill: var(--viz-ink)" transform="translate(284.8 97.00375)">
+     <text>
+      <tspan x="0" y="-0.15625" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">p</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-neg-text_9">
+    <!-- $z=-0.15$ -->
+    <g style="fill: var(--viz-orange)" transform="translate(386.27 334.500781)">
+     <text>
+      <tspan x="0" y="-0.34375" style="font-style: oblique; font-size: 13px; font-family:var(--viz-font); fill: var(--viz-orange)">z</tspan>
+      <tspan x="9.356445" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-orange)">=</tspan>
+      <tspan x="22.781738" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-orange)">−</tspan>
+      <tspan x="33.674316" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-orange)">0</tspan>
+      <tspan x="41.945312" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-orange)">.</tspan>
+      <tspan x="46.077637" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-orange)">1</tspan>
+      <tspan x="54.348633" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-orange)">5</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-neg-text_10">
+    <!-- $p=0.4626$ -->
+    <g style="fill: var(--viz-orange)" transform="translate(385.38 360.36)">
+     <text>
+      <tspan x="0" y="-0.09375" style="font-style: oblique; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">p</tspan>
+      <tspan x="9.955078" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">=</tspan>
+      <tspan x="22.347656" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">0</tspan>
+      <tspan x="29.982422" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">.</tspan>
+      <tspan x="33.796875" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">4</tspan>
+      <tspan x="41.431641" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">6</tspan>
+      <tspan x="49.066406" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">2</tspan>
+      <tspan x="56.701172" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">6</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-neg-text_11">
+    <!-- $z=0$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(387.665 190.500781)">
+     <text>
+      <tspan x="0" y="-0.34375" style="font-style: oblique; font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">z</tspan>
+      <tspan x="9.356445" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">=</tspan>
+      <tspan x="22.781738" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-neg-text_12">
+    <!-- $p=0.5000$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(370.98 216.36)">
+     <text>
+      <tspan x="0" y="-0.09375" style="font-style: oblique; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">p</tspan>
+      <tspan x="9.955078" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">=</tspan>
+      <tspan x="22.347656" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="29.982422" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">.</tspan>
+      <tspan x="33.796875" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">5</tspan>
+      <tspan x="41.431641" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="49.066406" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="56.701172" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-neg-text_13">
+    <!-- $z=+0.15$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(724.67 233.700781)">
+     <text>
+      <tspan x="0" y="-0.34375" style="font-style: oblique; font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">z</tspan>
+      <tspan x="9.356445" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">=</tspan>
+      <tspan x="22.781738" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">+</tspan>
+      <tspan x="33.674316" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="41.945312" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">.</tspan>
+      <tspan x="46.077637" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">1</tspan>
+      <tspan x="54.348633" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">5</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-neg-text_14">
+    <!-- $p=0.5374$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(723.78 259.56)">
+     <text>
+      <tspan x="0" y="-0.09375" style="font-style: oblique; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">p</tspan>
+      <tspan x="9.955078" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">=</tspan>
+      <tspan x="22.347656" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="29.982422" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">.</tspan>
+      <tspan x="33.796875" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">5</tspan>
+      <tspan x="41.431641" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">3</tspan>
+      <tspan x="49.066406" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">7</tspan>
+      <tspan x="56.701172" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">4</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-neg-text_15">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="47.045313" transform="rotate(-0 460.8 47.045313)">logit 한 칸 이동 → 확률은 위치마다 다르게</text>
+   </g>
+   <g id="logit-neg-text_16">
+    <!-- $p = \sigma(F(x))$ -->
+    <g style="fill: var(--viz-muted)" transform="translate(421.575 86.925)">
+     <text>
+      <tspan x="0" y="-0.625" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">p</tspan>
+      <tspan x="27.93457" y="-0.625" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">σ</tspan>
+      <tspan x="43.293457" y="-0.625" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">F</tspan>
+      <tspan x="57.773438" y="-0.625" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">x</tspan>
+      <tspan x="12.443848" y="-0.625" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="37.441406" y="-0.625" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">(</tspan>
+      <tspan x="51.921387" y="-0.625" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">(</tspan>
+      <tspan x="66.650391" y="-0.625" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">)</tspan>
+      <tspan x="72.502441" y="-0.625" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">)</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-neg-patch_3">
+    <path d="M 115.2 326.124
+C 117.682301 326.124 120.063268 325.137771 121.818519 323.382519
+C 123.573771 321.627268 124.56 319.246301 124.56 316.764
+C 124.56 314.281699 123.573771 311.900732 121.818519 310.145481
+C 120.063268 308.390229 117.682301 307.404 115.2 307.404
+C 112.717699 307.404 110.336732 308.390229 108.581481 310.145481
+C 106.826229 311.900732 105.84 314.281699 105.84 316.764
+C 105.84 319.246301 106.826229 321.627268 108.581481 323.382519
+C 110.336732 325.137771 112.717699 326.124 115.2 326.124
+z
+" clip-path="url(#logit-neg-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-ink); stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="logit-neg-patch_4">
+    <path d="M 115.2 266.4
+C 117.109462 266.4 118.940975 265.641363 120.291169 264.291169
+C 121.641363 262.940975 122.4 261.109462 122.4 259.2
+C 122.4 257.290538 121.641363 255.459025 120.291169 254.108831
+C 118.940975 252.758637 117.109462 252 115.2 252
+C 113.290538 252 111.459025 252.758637 110.108831 254.108831
+C 108.758637 255.459025 108 257.290538 108 259.2
+C 108 261.109462 108.758637 262.940975 110.108831 264.291169
+C 111.459025 265.641363 113.290538 266.4 115.2 266.4
+z
+" clip-path="url(#logit-neg-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-ink); stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="logit-neg-patch_5">
+    <path d="M 115.2 208.836
+C 117.109462 208.836 118.940975 208.077363 120.291169 206.727169
+C 121.641363 205.376975 122.4 203.545462 122.4 201.636
+C 122.4 199.726538 121.641363 197.895025 120.291169 196.544831
+C 118.940975 195.194637 117.109462 194.436 115.2 194.436
+C 113.290538 194.436 111.459025 195.194637 110.108831 196.544831
+C 108.758637 197.895025 108 199.726538 108 201.636
+C 108 203.545462 108.758637 205.376975 110.108831 206.727169
+C 111.459025 208.077363 113.290538 208.836 115.2 208.836
+z
+" clip-path="url(#logit-neg-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-ink); stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="logit-neg-text_17">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.649375" transform="rotate(-0 460.8 496.649375)">상태를 바꾸며 logit 한 칸 이동 → 확률은 위치마다 다르게의 판단 차이를 확인합니다.</text>
+   </g>
+   <g id="logit-neg-patch_6">
+    <path d="M 560.016 282.2112
+C 563.262086 282.2112 566.375658 280.921516 568.670987 278.626187
+C 570.966316 276.330858 572.256 273.217286 572.256 269.9712
+C 572.256 266.725114 570.966316 263.611542 568.670987 261.316213
+C 566.375658 259.020884 563.262086 257.7312 560.016 257.7312
+C 556.769914 257.7312 553.656342 259.020884 551.361013 261.316213
+C 549.065684 263.611542 547.776 266.725114 547.776 269.9712
+C 547.776 273.217286 549.065684 276.330858 551.361013 278.626187
+C 553.656342 280.921516 556.769914 282.2112 560.016 282.2112
+z
+" clip-path="url(#logit-neg-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="logit-neg-patch_7">
+    <path d="M 576 267.12
+C 578.100409 267.12 580.115073 266.285499 581.600286 264.800286
+C 583.085499 263.315073 583.92 261.300409 583.92 259.2
+C 583.92 257.099591 583.085499 255.084927 581.600286 253.599714
+C 580.115073 252.114501 578.100409 251.28 576 251.28
+C 573.899591 251.28 571.884927 252.114501 570.399714 253.599714
+C 568.914501 255.084927 568.08 257.099591 568.08 259.2
+C 568.08 261.300409 568.914501 263.315073 570.399714 264.800286
+C 571.884927 266.285499 573.899591 267.12 576 267.12
+z
+" clip-path="url(#logit-neg-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="logit-neg-patch_8">
+    <path d="M 591.984 256.3488
+C 594.084409 256.3488 596.099073 255.514299 597.584286 254.029086
+C 599.069499 252.543873 599.904 250.529209 599.904 248.4288
+C 599.904 246.328391 599.069499 244.313727 597.584286 242.828514
+C 596.099073 241.343301 594.084409 240.5088 591.984 240.5088
+C 589.883591 240.5088 587.868927 241.343301 586.383714 242.828514
+C 584.898501 244.313727 584.064 246.328391 584.064 248.4288
+C 584.064 250.529209 584.898501 252.543873 586.383714 254.029086
+C 587.868927 255.514299 589.883591 256.3488 591.984 256.3488
+z
+" clip-path="url(#logit-neg-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="logit-neg-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame on" data-s="logit-zero"><svg role="img" aria-label="logit 한 칸 이동 → 확률은 위치마다 다르게 — 기술 값 — logit-zero" aria-describedby="ml-09-01-logit-to-prob-logit-zero-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="logit-zero-figure_1">
+  <g id="logit-zero-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="logit-zero-axes_1">
+   <g id="logit-zero-line2d_1">
+    <path d="M 115.2 382.0032
+L 115.2 136.3968
+" clip-path="url(#logit-zero-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2.4; stroke-linecap: square"/>
+   </g>
+   <g id="logit-zero-line2d_2">
+    <path d="M 99.36 316.764
+L 131.04 316.764
+" clip-path="url(#logit-zero-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="logit-zero-line2d_3">
+    <path d="M 99.36 259.2
+L 131.04 259.2
+" clip-path="url(#logit-zero-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="logit-zero-line2d_4">
+    <path d="M 99.36 201.636
+L 131.04 201.636
+" clip-path="url(#logit-zero-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="logit-zero-line2d_5">
+    <path d="M 309.6 403.2
+L 842.4 403.2
+" clip-path="url(#logit-zero-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="logit-zero-line2d_6">
+    <path d="M 309.6 403.2
+L 309.6 115.2
+" clip-path="url(#logit-zero-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="logit-zero-line2d_7">
+    <path d="M 309.6 259.2
+L 842.4 259.2
+" clip-path="url(#logit-zero-p1d96caeb3b)" style="fill: none; stroke-dasharray: 5.6,4.2; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.4"/>
+   </g>
+   <g id="logit-zero-line2d_8">
+    <path d="M 560.016 269.9712
+L 446.4 331.2
+" clip-path="url(#logit-zero-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="logit-zero-line2d_9">
+    <path d="M 576 259.2
+L 432 187.2
+" clip-path="url(#logit-zero-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="logit-zero-line2d_10">
+    <path d="M 591.984 248.4288
+L 799.2 230.4
+" clip-path="url(#logit-zero-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="logit-zero-line2d_11">
+    <path d="M 309.6 381.352844
+L 320.746444 379.144992
+L 331.892887 376.736201
+L 343.039331 374.112783
+L 354.185774 371.261059
+L 365.332218 368.167581
+L 376.478661 364.81939
+L 387.625105 361.204323
+L 398.771548 357.311349
+L 409.917992 353.130948
+L 421.064435 348.655513
+L 429.98159 344.859111
+L 441.128033 339.841186
+L 452.274477 334.520735
+L 463.420921 328.901276
+L 474.567364 322.990179
+L 485.713808 316.79894
+L 496.860251 310.34337
+L 508.006695 303.643657
+L 521.382427 295.316526
+L 534.758159 286.723399
+L 550.36318 276.439104
+L 572.656067 261.459229
+L 606.095397 238.999369
+L 621.700418 228.786085
+L 635.076151 220.27557
+L 648.451883 212.048634
+L 659.598326 205.443876
+L 670.74477 199.091861
+L 681.891213 193.011027
+L 693.037657 187.215441
+L 704.1841 181.714924
+L 715.330544 176.515265
+L 726.476987 171.618539
+L 737.623431 167.02347
+L 748.769874 162.725847
+L 759.916318 158.718946
+L 771.062762 154.993965
+L 782.209205 151.540428
+L 793.355649 148.346582
+L 804.502092 145.399749
+L 815.648536 142.686643
+L 826.794979 140.193648
+L 837.941423 137.907055
+L 842.4 137.047156
+L 842.4 137.047156
+" clip-path="url(#logit-zero-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 3; stroke-linecap: square"/>
+   </g>
+   <g id="logit-zero-patch_2">
+    <path d="M 133.2 259.2
+Q 347.4 259.2 559.363932 259.2
+" clip-path="url(#logit-zero-p1d96caeb3b)" style="fill: none; stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 2; stroke-linecap: round"/>
+    <path d="M 552.963932 256
+L 559.363932 259.2
+L 552.963932 262.4
+z
+" clip-path="url(#logit-zero-p1d96caeb3b)" style="fill: var(--viz-orange); stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="logit-zero-text_1">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="115.2" y="118.919144" transform="rotate(-0 115.2 118.919144)">기술 값 — logit</text>
+   </g>
+   <g id="logit-zero-text_2">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="82.8" y="320.064781" transform="rotate(-0 82.8 320.064781)">-0.15</text>
+   </g>
+   <g id="logit-zero-text_3">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-orange)" x="82.8" y="262.500781" transform="rotate(-0 82.8 262.500781)">0.00</text>
+   </g>
+   <g id="logit-zero-text_4">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="82.8" y="204.936781" transform="rotate(-0 82.8 204.936781)">+0.15</text>
+   </g>
+   <g id="logit-zero-text_5">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="293.76" y="406.246875" transform="rotate(-0 293.76 406.246875)">0.0</text>
+   </g>
+   <g id="logit-zero-text_6">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="293.76" y="262.246875" transform="rotate(-0 293.76 262.246875)">0.5</text>
+   </g>
+   <g id="logit-zero-text_7">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="293.76" y="118.246875" transform="rotate(-0 293.76 118.246875)">1.0</text>
+   </g>
+   <g id="logit-zero-text_8">
+    <!-- $p$ -->
+    <g style="fill: var(--viz-ink)" transform="translate(284.8 97.00375)">
+     <text>
+      <tspan x="0" y="-0.15625" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">p</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-zero-text_9">
+    <!-- $z=-0.15$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(386.27 334.500781)">
+     <text>
+      <tspan x="0" y="-0.34375" style="font-style: oblique; font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">z</tspan>
+      <tspan x="9.356445" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">=</tspan>
+      <tspan x="22.781738" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">−</tspan>
+      <tspan x="33.674316" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="41.945312" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">.</tspan>
+      <tspan x="46.077637" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">1</tspan>
+      <tspan x="54.348633" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">5</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-zero-text_10">
+    <!-- $p=0.4626$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(385.38 360.36)">
+     <text>
+      <tspan x="0" y="-0.09375" style="font-style: oblique; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">p</tspan>
+      <tspan x="9.955078" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">=</tspan>
+      <tspan x="22.347656" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="29.982422" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">.</tspan>
+      <tspan x="33.796875" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">4</tspan>
+      <tspan x="41.431641" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">6</tspan>
+      <tspan x="49.066406" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">2</tspan>
+      <tspan x="56.701172" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">6</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-zero-text_11">
+    <!-- $z=0$ -->
+    <g style="fill: var(--viz-orange)" transform="translate(387.665 190.500781)">
+     <text>
+      <tspan x="0" y="-0.34375" style="font-style: oblique; font-size: 13px; font-family:var(--viz-font); fill: var(--viz-orange)">z</tspan>
+      <tspan x="9.356445" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-orange)">=</tspan>
+      <tspan x="22.781738" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-orange)">0</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-zero-text_12">
+    <!-- $p=0.5000$ -->
+    <g style="fill: var(--viz-orange)" transform="translate(370.98 216.36)">
+     <text>
+      <tspan x="0" y="-0.09375" style="font-style: oblique; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">p</tspan>
+      <tspan x="9.955078" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">=</tspan>
+      <tspan x="22.347656" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">0</tspan>
+      <tspan x="29.982422" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">.</tspan>
+      <tspan x="33.796875" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">5</tspan>
+      <tspan x="41.431641" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">0</tspan>
+      <tspan x="49.066406" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">0</tspan>
+      <tspan x="56.701172" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">0</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-zero-text_13">
+    <!-- $z=+0.15$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(724.67 233.700781)">
+     <text>
+      <tspan x="0" y="-0.34375" style="font-style: oblique; font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">z</tspan>
+      <tspan x="9.356445" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">=</tspan>
+      <tspan x="22.781738" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">+</tspan>
+      <tspan x="33.674316" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="41.945312" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">.</tspan>
+      <tspan x="46.077637" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">1</tspan>
+      <tspan x="54.348633" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">5</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-zero-text_14">
+    <!-- $p=0.5374$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(723.78 259.56)">
+     <text>
+      <tspan x="0" y="-0.09375" style="font-style: oblique; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">p</tspan>
+      <tspan x="9.955078" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">=</tspan>
+      <tspan x="22.347656" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="29.982422" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">.</tspan>
+      <tspan x="33.796875" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">5</tspan>
+      <tspan x="41.431641" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">3</tspan>
+      <tspan x="49.066406" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">7</tspan>
+      <tspan x="56.701172" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">4</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-zero-text_15">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="47.045313" transform="rotate(-0 460.8 47.045313)">logit 한 칸 이동 → 확률은 위치마다 다르게</text>
+   </g>
+   <g id="logit-zero-text_16">
+    <!-- $p = \sigma(F(x))$ -->
+    <g style="fill: var(--viz-muted)" transform="translate(421.575 86.925)">
+     <text>
+      <tspan x="0" y="-0.625" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">p</tspan>
+      <tspan x="27.93457" y="-0.625" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">σ</tspan>
+      <tspan x="43.293457" y="-0.625" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">F</tspan>
+      <tspan x="57.773438" y="-0.625" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">x</tspan>
+      <tspan x="12.443848" y="-0.625" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="37.441406" y="-0.625" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">(</tspan>
+      <tspan x="51.921387" y="-0.625" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">(</tspan>
+      <tspan x="66.650391" y="-0.625" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">)</tspan>
+      <tspan x="72.502441" y="-0.625" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">)</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-zero-patch_3">
+    <path d="M 115.2 323.964
+C 117.109462 323.964 118.940975 323.205363 120.291169 321.855169
+C 121.641363 320.504975 122.4 318.673462 122.4 316.764
+C 122.4 314.854538 121.641363 313.023025 120.291169 311.672831
+C 118.940975 310.322637 117.109462 309.564 115.2 309.564
+C 113.290538 309.564 111.459025 310.322637 110.108831 311.672831
+C 108.758637 313.023025 108 314.854538 108 316.764
+C 108 318.673462 108.758637 320.504975 110.108831 321.855169
+C 111.459025 323.205363 113.290538 323.964 115.2 323.964
+z
+" clip-path="url(#logit-zero-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-ink); stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="logit-zero-patch_4">
+    <path d="M 115.2 268.56
+C 117.682301 268.56 120.063268 267.573771 121.818519 265.818519
+C 123.573771 264.063268 124.56 261.682301 124.56 259.2
+C 124.56 256.717699 123.573771 254.336732 121.818519 252.581481
+C 120.063268 250.826229 117.682301 249.84 115.2 249.84
+C 112.717699 249.84 110.336732 250.826229 108.581481 252.581481
+C 106.826229 254.336732 105.84 256.717699 105.84 259.2
+C 105.84 261.682301 106.826229 264.063268 108.581481 265.818519
+C 110.336732 267.573771 112.717699 268.56 115.2 268.56
+z
+" clip-path="url(#logit-zero-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-ink); stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="logit-zero-patch_5">
+    <path d="M 115.2 208.836
+C 117.109462 208.836 118.940975 208.077363 120.291169 206.727169
+C 121.641363 205.376975 122.4 203.545462 122.4 201.636
+C 122.4 199.726538 121.641363 197.895025 120.291169 196.544831
+C 118.940975 195.194637 117.109462 194.436 115.2 194.436
+C 113.290538 194.436 111.459025 195.194637 110.108831 196.544831
+C 108.758637 197.895025 108 199.726538 108 201.636
+C 108 203.545462 108.758637 205.376975 110.108831 206.727169
+C 111.459025 208.077363 113.290538 208.836 115.2 208.836
+z
+" clip-path="url(#logit-zero-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-ink); stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="logit-zero-text_17">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.649375" transform="rotate(-0 460.8 496.649375)">상태를 바꾸며 logit 한 칸 이동 → 확률은 위치마다 다르게의 판단 차이를 확인합니다.</text>
+   </g>
+   <g id="logit-zero-patch_6">
+    <path d="M 560.016 277.8912
+C 562.116409 277.8912 564.131073 277.056699 565.616286 275.571486
+C 567.101499 274.086273 567.936 272.071609 567.936 269.9712
+C 567.936 267.870791 567.101499 265.856127 565.616286 264.370914
+C 564.131073 262.885701 562.116409 262.0512 560.016 262.0512
+C 557.915591 262.0512 555.900927 262.885701 554.415714 264.370914
+C 552.930501 265.856127 552.096 267.870791 552.096 269.9712
+C 552.096 272.071609 552.930501 274.086273 554.415714 275.571486
+C 555.900927 277.056699 557.915591 277.8912 560.016 277.8912
+z
+" clip-path="url(#logit-zero-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="logit-zero-patch_7">
+    <path d="M 576 271.44
+C 579.246086 271.44 582.359658 270.150316 584.654987 267.854987
+C 586.950316 265.559658 588.24 262.446086 588.24 259.2
+C 588.24 255.953914 586.950316 252.840342 584.654987 250.545013
+C 582.359658 248.249684 579.246086 246.96 576 246.96
+C 572.753914 246.96 569.640342 248.249684 567.345013 250.545013
+C 565.049684 252.840342 563.76 255.953914 563.76 259.2
+C 563.76 262.446086 565.049684 265.559658 567.345013 267.854987
+C 569.640342 270.150316 572.753914 271.44 576 271.44
+z
+" clip-path="url(#logit-zero-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="logit-zero-patch_8">
+    <path d="M 591.984 256.3488
+C 594.084409 256.3488 596.099073 255.514299 597.584286 254.029086
+C 599.069499 252.543873 599.904 250.529209 599.904 248.4288
+C 599.904 246.328391 599.069499 244.313727 597.584286 242.828514
+C 596.099073 241.343301 594.084409 240.5088 591.984 240.5088
+C 589.883591 240.5088 587.868927 241.343301 586.383714 242.828514
+C 584.898501 244.313727 584.064 246.328391 584.064 248.4288
+C 584.064 250.529209 584.898501 252.543873 586.383714 254.029086
+C 587.868927 255.514299 589.883591 256.3488 591.984 256.3488
+z
+" clip-path="url(#logit-zero-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="logit-zero-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-s="logit-pos"><svg role="img" aria-label="logit 한 칸 이동 → 확률은 위치마다 다르게 — 기술 값 — logit-pos" aria-describedby="ml-09-01-logit-to-prob-logit-pos-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="logit-pos-figure_1">
+  <g id="logit-pos-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="logit-pos-axes_1">
+   <g id="logit-pos-line2d_1">
+    <path d="M 115.2 382.0032
+L 115.2 136.3968
+" clip-path="url(#logit-pos-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2.4; stroke-linecap: square"/>
+   </g>
+   <g id="logit-pos-line2d_2">
+    <path d="M 99.36 316.764
+L 131.04 316.764
+" clip-path="url(#logit-pos-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="logit-pos-line2d_3">
+    <path d="M 99.36 259.2
+L 131.04 259.2
+" clip-path="url(#logit-pos-p1d96caeb3b)" style="fill: none; stroke: var(--viz-muted); stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="logit-pos-line2d_4">
+    <path d="M 99.36 201.636
+L 131.04 201.636
+" clip-path="url(#logit-pos-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 2.2; stroke-linecap: square"/>
+   </g>
+   <g id="logit-pos-line2d_5">
+    <path d="M 309.6 403.2
+L 842.4 403.2
+" clip-path="url(#logit-pos-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="logit-pos-line2d_6">
+    <path d="M 309.6 403.2
+L 309.6 115.2
+" clip-path="url(#logit-pos-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="logit-pos-line2d_7">
+    <path d="M 309.6 259.2
+L 842.4 259.2
+" clip-path="url(#logit-pos-p1d96caeb3b)" style="fill: none; stroke-dasharray: 5.6,4.2; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.4"/>
+   </g>
+   <g id="logit-pos-line2d_8">
+    <path d="M 560.016 269.9712
+L 446.4 331.2
+" clip-path="url(#logit-pos-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="logit-pos-line2d_9">
+    <path d="M 576 259.2
+L 432 187.2
+" clip-path="url(#logit-pos-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="logit-pos-line2d_10">
+    <path d="M 591.984 248.4288
+L 799.2 230.4
+" clip-path="url(#logit-pos-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.4; stroke-linecap: square"/>
+   </g>
+   <g id="logit-pos-line2d_11">
+    <path d="M 309.6 381.352844
+L 320.746444 379.144992
+L 331.892887 376.736201
+L 343.039331 374.112783
+L 354.185774 371.261059
+L 365.332218 368.167581
+L 376.478661 364.81939
+L 387.625105 361.204323
+L 398.771548 357.311349
+L 409.917992 353.130948
+L 421.064435 348.655513
+L 429.98159 344.859111
+L 441.128033 339.841186
+L 452.274477 334.520735
+L 463.420921 328.901276
+L 474.567364 322.990179
+L 485.713808 316.79894
+L 496.860251 310.34337
+L 508.006695 303.643657
+L 521.382427 295.316526
+L 534.758159 286.723399
+L 550.36318 276.439104
+L 572.656067 261.459229
+L 606.095397 238.999369
+L 621.700418 228.786085
+L 635.076151 220.27557
+L 648.451883 212.048634
+L 659.598326 205.443876
+L 670.74477 199.091861
+L 681.891213 193.011027
+L 693.037657 187.215441
+L 704.1841 181.714924
+L 715.330544 176.515265
+L 726.476987 171.618539
+L 737.623431 167.02347
+L 748.769874 162.725847
+L 759.916318 158.718946
+L 771.062762 154.993965
+L 782.209205 151.540428
+L 793.355649 148.346582
+L 804.502092 145.399749
+L 815.648536 142.686643
+L 826.794979 140.193648
+L 837.941423 137.907055
+L 842.4 137.047156
+L 842.4 137.047156
+" clip-path="url(#logit-pos-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 3; stroke-linecap: square"/>
+   </g>
+   <g id="logit-pos-patch_2">
+    <path d="M 133.2 201.636
+Q 355.392 225.0324 575.360226 248.194641
+" clip-path="url(#logit-pos-p1d96caeb3b)" style="fill: none; stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 2; stroke-linecap: round"/>
+    <path d="M 569.330516 244.342032
+L 575.360226 248.194641
+L 568.660313 250.706844
+z
+" clip-path="url(#logit-pos-p1d96caeb3b)" style="fill: var(--viz-orange); stroke-dasharray: 8,6; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 2; stroke-linecap: round"/>
+   </g>
+   <g id="logit-pos-text_1">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="115.2" y="118.919144" transform="rotate(-0 115.2 118.919144)">기술 값 — logit</text>
+   </g>
+   <g id="logit-pos-text_2">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="82.8" y="320.064781" transform="rotate(-0 82.8 320.064781)">-0.15</text>
+   </g>
+   <g id="logit-pos-text_3">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="82.8" y="262.500781" transform="rotate(-0 82.8 262.500781)">0.00</text>
+   </g>
+   <g id="logit-pos-text_4">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-orange)" x="82.8" y="204.936781" transform="rotate(-0 82.8 204.936781)">+0.15</text>
+   </g>
+   <g id="logit-pos-text_5">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="293.76" y="406.246875" transform="rotate(-0 293.76 406.246875)">0.0</text>
+   </g>
+   <g id="logit-pos-text_6">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="293.76" y="262.246875" transform="rotate(-0 293.76 262.246875)">0.5</text>
+   </g>
+   <g id="logit-pos-text_7">
+    <text style="font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="293.76" y="118.246875" transform="rotate(-0 293.76 118.246875)">1.0</text>
+   </g>
+   <g id="logit-pos-text_8">
+    <!-- $p$ -->
+    <g style="fill: var(--viz-ink)" transform="translate(284.8 97.00375)">
+     <text>
+      <tspan x="0" y="-0.15625" style="font-style: oblique; font-size: 14px; font-family:var(--viz-font); fill: var(--viz-ink)">p</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-pos-text_9">
+    <!-- $z=-0.15$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(386.27 334.500781)">
+     <text>
+      <tspan x="0" y="-0.34375" style="font-style: oblique; font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">z</tspan>
+      <tspan x="9.356445" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">=</tspan>
+      <tspan x="22.781738" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">−</tspan>
+      <tspan x="33.674316" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="41.945312" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">.</tspan>
+      <tspan x="46.077637" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">1</tspan>
+      <tspan x="54.348633" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">5</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-pos-text_10">
+    <!-- $p=0.4626$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(385.38 360.36)">
+     <text>
+      <tspan x="0" y="-0.09375" style="font-style: oblique; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">p</tspan>
+      <tspan x="9.955078" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">=</tspan>
+      <tspan x="22.347656" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="29.982422" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">.</tspan>
+      <tspan x="33.796875" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">4</tspan>
+      <tspan x="41.431641" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">6</tspan>
+      <tspan x="49.066406" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">2</tspan>
+      <tspan x="56.701172" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">6</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-pos-text_11">
+    <!-- $z=0$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(387.665 190.500781)">
+     <text>
+      <tspan x="0" y="-0.34375" style="font-style: oblique; font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">z</tspan>
+      <tspan x="9.356445" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">=</tspan>
+      <tspan x="22.781738" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-pos-text_12">
+    <!-- $p=0.5000$ -->
+    <g style="fill: var(--viz-primary)" transform="translate(370.98 216.36)">
+     <text>
+      <tspan x="0" y="-0.09375" style="font-style: oblique; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">p</tspan>
+      <tspan x="9.955078" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">=</tspan>
+      <tspan x="22.347656" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="29.982422" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">.</tspan>
+      <tspan x="33.796875" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">5</tspan>
+      <tspan x="41.431641" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="49.066406" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+      <tspan x="56.701172" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-primary)">0</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-pos-text_13">
+    <!-- $z=+0.15$ -->
+    <g style="fill: var(--viz-orange)" transform="translate(724.67 233.700781)">
+     <text>
+      <tspan x="0" y="-0.34375" style="font-style: oblique; font-size: 13px; font-family:var(--viz-font); fill: var(--viz-orange)">z</tspan>
+      <tspan x="9.356445" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-orange)">=</tspan>
+      <tspan x="22.781738" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-orange)">+</tspan>
+      <tspan x="33.674316" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-orange)">0</tspan>
+      <tspan x="41.945312" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-orange)">.</tspan>
+      <tspan x="46.077637" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-orange)">1</tspan>
+      <tspan x="54.348633" y="-0.34375" style="font-size: 13px; font-family:var(--viz-font); fill: var(--viz-orange)">5</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-pos-text_14">
+    <!-- $p=0.5374$ -->
+    <g style="fill: var(--viz-orange)" transform="translate(723.78 259.56)">
+     <text>
+      <tspan x="0" y="-0.09375" style="font-style: oblique; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">p</tspan>
+      <tspan x="9.955078" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">=</tspan>
+      <tspan x="22.347656" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">0</tspan>
+      <tspan x="29.982422" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">.</tspan>
+      <tspan x="33.796875" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">5</tspan>
+      <tspan x="41.431641" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">3</tspan>
+      <tspan x="49.066406" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">7</tspan>
+      <tspan x="56.701172" y="-0.09375" style="font-size: 12px; font-family:var(--viz-font); fill: var(--viz-orange)">4</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-pos-text_15">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="47.045313" transform="rotate(-0 460.8 47.045313)">logit 한 칸 이동 → 확률은 위치마다 다르게</text>
+   </g>
+   <g id="logit-pos-text_16">
+    <!-- $p = \sigma(F(x))$ -->
+    <g style="fill: var(--viz-muted)" transform="translate(421.575 86.925)">
+     <text>
+      <tspan x="0" y="-0.625" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">p</tspan>
+      <tspan x="27.93457" y="-0.625" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">σ</tspan>
+      <tspan x="43.293457" y="-0.625" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">F</tspan>
+      <tspan x="57.773438" y="-0.625" style="font-style: oblique; font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">x</tspan>
+      <tspan x="12.443848" y="-0.625" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">=</tspan>
+      <tspan x="37.441406" y="-0.625" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">(</tspan>
+      <tspan x="51.921387" y="-0.625" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">(</tspan>
+      <tspan x="66.650391" y="-0.625" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">)</tspan>
+      <tspan x="72.502441" y="-0.625" style="font-size: 15px; font-family:var(--viz-font); fill: var(--viz-muted)">)</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="logit-pos-patch_3">
+    <path d="M 115.2 323.964
+C 117.109462 323.964 118.940975 323.205363 120.291169 321.855169
+C 121.641363 320.504975 122.4 318.673462 122.4 316.764
+C 122.4 314.854538 121.641363 313.023025 120.291169 311.672831
+C 118.940975 310.322637 117.109462 309.564 115.2 309.564
+C 113.290538 309.564 111.459025 310.322637 110.108831 311.672831
+C 108.758637 313.023025 108 314.854538 108 316.764
+C 108 318.673462 108.758637 320.504975 110.108831 321.855169
+C 111.459025 323.205363 113.290538 323.964 115.2 323.964
+z
+" clip-path="url(#logit-pos-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-ink); stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="logit-pos-patch_4">
+    <path d="M 115.2 266.4
+C 117.109462 266.4 118.940975 265.641363 120.291169 264.291169
+C 121.641363 262.940975 122.4 261.109462 122.4 259.2
+C 122.4 257.290538 121.641363 255.459025 120.291169 254.108831
+C 118.940975 252.758637 117.109462 252 115.2 252
+C 113.290538 252 111.459025 252.758637 110.108831 254.108831
+C 108.758637 255.459025 108 257.290538 108 259.2
+C 108 261.109462 108.758637 262.940975 110.108831 264.291169
+C 111.459025 265.641363 113.290538 266.4 115.2 266.4
+z
+" clip-path="url(#logit-pos-p1d96caeb3b)" style="fill: var(--viz-muted); stroke: var(--viz-ink); stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="logit-pos-patch_5">
+    <path d="M 115.2 210.996
+C 117.682301 210.996 120.063268 210.009771 121.818519 208.254519
+C 123.573771 206.499268 124.56 204.118301 124.56 201.636
+C 124.56 199.153699 123.573771 196.772732 121.818519 195.017481
+C 120.063268 193.262229 117.682301 192.276 115.2 192.276
+C 112.717699 192.276 110.336732 193.262229 108.581481 195.017481
+C 106.826229 196.772732 105.84 199.153699 105.84 201.636
+C 105.84 204.118301 106.826229 206.499268 108.581481 208.254519
+C 110.336732 210.009771 112.717699 210.996 115.2 210.996
+z
+" clip-path="url(#logit-pos-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-ink); stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="logit-pos-text_17">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.649375" transform="rotate(-0 460.8 496.649375)">상태를 바꾸며 logit 한 칸 이동 → 확률은 위치마다 다르게의 판단 차이를 확인합니다.</text>
+   </g>
+   <g id="logit-pos-patch_6">
+    <path d="M 560.016 277.8912
+C 562.116409 277.8912 564.131073 277.056699 565.616286 275.571486
+C 567.101499 274.086273 567.936 272.071609 567.936 269.9712
+C 567.936 267.870791 567.101499 265.856127 565.616286 264.370914
+C 564.131073 262.885701 562.116409 262.0512 560.016 262.0512
+C 557.915591 262.0512 555.900927 262.885701 554.415714 264.370914
+C 552.930501 265.856127 552.096 267.870791 552.096 269.9712
+C 552.096 272.071609 552.930501 274.086273 554.415714 275.571486
+C 555.900927 277.056699 557.915591 277.8912 560.016 277.8912
+z
+" clip-path="url(#logit-pos-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="logit-pos-patch_7">
+    <path d="M 576 267.12
+C 578.100409 267.12 580.115073 266.285499 581.600286 264.800286
+C 583.085499 263.315073 583.92 261.300409 583.92 259.2
+C 583.92 257.099591 583.085499 255.084927 581.600286 253.599714
+C 580.115073 252.114501 578.100409 251.28 576 251.28
+C 573.899591 251.28 571.884927 252.114501 570.399714 253.599714
+C 568.914501 255.084927 568.08 257.099591 568.08 259.2
+C 568.08 261.300409 568.914501 263.315073 570.399714 264.800286
+C 571.884927 266.285499 573.899591 267.12 576 267.12
+z
+" clip-path="url(#logit-pos-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="logit-pos-patch_8">
+    <path d="M 591.984 260.6688
+C 595.230086 260.6688 598.343658 259.379116 600.638987 257.083787
+C 602.934316 254.788458 604.224 251.674886 604.224 248.4288
+C 604.224 245.182714 602.934316 242.069142 600.638987 239.773813
+C 598.343658 237.478484 595.230086 236.1888 591.984 236.1888
+C 588.737914 236.1888 585.624342 237.478484 583.329013 239.773813
+C 581.033684 242.069142 579.744 245.182714 579.744 248.4288
+C 579.744 251.674886 581.033684 254.788458 583.329013 257.083787
+C 585.624342 259.379116 588.737914 260.6688 591.984 260.6688
+z
+" clip-path="url(#logit-pos-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-ink); stroke-width: 1.4; stroke-linejoin: miter"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="logit-pos-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div>
+<div class="note" id="state-descriptions" aria-live="polite"><div class="state-description" id="ml-09-01-logit-to-prob-logit-neg-description" data-s="logit-neg" hidden><p class="desktop-story">원인: logit을 -0.15로 이동해 sigmoid를 통과시키기 때문입니다. 화면: 확률 0.4626 지점이 표시됩니다. 판단: 음의 logit 이동이 확률을 0.5 아래로 내린다는 점을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>기술 값 — logit -0.15</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>logit을 -0.15로 이동해 sigmoid를 통과시키기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>확률 0.4626 지점이 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">+0.15</span><span class="evidence-item">z=0</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">p=0.5000</span><span class="evidence-item">z=+0.15</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">0.00</span><span class="evidence-item">0.5</span><span class="evidence-item">p=0.5374</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 4</span><div class="evidence-items"><span class="evidence-item">-0.15</span><span class="evidence-item">z=−0.15</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 5</span><div class="evidence-items"><span class="evidence-item">p=0.4626</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>음의 logit 이동이 확률을 0.5 아래로 내린다는 점을 확인할 수 있습니다.</p></div></div></div></div><div class="state-description on" id="ml-09-01-logit-to-prob-logit-zero-description" data-s="logit-zero"><p class="desktop-story">원인: logit이 0이면 sigmoid의 중앙을 통과하기 때문입니다. 화면: 확률 0.5000 지점이 표시됩니다. 판단: logit 0이 확률 0.5에 대응한다는 점을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>기술 값 — logit 0</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>logit이 0이면 sigmoid의 중앙을 통과하기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>확률 0.5000 지점이 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">+0.15</span><span class="evidence-item">z=0</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">p=0.5000</span><span class="evidence-item">z=+0.15</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">0.00</span><span class="evidence-item">0.5</span><span class="evidence-item">p=0.5374</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 4</span><div class="evidence-items"><span class="evidence-item">-0.15</span><span class="evidence-item">z=−0.15</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 5</span><div class="evidence-items"><span class="evidence-item">p=0.4626</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>logit 0이 확률 0.5에 대응한다는 점을 확인할 수 있습니다.</p></div></div></div></div><div class="state-description" id="ml-09-01-logit-to-prob-logit-pos-description" data-s="logit-pos" hidden><p class="desktop-story">원인: logit을 0.15로 이동해 sigmoid를 통과시키기 때문입니다. 화면: 확률 0.5374 지점이 표시됩니다. 판단: 같은 logit 보폭도 현재 위치에 따라 확률 변화량이 달라진다는 점을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>기술 값 — logit +0.15</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>logit을 0.15로 이동해 sigmoid를 통과시키기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>확률 0.5374 지점이 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">+0.15</span><span class="evidence-item">z=0</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">p=0.5000</span><span class="evidence-item">z=+0.15</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">0.00</span><span class="evidence-item">0.5</span><span class="evidence-item">p=0.5374</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 4</span><div class="evidence-items"><span class="evidence-item">-0.15</span><span class="evidence-item">z=−0.15</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 5</span><div class="evidence-items"><span class="evidence-item">p=0.4626</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>같은 logit 보폭도 현재 위치에 따라 확률 변화량이 달라진다는 점을 확인할 수 있습니다.</p></div></div></div></div></div>
+<p class="math-equivalent" aria-label="수식과 수치의 텍스트 표현"><strong>수치 확인</strong> — z=0.15의 sigmoid 확률을 fixture에서 다시 계산한 기준값은 0.5374입니다.</p>
+<script type="application/json" id="viz-language-en">{"title_en": "logit 한 칸 이동 → 확률은 위치마다 다르게", "section_en": "residual-boosting", "states": [{"id": "logit-neg", "label_en": "logit -0.15", "alt_en": "Logit -0.15 maps through the sigmoid to probability 0.4626."}, {"id": "logit-zero", "label_en": "logit 0", "alt_en": "Logit 0 maps to probability 0.5000 at the sigmoid's centre."}, {"id": "logit-pos", "label_en": "logit +0.15", "alt_en": "Logit +0.15 maps to probability 0.5374; equal logit steps give unequal probability moves."}], "learner_strings_en": ["$p = \\sigma(F(x))$", "$p$", "$p=0.4626$", "$p=0.5000$", "$p=0.5374$", "$z=+0.15$", "$z=-0.15$", "$z=0$", "logit", "logit +0.15", "logit -0.15", "logit 0", "logit 한 칸 이동 → 확률은 위치마다 다르게", "logit-neg", "logit-pos", "logit-zero", "원인: logit을 -0.15로 이동해 sigmoid를 통과시키기 때문입니다. 화면: 확률 0.4626 지점이 표시됩니다. 판단: 음의 logit 이동이 확률을 0.5 아래로 내린다는 점을 확인할 수 있습니다.", "원인: logit을 0.15로 이동해 sigmoid를 통과시키기 때문입니다. 화면: 확률 0.5374 지점이 표시됩니다. 판단: 같은 logit 보폭도 현재 위치에 따라 확률 변화량이 달라진다는 점을 확인할 수 있습니다.", "원인: logit이 0이면 sigmoid의 중앙을 통과하기 때문입니다. 화면: 확률 0.5000 지점이 표시됩니다. 판단: logit 0이 확률 0.5에 대응한다는 점을 확인할 수 있습니다."], "legacy_source": "src/ml-09-01-logit-to-prob.py"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"z": 0.15}, "claims": [{"id": "positive-logit-probability", "shown_as": "z=0.15의 sigmoid 확률", "js": "VIZMATH.sigmoid(z)", "ref": "1/(1+exp(-z))", "value": 0.5374, "tol": 5e-05, "in_asset": "0.5374"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function mean(xs){return xs.reduce(function(a,b){return a+b;},0)/xs.length;}
+function mse(a,b){return mean(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+function sigmoid(z){return 1/(1+Math.exp(-z));}
+function firstRound(eta,target,maxRound){for(var n=1;n<=maxRound;n++){if(1-Math.pow(1-eta,n)>=target)return n;}return null;}
+function gain(gl,hl,gr,hr,lam,gamma){var s=function(g,h){return g*g/(h+lam);};return .5*(s(gl,hl)+s(gr,hr)-s(gl+gr,hl+hr))-gamma;}
+function bestHistGain(gs,hs,lam){var best=-Infinity;for(var k=0;k<gs.length-1;k++){var gl=gs.slice(0,k+1).reduce(function(a,b){return a+b;},0),hl=hs.slice(0,k+1).reduce(function(a,b){return a+b;},0),gr=gs.slice(k+1).reduce(function(a,b){return a+b;},0),hr=hs.slice(k+1).reduce(function(a,b){return a+b;},0);best=Math.max(best,gain(gl,hl,gr,hr,lam,0));}return best;}
+function binCount(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function smoothedRate(pos,total,prior){return (pos+prior)/(total+2*prior);}
+function argmin1(xs){var k=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[k])k=i;return k+1;}
+function stopRound(losses,patience,minDelta){var best=Infinity,stale=0;for(var i=0;i<losses.length;i++){if(losses[i]<best-minDelta){best=losses[i];stale=0;}else{stale++;if(stale>=patience)return i+1;}}return losses.length;}
+function bestFeasibleTrees(rows,cap,floor){var ok=rows.filter(function(r){return r[0]<=cap&&r[1]>=floor;});ok.sort(function(a,b){return b[1]-a[1];});return ok[0][2];}
+function psi(ref,live){var sr=ref.reduce(function(a,b){return a+b;},0),sl=live.reduce(function(a,b){return a+b;},0),z=0;for(var i=0;i<ref.length;i++){var p=ref[i]/sr,q=live[i]/sl;z+=(q-p)*Math.log(q/p);}return z;}
+return {mean:mean,mse:mse,sigmoid:sigmoid,firstRound:firstRound,gain:gain,bestHistGain:bestHistGain,binCount:binCount,smoothedRate:smoothedRate,argmin1:argmin1,stopRound:stopRound,bestFeasibleTrees:bestFeasibleTrees,psi:psi};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll(".steps button"),fs=document.querySelectorAll(".frame"),ds=document.querySelectorAll(".state-description");bs.forEach(function(b){b.onclick=function(){bs.forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false");});fs.forEach(function(f){f.classList.toggle("on",f.dataset.s===b.dataset.s);});ds.forEach(function(d){var active=d.dataset.s===b.dataset.s;d.classList.toggle("on",active);d.hidden=!active;});};});})();</script>
+</body></html>

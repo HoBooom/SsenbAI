@@ -1,0 +1,105 @@
+{
+  "id": "lightgbm-leaf-wise",
+  "title": "LightGBM — leaf-wise 성장·속도·과적합",
+  "body": {
+    "katex": true,
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 행과 특징이 많은 표 데이터를 histogram으로 줄이고, 이득이 큰 leaf부터 빠르게 확장할 때 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — leaf-wise 성장은 같은 leaf 수로 훈련 손실을 빨리 줄일 수 있지만 작은 표본의 가지를 깊게 파는 위험이 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 모든 leaf를 다시 비교해 하나를 나눕니다"
+      },
+      {
+        "type": "text",
+        "body_md": "level-wise는 같은 깊이의 노드를 고르게 확장하는 경향이 있지만 leaf-wise는 현재 모든 leaf의 gain을 비교해 가장 큰 하나를 먼저 나눕니다. 최근에 생긴 자식만 계속 고르는 것이 아니라 전역 우선순위 큐처럼 매 round 후보를 다시 정렬합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-03-growth-schedules",
+        "body_md": "이 그림은 level-wise의 depth 단위 확장과 leaf-wise의 gain 우선 확장을 이해시킵니다. root·leaf 이름·gain 숫자·총 분할 수를 고정한 채 round 버튼을 누르면 다음에 나눠질 leaf와 트리 모양이 바뀝니다. 같은 세 번의 분할도 leaf-wise에서는 한 가지가 더 깊어질 수 있다는 점을 관찰하세요.",
+        "caption": "대칭 성장 대 gain 우선 성장"
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-03-leaf-priority-queue",
+        "body_md": "이 그림은 leaf-wise가 현재 모든 leaf를 다시 비교한다는 점을 이해시킵니다. 세 round의 gain 사전을 고정한 채 round와 새 자식에 따라 카드 순서와 선택 표시가 바뀝니다. 두 번째 선택은 root/R의 자식이지만 세 번째에는 root/L이 다시 선택된다는 점을 관찰하세요.",
+        "caption": "leaf gain 우선순위 큐"
+      },
+      {
+        "type": "text",
+        "body_md": "### 빠른 손실 감소에는 작은 leaf 위험이 따라옵니다"
+      },
+      {
+        "type": "text",
+        "body_md": "같은 leaf 수에서 특정 가지가 더 깊어질 수 있으므로 `num_leaves`만 키우면 작은 표본의 우연한 규칙에 맞출 수 있습니다. `min_data_in_leaf`로 최소 support를 지키고 `max_depth`·`min_gain_to_split`을 보조 제약으로 사용합니다. train에서 완벽한 3행 leaf가 validation에서 비어 있다면 승인 근거가 아닙니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-03-small-leaf-warning",
+        "body_md": "이 그림은 깊이보다 leaf support가 작은 규칙의 재현 위험을 이해시킵니다. 총 120행·leaf 6개·support 값을 고정한 채 `min_data_in_leaf` 상태를 바꾸면 분할 가능한 leaf가 바뀝니다. train 3행만 담은 완벽한 leaf는 validation에 행이 없거나 패턴이 반복되지 않을 수 있다는 점을 관찰하세요.",
+        "caption": "작은 표본 leaf 경고 지도"
+      },
+      {
+        "type": "text",
+        "body_md": "### histogram은 값을 bin 통계로 압축합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "`Seconds of Use` 24개를 `[0,1000,3000,6000,10000,20000]` 경계로 나누면 support는 `6/12/3/1/2`가 됩니다. 이 숫자는 층화 fixture의 계산 구조이며 원본 이탈률이나 LightGBM 성능을 뜻하지 않습니다. 0은 실제 사용량 0으로 유지합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-03-raw-to-bin",
+        "body_md": "이 그림은 histogram이 어떤 통계를 보존하고 어떤 경계를 합치는지 이해시킵니다. UCI 실제 24행 값과 `[0,1000,3000,6000,10000,20000]` 경계를 고정한 채 상태를 넘기면 원시 점, bin support, churn rate 라벨이 바뀝니다. 층화 24행의 bin rate는 원본 양성률을 대표하지 않고 계산 구조만 보여준다는 점을 관찰하세요.",
+        "caption": "원시 값 → bin support → churn rate"
+      },
+      {
+        "type": "text",
+        "body_md": "### 정수 category에 가짜 거리를 만들지 않습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "category code는 저장 표현일 뿐 업무상 크기나 거리가 아닙니다. vocabulary·unknown·dtype·feature 순서를 manifest에 남기고, 연속값으로 넘길지 categorical로 지정할지는 validation에서 비교합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-09-03-order-vs-set",
+        "body_md": "이 그림은 정수 code가 저장 표현이지 업무 순서가 아님을 이해시킵니다. 범주 이름·code mapping·unknown 토큰을 고정한 채 연속 해석·categorical 지정 상태를 전환하면 가능한 분할이 바뀝니다. category code 간 거리를 업무 의미로 해석하면 잘못된 순서를 만든다는 점을 관찰하세요.",
+        "caption": "가짜 순서 $1<2<3$ 대 순서 없는 집합"
+      },
+      {
+        "type": "collapse",
+        "title": "실행 경계와 공정한 속도 비교",
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "이 학습 환경에는 LightGBM이 없어 패키지를 import·fit하지 않습니다. 고정 gain 표와 histogram 집계로 원리만 관찰하고 출력에 `library_executed False`를 남깁니다. 실제 비교는 같은 split·feature·metric·early stopping·thread·memory budget에서 학습 시간과 best iteration, 모델 크기, 추론 지연, calibration, slice 오류를 함께 측정해야 합니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### 코드로 확인하기"
+      },
+      {
+        "type": "text",
+        "body_md": "오른쪽에서 gain 우선 선택 순서와 UCI 값의 bin 요약을 실행하며 라이브러리 미실행 경계를 함께 확인합니다.\n\n> **한 줄 정리** — leaf-wise와 histogram은 효율적인 탐색 방식이지만 leaf support·category·missing 계약을 함께 지켜야 일반화 가능한 후보가 됩니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-lightgbm-leaf-wise-intro",
+    "lightgbm-leaf-wise-situation",
+    "lightgbm-leaf-wise-approach",
+    "lightgbm-leaf-wise-structure",
+    "lightgbm-leaf-wise-prompt",
+    "ml-09-03-leaf-schedule",
+    "lightgbm-leaf-wise-bridge",
+    "ml-09-03-hist-contract",
+    "lightgbm-leaf-wise-reading",
+    "lightgbm-leaf-wise-pitfalls"
+  ]
+}

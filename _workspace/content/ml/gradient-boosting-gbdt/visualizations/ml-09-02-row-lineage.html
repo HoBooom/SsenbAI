@@ -1,0 +1,572 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>출처 행 → 원본 값 → 변형 값 → 변형 이유</title>
+<!-- DESIGN v3.1 migration: unchanged legacy fixture/state set; deterministic inline SVG. -->
+<style>
+:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+.stage{min-width:0;max-width:100%}
+.frame{display:none;min-width:0;width:100%;max-width:100%;box-sizing:border-box}.frame.on{display:block}
+.frame svg{width:100%;max-width:100%;height:auto}
+h1,.steps button,.state-description,.math-equivalent{overflow-wrap:anywhere;word-break:normal}
+.steps button{min-width:0;max-width:100%;white-space:normal;text-align:center}
+.state-description{display:none}.state-description.on{display:block}
+.desktop-story{margin:0}.mobile-flow{display:none}
+.mobile-state{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--viz-ink)}
+.mobile-sequence{display:grid;gap:9px;counter-reset:mobile-step}
+.mobile-step{position:relative;border:1px solid var(--viz-hairline);border-left:3px solid var(--viz-primary);border-radius:var(--viz-radius-panel);padding:9px 10px;background:var(--viz-paper)}
+.mobile-step+.mobile-step::before{content:"↓";position:absolute;top:-18px;left:11px;color:var(--viz-muted);font-size:13px;font-weight:900}
+.mobile-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-primary);margin-bottom:4px}
+.mobile-step p{margin:0;font-size:13px;line-height:1.55;color:var(--viz-ink)}
+.mobile-decision{border-left-color:var(--viz-accent);background:var(--viz-cream)}
+.mobile-decision .mobile-key{color:var(--viz-accent)}
+.mobile-receipt{margin-top:12px;border:1px solid var(--viz-ink);border-radius:var(--viz-radius-panel);padding:10px;background:var(--viz-paper)}
+.mobile-receipt h2{font-size:14px;line-height:1.4;margin:0 0 7px}
+.receipt-formula{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:7px 8px;background:var(--viz-cream);font-size:13px;line-height:1.45}
+.receipt-formula math{font-size:14px}.receipt-formula span{font-weight:800;font-variant-numeric:tabular-nums}
+.receipt-weights{display:flex;gap:6px 10px;flex-wrap:wrap;margin:0 0 7px;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}.receipt-weights span{width:100%;font-weight:800;color:var(--viz-muted)}.receipt-weights strong{font-size:13px}
+.receipt-rows{display:grid}.receipt-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;row-gap:1px;padding:5px 2px;border-top:1px solid var(--viz-hairline);font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+.receipt-row:first-child{border-top:0}.receipt-label{grid-column:1;grid-row:1;font-weight:800}.receipt-expression{grid-column:1;grid-row:2;color:var(--viz-muted);font-size:12px;overflow-wrap:anywhere}.receipt-row strong{grid-column:2;grid-row:1/3;align-self:center;font-size:14px;text-align:right}
+.receipt-total{border-top-color:var(--viz-ink);color:var(--viz-accent)}
+.mobile-evidence-board{margin-top:7px;border-top:1px solid var(--viz-hairline);padding-top:6px}
+.mobile-evidence-board h3{font-size:13px;line-height:1.4;margin:0 0 3px}
+.evidence-order{font-size:12px!important;line-height:1.35!important;color:var(--viz-muted)!important;margin:0 0 5px!important}
+.evidence-row{display:grid;grid-template-columns:54px minmax(0,1fr);gap:6px;border-top:1px solid var(--viz-hairline);padding:3px 0}.evidence-row:first-of-type{border-top:0}
+.evidence-row-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-muted)}
+.evidence-items{display:block;min-width:0;font-size:12px;line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.evidence-item{display:inline;font-size:12px;line-height:1.4}.evidence-item+.evidence-item::before{content:" · ";color:var(--viz-muted)}
+.has-evidence .mobile-state{margin-bottom:5px;font-size:12px;line-height:1.35}
+.has-evidence .mobile-sequence{gap:4px}
+.has-evidence .mobile-step{padding:5px 7px}
+.has-evidence .mobile-step+.mobile-step::before{display:none}
+.has-evidence .mobile-step:not(:nth-child(2)){display:grid;grid-template-columns:70px minmax(0,1fr);gap:5px}
+.has-evidence .mobile-key{margin-bottom:2px}
+.has-evidence .mobile-step:not(:nth-child(2)) .mobile-key{margin:0}
+.has-evidence .mobile-step p{font-size:12px;line-height:1.4}
+.has-evidence .mobile-evidence-board{margin-top:4px;padding-top:4px}
+.has-evidence .mobile-evidence-board h3{margin-bottom:1px}
+.has-evidence .evidence-order{margin-bottom:3px!important}
+.math-equivalent{border-left:3px solid var(--viz-primary);padding:8px 10px;margin:10px 0;color:var(--viz-muted);font-size:13px;line-height:1.65}
+@media(max-width:510px){.stage{display:none}.desktop-story{display:none}.mobile-flow{display:block}.note{margin-top:0}.receipt-asset .math-equivalent{display:none}}
+@media(max-width:260px){body{padding-inline:10px}.steps{gap:6px}.steps button{padding:6px 9px}.has-evidence .evidence-row{display:block}.has-evidence .evidence-row-key{display:inline;margin-right:6px}.has-evidence .evidence-items{display:inline}}
+</style></head><body>
+<p class="kicker">XGBoost 정규화와 분할</p>
+<h1>출처 행 → 원본 값 → 변형 값 → 변형 이유</h1>
+<div class="steps" role="group" aria-label="출처 행 → 원본 값 → 변형 값 → 변형 이유 상태 선택"><button type="button" data-s="original" data-en="원본" aria-pressed="true" aria-describedby="ml-09-02-row-lineage-original-description">원본</button><button type="button" data-s="missing-fixture" data-en="변형·이유" aria-pressed="false" aria-describedby="ml-09-02-row-lineage-missing-fixture-description">변형·이유</button></div>
+<div class="stage" role="region" aria-label="출처 행 → 원본 값 → 변형 값 → 변형 이유 시각자료"><div class="frame on" data-s="original"><svg role="img" aria-label="출처 행 → 원본 값 → 변형 값 → 변형 이유 — 원본" aria-describedby="ml-09-02-row-lineage-original-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="original-figure_1">
+  <g id="original-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="original-axes_1">
+   <g id="original-line2d_1">
+    <path d="M 72 410.4
+L 72 410.4
+" clip-path="url(#original-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="original-line2d_2">
+    <path d="M 93.6 410.4
+L 72 388.8
+" clip-path="url(#original-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="original-line2d_3">
+    <path d="M 115.2 410.4
+L 86.4 381.6
+" clip-path="url(#original-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="original-line2d_4">
+    <path d="M 129.6 403.2
+L 108 381.6
+" clip-path="url(#original-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="original-line2d_5">
+    <path d="M 129.6 381.6
+L 129.6 381.6
+" clip-path="url(#original-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="original-patch_2">
+    <path d="M 57.6 187.2
+L 259.2 187.2
+L 259.2 140.4
+L 57.6 140.4
+z
+" clip-path="url(#original-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="original-patch_3">
+    <path d="M 259.2 187.2
+L 460.8 187.2
+L 460.8 140.4
+L 259.2 140.4
+z
+" clip-path="url(#original-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="original-patch_4">
+    <path d="M 460.8 187.2
+L 662.4 187.2
+L 662.4 140.4
+L 460.8 140.4
+z
+" clip-path="url(#original-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="original-patch_5">
+    <path d="M 662.4 187.2
+L 864 187.2
+L 864 140.4
+L 662.4 140.4
+z
+" clip-path="url(#original-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="original-patch_6">
+    <path d="M 57.6 331.2
+L 259.2 331.2
+L 259.2 194.4
+L 57.6 194.4
+z
+" clip-path="url(#original-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="original-patch_7">
+    <path d="M 259.2 331.2
+L 460.8 331.2
+L 460.8 194.4
+L 259.2 194.4
+z
+" clip-path="url(#original-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="original-patch_8">
+    <path d="M 460.8 331.2
+L 662.4 331.2
+L 662.4 194.4
+L 460.8 194.4
+z
+" clip-path="url(#original-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="original-patch_9">
+    <path d="M 662.4 331.2
+L 864 331.2
+L 864 194.4
+L 662.4 194.4
+z
+" clip-path="url(#original-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="original-patch_10">
+    <path d="M 72 410.4
+L 129.6 410.4
+L 129.6 381.6
+L 72 381.6
+L 72 410.4
+z
+" clip-path="url(#original-p1d96caeb3b)" style="fill: none; stroke-dasharray: 9,5.4; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="original-text_1">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="158.4" y="167.100781" transform="rotate(-0 158.4 167.100781)">출처 행 ID</text>
+   </g>
+   <g id="original-text_2">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="360" y="167.100781" transform="rotate(-0 360 167.100781)">원본 값</text>
+   </g>
+   <g id="original-text_3">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="561.6" y="167.100781" transform="rotate(-0 561.6 167.100781)">변형된 값</text>
+   </g>
+   <g id="original-text_4">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="763.2" y="167.100781" transform="rotate(-0 763.2 167.100781)">이유</text>
+   </g>
+   <g id="original-text_5">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="158.4" y="257.078125" transform="rotate(-0 158.4 257.078125)">2297</text>
+   </g>
+   <g id="original-text_6">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="158.4" y="309.766875" transform="rotate(-0 158.4 309.766875)">UCI CSV 행</text>
+   </g>
+   <g id="original-text_7">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="360" y="248.100781" transform="rotate(-0 360 248.100781)">사용 시간</text>
+   </g>
+   <g id="original-text_8">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="360" y="285.878125" transform="rotate(-0 360 285.878125)">9318</text>
+   </g>
+   <g id="original-text_9">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="561.6" y="253.478125" transform="rotate(-0 561.6 253.478125)">9318</text>
+   </g>
+   <g id="original-text_10">
+    <text style="font-weight: 700; font-size: 12.5px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="561.6" y="304.708047" transform="rotate(-0 561.6 304.708047)">(변경 없음)</text>
+   </g>
+   <g id="original-text_11">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="763.2" y="248.354688" transform="rotate(-0 763.2 248.354688)">UCI 실제</text>
+   </g>
+   <g id="original-text_12">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="763.2" y="277.154688" transform="rotate(-0 763.2 277.154688)">값</text>
+   </g>
+   <g id="original-text_13">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="763.2" y="308.326875" transform="rotate(-0 763.2 308.326875)">관측 경로</text>
+   </g>
+   <g id="original-text_14">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="144" y="399.859375" transform="rotate(-0 144 399.859375)">빗금 = 주입된 저자 fixture, 아님 실제 데이터(data)</text>
+   </g>
+   <g id="original-text_15">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">출처 행 → 원본 값 → 변형 값 → 변형 이유</text>
+   </g>
+   <g id="original-text_16">
+    <text style="font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="86.608594" transform="rotate(-0 460.8 86.608594)">UCI Iranian 이탈 -- 출처 행 2297</text>
+   </g>
+   <g id="original-patch_11">
+    <path d="M 511.2 125.28
+L 900 125.28
+L 900 90.72
+L 511.2 90.72
+z
+" clip-path="url(#original-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="original-text_17">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 출처 행 → 원본 값 → 변형 값 → 변형 이유의 판단 차이를 확인합니다.</text>
+   </g>
+   <g id="original-text_18">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="705.6" y="111.300781" transform="rotate(-0 705.6 111.300781)">상태: 원본</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="original-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-s="missing-fixture"><svg role="img" aria-label="출처 행 → 원본 값 → 변형 값 → 변형 이유 — 결측(missing)-저자 fixture" aria-describedby="ml-09-02-row-lineage-missing-fixture-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="missing-fixture-figure_1">
+  <g id="missing-fixture-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="missing-fixture-axes_1">
+   <g id="missing-fixture-line2d_1">
+    <path d="M 469.44 322.56
+L 469.44 322.56
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="missing-fixture-line2d_2">
+    <path d="M 491.04 322.56
+L 469.44 300.96
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="missing-fixture-line2d_3">
+    <path d="M 512.64 322.56
+L 469.44 279.36
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="missing-fixture-line2d_4">
+    <path d="M 534.24 322.56
+L 469.44 257.76
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="missing-fixture-line2d_5">
+    <path d="M 555.84 322.56
+L 469.44 236.16
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="missing-fixture-line2d_6">
+    <path d="M 577.44 322.56
+L 469.44 214.56
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="missing-fixture-line2d_7">
+    <path d="M 599.04 322.56
+L 479.52 203.04
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="missing-fixture-line2d_8">
+    <path d="M 620.64 322.56
+L 501.12 203.04
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="missing-fixture-line2d_9">
+    <path d="M 642.24 322.56
+L 522.72 203.04
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="missing-fixture-line2d_10">
+    <path d="M 653.76 312.48
+L 544.32 203.04
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="missing-fixture-line2d_11">
+    <path d="M 653.76 290.88
+L 565.92 203.04
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="missing-fixture-line2d_12">
+    <path d="M 653.76 269.28
+L 587.52 203.04
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="missing-fixture-line2d_13">
+    <path d="M 653.76 247.68
+L 609.12 203.04
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="missing-fixture-line2d_14">
+    <path d="M 653.76 226.08
+L 630.72 203.04
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="missing-fixture-line2d_15">
+    <path d="M 653.76 204.48
+L 652.32 203.04
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="missing-fixture-line2d_16">
+    <path d="M 72 410.4
+L 72 410.4
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="missing-fixture-line2d_17">
+    <path d="M 93.6 410.4
+L 72 388.8
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="missing-fixture-line2d_18">
+    <path d="M 115.2 410.4
+L 86.4 381.6
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="missing-fixture-line2d_19">
+    <path d="M 129.6 403.2
+L 108 381.6
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="missing-fixture-line2d_20">
+    <path d="M 129.6 381.6
+L 129.6 381.6
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="missing-fixture-patch_2">
+    <path d="M 57.6 187.2
+L 259.2 187.2
+L 259.2 140.4
+L 57.6 140.4
+z
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="missing-fixture-patch_3">
+    <path d="M 259.2 187.2
+L 460.8 187.2
+L 460.8 140.4
+L 259.2 140.4
+z
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="missing-fixture-patch_4">
+    <path d="M 460.8 187.2
+L 662.4 187.2
+L 662.4 140.4
+L 460.8 140.4
+z
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="missing-fixture-patch_5">
+    <path d="M 662.4 187.2
+L 864 187.2
+L 864 140.4
+L 662.4 140.4
+z
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="missing-fixture-patch_6">
+    <path d="M 57.6 331.2
+L 259.2 331.2
+L 259.2 194.4
+L 57.6 194.4
+z
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="missing-fixture-patch_7">
+    <path d="M 259.2 331.2
+L 460.8 331.2
+L 460.8 194.4
+L 259.2 194.4
+z
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="missing-fixture-patch_8">
+    <path d="M 460.8 331.2
+L 662.4 331.2
+L 662.4 194.4
+L 460.8 194.4
+z
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="missing-fixture-patch_9">
+    <path d="M 662.4 331.2
+L 864 331.2
+L 864 194.4
+L 662.4 194.4
+z
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="missing-fixture-patch_10">
+    <path d="M 460.8 331.2
+L 662.4 331.2
+L 662.4 194.4
+L 460.8 194.4
+L 460.8 331.2
+z
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke-dasharray: 14,8.4; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 2.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="missing-fixture-patch_11">
+    <path d="M 72 410.4
+L 129.6 410.4
+L 129.6 381.6
+L 72 381.6
+L 72 410.4
+z
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: none; stroke-dasharray: 9,5.4; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="missing-fixture-text_1">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="158.4" y="167.100781" transform="rotate(-0 158.4 167.100781)">출처 행 ID</text>
+   </g>
+   <g id="missing-fixture-text_2">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="360" y="167.100781" transform="rotate(-0 360 167.100781)">원본 값</text>
+   </g>
+   <g id="missing-fixture-text_3">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="561.6" y="167.100781" transform="rotate(-0 561.6 167.100781)">변형된 값</text>
+   </g>
+   <g id="missing-fixture-text_4">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="763.2" y="167.100781" transform="rotate(-0 763.2 167.100781)">이유</text>
+   </g>
+   <g id="missing-fixture-text_5">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="158.4" y="257.078125" transform="rotate(-0 158.4 257.078125)">2297</text>
+   </g>
+   <g id="missing-fixture-text_6">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="158.4" y="309.766875" transform="rotate(-0 158.4 309.766875)">UCI CSV 행</text>
+   </g>
+   <g id="missing-fixture-text_7">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="360" y="248.100781" transform="rotate(-0 360 248.100781)">사용 시간</text>
+   </g>
+   <g id="missing-fixture-text_8">
+    <text style="font-weight: 700; font-size: 20px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="360" y="285.878125" transform="rotate(-0 360 285.878125)">9318</text>
+   </g>
+   <g id="missing-fixture-text_9">
+    <text style="font-weight: 700; font-size: 22px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="561.6" y="250.385938" transform="rotate(-0 561.6 250.385938)">기술 값 — NaN</text>
+   </g>
+   <g id="missing-fixture-text_10">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="763.2" y="248.922344" transform="rotate(-0 763.2 248.922344)">결측(missing)-경로</text>
+   </g>
+   <g id="missing-fixture-text_11">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="763.2" y="277.154688" transform="rotate(-0 763.2 277.154688)">저자 fixture</text>
+   </g>
+   <g id="missing-fixture-text_12">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="763.2" y="308.878125" transform="rotate(-0 763.2 308.878125)">(저자 주입)</text>
+   </g>
+   <g id="missing-fixture-text_13">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="144" y="399.859375" transform="rotate(-0 144 399.859375)">빗금 = 주입된 저자 fixture, 아님 실제 데이터(data)</text>
+   </g>
+   <g id="missing-fixture-text_14">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">출처 행 → 원본 값 → 변형 값 → 변형 이유</text>
+   </g>
+   <g id="missing-fixture-text_15">
+    <text style="font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="86.608594" transform="rotate(-0 460.8 86.608594)">UCI Iranian 이탈 -- 출처 행 2297</text>
+   </g>
+   <g id="missing-fixture-patch_12">
+    <path d="M 534.456 318.24
+L 588.744 318.24
+L 588.744 283.68
+L 534.456 283.68
+z
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="missing-fixture-patch_13">
+    <path d="M 511.2 125.28
+L 900 125.28
+L 900 90.72
+L 511.2 90.72
+z
+" clip-path="url(#missing-fixture-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="missing-fixture-text_16">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 출처 행 → 원본 값 → 변형 값 → 변형 이유의 판단 차이를 확인합니다.</text>
+   </g>
+   <g id="missing-fixture-text_17">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="561.6" y="304.006875" transform="rotate(-0 561.6 304.006875)">저자 fixture</text>
+   </g>
+   <g id="missing-fixture-text_18">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-paper)" x="705.6" y="111.827891" transform="rotate(-0 705.6 111.827891)">상태: 결측(missing)-저자 fixture</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="missing-fixture-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div>
+<div class="note" id="state-descriptions" aria-live="polite"><div class="state-description on" id="ml-09-02-row-lineage-original-description" data-s="original"><p class="desktop-story">원인: 변형 전 출처 행를 기준으로 보존하기 때문입니다. 화면: 원본 필드와 값이 첫 단계에 표시됩니다. 판단: 변형 결과를 원본 행까지 추적할 수 있음을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>원본</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>변형 전 출처 행를 기준으로 보존하기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>원본 필드와 값이 첫 단계에 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">UCI Iranian 이탈 -- 출처 행 2297</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>변형 결과를 원본 행까지 추적할 수 있음을 확인할 수 있습니다.</p></div></div></div></div><div class="state-description" id="ml-09-02-row-lineage-missing-fixture-description" data-s="missing-fixture" hidden><p class="desktop-story">원인: 결측 처리 규칙을 같은 행에 적용하기 때문입니다. 화면: 변형 값과 변형 이유가 원본 옆에 표시됩니다. 판단: 재현 가능한 실험에는 값뿐 아니라 변형 이유도 필요함을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>변형·이유</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>결측 처리 규칙을 같은 행에 적용하기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>변형 값과 변형 이유가 원본 옆에 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">UCI Iranian 이탈 -- 출처 행 2297</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>재현 가능한 실험에는 값뿐 아니라 변형 이유도 필요함을 확인할 수 있습니다.</p></div></div></div></div></div>
+
+<script type="application/json" id="viz-language-en">{"title_en": "source row → 원본 값 → 변형 값 → 변형 이유", "section_en": "xgboost-regularization-splits", "states": [{"id": "original", "label_en": "원본", "alt_en": "The original source row with its raw value."}, {"id": "missing-fixture", "label_en": "변형·이유", "alt_en": "The transformed fixture value and the recorded reason it was changed, kept as lineage."}], "learner_strings_en": ["(author-injected)", "(unchanged)", "NaN", "Seconds of Use", "UCI CSV row", "UCI Iranian Churn -- source row 2297", "UCI actual", "fixture", "hatch = injected fixture, not real data", "known route", "missing-fixture", "missing-route", "original", "original value", "reason", "source row ID", "source row → 원본 값 → 변형 값 → 변형 이유", "state: missing-fixture", "state: original", "transformed value", "value", "원인: 변형 전 source row를 기준으로 보존하기 때문입니다. 화면: 원본 필드와 값이 첫 단계에 표시됩니다. 판단: 변형 결과를 원본 행까지 추적할 수 있음을 확인할 수 있습니다."], "legacy_source": "src/ml-09-02-row-lineage.py"}</script>
+<script type="application/json" id="viz-math">{"kind": "diagram", "fixture": {}, "claims": []}</script>
+<script>(function(){var bs=document.querySelectorAll(".steps button"),fs=document.querySelectorAll(".frame"),ds=document.querySelectorAll(".state-description");bs.forEach(function(b){b.onclick=function(){bs.forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false");});fs.forEach(function(f){f.classList.toggle("on",f.dataset.s===b.dataset.s);});ds.forEach(function(d){var active=d.dataset.s===b.dataset.s;d.classList.toggle("on",active);d.hidden=!active;});};});})();</script>
+</body></html>

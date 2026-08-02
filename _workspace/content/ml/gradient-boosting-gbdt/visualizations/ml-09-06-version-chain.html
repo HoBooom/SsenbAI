@@ -1,0 +1,858 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>기준 모델 → 보정기 → 임곗값 → 슬라이스 → 승인</title>
+<!-- DESIGN v3.1 migration: unchanged legacy fixture/state set; deterministic inline SVG. -->
+<style>
+:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+.stage{min-width:0;max-width:100%}
+.frame{display:none;min-width:0;width:100%;max-width:100%;box-sizing:border-box}.frame.on{display:block}
+.frame svg{width:100%;max-width:100%;height:auto}
+h1,.steps button,.state-description,.math-equivalent{overflow-wrap:anywhere;word-break:normal}
+.steps button{min-width:0;max-width:100%;white-space:normal;text-align:center}
+.state-description{display:none}.state-description.on{display:block}
+.desktop-story{margin:0}.mobile-flow{display:none}
+.mobile-state{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--viz-ink)}
+.mobile-sequence{display:grid;gap:9px;counter-reset:mobile-step}
+.mobile-step{position:relative;border:1px solid var(--viz-hairline);border-left:3px solid var(--viz-primary);border-radius:var(--viz-radius-panel);padding:9px 10px;background:var(--viz-paper)}
+.mobile-step+.mobile-step::before{content:"↓";position:absolute;top:-18px;left:11px;color:var(--viz-muted);font-size:13px;font-weight:900}
+.mobile-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-primary);margin-bottom:4px}
+.mobile-step p{margin:0;font-size:13px;line-height:1.55;color:var(--viz-ink)}
+.mobile-decision{border-left-color:var(--viz-accent);background:var(--viz-cream)}
+.mobile-decision .mobile-key{color:var(--viz-accent)}
+.mobile-receipt{margin-top:12px;border:1px solid var(--viz-ink);border-radius:var(--viz-radius-panel);padding:10px;background:var(--viz-paper)}
+.mobile-receipt h2{font-size:14px;line-height:1.4;margin:0 0 7px}
+.receipt-formula{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:7px 8px;background:var(--viz-cream);font-size:13px;line-height:1.45}
+.receipt-formula math{font-size:14px}.receipt-formula span{font-weight:800;font-variant-numeric:tabular-nums}
+.receipt-weights{display:flex;gap:6px 10px;flex-wrap:wrap;margin:0 0 7px;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}.receipt-weights span{width:100%;font-weight:800;color:var(--viz-muted)}.receipt-weights strong{font-size:13px}
+.receipt-rows{display:grid}.receipt-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;row-gap:1px;padding:5px 2px;border-top:1px solid var(--viz-hairline);font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+.receipt-row:first-child{border-top:0}.receipt-label{grid-column:1;grid-row:1;font-weight:800}.receipt-expression{grid-column:1;grid-row:2;color:var(--viz-muted);font-size:12px;overflow-wrap:anywhere}.receipt-row strong{grid-column:2;grid-row:1/3;align-self:center;font-size:14px;text-align:right}
+.receipt-total{border-top-color:var(--viz-ink);color:var(--viz-accent)}
+.mobile-evidence-board{margin-top:7px;border-top:1px solid var(--viz-hairline);padding-top:6px}
+.mobile-evidence-board h3{font-size:13px;line-height:1.4;margin:0 0 3px}
+.evidence-order{font-size:12px!important;line-height:1.35!important;color:var(--viz-muted)!important;margin:0 0 5px!important}
+.evidence-row{display:grid;grid-template-columns:54px minmax(0,1fr);gap:6px;border-top:1px solid var(--viz-hairline);padding:3px 0}.evidence-row:first-of-type{border-top:0}
+.evidence-row-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-muted)}
+.evidence-items{display:block;min-width:0;font-size:12px;line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.evidence-item{display:inline;font-size:12px;line-height:1.4}.evidence-item+.evidence-item::before{content:" · ";color:var(--viz-muted)}
+.has-evidence .mobile-state{margin-bottom:5px;font-size:12px;line-height:1.35}
+.has-evidence .mobile-sequence{gap:4px}
+.has-evidence .mobile-step{padding:5px 7px}
+.has-evidence .mobile-step+.mobile-step::before{display:none}
+.has-evidence .mobile-step:not(:nth-child(2)){display:grid;grid-template-columns:70px minmax(0,1fr);gap:5px}
+.has-evidence .mobile-key{margin-bottom:2px}
+.has-evidence .mobile-step:not(:nth-child(2)) .mobile-key{margin:0}
+.has-evidence .mobile-step p{font-size:12px;line-height:1.4}
+.has-evidence .mobile-evidence-board{margin-top:4px;padding-top:4px}
+.has-evidence .mobile-evidence-board h3{margin-bottom:1px}
+.has-evidence .evidence-order{margin-bottom:3px!important}
+.math-equivalent{border-left:3px solid var(--viz-primary);padding:8px 10px;margin:10px 0;color:var(--viz-muted);font-size:13px;line-height:1.65}
+@media(max-width:510px){.stage{display:none}.desktop-story{display:none}.mobile-flow{display:block}.note{margin-top:0}.receipt-asset .math-equivalent{display:none}}
+@media(max-width:260px){body{padding-inline:10px}.steps{gap:6px}.steps button{padding:6px 9px}.has-evidence .evidence-row{display:block}.has-evidence .evidence-row-key{display:inline;margin-right:6px}.has-evidence .evidence-items{display:inline}}
+</style></head><body>
+<p class="kicker">GBDT 비교와 확률 보정</p>
+<h1>기준 모델 → 보정기 → 임곗값 → 슬라이스 → 승인</h1>
+<div class="steps" role="group" aria-label="기준 모델 → 보정기 → 임곗값 → 슬라이스 → 승인 상태 선택"><button type="button" data-s="model" data-en="model" aria-pressed="true" aria-describedby="ml-09-06-version-chain-model-description">모델</button><button type="button" data-s="calibrator" data-en="calibrator" aria-pressed="false" aria-describedby="ml-09-06-version-chain-calibrator-description">보정기</button><button type="button" data-s="threshold" data-en="threshold" aria-pressed="false" aria-describedby="ml-09-06-version-chain-threshold-description">임곗값</button><button type="button" data-s="slice" data-en="slice" aria-pressed="false" aria-describedby="ml-09-06-version-chain-slice-description">슬라이스</button></div>
+<div class="stage" role="region" aria-label="기준 모델 → 보정기 → 임곗값 → 슬라이스 → 승인 시각자료"><div class="frame on" data-s="model"><svg role="img" aria-label="기준 모델 → 보정기 → 임곗값 → 슬라이스 → 승인 — 모델" aria-describedby="ml-09-06-version-chain-model-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="model-figure_1">
+  <g id="model-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="model-axes_1">
+   <g id="model-patch_2">
+    <path d="M 28.8 244.8
+L 172.8 244.8
+L 172.8 165.6
+L 28.8 165.6
+z
+" clip-path="url(#model-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 3; stroke-linejoin: miter"/>
+   </g>
+   <g id="model-patch_3">
+    <path d="M 208.8 244.8
+L 352.8 244.8
+L 352.8 165.6
+L 208.8 165.6
+z
+" clip-path="url(#model-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="model-patch_4">
+    <path d="M 388.8 244.8
+L 532.8 244.8
+L 532.8 165.6
+L 388.8 165.6
+z
+" clip-path="url(#model-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="model-patch_5">
+    <path d="M 568.8 244.8
+L 712.8 244.8
+L 712.8 165.6
+L 568.8 165.6
+z
+" clip-path="url(#model-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="model-patch_6">
+    <path d="M 748.8 244.8
+L 892.8 244.8
+L 892.8 165.6
+L 748.8 165.6
+z
+" clip-path="url(#model-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="model-patch_7">
+    <path d="M 43.2 432
+L 878.4 432
+L 878.4 288
+L 43.2 288
+z
+" clip-path="url(#model-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="model-patch_8">
+    <path d="M 172.8 205.2
+Q 190.8 205.2 205.669505 205.2
+" clip-path="url(#model-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.8; stroke-linecap: round"/>
+    <path d="M 199.669505 202.2
+L 205.669505 205.2
+L 199.669505 208.2
+z
+" clip-path="url(#model-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 2.8; stroke-linecap: round"/>
+   </g>
+   <g id="model-patch_9">
+    <path d="M 352.8 205.2
+Q 370.8 205.2 386.340325 205.2
+" clip-path="url(#model-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2.2; stroke-linecap: round"/>
+    <path d="M 380.340325 202.2
+L 386.340325 205.2
+L 380.340325 208.2
+z
+" clip-path="url(#model-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.2; stroke-linecap: round"/>
+   </g>
+   <g id="model-patch_10">
+    <path d="M 532.8 205.2
+Q 550.8 205.2 566.340325 205.2
+" clip-path="url(#model-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2.2; stroke-linecap: round"/>
+    <path d="M 560.340325 202.2
+L 566.340325 205.2
+L 560.340325 208.2
+z
+" clip-path="url(#model-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.2; stroke-linecap: round"/>
+   </g>
+   <g id="model-patch_11">
+    <path d="M 712.8 205.2
+Q 730.8 205.2 746.340325 205.2
+" clip-path="url(#model-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2.2; stroke-linecap: round"/>
+    <path d="M 740.340325 202.2
+L 746.340325 205.2
+L 740.340325 208.2
+z
+" clip-path="url(#model-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.2; stroke-linecap: round"/>
+   </g>
+   <g id="model-text_1">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="190.8" y="135.992969" transform="rotate(-0 190.8 135.992969)">점수:8d2a</text>
+   </g>
+   <g id="model-text_2">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="370.8" y="136.498281" transform="rotate(-0 370.8 136.498281)">기술 값 — prob:5f10</text>
+   </g>
+   <g id="model-text_3">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="550.8" y="136.498281" transform="rotate(-0 550.8 136.498281)">기술 값 — topk:0.15</text>
+   </g>
+   <g id="model-text_4">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="730.8" y="136.498281" transform="rotate(-0 730.8 136.498281)">기술 값 — report:c93d</text>
+   </g>
+   <g id="model-text_5">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="100.8" y="190.246875" transform="rotate(-0 100.8 190.246875)">기준 모델</text>
+   </g>
+   <g id="model-text_6">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="100.8" y="212.333438" transform="rotate(-0 100.8 212.333438)">기술 값 — xgb@v3</text>
+   </g>
+   <g id="model-text_7">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="100.8" y="229.078438" transform="rotate(-0 100.8 229.078438)">데이터(data):9a1f</text>
+   </g>
+   <g id="model-text_8">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="280.8" y="190.798125" transform="rotate(-0 280.8 190.798125)">보정기(calibrator)</text>
+   </g>
+   <g id="model-text_9">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="280.8" y="211.846875" transform="rotate(-0 280.8 211.846875)">기술 값 — isotonic@v2</text>
+   </g>
+   <g id="model-text_10">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="280.8" y="228.619062" transform="rotate(-0 280.8 228.619062)">기술 값 — cal:4c7e</text>
+   </g>
+   <g id="model-text_11">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="190.798125" transform="rotate(-0 460.8 190.798125)">임곗값(threshold)</text>
+   </g>
+   <g id="model-text_12">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="211.846875" transform="rotate(-0 460.8 211.846875)">기술 값 — thr@v5</text>
+   </g>
+   <g id="model-text_13">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="229.029219" transform="rotate(-0 460.8 229.029219)">한도(budget):1k</text>
+   </g>
+   <g id="model-text_14">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="640.8" y="190.798125" transform="rotate(-0 640.8 190.798125)">슬라이스(slice) report</text>
+   </g>
+   <g id="model-text_15">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="640.8" y="212.398125" transform="rotate(-0 640.8 212.398125)">슬라이스(slice)@v4</text>
+   </g>
+   <g id="model-text_16">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="640.8" y="229.078438" transform="rotate(-0 640.8 229.078438)">기술 값 — sql:7b20</text>
+   </g>
+   <g id="model-text_17">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="820.8" y="190.246875" transform="rotate(-0 820.8 190.246875)">승인</text>
+   </g>
+   <g id="model-text_18">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="820.8" y="212.333438" transform="rotate(-0 820.8 212.333438)">기술 값 — sign@v1</text>
+   </g>
+   <g id="model-text_19">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="820.8" y="228.619062" transform="rotate(-0 820.8 228.619062)">소유자:위험</text>
+   </g>
+   <g id="model-text_20">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-primary)" x="64.8" y="320.922344" transform="rotate(-0 64.8 320.922344)">선택: 기준 모델  (xgb@v3)</text>
+   </g>
+   <g id="model-text_21">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="64.8" y="354.987188" transform="rotate(-0 64.8 354.987188)">입력: 훈련(train) 부분 데이터(data):9a1f</text>
+   </g>
+   <g id="model-text_22">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="64.8" y="381.766875" transform="rotate(-0 64.8 381.766875)">출력 : 원시 점수 점수:8d2a</text>
+   </g>
+   <g id="model-text_23">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="64.8" y="409.678125" transform="rotate(-0 64.8 409.678125)">재실행 조건: 데이터(data) drift</text>
+   </g>
+   <g id="model-text_24">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">기준 모델 → 보정기 → 임곗값 → 슬라이스 → 승인</text>
+   </g>
+   <g id="model-text_25">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 기준 모델 → 보정기 → 임곗값 → 슬라이스 → 승인의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="model-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-s="calibrator"><svg role="img" aria-label="기준 모델 → 보정기 → 임곗값 → 슬라이스 → 승인 — 보정기" aria-describedby="ml-09-06-version-chain-calibrator-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="calibrator-figure_1">
+  <g id="calibrator-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="calibrator-axes_1">
+   <g id="calibrator-patch_2">
+    <path d="M 28.8 244.8
+L 172.8 244.8
+L 172.8 165.6
+L 28.8 165.6
+z
+" clip-path="url(#calibrator-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="calibrator-patch_3">
+    <path d="M 208.8 244.8
+L 352.8 244.8
+L 352.8 165.6
+L 208.8 165.6
+z
+" clip-path="url(#calibrator-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 3; stroke-linejoin: miter"/>
+   </g>
+   <g id="calibrator-patch_4">
+    <path d="M 388.8 244.8
+L 532.8 244.8
+L 532.8 165.6
+L 388.8 165.6
+z
+" clip-path="url(#calibrator-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="calibrator-patch_5">
+    <path d="M 568.8 244.8
+L 712.8 244.8
+L 712.8 165.6
+L 568.8 165.6
+z
+" clip-path="url(#calibrator-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="calibrator-patch_6">
+    <path d="M 748.8 244.8
+L 892.8 244.8
+L 892.8 165.6
+L 748.8 165.6
+z
+" clip-path="url(#calibrator-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="calibrator-patch_7">
+    <path d="M 43.2 432
+L 878.4 432
+L 878.4 288
+L 43.2 288
+z
+" clip-path="url(#calibrator-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="calibrator-patch_8">
+    <path d="M 172.8 205.2
+Q 190.8 205.2 205.669505 205.2
+" clip-path="url(#calibrator-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.8; stroke-linecap: round"/>
+    <path d="M 199.669505 202.2
+L 205.669505 205.2
+L 199.669505 208.2
+z
+" clip-path="url(#calibrator-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 2.8; stroke-linecap: round"/>
+   </g>
+   <g id="calibrator-patch_9">
+    <path d="M 352.8 205.2
+Q 370.8 205.2 385.669505 205.2
+" clip-path="url(#calibrator-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.8; stroke-linecap: round"/>
+    <path d="M 379.669505 202.2
+L 385.669505 205.2
+L 379.669505 208.2
+z
+" clip-path="url(#calibrator-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 2.8; stroke-linecap: round"/>
+   </g>
+   <g id="calibrator-patch_10">
+    <path d="M 532.8 205.2
+Q 550.8 205.2 566.340325 205.2
+" clip-path="url(#calibrator-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2.2; stroke-linecap: round"/>
+    <path d="M 560.340325 202.2
+L 566.340325 205.2
+L 560.340325 208.2
+z
+" clip-path="url(#calibrator-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.2; stroke-linecap: round"/>
+   </g>
+   <g id="calibrator-patch_11">
+    <path d="M 712.8 205.2
+Q 730.8 205.2 746.340325 205.2
+" clip-path="url(#calibrator-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2.2; stroke-linecap: round"/>
+    <path d="M 740.340325 202.2
+L 746.340325 205.2
+L 740.340325 208.2
+z
+" clip-path="url(#calibrator-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.2; stroke-linecap: round"/>
+   </g>
+   <g id="calibrator-text_1">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="190.8" y="135.992969" transform="rotate(-0 190.8 135.992969)">점수:8d2a</text>
+   </g>
+   <g id="calibrator-text_2">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="370.8" y="136.498281" transform="rotate(-0 370.8 136.498281)">기술 값 — prob:5f10</text>
+   </g>
+   <g id="calibrator-text_3">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="550.8" y="136.498281" transform="rotate(-0 550.8 136.498281)">기술 값 — topk:0.15</text>
+   </g>
+   <g id="calibrator-text_4">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="730.8" y="136.498281" transform="rotate(-0 730.8 136.498281)">기술 값 — report:c93d</text>
+   </g>
+   <g id="calibrator-text_5">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="100.8" y="190.246875" transform="rotate(-0 100.8 190.246875)">기준 모델</text>
+   </g>
+   <g id="calibrator-text_6">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="100.8" y="212.333438" transform="rotate(-0 100.8 212.333438)">기술 값 — xgb@v3</text>
+   </g>
+   <g id="calibrator-text_7">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="100.8" y="229.078438" transform="rotate(-0 100.8 229.078438)">데이터(data):9a1f</text>
+   </g>
+   <g id="calibrator-text_8">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="280.8" y="190.798125" transform="rotate(-0 280.8 190.798125)">보정기(calibrator)</text>
+   </g>
+   <g id="calibrator-text_9">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="280.8" y="211.846875" transform="rotate(-0 280.8 211.846875)">기술 값 — isotonic@v2</text>
+   </g>
+   <g id="calibrator-text_10">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="280.8" y="228.619062" transform="rotate(-0 280.8 228.619062)">기술 값 — cal:4c7e</text>
+   </g>
+   <g id="calibrator-text_11">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="190.798125" transform="rotate(-0 460.8 190.798125)">임곗값(threshold)</text>
+   </g>
+   <g id="calibrator-text_12">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="211.846875" transform="rotate(-0 460.8 211.846875)">기술 값 — thr@v5</text>
+   </g>
+   <g id="calibrator-text_13">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="229.029219" transform="rotate(-0 460.8 229.029219)">한도(budget):1k</text>
+   </g>
+   <g id="calibrator-text_14">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="640.8" y="190.798125" transform="rotate(-0 640.8 190.798125)">슬라이스(slice) report</text>
+   </g>
+   <g id="calibrator-text_15">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="640.8" y="212.398125" transform="rotate(-0 640.8 212.398125)">슬라이스(slice)@v4</text>
+   </g>
+   <g id="calibrator-text_16">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="640.8" y="229.078438" transform="rotate(-0 640.8 229.078438)">기술 값 — sql:7b20</text>
+   </g>
+   <g id="calibrator-text_17">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="820.8" y="190.246875" transform="rotate(-0 820.8 190.246875)">승인</text>
+   </g>
+   <g id="calibrator-text_18">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="820.8" y="212.333438" transform="rotate(-0 820.8 212.333438)">기술 값 — sign@v1</text>
+   </g>
+   <g id="calibrator-text_19">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="820.8" y="228.619062" transform="rotate(-0 820.8 228.619062)">소유자:위험</text>
+   </g>
+   <g id="calibrator-text_20">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-primary)" x="64.8" y="320.997813" transform="rotate(-0 64.8 320.997813)">선택: 보정기(calibrator)  (isotonic@v2)</text>
+   </g>
+   <g id="calibrator-text_21">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="64.8" y="354.406875" transform="rotate(-0 64.8 354.406875)">입력: cal 부분 cal:4c7e</text>
+   </g>
+   <g id="calibrator-text_22">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="64.8" y="382.32375" transform="rotate(-0 64.8 382.32375)">출력 : prob prob:5f10</text>
+   </g>
+   <g id="calibrator-text_23">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="64.8" y="409.126875" transform="rotate(-0 64.8 409.126875)">재실행 조건: 확률 이동</text>
+   </g>
+   <g id="calibrator-text_24">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">기준 모델 → 보정기 → 임곗값 → 슬라이스 → 승인</text>
+   </g>
+   <g id="calibrator-text_25">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 기준 모델 → 보정기 → 임곗값 → 슬라이스 → 승인의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="calibrator-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-s="threshold"><svg role="img" aria-label="기준 모델 → 보정기 → 임곗값 → 슬라이스 → 승인 — 임곗값" aria-describedby="ml-09-06-version-chain-threshold-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="threshold-figure_1">
+  <g id="threshold-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="threshold-axes_1">
+   <g id="threshold-patch_2">
+    <path d="M 28.8 244.8
+L 172.8 244.8
+L 172.8 165.6
+L 28.8 165.6
+z
+" clip-path="url(#threshold-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="threshold-patch_3">
+    <path d="M 208.8 244.8
+L 352.8 244.8
+L 352.8 165.6
+L 208.8 165.6
+z
+" clip-path="url(#threshold-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="threshold-patch_4">
+    <path d="M 388.8 244.8
+L 532.8 244.8
+L 532.8 165.6
+L 388.8 165.6
+z
+" clip-path="url(#threshold-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 3; stroke-linejoin: miter"/>
+   </g>
+   <g id="threshold-patch_5">
+    <path d="M 568.8 244.8
+L 712.8 244.8
+L 712.8 165.6
+L 568.8 165.6
+z
+" clip-path="url(#threshold-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="threshold-patch_6">
+    <path d="M 748.8 244.8
+L 892.8 244.8
+L 892.8 165.6
+L 748.8 165.6
+z
+" clip-path="url(#threshold-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="threshold-patch_7">
+    <path d="M 43.2 432
+L 878.4 432
+L 878.4 288
+L 43.2 288
+z
+" clip-path="url(#threshold-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="threshold-patch_8">
+    <path d="M 172.8 205.2
+Q 190.8 205.2 206.340325 205.2
+" clip-path="url(#threshold-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2.2; stroke-linecap: round"/>
+    <path d="M 200.340325 202.2
+L 206.340325 205.2
+L 200.340325 208.2
+z
+" clip-path="url(#threshold-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.2; stroke-linecap: round"/>
+   </g>
+   <g id="threshold-patch_9">
+    <path d="M 352.8 205.2
+Q 370.8 205.2 385.669505 205.2
+" clip-path="url(#threshold-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.8; stroke-linecap: round"/>
+    <path d="M 379.669505 202.2
+L 385.669505 205.2
+L 379.669505 208.2
+z
+" clip-path="url(#threshold-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 2.8; stroke-linecap: round"/>
+   </g>
+   <g id="threshold-patch_10">
+    <path d="M 532.8 205.2
+Q 550.8 205.2 565.669505 205.2
+" clip-path="url(#threshold-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.8; stroke-linecap: round"/>
+    <path d="M 559.669505 202.2
+L 565.669505 205.2
+L 559.669505 208.2
+z
+" clip-path="url(#threshold-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 2.8; stroke-linecap: round"/>
+   </g>
+   <g id="threshold-patch_11">
+    <path d="M 712.8 205.2
+Q 730.8 205.2 746.340325 205.2
+" clip-path="url(#threshold-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2.2; stroke-linecap: round"/>
+    <path d="M 740.340325 202.2
+L 746.340325 205.2
+L 740.340325 208.2
+z
+" clip-path="url(#threshold-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.2; stroke-linecap: round"/>
+   </g>
+   <g id="threshold-text_1">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="190.8" y="135.992969" transform="rotate(-0 190.8 135.992969)">점수:8d2a</text>
+   </g>
+   <g id="threshold-text_2">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="370.8" y="136.498281" transform="rotate(-0 370.8 136.498281)">기술 값 — prob:5f10</text>
+   </g>
+   <g id="threshold-text_3">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="550.8" y="136.498281" transform="rotate(-0 550.8 136.498281)">기술 값 — topk:0.15</text>
+   </g>
+   <g id="threshold-text_4">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="730.8" y="136.498281" transform="rotate(-0 730.8 136.498281)">기술 값 — report:c93d</text>
+   </g>
+   <g id="threshold-text_5">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="100.8" y="190.246875" transform="rotate(-0 100.8 190.246875)">기준 모델</text>
+   </g>
+   <g id="threshold-text_6">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="100.8" y="212.333438" transform="rotate(-0 100.8 212.333438)">기술 값 — xgb@v3</text>
+   </g>
+   <g id="threshold-text_7">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="100.8" y="229.078438" transform="rotate(-0 100.8 229.078438)">데이터(data):9a1f</text>
+   </g>
+   <g id="threshold-text_8">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="280.8" y="190.798125" transform="rotate(-0 280.8 190.798125)">보정기(calibrator)</text>
+   </g>
+   <g id="threshold-text_9">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="280.8" y="211.846875" transform="rotate(-0 280.8 211.846875)">기술 값 — isotonic@v2</text>
+   </g>
+   <g id="threshold-text_10">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="280.8" y="228.619062" transform="rotate(-0 280.8 228.619062)">기술 값 — cal:4c7e</text>
+   </g>
+   <g id="threshold-text_11">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="190.798125" transform="rotate(-0 460.8 190.798125)">임곗값(threshold)</text>
+   </g>
+   <g id="threshold-text_12">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="460.8" y="211.846875" transform="rotate(-0 460.8 211.846875)">기술 값 — thr@v5</text>
+   </g>
+   <g id="threshold-text_13">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="229.029219" transform="rotate(-0 460.8 229.029219)">한도(budget):1k</text>
+   </g>
+   <g id="threshold-text_14">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="640.8" y="190.798125" transform="rotate(-0 640.8 190.798125)">슬라이스(slice) report</text>
+   </g>
+   <g id="threshold-text_15">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="640.8" y="212.398125" transform="rotate(-0 640.8 212.398125)">슬라이스(slice)@v4</text>
+   </g>
+   <g id="threshold-text_16">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="640.8" y="229.078438" transform="rotate(-0 640.8 229.078438)">기술 값 — sql:7b20</text>
+   </g>
+   <g id="threshold-text_17">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="820.8" y="190.246875" transform="rotate(-0 820.8 190.246875)">승인</text>
+   </g>
+   <g id="threshold-text_18">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="820.8" y="212.333438" transform="rotate(-0 820.8 212.333438)">기술 값 — sign@v1</text>
+   </g>
+   <g id="threshold-text_19">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="820.8" y="228.619062" transform="rotate(-0 820.8 228.619062)">소유자:위험</text>
+   </g>
+   <g id="threshold-text_20">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-primary)" x="64.8" y="320.997813" transform="rotate(-0 64.8 320.997813)">선택: 임곗값(threshold)  (thr@v5)</text>
+   </g>
+   <g id="threshold-text_21">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="64.8" y="354.899063" transform="rotate(-0 64.8 354.899063)">입력: val 한도(budget):1k/day</text>
+   </g>
+   <g id="threshold-text_22">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="64.8" y="382.32375" transform="rotate(-0 64.8 382.32375)">출력 : 조치 topk:0.15</text>
+   </g>
+   <g id="threshold-text_23">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="64.8" y="409.126875" transform="rotate(-0 64.8 409.126875)">재실행 조건: 비용 변경</text>
+   </g>
+   <g id="threshold-text_24">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">기준 모델 → 보정기 → 임곗값 → 슬라이스 → 승인</text>
+   </g>
+   <g id="threshold-text_25">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 기준 모델 → 보정기 → 임곗값 → 슬라이스 → 승인의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="threshold-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-s="slice"><svg role="img" aria-label="기준 모델 → 보정기 → 임곗값 → 슬라이스 → 승인 — 슬라이스" aria-describedby="ml-09-06-version-chain-slice-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="slice-figure_1">
+  <g id="slice-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="slice-axes_1">
+   <g id="slice-patch_2">
+    <path d="M 28.8 244.8
+L 172.8 244.8
+L 172.8 165.6
+L 28.8 165.6
+z
+" clip-path="url(#slice-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="slice-patch_3">
+    <path d="M 208.8 244.8
+L 352.8 244.8
+L 352.8 165.6
+L 208.8 165.6
+z
+" clip-path="url(#slice-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="slice-patch_4">
+    <path d="M 388.8 244.8
+L 532.8 244.8
+L 532.8 165.6
+L 388.8 165.6
+z
+" clip-path="url(#slice-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="slice-patch_5">
+    <path d="M 568.8 244.8
+L 712.8 244.8
+L 712.8 165.6
+L 568.8 165.6
+z
+" clip-path="url(#slice-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 3; stroke-linejoin: miter"/>
+   </g>
+   <g id="slice-patch_6">
+    <path d="M 748.8 244.8
+L 892.8 244.8
+L 892.8 165.6
+L 748.8 165.6
+z
+" clip-path="url(#slice-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="slice-patch_7">
+    <path d="M 43.2 432
+L 878.4 432
+L 878.4 288
+L 43.2 288
+z
+" clip-path="url(#slice-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-primary); stroke-width: 2.4; stroke-linejoin: miter"/>
+   </g>
+   <g id="slice-patch_8">
+    <path d="M 172.8 205.2
+Q 190.8 205.2 206.340325 205.2
+" clip-path="url(#slice-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2.2; stroke-linecap: round"/>
+    <path d="M 200.340325 202.2
+L 206.340325 205.2
+L 200.340325 208.2
+z
+" clip-path="url(#slice-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.2; stroke-linecap: round"/>
+   </g>
+   <g id="slice-patch_9">
+    <path d="M 352.8 205.2
+Q 370.8 205.2 386.340325 205.2
+" clip-path="url(#slice-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2.2; stroke-linecap: round"/>
+    <path d="M 380.340325 202.2
+L 386.340325 205.2
+L 380.340325 208.2
+z
+" clip-path="url(#slice-p1d96caeb3b)" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-width: 2.2; stroke-linecap: round"/>
+   </g>
+   <g id="slice-patch_10">
+    <path d="M 532.8 205.2
+Q 550.8 205.2 565.669505 205.2
+" clip-path="url(#slice-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.8; stroke-linecap: round"/>
+    <path d="M 559.669505 202.2
+L 565.669505 205.2
+L 559.669505 208.2
+z
+" clip-path="url(#slice-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 2.8; stroke-linecap: round"/>
+   </g>
+   <g id="slice-patch_11">
+    <path d="M 712.8 205.2
+Q 730.8 205.2 745.669505 205.2
+" clip-path="url(#slice-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.8; stroke-linecap: round"/>
+    <path d="M 739.669505 202.2
+L 745.669505 205.2
+L 739.669505 208.2
+z
+" clip-path="url(#slice-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 2.8; stroke-linecap: round"/>
+   </g>
+   <g id="slice-text_1">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="190.8" y="135.992969" transform="rotate(-0 190.8 135.992969)">점수:8d2a</text>
+   </g>
+   <g id="slice-text_2">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="370.8" y="136.498281" transform="rotate(-0 370.8 136.498281)">기술 값 — prob:5f10</text>
+   </g>
+   <g id="slice-text_3">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="550.8" y="136.498281" transform="rotate(-0 550.8 136.498281)">기술 값 — topk:0.15</text>
+   </g>
+   <g id="slice-text_4">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="730.8" y="136.498281" transform="rotate(-0 730.8 136.498281)">기술 값 — report:c93d</text>
+   </g>
+   <g id="slice-text_5">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="100.8" y="190.246875" transform="rotate(-0 100.8 190.246875)">기준 모델</text>
+   </g>
+   <g id="slice-text_6">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="100.8" y="212.333438" transform="rotate(-0 100.8 212.333438)">기술 값 — xgb@v3</text>
+   </g>
+   <g id="slice-text_7">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="100.8" y="229.078438" transform="rotate(-0 100.8 229.078438)">데이터(data):9a1f</text>
+   </g>
+   <g id="slice-text_8">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="280.8" y="190.798125" transform="rotate(-0 280.8 190.798125)">보정기(calibrator)</text>
+   </g>
+   <g id="slice-text_9">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="280.8" y="211.846875" transform="rotate(-0 280.8 211.846875)">기술 값 — isotonic@v2</text>
+   </g>
+   <g id="slice-text_10">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="280.8" y="228.619062" transform="rotate(-0 280.8 228.619062)">기술 값 — cal:4c7e</text>
+   </g>
+   <g id="slice-text_11">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="190.798125" transform="rotate(-0 460.8 190.798125)">임곗값(threshold)</text>
+   </g>
+   <g id="slice-text_12">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="211.846875" transform="rotate(-0 460.8 211.846875)">기술 값 — thr@v5</text>
+   </g>
+   <g id="slice-text_13">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="229.029219" transform="rotate(-0 460.8 229.029219)">한도(budget):1k</text>
+   </g>
+   <g id="slice-text_14">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="640.8" y="190.798125" transform="rotate(-0 640.8 190.798125)">슬라이스(slice) report</text>
+   </g>
+   <g id="slice-text_15">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="640.8" y="212.398125" transform="rotate(-0 640.8 212.398125)">슬라이스(slice)@v4</text>
+   </g>
+   <g id="slice-text_16">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="640.8" y="229.078438" transform="rotate(-0 640.8 229.078438)">기술 값 — sql:7b20</text>
+   </g>
+   <g id="slice-text_17">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="820.8" y="190.246875" transform="rotate(-0 820.8 190.246875)">승인</text>
+   </g>
+   <g id="slice-text_18">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="820.8" y="212.333438" transform="rotate(-0 820.8 212.333438)">기술 값 — sign@v1</text>
+   </g>
+   <g id="slice-text_19">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="820.8" y="228.619062" transform="rotate(-0 820.8 228.619062)">소유자:위험</text>
+   </g>
+   <g id="slice-text_20">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-primary)" x="64.8" y="320.997813" transform="rotate(-0 64.8 320.997813)">선택: 슬라이스(slice) report  (슬라이스(slice)@v4)</text>
+   </g>
+   <g id="slice-text_21">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="64.8" y="354.958125" transform="rotate(-0 64.8 354.958125)">입력: 슬라이스(slice) sql:7b20</text>
+   </g>
+   <g id="slice-text_22">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="64.8" y="382.32375" transform="rotate(-0 64.8 382.32375)">출력 : report report:c93d</text>
+   </g>
+   <g id="slice-text_23">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="64.8" y="409.126875" transform="rotate(-0 64.8 409.126875)">재실행 조건: 신규 상품</text>
+   </g>
+   <g id="slice-text_24">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">기준 모델 → 보정기 → 임곗값 → 슬라이스 → 승인</text>
+   </g>
+   <g id="slice-text_25">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 기준 모델 → 보정기 → 임곗값 → 슬라이스 → 승인의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="slice-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div>
+<div class="note" id="state-descriptions" aria-live="polite"><div class="state-description on" id="ml-09-06-version-chain-model-description" data-s="model"><p class="desktop-story">원인: 기준 모델 버전을 첫 연결점으로 고정하기 때문입니다. 화면: 모델 노드와 버전이 표시됩니다. 판단: 이후 보정·임곗값이 어느 모델에 속하는지 추적할 수 있음을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>모델</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>기준 모델 버전을 첫 연결점으로 고정하기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>모델 노드와 버전이 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">점수:8d2a</span><span class="evidence-item">기술 값 — prob:5f10</span><span class="evidence-item">기술 값 — topk:0.15</span><span class="evidence-item">기술 값 — report:c93d</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">기술 값 — xgb@v3 · 데이터(data):9a1f</span><span class="evidence-item">기술 값 — isotonic@v2 · 기술 값 — cal:4c7e</span><span class="evidence-item">기술 값 — thr@v5 · 한도(budget):1k</span><span class="evidence-item">슬라이스(slice)@v4 · 기술 값 — sql:7b20</span><span class="evidence-item">기술 값 — sign@v1 · 소유자:위험</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">출력 : 원시 점수 점수:8d2a</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>이후 보정·임곗값이 어느 모델에 속하는지 추적할 수 있음을 확인할 수 있습니다.</p></div></div></div></div><div class="state-description" id="ml-09-06-version-chain-calibrator-description" data-s="calibrator" hidden><p class="desktop-story">원인: 확률 보정기를 모델 버전에 묶기 때문입니다. 화면: 보정기(calibrator) 노드와 고정 버전이 추가되어 표시됩니다. 판단: 모델과 보정기를 독립적으로 바꾸면 안 됨을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>보정기</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>확률 보정기를 모델 버전에 묶기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>보정기(calibrator) 노드와 고정 버전이 추가되어 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">점수:8d2a</span><span class="evidence-item">기술 값 — prob:5f10</span><span class="evidence-item">기술 값 — topk:0.15</span><span class="evidence-item">기술 값 — report:c93d</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">기술 값 — xgb@v3 · 데이터(data):9a1f</span><span class="evidence-item">기술 값 — isotonic@v2 · 기술 값 — cal:4c7e</span><span class="evidence-item">기술 값 — thr@v5 · 한도(budget):1k</span><span class="evidence-item">슬라이스(slice)@v4 · 기술 값 — sql:7b20</span><span class="evidence-item">기술 값 — sign@v1 · 소유자:위험</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">출력 : prob prob:5f10</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>모델과 보정기를 독립적으로 바꾸면 안 됨을 확인할 수 있습니다.</p></div></div></div></div><div class="state-description" id="ml-09-06-version-chain-threshold-description" data-s="threshold" hidden><p class="desktop-story">원인: 의사결정 임곗값을 별도 버전으로 관리하기 때문입니다. 화면: 임곗값(threshold) 노드가 사슬에 추가되어 표시됩니다. 판단: 모델이 같아도 정책 변경은 새 버전 근거가 필요함을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>임곗값</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>의사결정 임곗값을 별도 버전으로 관리하기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>임곗값(threshold) 노드가 사슬에 추가되어 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">점수:8d2a</span><span class="evidence-item">기술 값 — prob:5f10</span><span class="evidence-item">기술 값 — topk:0.15</span><span class="evidence-item">기술 값 — report:c93d</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">기술 값 — xgb@v3 · 데이터(data):9a1f</span><span class="evidence-item">기술 값 — isotonic@v2 · 기술 값 — cal:4c7e</span><span class="evidence-item">기술 값 — thr@v5 · 한도(budget):1k</span><span class="evidence-item">슬라이스(slice)@v4 · 기술 값 — sql:7b20</span><span class="evidence-item">기술 값 — sign@v1 · 소유자:위험</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">입력: val 한도(budget):1k/day</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 4</span><div class="evidence-items"><span class="evidence-item">출력 : 조치 topk:0.15</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>모델이 같아도 정책 변경은 새 버전 근거가 필요함을 확인할 수 있습니다.</p></div></div></div></div><div class="state-description" id="ml-09-06-version-chain-slice-description" data-s="slice" hidden><p class="desktop-story">원인: 슬라이스(slice) 평가 결과와 승인을 앞선 구성에 연결하기 때문입니다. 화면: 평가·승인까지 전체 사슬이 완성되어 표시됩니다. 판단: 배포 승인은 재현 가능한 구성 전체를 대상으로 해야 함을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>슬라이스</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>슬라이스(slice) 평가 결과와 승인을 앞선 구성에 연결하기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>평가·승인까지 전체 사슬이 완성되어 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">점수:8d2a</span><span class="evidence-item">기술 값 — prob:5f10</span><span class="evidence-item">기술 값 — topk:0.15</span><span class="evidence-item">기술 값 — report:c93d</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">기술 값 — xgb@v3 · 데이터(data):9a1f</span><span class="evidence-item">기술 값 — isotonic@v2 · 기술 값 — cal:4c7e</span><span class="evidence-item">기술 값 — thr@v5 · 한도(budget):1k</span><span class="evidence-item">슬라이스(slice)@v4 · 기술 값 — sql:7b20</span><span class="evidence-item">기술 값 — sign@v1 · 소유자:위험</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>배포 승인은 재현 가능한 구성 전체를 대상으로 해야 함을 확인할 수 있습니다.</p></div></div></div></div></div>
+
+<script type="application/json" id="viz-language-en">{"title_en": "base model → calibrator → threshold → slice → approval", "section_en": "gbdt-comparison-calibration", "states": [{"id": "model", "label_en": "model", "alt_en": "The base model artifact is the first link in the approval version chain."}, {"id": "calibrator", "label_en": "calibrator", "alt_en": "The calibrator version is pinned on top of the model."}, {"id": "threshold", "label_en": "threshold", "alt_en": "The operating threshold is versioned as its own decision artifact."}, {"id": "slice", "label_en": "slice", "alt_en": "The slice-evaluation version completes the chain before approval."}], "learner_strings_en": ["approval", "base model", "base model → calibrator → threshold → slice → approval", "budget:1k", "cal:4c7e", "calibrator", "data:9a1f", "in  : cal part cal:4c7e", "in  : slice sql:7b20", "in  : train part data:9a1f", "in  : val budget:1k/day", "isotonic@v2", "out : action topk:0.15", "out : prob prob:5f10", "out : raw score score:8d2a", "out : report report:c93d", "owner:risk", "prob:5f10", "report:c93d", "retrigger: cost change", "retrigger: data drift", "retrigger: new product", "retrigger: prob shift", "score:8d2a", "selected: base model  (xgb@v3)", "selected: calibrator  (isotonic@v2)", "selected: slice report  (slice@v4)", "selected: threshold  (thr@v5)", "sign@v1", "slice report", "slice@v4", "sql:7b20", "thr@v5", "threshold", "topk:0.15", "xgb@v3", "원인: base model 버전을 첫 연결점으로 고정하기 때문입니다. 화면: 모델 노드와 버전이 표시됩니다. 판단: 이후 보정·임곗값이 어느 모델에 속하는지 추적할 수 있음을 확인할 수 있습니다.", "원인: slice 평가 결과와 승인을 앞선 구성에 연결하기 때문입니다. 화면: 평가·approval까지 전체 사슬이 완성되어 표시됩니다. 판단: 배포 승인은 재현 가능한 구성 전체를 대상으로 해야 함을 확인할 수 있습니다.", "원인: 의사결정 임곗값을 별도 버전으로 관리하기 때문입니다. 화면: threshold 노드가 사슬에 추가되어 표시됩니다. 판단: 모델이 같아도 정책 변경은 새 버전 근거가 필요함을 확인할 수 있습니다.", "원인: 확률 보정기를 모델 버전에 묶기 때문입니다. 화면: calibrator 노드와 고정 버전이 추가되어 표시됩니다. 판단: 모델과 보정기를 독립적으로 바꾸면 안 됨을 확인할 수 있습니다."], "legacy_source": "src/ml-09-06-version-chain.py"}</script>
+<script type="application/json" id="viz-math">{"kind": "diagram", "fixture": {}, "claims": []}</script>
+<script>(function(){var bs=document.querySelectorAll(".steps button"),fs=document.querySelectorAll(".frame"),ds=document.querySelectorAll(".state-description");bs.forEach(function(b){b.onclick=function(){bs.forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false");});fs.forEach(function(f){f.classList.toggle("on",f.dataset.s===b.dataset.s);});ds.forEach(function(d){var active=d.dataset.s===b.dataset.s;d.classList.toggle("on",active);d.hidden=!active;});};});})();</script>
+</body></html>

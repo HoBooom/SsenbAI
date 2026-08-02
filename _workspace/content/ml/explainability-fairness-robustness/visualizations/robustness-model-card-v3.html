@@ -1,6 +1,6 @@
-<!-- Purpose: show that stressing correlated features together stays inside the empirical joint support, while perturbing one feature independently lands on a physically impossible combination outside it. Data: hardcoded fixture, deterministic; no randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Feasible vs out-of-support stress</title><style>
+<!-- DESIGN v3.1 · source-sha256=a59a5dd05e4cb77fe2774c4715216f5ea9883aa0729fef0de9a34c7b451e61a7 · Source note: Purpose: show that stressing correlated features together stays inside the empirical joint support, while perturbing one feature independently lands on a physically impossible combination outside it. Data: hardcoded fixture, deterministic; no randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>실현 가능 대 관측 범위 밖 스트레스</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -22,26 +22,30 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
 .cell .v{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
 .note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
-</style></head><body>
-<div class="kicker">Stress realism</div>
-<h1>Feasible vs out-of-support stress</h1>
-<div class="steps" id="tabs" role="group" aria-label="stress kind"></div>
-<div class="stage"><svg viewBox="0 0 700 240" role="img" aria-label="radius vs perimeter scatter with joint support region"><g id="g"></g></svg></div>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">스트레스 현실성</div>
+<h1>실현 가능 대 관측 범위 밖 스트레스</h1>
+<div class="steps" id="tabs" role="group" aria-label="실현 가능 대 관측 범위 밖 스트레스 인터랙티브 시각자료"></div>
+<div class="stage"><svg viewBox="0 0 700 240" role="img" aria-label="실현 가능 대 관측 범위 밖 스트레스 인터랙티브 시각자료"><g id="g"></g></svg></div>
 <div class="readout">
-<div class="cell"><div class="k">inside support?</div><div class="v" id="r0">-</div></div>
-<div class="cell"><div class="k">correlation kept?</div><div class="v" id="r1">-</div></div>
-<div class="cell"><div class="k">stress verdict</div><div class="v" id="r2">-</div></div>
+<div class="cell"><div class="k">관측 범위 안입니까?</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">상관을 유지합니까?</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">스트레스 판정</div><div class="v" id="r2">-</div></div>
 </div>
 <p class="note" id="story"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["support cloud", "feasible stress", "out-of-support stress"];(function(){
 var PTS=[[222.7,270.9],[315.5,240.2],[377.3,228.0],[439.1,191.1],[500.9,166.6],[562.7,154.3],[624.5,129.8],[686.4,105.2],[346.4,221.8],[531.8,172.7],[655.5,117.5],[269.1,252.5]];
 var POLY=[[222.7,270.9],[439.1,191.1],[686.4,105.2],[624.5,154.3],[377.3,240.2]];
 var SRC=[686.4,105.2],FEAS=[609.1,135.9],OOS=[686.4,258.6];
-var CELLS=[['-','-','reference'],['YES','YES','valid test'],['NO','NO','impossible combo']];
+var CELLS=[['-','-','기준'],['예','예','유효한 시험'],['아니요','아니요','불가능한 조합']];
 var NOTES=[
- 'Real samples live inside the joint support (shaded band): radius and perimeter rise together, so only a narrow strip of the plane is physically reachable.',
- 'A feasible stress moves radius and perimeter together, staying inside the support. The model must tolerate this point - it can occur in production.',
- 'Perturbing radius alone while perimeter stays fixed creates a shape that cannot exist. A failure out here is not evidence about real-world robustness - and passing here proves nothing either.'];
+ "radius·perimeter의 관측 상관 띠를 봅니다.",
+ "상관 관계를 유지한 변화를 봅니다.",
+ "독립 손상이 기대 빈도가 아닌 안전 한계 시험임을 봅니다."];
 function sx(x){return 18+(x-120)*664/710}
 function sy(y){return 10+(y-40)*215/285}
 function render(m){
@@ -52,22 +56,42 @@ function render(m){
  if(m===1){
   g+='<line x1="'+sx(SRC[0])+'" y1="'+sy(SRC[1])+'" x2="'+sx(FEAS[0])+'" y2="'+sy(FEAS[1])+'" stroke="var(--viz-primary-deep)" stroke-width="2" stroke-dasharray="5 4"/>'
    +'<circle cx="'+sx(FEAS[0])+'" cy="'+sy(FEAS[1])+'" r="9" fill="var(--viz-primary-deep)" stroke="#fff" stroke-width="2"/>'
-   +'<text x="'+(sx(FEAS[0])-14)+'" y="'+(sy(FEAS[1])+22)+'" font-size="11.5" font-weight="800" text-anchor="end" fill="var(--viz-primary-deep)">feasible: correlation kept</text>';}
+   +'<text x="'+(sx(FEAS[0])-14)+'" y="'+(sy(FEAS[1])+22)+'" font-size="11.5" font-weight="800" text-anchor="end" fill="var(--viz-primary-deep)">실현 가능: 상관 유지</text>';}
  if(m===2){
   g+='<line x1="'+sx(SRC[0])+'" y1="'+sy(SRC[1])+'" x2="'+sx(OOS[0])+'" y2="'+sy(OOS[1])+'" stroke="var(--viz-accent)" stroke-width="2" stroke-dasharray="5 4"/>'
    +'<circle cx="'+sx(OOS[0])+'" cy="'+sy(OOS[1])+'" r="9" fill="var(--viz-accent)" stroke="#fff" stroke-width="2"/>'
-   +'<text x="'+(sx(OOS[0])-14)+'" y="'+(sy(OOS[1])+5)+'" font-size="11.5" font-weight="800" text-anchor="end" fill="var(--viz-accent)">out of support: radius alone changed</text>';}
- document.getElementById('g').innerHTML=g;
+   +'<text x="'+(sx(OOS[0])-14)+'" y="'+(sy(OOS[1])+5)+'" font-size="11.5" font-weight="800" text-anchor="end" fill="var(--viz-accent)">관측 범위 밖: radius만 변경</text>';}
+ document.getElementById("g").innerHTML=g;
  ['r0','r1','r2'].forEach(function(id,i){var el=document.getElementById(id);
   el.textContent=CELLS[m][i];
   el.style.color=(m===2&&i<2)?'var(--viz-accent)':(m===1&&i<2)?'var(--viz-green)':'var(--viz-ink)';});
- document.getElementById('story').textContent=NOTES[m];
+ document.getElementById("story").textContent=NOTES[m];
 }
-var t=document.getElementById('tabs');
-['support cloud','feasible stress','out-of-support stress'].forEach(function(l,i){
- var b=document.createElement('button');b.textContent=l;
+var t=document.getElementById("tabs");
+['관측 범위','실현 가능한 스트레스','관측 범위 밖 스트레스'].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
  b.setAttribute('aria-pressed',i===0?'true':'false');
  b.onclick=function(){render(i);
   t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
  t.appendChild(b)});
-render(0);})();</script></body></html>
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="robustness-model-card-v3-state-1-description">원인: 관측 범위 조건을 선택했습니다. 화면 변화: radius·perimeter의 관측 상관 띠를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 관측 범위 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="robustness-model-card-v3-state-2-description">원인: 실현 가능한 스트레스 조건을 선택했습니다. 화면 변화: 상관 관계를 유지한 변화를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 실현 가능한 스트레스 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="robustness-model-card-v3-state-3-description">원인: 관측 범위 밖 스트레스 조건을 선택했습니다. 화면 변화: 독립 손상이 기대 빈도가 아닌 안전 한계 시험임을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 관측 범위 밖 스트레스 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Feasible vs out-of-support stress", "states_en": ["support cloud", "feasible stress", "out-of-support stress"], "learner_strings_en": ["';\n PTS.forEach(function(p){g+='", "';}\n document.getElementById('g').innerHTML=g;\n ['r0','r1','r2'].forEach(function(id,i){var el=document.getElementById(id);\n  el.textContent=CELLS[m][i];\n  el.style.color=(m===2&&i", "';}\n if(m===2){\n  g+='", "'});\n if(m===1){\n  g+='", "(function(){\nvar PTS=[[222.7,270.9],[315.5,240.2],[377.3,228.0],[439.1,191.1],[500.9,166.6],[562.7,154.3],[624.5,129.8],[686.4,105.2],[346.4,221.8],[531.8,172.7],[655.5,117.5],[269.1,252.5]];\nvar POLY=[[222.7,270.9],[439.1,191.1],[686.4,105.2],[624.5,154.3],[377.3,240.2]];\nvar SRC=[686.4,105.2],FEAS=[609.1,135.9],OOS=[686.4,258.6];\nvar CELLS=[['-','-','reference'],['YES','YES','valid test'],['NO','NO','impossible combo']];\nvar NOTES=[\n 'Real samples live inside the joint support (shaded band): radius and perimeter rise together, so only a narrow strip of the plane is physically reachable.',\n 'A feasible stress moves radius and perimeter together, staying inside the support. The model must tolerate this point - it can occur in production.',\n 'Perturbing radius alone while perimeter stays fixed creates a shape that cannot exist. A failure out here is not evidence about real-world robustness - and passing here proves nothing either.'];\nfunction sx(x){return 18+(x-120)*664/710}\nfunction sy(y){return 10+(y-40)*215/285}\nfunction render(m){\n var g='", "A feasible stress moves radius and perimeter together, staying inside the support. The model must tolerate this point - it can occur in production.", "Feasible vs out-of-support stress", "Inter", "NO", "Perturbing radius alone while perimeter stays fixed creates a shape that cannot exist. A failure out here is not evidence about real-world robustness - and passing here proves nothing either.", "Pretendard", "Real samples live inside the joint support (shaded band): radius and perimeter rise together, so only a narrow strip of the plane is physically reachable.", "Stress realism", "YES", "correlation kept?", "feasible stress", "feasible: correlation kept", "group", "impossible combo", "inside support?", "out of support: radius alone changed", "out-of-support stress", "perimeter", "radius", "radius vs perimeter scatter with joint support region", "reference", "stress kind", "stress verdict", "support cloud", "valid test", "width=device-width,initial-scale=1"], "source_sha256": "a59a5dd05e4cb77fe2774c4715216f5ea9883aa0729fef0de9a34c7b451e61a7"}</script>
+<script type="application/json" id="viz-math">{"kind": "diagram", "fixture": {}, "claims": []}</script>
+
+<script>(function(){
+var states=[{"label": "관측 범위", "description_id": "robustness-model-card-v3-state-1-description", "description": "원인: 관측 범위 조건을 선택했습니다. 화면 변화: radius·perimeter의 관측 상관 띠를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 관측 범위 조건의 영향을 확인할 수 있습니다."}, {"label": "실현 가능한 스트레스", "description_id": "robustness-model-card-v3-state-2-description", "description": "원인: 실현 가능한 스트레스 조건을 선택했습니다. 화면 변화: 상관 관계를 유지한 변화를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 실현 가능한 스트레스 조건의 영향을 확인할 수 있습니다."}, {"label": "관측 범위 밖 스트레스", "description_id": "robustness-model-card-v3-state-3-description", "description": "원인: 관측 범위 밖 스트레스 조건을 선택했습니다. 화면 변화: 독립 손상이 기대 빈도가 아닌 안전 한계 시험임을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 관측 범위 밖 스트레스 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"실현 가능 vs 관측 범위 밖 스트레스"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

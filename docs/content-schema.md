@@ -568,7 +568,7 @@ v2의 "math 트랙 HTML viz 신규 억제" 조항은 **폐기**한다 — 이제
       "bound_section": "conv-operation",         // concept §3 섹션 id
       "params": { "max_kernel": 7 },
       "sandbox": {
-        "max_height_px": 480                     // SSR·로딩 중 높이 힌트(로드 후 body 실측 — §6.3)
+        "max_height_px": 480                     // 첫 보고 전 폴백 + 콘텐츠별 안전 상한(§6.3)
       }
     }
   ]
@@ -638,7 +638,7 @@ v2의 "math 트랙 HTML viz 신규 억제" 조항은 **폐기**한다 — 이제
   "bound_section": "line-and-hyperplane",
   "asset": "weighted-sum-receipt.html",     // visualizations/ 바로 아래
   "sandbox": {
-    "max_height_px": 600                    // SSR·로딩 중 높이 힌트(§6.3). csp·iframe_attrs는 적지 않는다
+    "max_height_px": 600                    // 자동 맞춤 폴백 + 안전 상한(§6.3). csp·iframe_attrs는 적지 않는다
   }
 }
 ```
@@ -676,35 +676,40 @@ v2의 "math 트랙 HTML viz 신규 억제" 조항은 **폐기**한다 — 이제
 
 **(1) `csp`는 deprecated — 렌더러 단독 소유다.**
 유효 CSP는 렌더러가 계산해 srcDoc `<head>` 최상단 `<meta http-equiv="Content-Security-Policy">`로
-집행한다. base는 `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src <오리진>`이며,
+집행한다. base는 `default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src <오리진>`이며,
 `font-src` 오리진 목록은 배포 토폴로지에 달려 있어 저작자가 알 수 없다. **자산의 `csp` 값은 읽지
 않는다** — 병합하지도, 좁힘을 허용하지도 않는다. 기존 자산 136건의 `csp`는 무해한 잔여 필드로
 남으며 일괄 제거하지 않는다(해당 레슨을 다른 사유로 손댈 때 함께 정리).
-자산이 base보다 넓은 권한을 필요로 하면(현재 0건) 렌더러 쪽 허용 목록으로 확장하고 계약을
-개정한다 — 자산에 자유 문자열로 되돌리지 않는다.
+`img-src data:`는 커밋된 래스터를 자체완결 HTML에 내장한 이관 자산만 렌더하며 네트워크 이미지
+오리진은 열지 않는다. 그 밖에 base보다 넓은 권한이 필요하면 렌더러 쪽 허용 목록으로 확장하고
+계약을 개정한다 — 자산에 자유 문자열로 되돌리지 않는다.
 
 > 근거: 이 필드는 136건 전부에 선언돼 있었으나 렌더러가 한 번도 읽지 않아 **집행된 적이 없고**,
 > 값이 그 자산에 맞는지 검사하는 게이트도 없다. 검증되지 않는 보안 정책 입력을 유효 정책에
 > 병합하지 않는다.
 
-**(2) `max_height_px`는 SSR·로딩 중 높이 힌트다.**
-렌더러는 먼저 이 값으로 레이아웃을 잡고, 자산 문서에 주입한 높이 보고기가 `body`의 실제 높이를
-`postMessage`로 보내면 iframe `height`를 자동 조절한다. 부모가 opaque-origin iframe DOM을 직접
-읽지는 않으므로 `allow-same-origin` 금지 계약도 그대로 유지된다. 따라서:
+**(2) `max_height_px`는 자동 맞춤 전 폴백이자 콘텐츠별 안전 상한이다.**
+opaque origin iframe의 DOM을 부모가 직접 읽지는 않는다. 대신 렌더러가 주입한 브리지가
+`postMessage`로 자연 높이를 보고하고, 부모가 iframe source·opaque origin·메시지 판별자·일회성
+channel·finite 값을 모두 검증한 뒤 viewport를 맞춘다. 정상 높이는
+`min(보고한 자연 높이 + 측정 여유, max_height_px)`이며 120px 이상, 전역 1600px 이하로 제한한다.
 
-- 값을 크게 잡아 공백을 예약하거나, 작게 잡아 내용을 압축하지 않는다. 첫 화면과 가까운 360~480px를 쓴다.
-- 자산 자체의 고정 `height`·`min-width`·큰 래스터 여백이 만드는 **내부 스크롤과 빈 공간**은
-  자동 높이로 해결되지 않는다. 전 상태·좁은 폭에서 `body.scrollWidth == body.clientWidth`를 실측한다.
-- iframe 외곽 높이와 `body.scrollHeight`가 테두리·반올림 여유 안에서 맞는지, 페이지 가로 overflow가
-  0인지 함께 확인한다.
+- 첫 유효 보고 전이나 브리지 실패 시에는 `max_height_px`가 그대로 폴백 높이가 된다.
+- 자산이 더 작으면 iframe도 줄어 하단의 의미 없는 공백을 없앤다.
+- 상태·폰트·폭 변화로 자산이 커지거나 작아지면 다시 보고해 양방향으로 맞춘다.
+- 보고 높이가 안전 상한을 넘으면 스크롤을 숨기지 않는다. 잘림을 막는 실패 안전장치로 남기고,
+  자산을 압축하거나 검수 근거와 함께 상한을 올린다.
+- 자동 맞춤 자산은 `html/body`나 주 컨테이너 높이를 `100vh`·`height:100%`처럼 현재 iframe
+  viewport에 결합하지 않는다. 이 패턴은 기존 높이를 자연 높이로 다시 보고해 축소를 막는다.
 
-(필드명은 호환을 위해 유지한다.)
+세부 메시지·측정·검증 계약은 `_workspace/contracts/viz-sandbox-csp.md` §5를 따른다. 필드명은
+호환을 위해 유지한다.
 
 **(3) 폰트는 렌더러 보장 사항이다.**
 opaque origin iframe에는 부모의 `@font-face`가 상속되지 않는다. 렌더러가 (i) srcDoc에 `@font-face`를
 주입하고 (ii) 그 오리진을 CSP `font-src`에 넣고 (iii) 그 오리진이 CORS 헤더를 보내도록 보장한다 —
-셋 중 하나라도 빠지면 열람자 OS 로컬 폰트로 폴백해 렌더 높이가 흔들리고 로딩 뒤 레이아웃이
-점프한다. 자산이 할 일은 하나뿐이다:
+셋 중 하나라도 빠지면 열람자 OS 로컬 폰트로 폴백해 자연 높이와 줄바꿈이 흔들린다. 자산이 할 일은
+하나뿐이다:
 
 - 본문 텍스트는 `font-family: var(--viz-font)`, 등폭은 `var(--viz-mono)`. **폰트 패밀리 이름을
   자산이 직접 적지 않는다.**

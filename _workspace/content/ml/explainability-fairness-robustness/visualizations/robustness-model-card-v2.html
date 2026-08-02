@@ -1,6 +1,6 @@
-<!-- Purpose: contrast mean-zero noise (points scatter both ways, margin roughly kept) with a systematic shift (all points move one direction, class margin collapses) around a fixed decision boundary. Data: hardcoded fixture, deterministic; no randomness. -->
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/><title>Noise cloud vs systematic shift</title><style>
+<!-- DESIGN v3.1 · source-sha256=465e13f56f1bc677b1c1f68615c8d951b23e334babb2d08e7b8a9d4d5bace904 · Source note: Purpose: contrast mean-zero noise (points scatter both ways, margin roughly kept) with a systematic shift (all points move one direction, class margin collapses) around a fixed decision boundary. Data: hardcoded fixture, deterministic; no randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>잡음 구름과 체계적 이동</title><style>
 :root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
 --viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
 --viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
@@ -24,30 +24,34 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
 .cell .v{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
 .note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
-</style></head><body>
-<div class="kicker">Failure modes</div>
-<h1>Noise cloud vs systematic shift</h1>
-<div class="steps" id="tabs" role="group" aria-label="perturbation type"></div>
-<div class="legend"><span><span class="sw" style="background:var(--viz-primary)"></span>original</span>
-<span><span class="sw" style="background:var(--viz-orange)"></span>perturbed</span>
-<span><span class="sw" style="background:var(--viz-accent)"></span>crossed boundary</span>
-<span><span class="sw" style="background:none;border-top:2px dashed var(--viz-ink);border-radius:0;height:0;width:16px;margin-top:5px"></span>decision boundary</span></div>
-<div class="stage"><svg viewBox="0 0 700 232" role="img" aria-label="scatter of points around a decision boundary"><g id="g"></g></svg></div>
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">실패 형태</div>
+<h1>잡음 구름과 체계적 이동</h1>
+<div class="steps" id="tabs" role="group" aria-label="잡음 구름과 체계적 이동 인터랙티브 시각자료"></div>
+<div class="legend"><span><span class="sw" style="background:var(--viz-primary)"></span>원본</span>
+<span><span class="sw" style="background:var(--viz-orange)"></span>섭동 후</span>
+<span><span class="sw" style="background:var(--viz-accent)"></span>넘은 경계</span>
+<span><span class="sw" style="background:none;border-top:2px dashed var(--viz-ink);border-radius:0;height:0;width:16px;margin-top:5px"></span>결정 경계</span></div>
+<div class="stage"><svg viewBox="0 0 700 232" role="img" aria-label="잡음 구름과 체계적 이동 인터랙티브 시각자료"><g id="g"></g></svg></div>
 <div class="readout">
-<div class="cell"><div class="k">move direction</div><div class="v" id="r0">-</div></div>
-<div class="cell"><div class="k">points on wrong side</div><div class="v" id="r1">-</div></div>
-<div class="cell"><div class="k">mean margin, class A</div><div class="v" id="r2">-</div></div>
+<div class="cell"><div class="k">이동 방향</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">경계를 넘은 점</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">A 클래스 평균 여유</div><div class="v" id="r2">-</div></div>
 </div>
 <p class="note" id="story"></p>
-<script>(function(){
+<script>var VIZ_EN_STATES=["original", "isotropic noise", "systematic shift"];(function(){
 var P=[[300,272],[390,306.5],[345,157],[525,249],[600,134],[660,65],[435,99.5],[570,318],[690,157],[270,122.5],[495,53.5],[615,214.5]];
 var NO=[[-31.5,-24.15],[18.75,14.375],[5.25,4.025],[-35.25,-27.025],[13.5,10.35],[-27,-20.7],[-37.5,-28.75],[-33,-25.3],[-34.5,-26.45],[24.75,18.975],[-7.5,-5.75],[3,2.3]];
 var SH=[105,0];
-var DIR=['none','random, mean ~ 0','all +x'];
+var DIR=['없음','무작위, 평균 ≈ 0','모두 +x 방향'];
 var NOTES=[
- 'Twelve points sit on both sides of a fixed decision boundary. Class A is the group left of the line - its distance to the line is its safety margin.',
- 'Mean-zero noise scatters points in every direction. Crossings are rare and random, and the average class-A margin barely changes: the cloud gets fuzzy but stays put.',
- 'A systematic shift (unit change, sensor drift) pushes every point the same way (+x). The class-A margin collapses toward the boundary - a very different failure mode than noise, at a similar per-point distance.'];
+ "기준 점과 결정 경계 사이의 여유를 봅니다.",
+ "평균 0의 사방 흔들림이 경계를 넘는 점을 봅니다.",
+ "한 방향 이동 뒤 A 클래스 평균 여유가 44 px로 줄어드는 모습을 봅니다."];
 function sx(x){return 20+(x-120)*660/720}
 function sy(y){return 12+(y-40)*208/280}
 function f(x,y){return y-(387-(414/540)*(x-210))}
@@ -55,9 +59,9 @@ function pert(m,i){var p=P[i];if(m===1)return[p[0]+NO[i][0],p[1]+NO[i][1]];if(m=
 function xAt(y){return 210+(387-y)*540/414}
 function render(m){
  var g='<line x1="'+sx(xAt(330))+'" y1="'+sy(330)+'" x2="'+sx(xAt(30))+'" y2="'+sy(30)+'" stroke="var(--viz-ink)" stroke-width="1.5" stroke-dasharray="6 5"/>'
-  +'<text x="'+(sx(xAt(330))-6)+'" y="'+(sy(330)-4)+'" font-size="10.5" text-anchor="end" fill="var(--viz-muted)">class A</text>'
-  +'<text x="'+(sx(xAt(330))+10)+'" y="'+(sy(330)-4)+'" font-size="10.5" fill="var(--viz-muted)">class B</text>'
-  +'<text x="692" y="228" font-size="10.5" text-anchor="end" fill="var(--viz-muted)">feature x1</text>';
+  +'<text x="'+(sx(xAt(330))-6)+'" y="'+(sy(330)-4)+'" font-size="10.5" text-anchor="end" fill="var(--viz-muted)">A 클래스</text>'
+  +'<text x="'+(sx(xAt(330))+10)+'" y="'+(sy(330)-4)+'" font-size="10.5" fill="var(--viz-muted)">B 클래스</text>'
+  +'<text x="692" y="228" font-size="10.5" text-anchor="end" fill="var(--viz-muted)">특징 x1</text>';
  var wrong=0,marg=0,nA=0;
  P.forEach(function(p,i){
   var q=pert(m,i),base=f(p[0],p[1]),now=f(q[0],q[1]),crossed=(base<0)!==(now<0);
@@ -68,18 +72,47 @@ function render(m){
    +'<circle cx="'+sx(q[0])+'" cy="'+sy(q[1])+'" r="8" fill="'+(crossed?'var(--viz-accent)':'var(--viz-orange)')+'" stroke="#fff" stroke-width="2"/>';}
   else{g+='<circle cx="'+sx(p[0])+'" cy="'+sy(p[1])+'" r="8" fill="var(--viz-primary)" stroke="#fff" stroke-width="2"/>';}
  });
- document.getElementById('g').innerHTML=g;
- document.getElementById('r0').textContent=DIR[m];
- var w=document.getElementById('r1');w.textContent=wrong+' / 12';
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("r0").textContent=DIR[m];
+ var w=document.getElementById("r1");w.textContent=wrong+' / 12';
  w.style.color=wrong>0?'var(--viz-accent)':'var(--viz-ink)';
- document.getElementById('r2').textContent=(marg/nA).toFixed(0)+' px';
- document.getElementById('story').textContent=NOTES[m];
+ document.getElementById("r2").textContent=(marg/nA).toFixed(0)+' px';
+ document.getElementById("story").textContent=NOTES[m];
 }
-var t=document.getElementById('tabs');
-['original','isotropic noise','systematic shift'].forEach(function(l,i){
- var b=document.createElement('button');b.textContent=l;
+var t=document.getElementById("tabs");
+['원본','등방성 잡음','방향성 이동'].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
  b.setAttribute('aria-pressed',i===0?'true':'false');
  b.onclick=function(){render(i);
   t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
  t.appendChild(b)});
-render(0);})();</script></body></html>
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="robustness-model-card-v2-state-1-description">원인: 원본 조건을 선택했습니다. 화면 변화: 기준 점과 결정 경계 사이의 여유를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 원본 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="robustness-model-card-v2-state-2-description">원인: 등방성 잡음 조건을 선택했습니다. 화면 변화: 평균 0의 사방 흔들림이 경계를 넘는 점을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 등방성 잡음 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="robustness-model-card-v2-state-3-description">원인: 방향성 이동 조건을 선택했습니다. 화면 변화: 한 방향 이동 뒤 A 클래스 평균 여유가 44 px로 줄어드는 모습을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 방향성 이동 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Noise cloud vs systematic shift", "states_en": ["original", "isotropic noise", "systematic shift"], "learner_strings_en": ["';\n var wrong=0,marg=0,nA=0;\n P.forEach(function(p,i){\n  var q=pert(m,i),base=f(p[0],p[1]),now=f(q[0],q[1]),crossed=(base", "';}\n  else{g+='", "(function(){\nvar P=[[300,272],[390,306.5],[345,157],[525,249],[600,134],[660,65],[435,99.5],[570,318],[690,157],[270,122.5],[495,53.5],[615,214.5]];\nvar NO=[[-31.5,-24.15],[18.75,14.375],[5.25,4.025],[-35.25,-27.025],[13.5,10.35],[-27,-20.7],[-37.5,-28.75],[-33,-25.3],[-34.5,-26.45],[24.75,18.975],[-7.5,-5.75],[3,2.3]];\nvar SH=[105,0];\nvar DIR=['none','random, mean ~ 0','all +x'];\nvar NOTES=[\n 'Twelve points sit on both sides of a fixed decision boundary. Class A is the group left of the line - its distance to the line is its safety margin.',\n 'Mean-zero noise scatters points in every direction. Crossings are rare and random, and the average class-A margin barely changes: the cloud gets fuzzy but stays put.',\n 'A systematic shift (unit change, sensor drift) pushes every point the same way (+x). The class-A margin collapses toward the boundary - a very different failure mode than noise, at a similar per-point distance.'];\nfunction sx(x){return 20+(x-120)*660/720}\nfunction sy(y){return 12+(y-40)*208/280}\nfunction f(x,y){return y-(387-(414/540)*(x-210))}\nfunction pert(m,i){var p=P[i];if(m===1)return[p[0]+NO[i][0],p[1]+NO[i][1]];if(m===2)return[p[0]+SH[0],p[1]+SH[1]];return p}\nfunction xAt(y){return 210+(387-y)*540/414}\nfunction render(m){\n var g='", "0){g+='", "0?'var(--viz-accent)':'var(--viz-ink)';\n document.getElementById('r2').textContent=(marg/nA).toFixed(0)+' px';\n document.getElementById('story').textContent=NOTES[m];\n}\nvar t=document.getElementById('tabs');\n['original','isotropic noise','systematic shift'].forEach(function(l,i){\n var b=document.createElement('button');b.textContent=l;\n b.setAttribute('aria-pressed',i===0?'true':'false');\n b.onclick=function(){render(i);\n  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};\n t.appendChild(b)});\nrender(0);})();", "A systematic shift (unit change, sensor drift) pushes every point the same way (+x). The class-A margin collapses toward the boundary - a very different failure mode than noise, at a similar per-point distance.", "Failure modes", "Inter", "Mean-zero noise scatters points in every direction. Crossings are rare and random, and the average class-A margin barely changes: the cloud gets fuzzy but stays put.", "Noise cloud vs systematic shift", "Pretendard", "Twelve points sit on both sides of a fixed decision boundary. Class A is the group left of the line - its distance to the line is its safety margin.", "all +x", "class A", "class B", "crossed boundary", "decision boundary", "feature x1", "group", "isotropic noise", "mean margin, class A", "move direction", "none", "original", "perturbation type", "perturbed", "points on wrong side", "random, mean ~ 0", "scatter of points around a decision boundary", "systematic shift", "width=device-width,initial-scale=1"], "source_sha256": "465e13f56f1bc677b1c1f68615c8d951b23e334babb2d08e7b8a9d4d5bace904"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"points": [[300, 272], [390, 306.5], [345, 157], [525, 249], [600, 134], [660, 65], [435, 99.5], [570, 318], [690, 157], [270, 122.5], [495, 53.5], [615, 214.5]], "shift": 105}, "claims": [{"id": "systematic-shift-margin", "shown_as": "체계적 이동 뒤 class A 평균 여유(반올림)", "js": "VIZMATH.roundedShiftMargin(points,shift)", "ref": "round(sum([-(p[1]-(387-Rational(414,540)*((p[0]+shift)-210))) for p in points if p[1]-(387-Rational(414,540)*(p[0]-210)) < 0])/sum(1 for p in points if p[1]-(387-Rational(414,540)*(p[0]-210)) < 0))", "value": 44, "tol": 1e-09, "in_asset": "44 px"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+function mean(xs){return sum(xs)/xs.length;}
+function countInBin(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function worstBandGap(ys,x,slope,intercept,band){var center=intercept+slope*x;return Math.max.apply(null,ys.map(function(y){return Math.max(0,Math.abs(y-center)-band);}));}
+function roundedShiftMargin(points,shift){function f(x,y){return y-(387-(414/540)*(x-210));}var margins=[];points.forEach(function(p){if(f(p[0],p[1])<0)margins.push(-f(p[0]+shift,p[1]));});return Math.round(mean(margins));}
+return {sum:sum,mean:mean,countInBin:countInBin,worstBandGap:worstBandGap,roundedShiftMargin:roundedShiftMargin};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "원본", "description_id": "robustness-model-card-v2-state-1-description", "description": "원인: 원본 조건을 선택했습니다. 화면 변화: 기준 점과 결정 경계 사이의 여유를 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 원본 조건의 영향을 확인할 수 있습니다."}, {"label": "등방성 잡음", "description_id": "robustness-model-card-v2-state-2-description", "description": "원인: 등방성 잡음 조건을 선택했습니다. 화면 변화: 평균 0의 사방 흔들림이 경계를 넘는 점을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 등방성 잡음 조건의 영향을 확인할 수 있습니다."}, {"label": "방향성 이동", "description_id": "robustness-model-card-v2-state-3-description", "description": "원인: 방향성 이동 조건을 선택했습니다. 화면 변화: 한 방향 이동 뒤 A 클래스 평균 여유가 44 px로 줄어드는 모습을 봅니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 방향성 이동 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"잡음 구름과 체계적 이동"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

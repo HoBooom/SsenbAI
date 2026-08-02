@@ -1,0 +1,92 @@
+{
+  "id": "permutation-pdp-ale",
+  "title": "permutation importance·PDP·ALE",
+  "body": {
+    "katex": true,
+    "citations": [
+      "UCI-Adult",
+      "sklearn-inspection"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "<span data-color=\"primary\">**어디에 쓰이나요?**</span> — 중요도 막대와 반응 곡선이 비슷해 보여도 도구가 데이터에 가하는 조작은 다릅니다. held-out 의존·강제 grid 평균·관측 구간 효과를 같은 말로 섞지 않을 때 씁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 세 도구의 조작과 측정량부터 분리합니다\n\nPermutation은 열을 섞은 뒤 held-out metric 감소를 반복 측정합니다. 한 번의 음수는 해로운 특징의 증거가 아니므로 평균·표준편차와 기준 성능을 함께 남깁니다."
+      },
+      {
+        "type": "visual",
+        "viz": "permutation-pdp-ale-v1",
+        "caption": "같은 표에 세 가지 다른 조작을 가합니다",
+        "body_md": "이 그림은 같은 표에서 permutation(열 섞기), PDP(grid 값으로 강제), ALE(구간 안 low/high 복사)가 각각 어떤 행을 만드는지 세 갈래로 보여 줍니다.\n\n**[순열 중요도]** 열의 행 순서를 섞어 목표와의 연결을 끊습니다.\n\n**[PDP]** 모든 행의 한 특징을 같은 grid 값으로 강제합니다.\n\n**[ALE]** 관측 bin 안의 행만 두 경계로 복사해 지역 차이를 냅니다.\n\n**판단** — 각 도구가 모델에게 묻는 반사실적 조건이 서로 다르다는 점을 관찰하세요."
+      },
+      {
+        "type": "visual",
+        "viz": "permutation-pdp-ale-v2",
+        "caption": "중요도는 한 번의 값이 아니라 분포입니다",
+        "body_md": "이 그림은 기준 점수에서 여러 번의 섞기 점수, 그리고 감소의 평균·표준편차로 이어지는 단계와 분포를 보여 줍니다.\n\n**[1회 섞기]** 한 번의 우연한 섞기로 f2와 f3 순위가 뒤집힙니다.\n\n**[10회 섞기]** 평균과 표준편차가 나타나 순위와 변동을 함께 봅니다.\n\n**[8회 섞기]** 동결된 notebook의 8회 실측 평균·표준편차에서 작은 음수인 f4가 자체 변동 범위 안임을 확인합니다.\n\n**판단** — 평균이 같아도 반복 변동이 다를 수 있다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "### 상관과 support가 해석 범위를 정합니다\n\n상관 특징은 서로를 대신해 단독 중요도를 작게 만들 수 있습니다. PDP는 한 특징을 모든 행에 강제하므로 support 밖 조합을 만들고, ICE 평균은 반대 방향의 부분집단을 숨길 수 있습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "permutation-pdp-ale-v3",
+        "caption": "단독 섞기와 묶음 섞기의 감소가 다릅니다",
+        "body_md": "이 그림은 A와 B의 상관 관계와, A만/B만/A+B를 섞었을 때의 성능 감소 막대를 함께 보여 줍니다.\n\n**[A만 섞기]** B가 같은 신호를 대신해 감소가 0.136에 머뭅니다.\n\n**[B만 섞기]** A가 대신해 감소가 0.140에 머뭅니다.\n\n**[A+B 묶음]** 두 열을 함께 끊으면 감소가 0.348로 커집니다.\n\n**판단** — 단독 감소의 합보다 묶음 감소가 더 클 수 있다는 점을 관찰하세요."
+      },
+      {
+        "type": "visual",
+        "viz": "permutation-pdp-ale-v4",
+        "caption": "PDP는 여러 ICE 곡선의 평균입니다",
+        "body_md": "이 그림은 여러 개의 ICE 곡선과 그것을 평균한 굵은 PDP 곡선을, 두 부분집단 색으로 겹쳐 보여 줍니다.\n\n**[전체 행]** 상반된 ICE를 평균한 PDP가 평평해지는 모습을 봅니다.\n\n**[집단 A]** 상승하는 ICE 기울기 +0.90을 봅니다.\n\n**[집단 B]** 하락하는 ICE 기울기 -0.90을 봅니다.\n\n**판단** — 평균은 평평해도 부분집단별 곡선의 방향이 서로 반대일 수 있다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "### ALE도 조건부 도구이며 인과 효과가 아닙니다\n\nALE는 관측 bin의 행만 두 경계로 바꾸어 지역 차이를 누적·중심화합니다. 이 장의 코드는 교육용 결정론적 시뮬레이션이며 WDBC의 상관 특징 결과도 비진단 교육 범위를 넘지 않습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "permutation-pdp-ale-v5",
+        "caption": "강제한 grid 값이 실제 분포를 벗어납니다",
+        "body_md": "이 그림은 두 상관 특징의 산점도와, PDP가 만든 수직 합성 행, 그리고 support 밀도를 겹쳐 보여 줍니다.\n\n**[x1=0.0]** 중앙 grid에서 합성 행이 support에 가까움을 봅니다.\n\n**[x1=+1.5]** 양의 극단 grid가 상관 띠 밖 조합을 만듭니다.\n\n**[x1=-1.5]** 음의 극단 grid도 support 밖 행을 만듭니다.\n\n**판단** — 극단 grid에서는 많은 합성 조합이 support 밖에 놓인다는 점을 관찰하세요."
+      },
+      {
+        "type": "visual",
+        "viz": "permutation-pdp-ale-v6",
+        "caption": "구간별 차이를 누적해 곡선을 만듭니다",
+        "body_md": "이 그림은 분위수 구간, 구간 안의 행, 두 경계의 예측, 지역 효과, 누적 곡선의 다섯 단계를 보여 줍니다.\n\n**[1번 구간]** 첫 분위수 구간의 행과 두 경계 예측 차이를 봅니다.\n\n**[2번 구간]** 가운데 구간의 지역 차이가 누적되는 자리를 봅니다.\n\n**[3번 구간]** 마지막 구간 효과를 더한 뒤 중심화한 ALE를 봅니다.\n\n**판단** — 각 bin이 그 구간에 실제로 존재한 행의 다른 특징 값을 유지한다는 점을 관찰하세요."
+      },
+      {
+        "type": "collapse",
+        "title": "심화 — 안정성 보고 항목",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "Permutation 반복 분포, fold·seed별 순위, PDP bootstrap band, ALE bin support를 함께 기록합니다. 상관 cluster에는 묶음 permutation과 feature 제거 재학습을 보조로 쓰되, 어떤 조작도 실제 개입 효과로 부르지 않습니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "<span data-color=\"primary\">**한 줄 정리**</span> — Permutation은 held-out metric 의존, PDP는 강제 grid 평균 반응, ALE는 관측 bin 지역 효과 누적이며 상관·support·반복 불확실성이 해석 경계를 정합니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-permutation-pdp-ale-intro",
+    "permutation-pdp-ale-situation",
+    "permutation-pdp-ale-approach",
+    "permutation-pdp-ale-structure",
+    "permutation-pdp-ale-prompt",
+    "ml-15-02-permutation",
+    "permutation-pdp-ale-bridge",
+    "ml-15-02-pdp-ale",
+    "permutation-pdp-ale-reading",
+    "permutation-pdp-ale-pitfalls"
+  ]
+}

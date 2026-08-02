@@ -1,0 +1,696 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>순서 통계 레일과 순서 부스팅 레일</title>
+<!-- DESIGN v3.1 migration: unchanged legacy fixture/state set; deterministic inline SVG. -->
+<style>
+:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+.stage{min-width:0;max-width:100%}
+.frame{display:none;min-width:0;width:100%;max-width:100%;box-sizing:border-box}.frame.on{display:block}
+.frame svg{width:100%;max-width:100%;height:auto}
+h1,.steps button,.state-description,.math-equivalent{overflow-wrap:anywhere;word-break:normal}
+.steps button{min-width:0;max-width:100%;white-space:normal;text-align:center}
+.state-description{display:none}.state-description.on{display:block}
+.desktop-story{margin:0}.mobile-flow{display:none}
+.mobile-state{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--viz-ink)}
+.mobile-sequence{display:grid;gap:9px;counter-reset:mobile-step}
+.mobile-step{position:relative;border:1px solid var(--viz-hairline);border-left:3px solid var(--viz-primary);border-radius:var(--viz-radius-panel);padding:9px 10px;background:var(--viz-paper)}
+.mobile-step+.mobile-step::before{content:"↓";position:absolute;top:-18px;left:11px;color:var(--viz-muted);font-size:13px;font-weight:900}
+.mobile-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-primary);margin-bottom:4px}
+.mobile-step p{margin:0;font-size:13px;line-height:1.55;color:var(--viz-ink)}
+.mobile-decision{border-left-color:var(--viz-accent);background:var(--viz-cream)}
+.mobile-decision .mobile-key{color:var(--viz-accent)}
+.mobile-receipt{margin-top:12px;border:1px solid var(--viz-ink);border-radius:var(--viz-radius-panel);padding:10px;background:var(--viz-paper)}
+.mobile-receipt h2{font-size:14px;line-height:1.4;margin:0 0 7px}
+.receipt-formula{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:7px 8px;background:var(--viz-cream);font-size:13px;line-height:1.45}
+.receipt-formula math{font-size:14px}.receipt-formula span{font-weight:800;font-variant-numeric:tabular-nums}
+.receipt-weights{display:flex;gap:6px 10px;flex-wrap:wrap;margin:0 0 7px;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}.receipt-weights span{width:100%;font-weight:800;color:var(--viz-muted)}.receipt-weights strong{font-size:13px}
+.receipt-rows{display:grid}.receipt-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;row-gap:1px;padding:5px 2px;border-top:1px solid var(--viz-hairline);font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+.receipt-row:first-child{border-top:0}.receipt-label{grid-column:1;grid-row:1;font-weight:800}.receipt-expression{grid-column:1;grid-row:2;color:var(--viz-muted);font-size:12px;overflow-wrap:anywhere}.receipt-row strong{grid-column:2;grid-row:1/3;align-self:center;font-size:14px;text-align:right}
+.receipt-total{border-top-color:var(--viz-ink);color:var(--viz-accent)}
+.mobile-evidence-board{margin-top:7px;border-top:1px solid var(--viz-hairline);padding-top:6px}
+.mobile-evidence-board h3{font-size:13px;line-height:1.4;margin:0 0 3px}
+.evidence-order{font-size:12px!important;line-height:1.35!important;color:var(--viz-muted)!important;margin:0 0 5px!important}
+.evidence-row{display:grid;grid-template-columns:54px minmax(0,1fr);gap:6px;border-top:1px solid var(--viz-hairline);padding:3px 0}.evidence-row:first-of-type{border-top:0}
+.evidence-row-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-muted)}
+.evidence-items{display:block;min-width:0;font-size:12px;line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.evidence-item{display:inline;font-size:12px;line-height:1.4}.evidence-item+.evidence-item::before{content:" · ";color:var(--viz-muted)}
+.has-evidence .mobile-state{margin-bottom:5px;font-size:12px;line-height:1.35}
+.has-evidence .mobile-sequence{gap:4px}
+.has-evidence .mobile-step{padding:5px 7px}
+.has-evidence .mobile-step+.mobile-step::before{display:none}
+.has-evidence .mobile-step:not(:nth-child(2)){display:grid;grid-template-columns:70px minmax(0,1fr);gap:5px}
+.has-evidence .mobile-key{margin-bottom:2px}
+.has-evidence .mobile-step:not(:nth-child(2)) .mobile-key{margin:0}
+.has-evidence .mobile-step p{font-size:12px;line-height:1.4}
+.has-evidence .mobile-evidence-board{margin-top:4px;padding-top:4px}
+.has-evidence .mobile-evidence-board h3{margin-bottom:1px}
+.has-evidence .evidence-order{margin-bottom:3px!important}
+.math-equivalent{border-left:3px solid var(--viz-primary);padding:8px 10px;margin:10px 0;color:var(--viz-muted);font-size:13px;line-height:1.65}
+@media(max-width:510px){.stage{display:none}.desktop-story{display:none}.mobile-flow{display:block}.note{margin-top:0}.receipt-asset .math-equivalent{display:none}}
+@media(max-width:260px){body{padding-inline:10px}.steps{gap:6px}.steps button{padding:6px 9px}.has-evidence .evidence-row{display:block}.has-evidence .evidence-row-key{display:inline;margin-right:6px}.has-evidence .evidence-items{display:inline}}
+</style></head><body>
+<p class="kicker">CatBoost 범주형 처리</p>
+<h1>순서 통계 레일과 순서 부스팅 레일</h1>
+<div class="steps" role="group" aria-label="순서 통계 레일과 순서 부스팅 레일 상태 선택"><button type="button" data-s="ordered-statistics" data-en="ordered statistics" aria-pressed="true" aria-describedby="ml-09-04-two-rails-ordered-statistics-description">순서 통계</button><button type="button" data-s="ordered-boosting" data-en="ordered boosting" aria-pressed="false" aria-describedby="ml-09-04-two-rails-ordered-boosting-description">순서 부스팅</button></div>
+<div class="stage" role="region" aria-label="순서 통계 레일과 순서 부스팅 레일 시각자료"><div class="frame on" data-s="ordered-statistics"><svg role="img" aria-label="순서 통계 레일과 순서 부스팅 레일 — ordered-통계" aria-describedby="ml-09-04-two-rails-ordered-statistics-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="ordered-statistics-figure_1">
+  <g id="ordered-statistics-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="ordered-statistics-axes_1">
+   <g id="ordered-statistics-line2d_1">
+    <path d="M 596.16 406.8
+L 596.16 180
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: none; stroke-dasharray: 8.8,6.6; stroke-dashoffset: 0; stroke: var(--viz-muted); stroke-width: 2.2"/>
+   </g>
+   <g id="ordered-statistics-line2d_2">
+    <path d="M 702 223.2
+L 739.08 154.8
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: none; stroke-dasharray: 7.2,5.4; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 1.8"/>
+   </g>
+   <g id="ordered-statistics-line2d_3">
+    <path d="M 713.88 196.2
+L 735.48 174.6
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 3; stroke-linecap: square"/>
+   </g>
+   <g id="ordered-statistics-line2d_4">
+    <path d="M 713.88 174.6
+L 735.48 196.2
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 3; stroke-linecap: square"/>
+   </g>
+   <g id="ordered-statistics-patch_2">
+    <path d="M 86.4 266.4
+L 199.44 266.4
+L 199.44 194.4
+L 86.4 194.4
+z
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="ordered-statistics-patch_3">
+    <path d="M 213.84 266.4
+L 326.88 266.4
+L 326.88 194.4
+L 213.84 194.4
+z
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="ordered-statistics-patch_4">
+    <path d="M 341.28 266.4
+L 454.32 266.4
+L 454.32 194.4
+L 341.28 194.4
+z
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="ordered-statistics-patch_5">
+    <path d="M 468.72 266.4
+L 581.76 266.4
+L 581.76 194.4
+L 468.72 194.4
+z
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="ordered-statistics-patch_6">
+    <path d="M 596.16 266.4
+L 709.2 266.4
+L 709.2 194.4
+L 596.16 194.4
+z
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 3; stroke-linejoin: miter"/>
+   </g>
+   <g id="ordered-statistics-patch_7">
+    <path d="M 723.6 266.4
+L 836.64 266.4
+L 836.64 194.4
+L 723.6 194.4
+z
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="ordered-statistics-patch_8">
+    <path d="M 544.68 165.6
+L 760.68 165.6
+L 760.68 115.2
+L 544.68 115.2
+z
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="ordered-statistics-patch_9">
+    <path d="M 165.6 397.8
+L 410.4 397.8
+L 410.4 336.6
+L 165.6 336.6
+z
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="ordered-statistics-patch_10">
+    <path d="M 482.4 397.8
+L 640.8 397.8
+L 640.8 336.6
+L 482.4 336.6
+z
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="ordered-statistics-patch_11">
+    <path d="M 698.4 397.8
+L 828 397.8
+L 828 336.6
+L 698.4 336.6
+z
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="ordered-statistics-patch_12">
+    <path d="M 142.92 194.4
+Q 365.4 180 585.871741 165.729984
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 1.8; stroke-linecap: round"/>
+    <path d="M 581.338831 163.818773
+L 585.871741 165.729984
+L 581.623026 168.209586
+z
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 1.8; stroke-linecap: round"/>
+   </g>
+   <g id="ordered-statistics-patch_13">
+    <path d="M 397.8 194.4
+Q 492.84 180 585.890248 165.901478
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 1.8; stroke-linecap: round"/>
+    <path d="M 581.210328 164.385447
+L 585.890248 165.901478
+L 581.869472 168.735795
+z
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 1.8; stroke-linecap: round"/>
+   </g>
+   <g id="ordered-statistics-patch_14">
+    <path d="M 652.68 165.6
+Q 652.68 178.2 652.68 188.340325
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.2; stroke-linecap: round"/>
+    <path d="M 655.08 183.540325
+L 652.68 188.340325
+L 650.28 183.540325
+z
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 2.2; stroke-linecap: round"/>
+   </g>
+   <g id="ordered-statistics-patch_15">
+    <path d="M 410.4 367.2
+Q 446.4 367.2 480.946556 367.2
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.3; stroke-linecap: round"/>
+    <path d="M 476.146556 364.8
+L 480.946556 367.2
+L 476.146556 369.6
+z
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-width: 1.3; stroke-linecap: round"/>
+   </g>
+   <g id="ordered-statistics-patch_16">
+    <path d="M 640.8 367.2
+Q 669.6 367.2 696.946556 367.2
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.3; stroke-linecap: round"/>
+    <path d="M 692.146556 364.8
+L 696.946556 367.2
+L 692.146556 369.6
+z
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-width: 1.3; stroke-linecap: round"/>
+   </g>
+   <g id="ordered-statistics-patch_17">
+    <path d="M 270.36 266.4
+Q 293.58 301.32 315.995214 335.029702
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.3; stroke-linecap: round"/>
+    <path d="M 315.390856 330.147618
+L 315.995214 335.029702
+L 311.726932 332.583939
+z
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-width: 1.3; stroke-linecap: round"/>
+   </g>
+   <g id="ordered-statistics-patch_18">
+    <path d="M 652.68 266.4
+Q 607.14 301.32 562.753389 335.355583
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.3; stroke-linecap: round"/>
+    <path d="M 567.583729 334.424017
+L 562.753389 335.355583
+L 564.906341 330.932372
+z
+" clip-path="url(#ordered-statistics-p1d96caeb3b)" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-width: 1.3; stroke-linecap: round"/>
+   </g>
+   <g id="ordered-statistics-text_1">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="142.92" y="211.339063" transform="rotate(-0 142.92 211.339063)">r1</text>
+   </g>
+   <g id="ordered-statistics-text_2">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="142.92" y="233.933437" transform="rotate(-0 142.92 233.933437)">기술 값 — payg</text>
+   </g>
+   <g id="ordered-statistics-text_3">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="142.92" y="255.979062" transform="rotate(-0 142.92 255.979062)">y=1</text>
+   </g>
+   <g id="ordered-statistics-text_4">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="270.36" y="211.339063" transform="rotate(-0 270.36 211.339063)">r2</text>
+   </g>
+   <g id="ordered-statistics-text_5">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="270.36" y="233.446875" transform="rotate(-0 270.36 233.446875)">기술 값 — contract</text>
+   </g>
+   <g id="ordered-statistics-text_6">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="270.36" y="256.028281" transform="rotate(-0 270.36 256.028281)">y=0</text>
+   </g>
+   <g id="ordered-statistics-text_7">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="397.8" y="211.339063" transform="rotate(-0 397.8 211.339063)">r3</text>
+   </g>
+   <g id="ordered-statistics-text_8">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="397.8" y="233.933437" transform="rotate(-0 397.8 233.933437)">기술 값 — payg</text>
+   </g>
+   <g id="ordered-statistics-text_9">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="397.8" y="256.028281" transform="rotate(-0 397.8 256.028281)">y=0</text>
+   </g>
+   <g id="ordered-statistics-text_10">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="525.24" y="211.339063" transform="rotate(-0 525.24 211.339063)">r4</text>
+   </g>
+   <g id="ordered-statistics-text_11">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="525.24" y="233.998125" transform="rotate(-0 525.24 233.998125)">기술 값 — vip</text>
+   </g>
+   <g id="ordered-statistics-text_12">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="525.24" y="255.979062" transform="rotate(-0 525.24 255.979062)">y=1</text>
+   </g>
+   <g id="ordered-statistics-text_13">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="652.68" y="211.339063" transform="rotate(-0 652.68 211.339063)">r5</text>
+   </g>
+   <g id="ordered-statistics-text_14">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="652.68" y="233.933437" transform="rotate(-0 652.68 233.933437)">기술 값 — payg</text>
+   </g>
+   <g id="ordered-statistics-text_15">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="652.68" y="255.979062" transform="rotate(-0 652.68 255.979062)">y=1</text>
+   </g>
+   <g id="ordered-statistics-text_16">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="780.12" y="211.339063" transform="rotate(-0 780.12 211.339063)">r6</text>
+   </g>
+   <g id="ordered-statistics-text_17">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="780.12" y="233.446875" transform="rotate(-0 780.12 233.446875)">기술 값 — contract</text>
+   </g>
+   <g id="ordered-statistics-text_18">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="780.12" y="255.979062" transform="rotate(-0 780.12 255.979062)">y=1</text>
+   </g>
+   <g id="ordered-statistics-text_19">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="585.36" y="294.898281" transform="rotate(-0 585.36 294.898281)">접두사(prefix)</text>
+   </g>
+   <g id="ordered-statistics-text_20">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="606.96" y="294.392969" transform="rotate(-0 606.96 294.392969)">현재 -&gt;</text>
+   </g>
+   <g id="ordered-statistics-text_21">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="652.68" y="143.700781" transform="rotate(-0 652.68 143.700781)">기술 값 — CTR = 0.500</text>
+   </g>
+   <g id="ordered-statistics-text_22">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="739.08" y="172.198438" transform="rotate(-0 739.08 172.198438)">자기 y 차단</text>
+   </g>
+   <g id="ordered-statistics-text_23">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="288" y="359.278125" transform="rotate(-0 288 359.278125)">접두사(prefix) 모델</text>
+   </g>
+   <g id="ordered-statistics-text_24">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="288" y="383.758125" transform="rotate(-0 288 383.758125)">(행 1-4)</text>
+   </g>
+   <g id="ordered-statistics-text_25">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="561.6" y="359.213437" transform="rotate(-0 561.6 359.213437)">기술 값 — gradient</text>
+   </g>
+   <g id="ordered-statistics-text_26">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="561.6" y="383.616562" transform="rotate(-0 561.6 383.616562)">g 용 r5</text>
+   </g>
+   <g id="ordered-statistics-text_27">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="763.2" y="371.097969" transform="rotate(-0 763.2 371.097969)">트리(tree)</text>
+   </g>
+   <g id="ordered-statistics-text_28">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">순서 통계 레일과 순서 부스팅 레일</text>
+   </g>
+   <g id="ordered-statistics-text_29">
+    <text style="font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="87.201563" transform="rotate(-0 460.8 87.201563)">위 레일 활성: 범주(category) -&gt; ordered CTR (사전값 행 만)</text>
+   </g>
+   <g id="ordered-statistics-text_30">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 순서 통계 레일과 순서 부스팅 레일의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="ordered-statistics-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-s="ordered-boosting"><svg role="img" aria-label="순서 통계 레일과 순서 부스팅 레일 — ordered-부스팅(boosting)" aria-describedby="ml-09-04-two-rails-ordered-boosting-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="ordered-boosting-figure_1">
+  <g id="ordered-boosting-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="ordered-boosting-axes_1">
+   <g id="ordered-boosting-line2d_1">
+    <path d="M 596.16 406.8
+L 596.16 180
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: none; stroke-dasharray: 8.8,6.6; stroke-dashoffset: 0; stroke: var(--viz-muted); stroke-width: 2.2"/>
+   </g>
+   <g id="ordered-boosting-line2d_2">
+    <path d="M 631.08 266.4
+L 360 336.24
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: none; stroke-dasharray: 7.2,5.4; stroke-dashoffset: 0; stroke: var(--viz-orange); stroke-width: 1.8"/>
+   </g>
+   <g id="ordered-boosting-line2d_3">
+    <path d="M 445.14 312.12
+L 466.74 290.52
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 3; stroke-linecap: square"/>
+   </g>
+   <g id="ordered-boosting-line2d_4">
+    <path d="M 445.14 290.52
+L 466.74 312.12
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: none; stroke: var(--viz-orange); stroke-width: 3; stroke-linecap: square"/>
+   </g>
+   <g id="ordered-boosting-patch_2">
+    <path d="M 86.4 266.4
+L 199.44 266.4
+L 199.44 194.4
+L 86.4 194.4
+z
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="ordered-boosting-patch_3">
+    <path d="M 213.84 266.4
+L 326.88 266.4
+L 326.88 194.4
+L 213.84 194.4
+z
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="ordered-boosting-patch_4">
+    <path d="M 341.28 266.4
+L 454.32 266.4
+L 454.32 194.4
+L 341.28 194.4
+z
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="ordered-boosting-patch_5">
+    <path d="M 468.72 266.4
+L 581.76 266.4
+L 581.76 194.4
+L 468.72 194.4
+z
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="ordered-boosting-patch_6">
+    <path d="M 596.16 266.4
+L 709.2 266.4
+L 709.2 194.4
+L 596.16 194.4
+z
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-orange); stroke-width: 3; stroke-linejoin: miter"/>
+   </g>
+   <g id="ordered-boosting-patch_7">
+    <path d="M 723.6 266.4
+L 836.64 266.4
+L 836.64 194.4
+L 723.6 194.4
+z
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="ordered-boosting-patch_8">
+    <path d="M 544.68 165.6
+L 760.68 165.6
+L 760.68 115.2
+L 544.68 115.2
+z
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-faint); stroke-width: 1.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="ordered-boosting-patch_9">
+    <path d="M 165.6 397.8
+L 410.4 397.8
+L 410.4 336.6
+L 165.6 336.6
+z
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="ordered-boosting-patch_10">
+    <path d="M 482.4 397.8
+L 640.8 397.8
+L 640.8 336.6
+L 482.4 336.6
+z
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="ordered-boosting-patch_11">
+    <path d="M 698.4 397.8
+L 828 397.8
+L 828 336.6
+L 698.4 336.6
+z
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-primary); stroke-width: 2.6; stroke-linejoin: miter"/>
+   </g>
+   <g id="ordered-boosting-patch_12">
+    <path d="M 142.92 194.4
+Q 365.4 180 586.429591 165.693878
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.3; stroke-linecap: round"/>
+    <path d="M 581.896681 163.782666
+L 586.429591 165.693878
+L 582.180876 168.173479
+z
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-width: 1.3; stroke-linecap: round"/>
+   </g>
+   <g id="ordered-boosting-patch_13">
+    <path d="M 397.8 194.4
+Q 492.84 180 586.442957 165.817734
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.3; stroke-linecap: round"/>
+    <path d="M 581.763037 164.301703
+L 586.442957 165.817734
+L 582.422181 168.652052
+z
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-width: 1.3; stroke-linecap: round"/>
+   </g>
+   <g id="ordered-boosting-patch_14">
+    <path d="M 652.68 165.6
+Q 652.68 178.2 652.68 189.346556
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.3; stroke-linecap: round"/>
+    <path d="M 655.08 184.546556
+L 652.68 189.346556
+L 650.28 184.546556
+z
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: var(--viz-faint); stroke: var(--viz-faint); stroke-width: 1.3; stroke-linecap: round"/>
+   </g>
+   <g id="ordered-boosting-patch_15">
+    <path d="M 410.4 367.2
+Q 446.4 367.2 479.940325 367.2
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.2; stroke-linecap: round"/>
+    <path d="M 475.140325 364.8
+L 479.940325 367.2
+L 475.140325 369.6
+z
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 2.2; stroke-linecap: round"/>
+   </g>
+   <g id="ordered-boosting-patch_16">
+    <path d="M 640.8 367.2
+Q 669.6 367.2 695.940325 367.2
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.2; stroke-linecap: round"/>
+    <path d="M 691.140325 364.8
+L 695.940325 367.2
+L 691.140325 369.6
+z
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 2.2; stroke-linecap: round"/>
+   </g>
+   <g id="ordered-boosting-patch_17">
+    <path d="M 270.36 266.4
+Q 293.58 301.32 315.685682 334.564203
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 1.8; stroke-linecap: round"/>
+    <path d="M 315.081323 329.682119
+L 315.685682 334.564203
+L 311.417399 332.118439
+z
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 1.8; stroke-linecap: round"/>
+   </g>
+   <g id="ordered-boosting-patch_18">
+    <path d="M 652.68 266.4
+Q 607.14 301.32 563.197 335.015423
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: none; stroke: var(--viz-primary); stroke-width: 1.8; stroke-linecap: round"/>
+    <path d="M 568.02734 334.083857
+L 563.197 335.015423
+L 565.349952 330.592211
+z
+" clip-path="url(#ordered-boosting-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 1.8; stroke-linecap: round"/>
+   </g>
+   <g id="ordered-boosting-text_1">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="142.92" y="211.339063" transform="rotate(-0 142.92 211.339063)">r1</text>
+   </g>
+   <g id="ordered-boosting-text_2">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="142.92" y="233.933437" transform="rotate(-0 142.92 233.933437)">기술 값 — payg</text>
+   </g>
+   <g id="ordered-boosting-text_3">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="142.92" y="255.979062" transform="rotate(-0 142.92 255.979062)">y=1</text>
+   </g>
+   <g id="ordered-boosting-text_4">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="270.36" y="211.339063" transform="rotate(-0 270.36 211.339063)">r2</text>
+   </g>
+   <g id="ordered-boosting-text_5">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="270.36" y="233.446875" transform="rotate(-0 270.36 233.446875)">기술 값 — contract</text>
+   </g>
+   <g id="ordered-boosting-text_6">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="270.36" y="256.028281" transform="rotate(-0 270.36 256.028281)">y=0</text>
+   </g>
+   <g id="ordered-boosting-text_7">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="397.8" y="211.339063" transform="rotate(-0 397.8 211.339063)">r3</text>
+   </g>
+   <g id="ordered-boosting-text_8">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="397.8" y="233.933437" transform="rotate(-0 397.8 233.933437)">기술 값 — payg</text>
+   </g>
+   <g id="ordered-boosting-text_9">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="397.8" y="256.028281" transform="rotate(-0 397.8 256.028281)">y=0</text>
+   </g>
+   <g id="ordered-boosting-text_10">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="525.24" y="211.339063" transform="rotate(-0 525.24 211.339063)">r4</text>
+   </g>
+   <g id="ordered-boosting-text_11">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="525.24" y="233.998125" transform="rotate(-0 525.24 233.998125)">기술 값 — vip</text>
+   </g>
+   <g id="ordered-boosting-text_12">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="525.24" y="255.979062" transform="rotate(-0 525.24 255.979062)">y=1</text>
+   </g>
+   <g id="ordered-boosting-text_13">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="652.68" y="211.339063" transform="rotate(-0 652.68 211.339063)">r5</text>
+   </g>
+   <g id="ordered-boosting-text_14">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="652.68" y="233.933437" transform="rotate(-0 652.68 233.933437)">기술 값 — payg</text>
+   </g>
+   <g id="ordered-boosting-text_15">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="652.68" y="255.979062" transform="rotate(-0 652.68 255.979062)">y=1</text>
+   </g>
+   <g id="ordered-boosting-text_16">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="780.12" y="211.339063" transform="rotate(-0 780.12 211.339063)">r6</text>
+   </g>
+   <g id="ordered-boosting-text_17">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="780.12" y="233.446875" transform="rotate(-0 780.12 233.446875)">기술 값 — contract</text>
+   </g>
+   <g id="ordered-boosting-text_18">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="780.12" y="255.979062" transform="rotate(-0 780.12 255.979062)">y=1</text>
+   </g>
+   <g id="ordered-boosting-text_19">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="585.36" y="294.898281" transform="rotate(-0 585.36 294.898281)">접두사(prefix)</text>
+   </g>
+   <g id="ordered-boosting-text_20">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-orange)" x="606.96" y="294.392969" transform="rotate(-0 606.96 294.392969)">현재 -&gt;</text>
+   </g>
+   <g id="ordered-boosting-text_21">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="652.68" y="143.700781" transform="rotate(-0 652.68 143.700781)">기술 값 — CTR = 0.500</text>
+   </g>
+   <g id="ordered-boosting-text_22">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="288" y="359.278125" transform="rotate(-0 288 359.278125)">접두사(prefix) 모델</text>
+   </g>
+   <g id="ordered-boosting-text_23">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="288" y="383.758125" transform="rotate(-0 288 383.758125)">(행 1-4)</text>
+   </g>
+   <g id="ordered-boosting-text_24">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="561.6" y="359.213437" transform="rotate(-0 561.6 359.213437)">기술 값 — gradient</text>
+   </g>
+   <g id="ordered-boosting-text_25">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="561.6" y="383.616562" transform="rotate(-0 561.6 383.616562)">g 용 r5</text>
+   </g>
+   <g id="ordered-boosting-text_26">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="763.2" y="371.097969" transform="rotate(-0 763.2 371.097969)">트리(tree)</text>
+   </g>
+   <g id="ordered-boosting-text_27">
+    <text style="font-weight: 700; font-size: 10px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="417.6" y="301.822656" transform="rotate(-0 417.6 301.822656)">자기 y는 모델에 포함되지 않음</text>
+   </g>
+   <g id="ordered-boosting-text_28">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">순서 통계 레일과 순서 부스팅 레일</text>
+   </g>
+   <g id="ordered-boosting-text_29">
+    <text style="font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="87.201563" transform="rotate(-0 460.8 87.201563)">아래 레일 활성: 접두사(prefix) 모델 -&gt; gradient -&gt; 트리(tree)</text>
+   </g>
+   <g id="ordered-boosting-text_30">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 순서 통계 레일과 순서 부스팅 레일의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="ordered-boosting-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div>
+<div class="note" id="state-descriptions" aria-live="polite"><div class="state-description on" id="ml-09-04-two-rails-ordered-statistics-description" data-s="ordered-statistics"><p class="desktop-story">원인: 현재 행 이전의 같은 범주 라벨만 CTR에 쓰기 때문입니다. 화면: 통계 레일에 사전값와 접두사 누적기가 표시됩니다. 판단: 입력 통계 단계에서 자기 라벨을 차단함을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>순서 통계</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>현재 행 이전의 같은 범주 라벨만 CTR에 쓰기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>통계 레일에 사전값와 접두사 누적기가 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">기술 값 — CTR = 0.500</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">y=1</span><span class="evidence-item">y=0</span><span class="evidence-item">y=0</span><span class="evidence-item">y=1</span><span class="evidence-item">y=1</span><span class="evidence-item">y=1</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">(행 1-4)</span><span class="evidence-item">g 용 r5</span><span class="evidence-item">트리(tree)</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>입력 통계 단계에서 자기 라벨을 차단함을 확인할 수 있습니다.</p></div></div></div></div><div class="state-description" id="ml-09-04-two-rails-ordered-boosting-description" data-s="ordered-boosting" hidden><p class="desktop-story">원인: 현재 행의 gradient를 그 행보다 앞선 모델로 계산하기 때문입니다. 화면: 부스팅 레일에 접두사 학습 모델과 gradient가 표시됩니다. 판단: 모델 학습 단계에서도 순서 누수를 막아야 함을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>순서 부스팅</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>현재 행의 gradient를 그 행보다 앞선 모델로 계산하기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>부스팅 레일에 접두사 학습 모델과 gradient가 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">기술 값 — CTR = 0.500</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">y=1</span><span class="evidence-item">y=0</span><span class="evidence-item">y=0</span><span class="evidence-item">y=1</span><span class="evidence-item">y=1</span><span class="evidence-item">y=1</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">(행 1-4)</span><span class="evidence-item">g 용 r5</span><span class="evidence-item">트리(tree)</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>모델 학습 단계에서도 순서 누수를 막아야 함을 확인할 수 있습니다.</p></div></div></div></div></div>
+<p class="math-equivalent" aria-label="수식과 수치의 텍스트 표현"><strong>수치 확인</strong> — 현재 payg 행의 접두사(prefix) CTR을 fixture에서 다시 계산한 기준값은 0.5입니다.</p>
+<script type="application/json" id="viz-language-en">{"title_en": "ordered statistics 레일과 ordered boosting 레일", "section_en": "catboost-categorical", "states": [{"id": "ordered-statistics", "label_en": "ordered statistics", "alt_en": "The ordered-statistics rail: the current row's CTR uses only prior same-category rows, not its own y."}, {"id": "ordered-boosting", "label_en": "ordered boosting", "alt_en": "The ordered-boosting rail: a prefix-trained model makes the gradient, so the current y never trains its own scorer."}], "learner_strings_en": ["(rows 1-4)", "CTR = 0.500", "bottom rail active: prefix model -> gradient -> tree", "contract", "current ->", "g for r5", "gradient", "ordered statistics 레일과 ordered boosting 레일", "ordered-boosting", "ordered-statistics", "own y blocked", "own y not in model", "payg", "prefix", "prefix model", "r1", "r2", "r3", "r4", "r5", "r6", "top rail active: category -> ordered CTR (prior rows only)", "tree", "vip", "y=0", "y=1", "원인: 현재 행 이전의 같은 범주 라벨만 CTR에 쓰기 때문입니다. 화면: 통계 레일에 prior와 접두사 counter가 표시됩니다. 판단: 입력 통계 단계에서 자기 라벨을 차단함을 확인할 수 있습니다.", "원인: 현재 행의 gradient를 그 행보다 앞선 모델로 계산하기 때문입니다. 화면: 부스팅 레일에 prefix-trained model과 gradient가 표시됩니다. 판단: 모델 학습 단계에서도 순서 누수를 막아야 함을 확인할 수 있습니다."], "legacy_source": "src/ml-09-04-two-rails.py"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"positive_before": 1, "total_before": 2, "prior": 0.5}, "claims": [{"id": "current-prefix-rate", "shown_as": "현재 payg 행의 prefix CTR", "js": "VIZMATH.smoothedRate(positive_before,total_before,prior)", "ref": "(positive_before+prior)/(total_before+2*prior)", "value": 0.5, "tol": 1e-09, "in_asset": "CTR = 0.500"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function mean(xs){return xs.reduce(function(a,b){return a+b;},0)/xs.length;}
+function mse(a,b){return mean(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+function sigmoid(z){return 1/(1+Math.exp(-z));}
+function firstRound(eta,target,maxRound){for(var n=1;n<=maxRound;n++){if(1-Math.pow(1-eta,n)>=target)return n;}return null;}
+function gain(gl,hl,gr,hr,lam,gamma){var s=function(g,h){return g*g/(h+lam);};return .5*(s(gl,hl)+s(gr,hr)-s(gl+gr,hl+hr))-gamma;}
+function bestHistGain(gs,hs,lam){var best=-Infinity;for(var k=0;k<gs.length-1;k++){var gl=gs.slice(0,k+1).reduce(function(a,b){return a+b;},0),hl=hs.slice(0,k+1).reduce(function(a,b){return a+b;},0),gr=gs.slice(k+1).reduce(function(a,b){return a+b;},0),hr=hs.slice(k+1).reduce(function(a,b){return a+b;},0);best=Math.max(best,gain(gl,hl,gr,hr,lam,0));}return best;}
+function binCount(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function smoothedRate(pos,total,prior){return (pos+prior)/(total+2*prior);}
+function argmin1(xs){var k=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[k])k=i;return k+1;}
+function stopRound(losses,patience,minDelta){var best=Infinity,stale=0;for(var i=0;i<losses.length;i++){if(losses[i]<best-minDelta){best=losses[i];stale=0;}else{stale++;if(stale>=patience)return i+1;}}return losses.length;}
+function bestFeasibleTrees(rows,cap,floor){var ok=rows.filter(function(r){return r[0]<=cap&&r[1]>=floor;});ok.sort(function(a,b){return b[1]-a[1];});return ok[0][2];}
+function psi(ref,live){var sr=ref.reduce(function(a,b){return a+b;},0),sl=live.reduce(function(a,b){return a+b;},0),z=0;for(var i=0;i<ref.length;i++){var p=ref[i]/sr,q=live[i]/sl;z+=(q-p)*Math.log(q/p);}return z;}
+return {mean:mean,mse:mse,sigmoid:sigmoid,firstRound:firstRound,gain:gain,bestHistGain:bestHistGain,binCount:binCount,smoothedRate:smoothedRate,argmin1:argmin1,stopRound:stopRound,bestFeasibleTrees:bestFeasibleTrees,psi:psi};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll(".steps button"),fs=document.querySelectorAll(".frame"),ds=document.querySelectorAll(".state-description");bs.forEach(function(b){b.onclick=function(){bs.forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false");});fs.forEach(function(f){f.classList.toggle("on",f.dataset.s===b.dataset.s);});ds.forEach(function(d){var active=d.dataset.s===b.dataset.s;d.classList.toggle("on",active);d.hidden=!active;});};});})();</script>
+</body></html>

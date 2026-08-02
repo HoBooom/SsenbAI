@@ -1,0 +1,87 @@
+<!-- Purpose: show that the PDP is the pointwise mean of individual ICE curves, so a flat PDP can hide two subgroups whose curves move in opposite directions. Data source: hardcoded fixture, deterministic (6 ICE curves; PDP computed as their mean). No randomness. -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>PDP average with ICE fan</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:17px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px 12px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.cell .v.t{font-size:15px}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+</style></head><body>
+<div class="kicker">Explainability &middot; the mean can lie</div>
+<h1>PDP is the mean of the ICE fan</h1>
+<div class="steps" id="tabs" role="group" aria-label="which rows to highlight"></div>
+<div class="legend">
+<span><span class="sw" style="background:var(--viz-primary)"></span>group A ICE</span>
+<span><span class="sw" style="background:var(--viz-orange)"></span>group B ICE</span>
+<span><span class="sw" style="background:var(--viz-accent)"></span>PDP (mean of all ICE)</span>
+</div>
+<div class="stage"><svg viewBox="0 0 720 226" role="img" aria-label="six ICE curves diverging while their PDP mean stays flat"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">PDP slope / unit x</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">highlighted ICE slope</div><div class="v t" id="r2">-</div></div>
+<div class="cell"><div class="k">fan spread at x = 2</div><div class="v" id="r3">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>(function(){
+var X=[-2,-1,0,1,2];
+var A=[[-1.7,-0.9,0.1,1.0,1.9],[-1.5,-0.7,0.3,1.2,2.1],[-1.9,-1.1,-0.1,0.8,1.7]]; /* rising, slope +0.90 */
+var B=[[1.8,1.0,0.0,-0.9,-1.8],[2.0,1.2,0.2,-0.7,-1.6],[1.6,0.8,-0.2,-1.1,-2.0]]; /* falling, slope -0.90 */
+var PDP=X.map(function(_,j){var s=0;A.forEach(function(c){s+=c[j]});B.forEach(function(c){s+=c[j]});return s/6}); /* = 0.05 flat */
+var S=[
+ {aCol:"var(--viz-primary)",aW:1.8,aOp:.7,bCol:"var(--viz-orange)",bW:1.8,bOp:.7,slope:"+0.90 / −0.90",
+  note:"The heavy line is the PDP: the pointwise mean of all 6 ICE curves. It sits flat at "+PDP[0].toFixed(2)+" — yet not a single row behaves flatly. The average has manufactured a response no customer actually has."},
+ {aCol:"var(--viz-primary)",aW:2.6,aOp:1,bCol:"var(--viz-hairline)",bW:1.6,bOp:1,slope:"+0.90",
+  note:"Group A rows rise steadily: slope +0.90 per unit of x. For these rows the feature strongly increases the prediction."},
+ {aCol:"var(--viz-hairline)",aW:1.6,aOp:1,bCol:"var(--viz-orange)",bW:2.6,bOp:1,slope:"−0.90",
+  note:"Group B falls at −0.90, cancelling group A exactly in the average. A flat PDP can hide two opposite subpopulations — always look at the ICE fan before trusting the mean curve."}];
+var X0=60,XW=157.5,YC=113,YK=42;
+function px(x){return X0+(x+2)*XW}
+function py(v){return YC-v*YK}
+function line(c,col,w,op){
+ return '<polyline points="'+c.map(function(v,j){return px(X[j]).toFixed(1)+','+py(v).toFixed(1)}).join(' ')+'" fill="none" stroke="'+col+'" stroke-width="'+w+'" opacity="'+op+'" stroke-linecap="round" style="transition:all .3s"/>';
+}
+function render(k){
+ var st=S[k],g="";
+ X.forEach(function(x){g+='<line x1="'+px(x)+'" y1="26" x2="'+px(x)+'" y2="200" stroke="var(--viz-hairline)" stroke-width="1"/>'
+  +'<text x="'+px(x)+'" y="216" font-size="11" font-weight="600" text-anchor="middle" fill="var(--viz-muted)">'+x+'</text>'});
+ g+='<line x1="'+(X0-14)+'" y1="'+YC+'" x2="'+(px(2)+14)+'" y2="'+YC+'" stroke="var(--viz-ink)" stroke-width="1.2"/>'
+  +'<text x="'+(X0-20)+'" y="'+(YC+4)+'" font-size="11" font-weight="600" text-anchor="end" fill="var(--viz-muted)">0</text>';
+ A.forEach(function(c){g+=line(c,st.aCol,st.aW,st.aOp)});
+ B.forEach(function(c){g+=line(c,st.bCol,st.bW,st.bOp)});
+ g+=line(PDP,"var(--viz-accent)",3.5,1);
+ PDP.forEach(function(v,j){g+='<circle cx="'+px(X[j]).toFixed(1)+'" cy="'+py(v).toFixed(1)+'" r="8" fill="var(--viz-accent)" stroke="#fff" stroke-width="2"/>'});
+ g+='<text x="'+(px(2)+18)+'" y="'+(py(PDP[4])+4).toFixed(1)+'" font-size="11.5" font-weight="800" fill="var(--viz-accent)">PDP</text>';
+ document.getElementById('g').innerHTML=g;
+ var pdpSlope=(PDP[4]-PDP[0])/4;
+ document.getElementById('r1').textContent=pdpSlope.toFixed(2);
+ document.getElementById('r2').textContent=st.slope;
+ var all=A.concat(B).map(function(c){return c[4]});
+ document.getElementById('r3').textContent=(Math.max.apply(null,all)-Math.min.apply(null,all)).toFixed(1);
+ document.getElementById('story').textContent=st.note;
+}
+var t=document.getElementById('tabs');
+["All rows","Group A","Group B"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')});render(i)};
+ t.appendChild(b)});
+render(0);
+})();</script></body></html>

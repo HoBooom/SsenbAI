@@ -1,0 +1,113 @@
+{
+  "id": "evaluation-scarce-labels",
+  "title": "라벨이 부족할 때의 평가",
+  "body": {
+    "katex": true,
+    "citations": [
+      "uci-ai4i-2020"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 고장 label이 드물고 늦거나 일부 alert에만 붙는 상황에서 detector를 과장하지 않고 precision@k·alert budget·시간 holdout·사람 검토로 평가할 때 쓰입니다. 처음 배우는 사람은 이 부분을 '어떤 실제 문제에서 이 모델 계열을 꺼내는가'로 읽으면 됩니다. 현업에서는 데이터 전처리, 후보 모델 비교, 오류 분석, 배포 조건까지 이어지는 선택 기준으로 씁니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 이 절에서 배우는 것\n\n완전한 정답표가 없을 때 어떤 증거를 분리해 모으고 selection bias·작은 표본·label 지연을 어떻게 다루는지 배웁니다.\n\n> <span data-color=\"muted\">**TL;DR** — 정답이 없다고 top anomaly가 fault가 되는 것은 아닙니다. known incident, expert review, proxy signal을 출처별로 구분하고 불확실성을 남깁니다. 이번 절에서는 이 모델·기법을 단순 공식이나 API 호출로 끝내지 않고, 어떤 데이터 상황에서 선택하고 어떤 실패를 확인하며 어떤 운영 조건으로 내보내는지까지 연결합니다.</span>"
+      },
+      {
+        "type": "text",
+        "body_md": "### label 부족은 score를 진실로 만들지 않습니다\n\n정비 log는 심각한 사건만 기록하고 경미한 이상은 빠질 수 있습니다. 반대로 예방 정비가 성공하면 fault가 발생하지 않아 좋은 조기 alert가 false positive처럼 보일 수 있습니다. label 생성 과정을 먼저 그립니다."
+      },
+      {
+        "type": "visual",
+        "viz": "evaluation-scarce-labels-v1",
+        "body_md": "이 그림은 fault label이 단일 완전 truth가 아니라 여러 지연·편향 출처에서 만들어짐을 sensor score·maintenance log·operator review·downstream failure가 evidence ledger로 합쳐지는 흐름으로 보여 줍니다. event ID·timestamp·source·confidence schema는 고정하고 label source를 선택하면 지연·누락·오류 위험이 표시됩니다. 출처마다 관측 가능한 사건과 bias가 다르다는 점을 관찰하세요.",
+        "caption": "score와 세 label 출처의 합류"
+      },
+      {
+        "type": "formula",
+        "katex": "\\mathrm{precision@}k = \\frac{|\\{\\text{top-}k\\ \\text{alerts}\\} \\cap \\text{faults}|}{k}, \\quad \\mathrm{recall@}k = \\frac{|\\{\\text{top-}k\\} \\cap \\text{faults}|}{|\\text{faults}|}",
+        "note": "review budget $k$에 직접 맞는 지표 — precision은 검토 밀도, recall은 알려진 fault 포착 비율입니다",
+        "vars": [
+          {
+            "sym": "k",
+            "meaning": "검토 가능한 상위 alert 수"
+          },
+          {
+            "sym": "\\text{top-}k",
+            "meaning": "score 상위 $k$개 alert"
+          },
+          {
+            "sym": "\\text{faults}",
+            "meaning": "확인된 known fault 집합"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### precision@k는 review budget에 맞는 직접 지표입니다\n\nscore 상위 k개 중 확인된 fault 비율이 precision@k입니다. 하루 20개만 검토할 수 있다면 k=20의 alert 품질을 직접 보여 줍니다. 전체 anomaly prevalence를 몰라도 계산할 수 있지만 검토된 label이 정확해야 합니다.\n\nrecall@k는 전체 known fault 중 top-k가 포착한 비율입니다. 미기록 fault가 많으면 분모가 불완전합니다. precision·recall과 함께 label coverage를 보고합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "evaluation-scarce-labels-v2",
+        "body_md": "이 그림은 k 증가가 포착 수·precision·review workload에 만드는 절충을 score 순 queue의 상위 k bracket과 known fault 색, precision·recall 카드로 보여 줍니다. 20 event score·label과 stable order는 고정하고 k를 조절합니다. k가 늘면 recall은 유지·증가하지만 precision은 떨어질 수 있다는 점을 관찰하세요.",
+        "caption": "top-k queue와 포착 밀도"
+      },
+      {
+        "type": "text",
+        "body_md": "### 무작위 label 표본도 따로 필요합니다\n\ntop score만 전문가가 검토하면 low-score 영역의 fault를 알 수 없어 recall과 false negative를 추정하기 어렵습니다. alert queue 외에 score 전 구간에서 무작위 audit sample을 뽑아 verification bias를 줄입니다.\n\n검토자는 model score를 보지 않는 blind review와 이중 판독·합의 규칙을 검토할 수 있습니다. reviewer ID, evidence, confidence, adjudication을 label ledger에 남깁니다."
+      },
+      {
+        "type": "visual",
+        "viz": "evaluation-scarce-labels-v3",
+        "body_md": "이 그림은 alert만 검토할 때 생기는 selection bias와 보완 sampling을 전체 score histogram에서 상위 queue와 전 구간 stratified random sample을 다른 색으로 표시해 보여 줍니다. daily review budget과 audit 비율은 고정하고 queue/audit 배분을 조절합니다. audit가 없으면 낮은 score의 missed fault를 관찰할 수 없다는 점을 관찰하세요.",
+        "caption": "top-k review와 random audit 이중 표본"
+      },
+      {
+        "type": "text",
+        "body_md": "### temporal validation으로 미래 alert를 모사합니다\n\n과거 정상 reference에 detector를 fit하고, 미래 기간 score를 계산한 뒤 잠긴 label을 열어 평가합니다. 미래 label을 feature·parameter·threshold 선택에 사용하지 않습니다. 같은 설비의 인접 window가 train과 evaluation에 겹치지 않도록 gap을 둡니다.\n\nsensor 교체·정비 이후 분포가 바뀌면 과거 boundary가 많은 alert를 낼 수 있습니다. 이것은 detector 실패일 수도 실제 change일 수도 있어 mode·data quality·incident log로 분해합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "evaluation-scarce-labels-v4",
+        "body_md": "이 그림은 비지도 fit과 label 회고 평가의 시간·데이터 역할을 past normal train→gap→future scoring→label maturity→metric 타임라인으로 보여 줍니다. cutoff·gap·label delay·top-k는 고정하고 evaluation window를 월별로 전환합니다. future label은 detector·threshold가 잠긴 뒤에만 열린다는 점을 관찰하세요.",
+        "caption": "과거 fit과 미래 회고 평가"
+      },
+      {
+        "type": "text",
+        "body_md": "### 작은 fault 수에서는 count와 interval을 우선합니다\n\nfault가 4건인데 3건을 잡아 recall 75%라고 쓰면 한 건이 25%p입니다. point estimate만 소수점 세 자리로 꾸미지 않고 TP·FP·FN, known fault 수, binomial 또는 bootstrap interval을 함께 적습니다.\n\nepisode가 연속 window 여러 개를 만들면 행 bootstrap이 uncertainty를 과소평가합니다. machine·episode 단위로 resample하고 clustering 구조를 보존합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "evaluation-scarce-labels-v5",
+        "body_md": "이 그림은 같은 비율도 label·episode 수에 따라 증거 강도가 다름을 3/4와 300/400 precision을 count icon과 interval 폭으로 비교해 보여 줍니다. point estimate 0.75는 고정하고 검토 event 수와 episode cluster 크기를 바꿉니다. 작은 n과 반복 window에서 interval이 넓어진다는 점을 관찰하세요.",
+        "caption": "같은 precision, 다른 검토 표본"
+      },
+      {
+        "type": "text",
+        "body_md": "### proxy label은 이름과 한계를 보존합니다\n\n정비 ticket, sensor limit 초과, operator note는 fault의 proxy일 수 있습니다. proxy를 “고장 정답”으로 합치지 말고 source별 metric을 보고합니다. ticket가 많은 설비는 관측이 더 잘 되어 detector가 편향되어 보일 수 있습니다.\n\n약한 label을 학습에 사용하면 더 이상 순수 비지도 detector가 아닙니다. semi-supervised 단계로 version을 분리하고 새로운 미래 holdout에서 검증합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### AI4I는 합성 label이 완전해도 실제 label 문제를 대신하지 않습니다\n\nAI4I 2020은 failure mode 규칙과 machine failure target이 있는 **합성 데이터**입니다. 그래서 교육에서는 precision@k·recall을 정확히 계산할 수 있지만, 실제 정비 log의 누락·지연·개입 효과는 재현하지 않습니다.\n\nAI4I 결과는 평가 코드의 기능 검증에 쓰고 실제 공장 성능 주장에 쓰지 않습니다. DOI `10.24432/C5HS5C`와 CC BY 4.0 provenance를 유지합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### lead time과 episode 단위 가치를 봅니다\n\n고장 1분 전 alert와 24시간 전 alert는 같은 TP라도 조치 가치가 다릅니다. 각 fault마다 첫 유효 alert에서 fault까지 lead time을 계산하고 너무 이른·늦은 alert window를 domain owner와 정합니다.\n\n같은 fault 전에 100개 alert가 나와도 episode TP는 하나일 수 있습니다. event-level precision과 fault-level recall, alert burden을 분리합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 2026 프롬프트와 하네스\n\n프롬프트는 label source·delay·coverage, review k, random audit budget, episode window, time split, lead-time 요구를 입력으로 받습니다. 출력은 count·ratio·interval·missing-label 한계를 분리합니다.\n\n하네스는 label maturity, train/evaluation 시간 역전, incident overlap, top-k 동률, event→episode 집계를 검사합니다. metric이 좋아도 검토 표본이 alert에만 편향되었으면 release gate를 통과시키지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 한 줄 정리\n\n> <span data-color=\"emphasis\">**한 줄 정리**</span> — 희소 label에서는 top-k와 시간 holdout을 중심으로 count·support·interval·lead time을 보고하고, random audit와 label 출처 추적으로 보이지 않는 놓침을 줄입니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "ml-14-05-precision-at-k",
+    "ml-14-05-temporal-evaluation"
+  ]
+}

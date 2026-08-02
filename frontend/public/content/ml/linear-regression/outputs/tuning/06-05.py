@@ -1,5 +1,5 @@
 # 검증 환경: python 3.13.3 · scikit-learn 1.9.0 · numpy 2.5.1 (tools/viz/.venv)
-"""6.5 손잡이 돌리기 재현 — nb-06-05-tuning의 표를 그대로 찍습니다.
+"""6.5 `-tuning` 재현 재현 — nb-06-05-tuning의 표를 그대로 찍습니다.
 
 ml-04-05-collinearity-jitter와 같은 20행·같은 binder 열·같은 교란
 (`np.linspace(-0.01, 0.01, 20)`)에서, 셀에 적혀 있지 않은 자리인

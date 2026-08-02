@@ -1,0 +1,856 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>알림 비용과 검토 용량 경계</title>
+<!-- DESIGN v3.1 migration. Fixture, seed, state count/order and learning intent are preserved from render_all.v2-frames.py.bak. -->
+<style>:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}body{margin:0;padding:14px;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);-webkit-font-smoothing:antialiased}
+.kicker{margin:0 0 4px;color:var(--viz-accent);font-size:11px;font-weight:800;letter-spacing:.08em}h1{margin:0 0 7px;font-size:18px;line-height:1.3}.purpose{margin:0 0 10px;color:var(--viz-ink-70);font-size:12.5px;line-height:1.5}
+.steps{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}.steps button{border:1px solid var(--viz-ink);border-radius:var(--viz-radius-btn);background:var(--viz-paper);color:var(--viz-ink);padding:6px 11px;font:700 12px var(--viz-font);cursor:pointer}.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);background:var(--viz-paper);overflow:hidden}.frame{display:none}.frame.on{display:block}.frame svg{display:block;width:100%;height:auto}.story{display:none;min-height:42px;margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--viz-primary);background:var(--viz-primary-soft);font-size:12.5px;line-height:1.55}.story.on{display:block}.boundary{margin:8px 0 0;color:var(--viz-muted);font-size:11.5px;line-height:1.5}.boundary strong{color:var(--viz-accent)}
+@media(max-width:480px){body{padding:10px}h1{font-size:16px}.purpose,.story{font-size:11.5px}.steps button{font-size:11px;padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<p class="kicker" data-en="chapter 14 · anomaly detection">14장 · 이상탐지와 희귀 사건</p>
+<h1 data-en="contamination-alert-threshold-v5">알림 비용과 검토 용량 경계</h1>
+<p class="purpose">상태를 바꾸며 무엇이 고정되고 어떤 운영 판단이 달라지는지 확인합니다.</p>
+<div class="steps" role="group" aria-label="시각자료 상태"><button type="button" data-state="cost-low" aria-pressed="true" data-en="low missed cost">놓침 비용 낮음</button><button type="button" data-state="cost-high" aria-pressed="false" data-en="high missed cost">놓침 비용 높음</button></div>
+<div class="stage"><div class="frame on" data-state="cost-low"><svg role="img" aria-label="놓침 비용이 낮아 적은 alert 수에서 총비용이 최소가 되는 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="contamination-alert-threshold-v5-cost-low-figure_1">
+  <g id="contamination-alert-threshold-v5-cost-low-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="contamination-alert-threshold-v5-cost-low-axes_1">
+   <g id="contamination-alert-threshold-v5-cost-low-patch_2">
+    <path d="M 92.16 435.456
+L 875.52 435.456
+L 875.52 93.312
+L 92.16 93.312
+L 92.16 435.456
+z
+" style="fill: none"/>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-low-patch_3">
+    <path d="M 555.054545 435.456
+L 839.912727 435.456
+L 839.912727 93.312
+L 555.054545 93.312
+z
+" clip-path="url(#contamination-alert-threshold-v5-cost-low-pa3645b9511)" style="fill: var(--viz-accent-soft); opacity: 0.4; stroke: var(--viz-accent-soft); stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-low-matplotlib.axis_1">
+    <g id="contamination-alert-threshold-v5-cost-low-xtick_1">
+     <g id="contamination-alert-threshold-v5-cost-low-line2d_1">
+      <defs>
+       <path id="contamination-alert-threshold-v5-cost-low-mbd0cac88a7" d="M 0 0
+L 0 3.5
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-low-mbd0cac88a7" x="127.767273" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-low-text_1">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="127.767273" y="451.972602" transform="rotate(-0 127.767273 451.972602)">3</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-low-xtick_2">
+     <g id="contamination-alert-threshold-v5-cost-low-line2d_2">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-low-mbd0cac88a7" x="222.72" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-low-text_2">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="222.72" y="451.972602" transform="rotate(-0 222.72 451.972602)">5</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-low-xtick_3">
+     <g id="contamination-alert-threshold-v5-cost-low-line2d_3">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-low-mbd0cac88a7" x="317.672727" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-low-text_3">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="317.672727" y="451.972602" transform="rotate(-0 317.672727 451.972602)">8</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-low-xtick_4">
+     <g id="contamination-alert-threshold-v5-cost-low-line2d_4">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-low-mbd0cac88a7" x="412.625455" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-low-text_4">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="412.625455" y="451.972602" transform="rotate(-0 412.625455 451.972602)">12</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-low-xtick_5">
+     <g id="contamination-alert-threshold-v5-cost-low-line2d_5">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-low-mbd0cac88a7" x="507.578182" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-low-text_5">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="507.578182" y="451.972602" transform="rotate(-0 507.578182 451.972602)">18</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-low-xtick_6">
+     <g id="contamination-alert-threshold-v5-cost-low-line2d_6">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-low-mbd0cac88a7" x="602.530909" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-low-text_6">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="602.530909" y="451.972602" transform="rotate(-0 602.530909 451.972602)">25</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-low-xtick_7">
+     <g id="contamination-alert-threshold-v5-cost-low-line2d_7">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-low-mbd0cac88a7" x="697.483636" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-low-text_7">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="697.483636" y="451.972602" transform="rotate(-0 697.483636 451.972602)">35</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-low-xtick_8">
+     <g id="contamination-alert-threshold-v5-cost-low-line2d_8">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-low-mbd0cac88a7" x="792.436364" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-low-text_8">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="792.436364" y="451.972602" transform="rotate(-0 792.436364 451.972602)">50</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-low-text_9">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle" x="483.84" y="470.756293" transform="rotate(-0 483.84 470.756293)">알림 emitted (looser 임계선(threshold) -&gt;)</text>
+    </g>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-low-matplotlib.axis_2">
+    <g id="contamination-alert-threshold-v5-cost-low-ytick_1">
+     <g id="contamination-alert-threshold-v5-cost-low-line2d_9">
+      <defs>
+       <path id="contamination-alert-threshold-v5-cost-low-mc93af8e3e3" d="M 0 0
+L -3.5 0
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-low-mc93af8e3e3" x="92.16" y="419.904" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-low-text_10">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="424.662301" transform="rotate(-0 85.16 424.662301)">0</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-low-ytick_2">
+     <g id="contamination-alert-threshold-v5-cost-low-line2d_10">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-low-mc93af8e3e3" x="92.16" y="357.696" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-low-text_11">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="362.454301" transform="rotate(-0 85.16 362.454301)">10</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-low-ytick_3">
+     <g id="contamination-alert-threshold-v5-cost-low-line2d_11">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-low-mc93af8e3e3" x="92.16" y="295.488" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-low-text_12">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="300.246301" transform="rotate(-0 85.16 300.246301)">20</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-low-ytick_4">
+     <g id="contamination-alert-threshold-v5-cost-low-line2d_12">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-low-mc93af8e3e3" x="92.16" y="233.28" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-low-text_13">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="238.038301" transform="rotate(-0 85.16 238.038301)">30</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-low-ytick_5">
+     <g id="contamination-alert-threshold-v5-cost-low-line2d_13">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-low-mc93af8e3e3" x="92.16" y="171.072" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-low-text_14">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="175.830301" transform="rotate(-0 85.16 175.830301)">40</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-low-ytick_6">
+     <g id="contamination-alert-threshold-v5-cost-low-line2d_14">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-low-mc93af8e3e3" x="92.16" y="108.864" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-low-text_15">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="113.622301" transform="rotate(-0 85.16 113.622301)">50</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-low-text_16">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle" x="65.82582" y="264.384" transform="rotate(-90 65.82582 264.384)">비용 (frozen units)</text>
+    </g>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-low-line2d_15">
+    <path d="M 127.767273 401.2416
+L 222.72 388.8
+L 317.672727 370.1376
+L 412.625455 345.2544
+L 507.578182 307.9296
+L 602.530909 264.384
+L 697.483636 202.176
+L 792.436364 108.864
+" clip-path="url(#contamination-alert-threshold-v5-cost-low-pa3645b9511)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.4; stroke-linecap: square"/>
+    <defs>
+     <path id="contamination-alert-threshold-v5-cost-low-mff9186ac8b" d="M 0 3
+C 0.795609 3 1.55874 2.683901 2.12132 2.12132
+C 2.683901 1.55874 3 0.795609 3 0
+C 3 -0.795609 2.683901 -1.55874 2.12132 -2.12132
+C 1.55874 -2.683901 0.795609 -3 0 -3
+C -0.795609 -3 -1.55874 -2.683901 -2.12132 -2.12132
+C -2.683901 -1.55874 -3 -0.795609 -3 0
+C -3 0.795609 -2.683901 1.55874 -2.12132 2.12132
+C -1.55874 2.683901 -0.795609 3 0 3
+z
+" style="stroke: var(--viz-primary)"/>
+    </defs>
+    <g clip-path="url(#contamination-alert-threshold-v5-cost-low-pa3645b9511)">
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-mff9186ac8b" x="127.767273" y="401.2416" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-mff9186ac8b" x="222.72" y="388.8" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-mff9186ac8b" x="317.672727" y="370.1376" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-mff9186ac8b" x="412.625455" y="345.2544" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-mff9186ac8b" x="507.578182" y="307.9296" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-mff9186ac8b" x="602.530909" y="264.384" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-mff9186ac8b" x="697.483636" y="202.176" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-mff9186ac8b" x="792.436364" y="108.864" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+    </g>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-low-line2d_16">
+    <path d="M 127.767273 345.2544
+L 222.72 363.9168
+L 317.672727 382.5792
+L 412.625455 401.2416
+L 507.578182 419.904
+L 602.530909 419.904
+L 697.483636 419.904
+L 792.436364 419.904
+" clip-path="url(#contamination-alert-threshold-v5-cost-low-pa3645b9511)" style="fill: none; stroke: var(--viz-accent); stroke-width: 2.4; stroke-linecap: square"/>
+    <defs>
+     <path id="contamination-alert-threshold-v5-cost-low-m51347de385" d="M -3 3
+L 3 3
+L 3 -3
+L -3 -3
+z
+" style="stroke: var(--viz-accent); stroke-linejoin: miter"/>
+    </defs>
+    <g clip-path="url(#contamination-alert-threshold-v5-cost-low-pa3645b9511)">
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-m51347de385" x="127.767273" y="345.2544" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-m51347de385" x="222.72" y="363.9168" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-m51347de385" x="317.672727" y="382.5792" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-m51347de385" x="412.625455" y="401.2416" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-m51347de385" x="507.578182" y="419.904" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-m51347de385" x="602.530909" y="419.904" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-m51347de385" x="697.483636" y="419.904" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-m51347de385" x="792.436364" y="419.904" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-low-line2d_17">
+    <path d="M 127.767273 326.592
+L 222.72 332.8128
+L 317.672727 332.8128
+L 412.625455 326.592
+L 507.578182 307.9296
+L 602.530909 264.384
+L 697.483636 202.176
+L 792.436364 108.864
+" clip-path="url(#contamination-alert-threshold-v5-cost-low-pa3645b9511)" style="fill: none; stroke: var(--viz-ink); stroke-width: 3; stroke-linecap: square"/>
+    <defs>
+     <path id="contamination-alert-threshold-v5-cost-low-m5f24973ce0" d="M -0 4.242641
+L 4.242641 0
+L 0 -4.242641
+L -4.242641 -0
+z
+" style="stroke: var(--viz-ink); stroke-linejoin: miter"/>
+    </defs>
+    <g clip-path="url(#contamination-alert-threshold-v5-cost-low-pa3645b9511)">
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-m5f24973ce0" x="127.767273" y="326.592" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-m5f24973ce0" x="222.72" y="332.8128" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-m5f24973ce0" x="317.672727" y="332.8128" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-m5f24973ce0" x="412.625455" y="326.592" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-m5f24973ce0" x="507.578182" y="307.9296" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-m5f24973ce0" x="602.530909" y="264.384" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-m5f24973ce0" x="697.483636" y="202.176" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-low-m5f24973ce0" x="792.436364" y="108.864" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-low-patch_4">
+    <path d="M 92.16 435.456
+L 92.16 93.312
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-low-patch_5">
+    <path d="M 92.16 435.456
+L 875.52 435.456
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-low-text_17">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-accent)" x="697.483636" y="124.416" transform="rotate(-0 697.483636 124.416)">용량 초과</text>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-low-text_18">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-green)" transform="translate(212.349375 346.491947)">선택</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-green)" transform="translate(202.019063 360.8064)">알림 5건</text>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-low-text_19">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="483.84" y="87.312" transform="rotate(-0 483.84 87.312)">Total 비용 frontier  (missed-고장(fault) 비용 = 3/고장(fault), capacity = 20)</text>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-low-legend_1">
+    <g id="contamination-alert-threshold-v5-cost-low-patch_6">
+     <path d="M 411.366328 157.976746
+L 556.313672 157.976746
+Q 558.513672 157.976746 558.513672 155.776746
+L 558.513672 101.012
+Q 558.513672 98.812 556.313672 98.812
+L 411.366328 98.812
+Q 409.166328 98.812 409.166328 101.012
+L 409.166328 155.776746
+Q 409.166328 157.976746 411.366328 157.976746
+z
+" style="fill: var(--viz-paper); opacity: 0.8; stroke: var(--viz-faint); stroke-linejoin: miter"/>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-low-line2d_18">
+     <path d="M 413.566328 109.830262
+L 424.566328 109.830262
+L 435.566328 109.830262
+" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.4; stroke-linecap: square"/>
+     <g>
+      <use xlink:href="#contamination-alert-threshold-v5-cost-low-mff9186ac8b" x="424.566328" y="109.830262" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-low-text_20">
+     <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: start" x="444.366328" y="113.680262" transform="rotate(-0 444.366328 113.680262)">검토 비용</text>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-low-line2d_19">
+     <path d="M 413.566328 128.451844
+L 424.566328 128.451844
+L 435.566328 128.451844
+" style="fill: none; stroke: var(--viz-accent); stroke-width: 2.4; stroke-linecap: square"/>
+     <g>
+      <use xlink:href="#contamination-alert-threshold-v5-cost-low-m51347de385" x="424.566328" y="128.451844" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-linejoin: miter"/>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-low-text_21">
+     <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: start" x="444.366328" y="132.301844" transform="rotate(-0 444.366328 132.301844)">missed-고장(fault) 비용</text>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-low-line2d_20">
+     <path d="M 413.566328 147.073426
+L 424.566328 147.073426
+L 435.566328 147.073426
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 3; stroke-linecap: square"/>
+     <g>
+      <use xlink:href="#contamination-alert-threshold-v5-cost-low-m5f24973ce0" x="424.566328" y="147.073426" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-linejoin: miter"/>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-low-text_22">
+     <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: start" x="444.366328" y="150.923426" transform="rotate(-0 444.366328 150.923426)">total 비용</text>
+    </g>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-low-PathCollection_1">
+    <path d="M 222.72 340.228998
+C 224.686799 340.228998 226.573307 339.447581 227.964044 338.056844
+C 229.354781 336.666107 230.136198 334.779599 230.136198 332.8128
+C 230.136198 330.846001 229.354781 328.959493 227.964044 327.568756
+C 226.573307 326.178019 224.686799 325.396602 222.72 325.396602
+C 220.753201 325.396602 218.866693 326.178019 217.475956 327.568756
+C 216.085219 328.959493 215.303802 330.846001 215.303802 332.8128
+C 215.303802 334.779599 216.085219 336.666107 217.475956 338.056844
+C 218.866693 339.447581 220.753201 340.228998 222.72 340.228998
+L 222.72 340.228998
+z
+" clip-path="url(#contamination-alert-threshold-v5-cost-low-pa3645b9511)" style="fill: none; stroke: var(--viz-green); stroke-width: 3"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="contamination-alert-threshold-v5-cost-low-pa3645b9511">
+   <rect x="92.16" y="93.312" width="783.36" height="342.144"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-state="cost-high"><svg role="img" aria-label="놓침 비용이 높아 capacity 한계 안에서 더 많은 alert가 선택되는 상태" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="contamination-alert-threshold-v5-cost-high-figure_1">
+  <g id="contamination-alert-threshold-v5-cost-high-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="contamination-alert-threshold-v5-cost-high-axes_1">
+   <g id="contamination-alert-threshold-v5-cost-high-patch_2">
+    <path d="M 92.16 435.456
+L 875.52 435.456
+L 875.52 93.312
+L 92.16 93.312
+L 92.16 435.456
+z
+" style="fill: none"/>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-high-patch_3">
+    <path d="M 555.054545 435.456
+L 839.912727 435.456
+L 839.912727 93.312
+L 555.054545 93.312
+z
+" clip-path="url(#contamination-alert-threshold-v5-cost-high-pa3645b9511)" style="fill: var(--viz-accent-soft); opacity: 0.4; stroke: var(--viz-accent-soft); stroke-linejoin: miter"/>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-high-matplotlib.axis_1">
+    <g id="contamination-alert-threshold-v5-cost-high-xtick_1">
+     <g id="contamination-alert-threshold-v5-cost-high-line2d_1">
+      <defs>
+       <path id="contamination-alert-threshold-v5-cost-high-mbd0cac88a7" d="M 0 0
+L 0 3.5
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-high-mbd0cac88a7" x="127.767273" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-high-text_1">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="127.767273" y="451.972602" transform="rotate(-0 127.767273 451.972602)">3</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-high-xtick_2">
+     <g id="contamination-alert-threshold-v5-cost-high-line2d_2">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-high-mbd0cac88a7" x="222.72" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-high-text_2">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="222.72" y="451.972602" transform="rotate(-0 222.72 451.972602)">5</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-high-xtick_3">
+     <g id="contamination-alert-threshold-v5-cost-high-line2d_3">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-high-mbd0cac88a7" x="317.672727" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-high-text_3">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="317.672727" y="451.972602" transform="rotate(-0 317.672727 451.972602)">8</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-high-xtick_4">
+     <g id="contamination-alert-threshold-v5-cost-high-line2d_4">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-high-mbd0cac88a7" x="412.625455" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-high-text_4">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="412.625455" y="451.972602" transform="rotate(-0 412.625455 451.972602)">12</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-high-xtick_5">
+     <g id="contamination-alert-threshold-v5-cost-high-line2d_5">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-high-mbd0cac88a7" x="507.578182" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-high-text_5">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="507.578182" y="451.972602" transform="rotate(-0 507.578182 451.972602)">18</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-high-xtick_6">
+     <g id="contamination-alert-threshold-v5-cost-high-line2d_6">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-high-mbd0cac88a7" x="602.530909" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-high-text_6">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="602.530909" y="451.972602" transform="rotate(-0 602.530909 451.972602)">25</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-high-xtick_7">
+     <g id="contamination-alert-threshold-v5-cost-high-line2d_7">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-high-mbd0cac88a7" x="697.483636" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-high-text_7">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="697.483636" y="451.972602" transform="rotate(-0 697.483636 451.972602)">35</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-high-xtick_8">
+     <g id="contamination-alert-threshold-v5-cost-high-line2d_8">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-high-mbd0cac88a7" x="792.436364" y="435.456" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-high-text_8">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: middle" x="792.436364" y="451.972602" transform="rotate(-0 792.436364 451.972602)">50</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-high-text_9">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle" x="483.84" y="470.756293" transform="rotate(-0 483.84 470.756293)">알림 emitted (looser 임계선(threshold) -&gt;)</text>
+    </g>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-high-matplotlib.axis_2">
+    <g id="contamination-alert-threshold-v5-cost-high-ytick_1">
+     <g id="contamination-alert-threshold-v5-cost-high-line2d_9">
+      <defs>
+       <path id="contamination-alert-threshold-v5-cost-high-mc93af8e3e3" d="M 0 0
+L -3.5 0
+" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-high-mc93af8e3e3" x="92.16" y="419.904" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-high-text_10">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="424.662301" transform="rotate(-0 85.16 424.662301)">0</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-high-ytick_2">
+     <g id="contamination-alert-threshold-v5-cost-high-line2d_10">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-high-mc93af8e3e3" x="92.16" y="369.32839" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-high-text_11">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="374.086691" transform="rotate(-0 85.16 374.086691)">20</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-high-ytick_3">
+     <g id="contamination-alert-threshold-v5-cost-high-line2d_11">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-high-mc93af8e3e3" x="92.16" y="318.75278" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-high-text_12">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="323.511081" transform="rotate(-0 85.16 323.511081)">40</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-high-ytick_4">
+     <g id="contamination-alert-threshold-v5-cost-high-line2d_12">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-high-mc93af8e3e3" x="92.16" y="268.177171" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-high-text_13">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="272.935472" transform="rotate(-0 85.16 272.935472)">60</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-high-ytick_5">
+     <g id="contamination-alert-threshold-v5-cost-high-line2d_13">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-high-mc93af8e3e3" x="92.16" y="217.601561" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-high-text_14">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="222.359862" transform="rotate(-0 85.16 222.359862)">80</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-high-ytick_6">
+     <g id="contamination-alert-threshold-v5-cost-high-line2d_14">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-high-mc93af8e3e3" x="92.16" y="167.025951" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-high-text_15">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="171.784252" transform="rotate(-0 85.16 171.784252)">100</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-high-ytick_7">
+     <g id="contamination-alert-threshold-v5-cost-high-line2d_15">
+      <g>
+       <use xlink:href="#contamination-alert-threshold-v5-cost-high-mc93af8e3e3" x="92.16" y="116.450341" style="stroke: var(--viz-ink); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="contamination-alert-threshold-v5-cost-high-text_16">
+      <text style="font-size: 10px; font-family:var(--viz-font); text-anchor: end" x="85.16" y="121.208642" transform="rotate(-0 85.16 121.208642)">120</text>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-high-text_17">
+     <text style="font-size: 13px; font-family:var(--viz-font); text-anchor: middle" x="61.724258" y="264.384" transform="rotate(-90 61.724258 264.384)">비용 (frozen units)</text>
+    </g>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-high-line2d_16">
+    <path d="M 127.767273 412.317659
+L 222.72 407.260098
+L 317.672727 399.673756
+L 412.625455 389.558634
+L 507.578182 374.385951
+L 602.530909 356.684488
+L 697.483636 331.396683
+L 792.436364 293.464976
+" clip-path="url(#contamination-alert-threshold-v5-cost-high-pa3645b9511)" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.4; stroke-linecap: square"/>
+    <defs>
+     <path id="contamination-alert-threshold-v5-cost-high-mff9186ac8b" d="M 0 3
+C 0.795609 3 1.55874 2.683901 2.12132 2.12132
+C 2.683901 1.55874 3 0.795609 3 0
+C 3 -0.795609 2.683901 -1.55874 2.12132 -2.12132
+C 1.55874 -2.683901 0.795609 -3 0 -3
+C -0.795609 -3 -1.55874 -2.683901 -2.12132 -2.12132
+C -2.683901 -1.55874 -3 -0.795609 -3 0
+C -3 0.795609 -2.683901 1.55874 -2.12132 2.12132
+C -1.55874 2.683901 -0.795609 3 0 3
+z
+" style="stroke: var(--viz-primary)"/>
+    </defs>
+    <g clip-path="url(#contamination-alert-threshold-v5-cost-high-pa3645b9511)">
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-mff9186ac8b" x="127.767273" y="412.317659" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-mff9186ac8b" x="222.72" y="407.260098" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-mff9186ac8b" x="317.672727" y="399.673756" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-mff9186ac8b" x="412.625455" y="389.558634" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-mff9186ac8b" x="507.578182" y="374.385951" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-mff9186ac8b" x="602.530909" y="356.684488" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-mff9186ac8b" x="697.483636" y="331.396683" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-mff9186ac8b" x="792.436364" y="293.464976" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+    </g>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-high-line2d_17">
+    <path d="M 127.767273 116.450341
+L 222.72 192.313756
+L 317.672727 268.177171
+L 412.625455 344.040585
+L 507.578182 419.904
+L 602.530909 419.904
+L 697.483636 419.904
+L 792.436364 419.904
+" clip-path="url(#contamination-alert-threshold-v5-cost-high-pa3645b9511)" style="fill: none; stroke: var(--viz-accent); stroke-width: 2.4; stroke-linecap: square"/>
+    <defs>
+     <path id="contamination-alert-threshold-v5-cost-high-m51347de385" d="M -3 3
+L 3 3
+L 3 -3
+L -3 -3
+z
+" style="stroke: var(--viz-accent); stroke-linejoin: miter"/>
+    </defs>
+    <g clip-path="url(#contamination-alert-threshold-v5-cost-high-pa3645b9511)">
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-m51347de385" x="127.767273" y="116.450341" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-m51347de385" x="222.72" y="192.313756" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-m51347de385" x="317.672727" y="268.177171" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-m51347de385" x="412.625455" y="344.040585" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-m51347de385" x="507.578182" y="419.904" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-m51347de385" x="602.530909" y="419.904" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-m51347de385" x="697.483636" y="419.904" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-m51347de385" x="792.436364" y="419.904" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-high-line2d_18">
+    <path d="M 127.767273 108.864
+L 222.72 179.669854
+L 317.672727 247.946927
+L 412.625455 313.69522
+L 507.578182 374.385951
+L 602.530909 356.684488
+L 697.483636 331.396683
+L 792.436364 293.464976
+" clip-path="url(#contamination-alert-threshold-v5-cost-high-pa3645b9511)" style="fill: none; stroke: var(--viz-ink); stroke-width: 3; stroke-linecap: square"/>
+    <defs>
+     <path id="contamination-alert-threshold-v5-cost-high-m5f24973ce0" d="M -0 4.242641
+L 4.242641 0
+L 0 -4.242641
+L -4.242641 -0
+z
+" style="stroke: var(--viz-ink); stroke-linejoin: miter"/>
+    </defs>
+    <g clip-path="url(#contamination-alert-threshold-v5-cost-high-pa3645b9511)">
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-m5f24973ce0" x="127.767273" y="108.864" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-m5f24973ce0" x="222.72" y="179.669854" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-m5f24973ce0" x="317.672727" y="247.946927" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-m5f24973ce0" x="412.625455" y="313.69522" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-m5f24973ce0" x="507.578182" y="374.385951" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-m5f24973ce0" x="602.530909" y="356.684488" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-m5f24973ce0" x="697.483636" y="331.396683" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-linejoin: miter"/>
+     <use xlink:href="#contamination-alert-threshold-v5-cost-high-m5f24973ce0" x="792.436364" y="293.464976" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-high-patch_4">
+    <path d="M 92.16 435.456
+L 92.16 93.312
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-high-patch_5">
+    <path d="M 92.16 435.456
+L 875.52 435.456
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-high-text_18">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-accent)" x="697.483636" y="124.416" transform="rotate(-0 697.483636 124.416)">용량 초과</text>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-high-text_19">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-green)" transform="translate(497.207557 388.065098)">선택</text>
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); fill: var(--viz-green)" transform="translate(483.965369 402.379551)">알림 18건</text>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-high-text_20">
+    <text style="font-weight: 700; font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="483.84" y="87.312" transform="rotate(-0 483.84 87.312)">Total 비용 frontier  (missed-고장(fault) 비용 = 30/고장(fault), capacity = 20)</text>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-high-legend_1">
+    <g id="contamination-alert-threshold-v5-cost-high-patch_6">
+     <path d="M 411.366328 157.976746
+L 556.313672 157.976746
+Q 558.513672 157.976746 558.513672 155.776746
+L 558.513672 101.012
+Q 558.513672 98.812 556.313672 98.812
+L 411.366328 98.812
+Q 409.166328 98.812 409.166328 101.012
+L 409.166328 155.776746
+Q 409.166328 157.976746 411.366328 157.976746
+z
+" style="fill: var(--viz-paper); opacity: 0.8; stroke: var(--viz-faint); stroke-linejoin: miter"/>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-high-line2d_19">
+     <path d="M 413.566328 109.830262
+L 424.566328 109.830262
+L 435.566328 109.830262
+" style="fill: none; stroke: var(--viz-primary); stroke-width: 2.4; stroke-linecap: square"/>
+     <g>
+      <use xlink:href="#contamination-alert-threshold-v5-cost-high-mff9186ac8b" x="424.566328" y="109.830262" style="fill: var(--viz-primary); stroke: var(--viz-primary)"/>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-high-text_21">
+     <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: start" x="444.366328" y="113.680262" transform="rotate(-0 444.366328 113.680262)">검토 비용</text>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-high-line2d_20">
+     <path d="M 413.566328 128.451844
+L 424.566328 128.451844
+L 435.566328 128.451844
+" style="fill: none; stroke: var(--viz-accent); stroke-width: 2.4; stroke-linecap: square"/>
+     <g>
+      <use xlink:href="#contamination-alert-threshold-v5-cost-high-m51347de385" x="424.566328" y="128.451844" style="fill: var(--viz-accent); stroke: var(--viz-accent); stroke-linejoin: miter"/>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-high-text_22">
+     <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: start" x="444.366328" y="132.301844" transform="rotate(-0 444.366328 132.301844)">missed-고장(fault) 비용</text>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-high-line2d_21">
+     <path d="M 413.566328 147.073426
+L 424.566328 147.073426
+L 435.566328 147.073426
+" style="fill: none; stroke: var(--viz-ink); stroke-width: 3; stroke-linecap: square"/>
+     <g>
+      <use xlink:href="#contamination-alert-threshold-v5-cost-high-m5f24973ce0" x="424.566328" y="147.073426" style="fill: var(--viz-ink); stroke: var(--viz-ink); stroke-linejoin: miter"/>
+     </g>
+    </g>
+    <g id="contamination-alert-threshold-v5-cost-high-text_23">
+     <text style="font-size: 11px; font-family:var(--viz-font); text-anchor: start" x="444.366328" y="150.923426" transform="rotate(-0 444.366328 150.923426)">total 비용</text>
+    </g>
+   </g>
+   <g id="contamination-alert-threshold-v5-cost-high-PathCollection_1">
+    <path d="M 507.578182 381.80215
+C 509.544981 381.80215 511.431489 381.020732 512.822226 379.629995
+C 514.212963 378.239259 514.99438 376.35275 514.99438 374.385951
+C 514.99438 372.419152 514.212963 370.532644 512.822226 369.141907
+C 511.431489 367.75117 509.544981 366.969753 507.578182 366.969753
+C 505.611383 366.969753 503.724874 367.75117 502.334138 369.141907
+C 500.943401 370.532644 500.161983 372.419152 500.161983 374.385951
+C 500.161983 376.35275 500.943401 378.239259 502.334138 379.629995
+C 503.724874 381.020732 505.611383 381.80215 507.578182 381.80215
+L 507.578182 381.80215
+z
+" clip-path="url(#contamination-alert-threshold-v5-cost-high-pa3645b9511)" style="fill: none; stroke: var(--viz-green); stroke-width: 3"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="contamination-alert-threshold-v5-cost-high-pa3645b9511">
+   <rect x="92.16" y="93.312" width="783.36" height="342.144"/>
+  </clipPath>
+ </defs>
+</svg></div></div><p class="story on" data-state="cost-low"><strong>관찰</strong> — 놓침 비용이 낮아 적은 alert 수에서 총비용이 최소가 되는 상태</p><p class="story" data-state="cost-high"><strong>관찰</strong> — 놓침 비용이 높아 capacity 한계 안에서 더 많은 alert가 선택되는 상태</p>
+<p class="boundary"><strong>해석 경계</strong> — 표시된 이상 점수는 고장 확률이 아니라 조사 순위를 위한 신호입니다. 교육용 결정론 fixture의 수치와 정책 가정을 사용했습니다. AI4I가 언급되면 실제 공장 이력이 아닌 CC BY 4.0 합성 데이터로 읽습니다.</p>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"alerts": [3, 5, 8, 12, 18, 25, 35, 50], "tp": [2, 3, 4, 5, 6, 6, 6, 6], "total_faults": 6, "capacity": 20}, "claims": [{"id": "best_low_miss_cost", "shown_as": "best_low_miss_cost", "js": "VIZMATH.bestAlerts(alerts,tp,total_faults,3,capacity)", "ref": "sorted([(alerts[i]+(total_faults-tp[i])*3,alerts[i]) for i in range(len(alerts)) if alerts[i] <= capacity])[0][1]", "value": 5.0, "tol": 1e-09, "in_asset": "알림 5건"}, {"id": "best_high_miss_cost", "shown_as": "best_high_miss_cost", "js": "VIZMATH.bestAlerts(alerts,tp,total_faults,30,capacity)", "ref": "sorted([(alerts[i]+(total_faults-tp[i])*30,alerts[i]) for i in range(len(alerts)) if alerts[i] <= capacity])[0][1]", "value": 18.0, "tol": 1e-09, "in_asset": "알림 18건"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+  function sum(xs){return xs.reduce(function(a,b){return a+b;},0);}
+  function mean(xs){return sum(xs)/xs.length;}
+  function countGe(xs,t){return xs.filter(function(x){return x>=t;}).length;}
+  function countLe(xs,t){return xs.filter(function(x){return x<=t;}).length;}
+  function countLt(xs,t){return xs.filter(function(x){return x<t;}).length;}
+  function episodes(xs,t,c){var hs=[],last=-1e9; xs.forEach(function(x,i){
+    if(x>=t && i-last>=c){hs.push(i);last=i;}}); return hs.length;}
+  function colMean(a,j){return mean(a.map(function(r){return r[j];}));}
+  function sqdist(a,b){return sum(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+  function standardized(rows){var d=rows[0].length, mu=[],sd=[];
+    for(var j=0;j<d;j++){mu[j]=mean(rows.map(function(r){return r[j];}));
+      sd[j]=Math.sqrt(mean(rows.map(function(r){var z=r[j]-mu[j];return z*z;})));}
+    return rows.map(function(r){return r.map(function(x,j){return (x-mu[j])/sd[j];});});}
+  function kthDistance(points,probe,k){var ds=points.map(function(p){return Math.sqrt(sqdist(p,probe));});
+    ds.sort(function(a,b){return a-b;}); return ds[Math.min(k,ds.length-1)];}
+  function topIndices(scores,k){return scores.map(function(x,i){return [x,i];})
+    .sort(function(a,b){return b[0]-a[0];}).slice(0,k).map(function(x){return x[1];});}
+  function caught(labels,scores,k){return sum(topIndices(scores,k).map(function(i){return labels[i];}));}
+  function precision(labels,scores,k){return caught(labels,scores,k)/k;}
+  function recall(labels,scores,k){return caught(labels,scores,k)/sum(labels);}
+  function kthDesc(xs,k){var a=xs.slice().sort(function(a,b){return b-a;});return a[k-1];}
+  function argmin(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[m])m=i;return m;}
+  function argmax(xs){var m=0;for(var i=1;i<xs.length;i++)if(xs[i]>xs[m])m=i;return m;}
+  function bestAlerts(alerts,tp,totalFaults,missCost,capacity){var bi=-1,bc=Infinity;
+    alerts.forEach(function(a,i){if(a<=capacity){var c=a+(totalFaults-tp[i])*missCost;
+      if(c<bc){bc=c;bi=i;}}});return alerts[bi];}
+  function lof(lrd,neighbors,target){return mean(neighbors[target].map(function(i){return lrd[i];}))/lrd[target];}
+  function wilsonWidth(p,n,z){var den=1+z*z/n;
+    var half=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/den;return 2*half;}
+  function uniqueCount(xs){return new Set(xs).size;}
+  function minutes(a,b){return b-a;}
+  function windowFault(windows,i){return windows[i].slice(2).reduce(function(a,b){return a+b;},0);}
+  function ocsvmDecision(m){var q=m.probe.map(function(x,j){return (x-m.mean[j])/m.scale[j];});
+    var s=m.intercept; for(var i=0;i<m.support.length;i++){
+      s+=m.coef[i]*Math.exp(-m.gamma*sqdist(q,m.support[i]));} return s;}
+  return {sum:sum,mean:mean,countGe:countGe,countLe:countLe,countLt:countLt,
+    episodes:episodes,colMean:colMean,sqdist:sqdist,standardized:standardized,
+    kthDistance:kthDistance,caught:caught,precision:precision,recall:recall,
+    kthDesc:kthDesc,argmin:argmin,argmax:argmax,bestAlerts:bestAlerts,lof:lof,
+    wilsonWidth:wilsonWidth,uniqueCount:uniqueCount,minutes:minutes,
+    windowFault:windowFault,ocsvmDecision:ocsvmDecision};
+})();
+if(typeof module!=='undefined')module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll('.steps button'),fs=document.querySelectorAll('.frame'),ss=document.querySelectorAll('.story');bs.forEach(function(b){b.addEventListener('click',function(){var id=b.dataset.state;bs.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});fs.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)});ss.forEach(function(x){x.classList.toggle('on',x.dataset.state===id)})})})})();</script>
+</body></html>

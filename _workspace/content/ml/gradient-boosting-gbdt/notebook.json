@@ -1,670 +1,1706 @@
 {
- "schema_version": "notebook.v1",
- "cells": [
-  {
-   "id": "nb-residual-boosting-intro",
-   "type": "markdown",
-   "source": "## 잔차를 이어서 고치는 boosting\n\n잔차와 음의 gradient로 예측을 한 걸음 수정하는 과정을 두 실습으로 직접 확인합니다."
-  },
-  {
-   "id": "ml-09-01-residual-step",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "회귀 잔차를 한 번 수정합니다",
-   "implementations": [
+  "schema_version": "notebook.v1",
+  "cells": [
     {
-     "stack": "numpy",
-     "role": "scratch",
-     "variants": {
-      "easy": {
-       "full_solution": "import numpy as np\n\n# 저자 교육 fixture: GBDT 전체를 재구현하지 않고 한 수정 단계만 관찰합니다.\ny = np.array([3.0, 5.0, 8.0, 10.0])\nx = np.arange(1, 5)\npred0 = np.full_like(y, y.mean())\nresidual = y - pred0\nweak_tree = np.where(x < 2.5, -2.5, 2.5)\neta = 0.4\npred1 = pred0 + eta * weak_tree\n\nprint(\"base\", pred0.tolist())\nprint(\"residual\", residual.tolist())\nprint(\"weak_tree\", weak_tree.tolist())\nprint(\"updated\", pred1.tolist())\nprint(\"mse\", f\"{np.mean((y - pred0) ** 2):.2f}\", \"->\", f\"{np.mean((y - pred1) ** 2):.2f}\")\n",
-       "slots": [
-        {
-         "id": "s1",
-         "answer": "pred0 = np.full_like(y, y.mean())"
-        },
-        {
-         "id": "s2",
-         "answer": "residual = y - pred0"
-        },
-        {
-         "id": "s3",
-         "answer": "pred1 = pred0 + eta * weak_tree"
-        },
-        {
-         "id": "s4",
-         "answer": "print(\"mse\", f\"{np.mean((y - pred0) ** 2):.2f}\", \"->\", f\"{np.mean((y - pred1) ** 2):.2f}\")"
-        }
-       ],
-       "block_split": {
-        "blocks": [
-         "pred0 = np.full_like(y, y.mean())",
-         "residual = y - pred0",
-         "pred1 = pred0 + eta * weak_tree",
-         "print(\"mse\", f\"{np.mean((y - pred0) ** 2):.2f}\", \"->\", f\"{np.mean((y - pred1) ** 2):.2f}\")"
-        ]
-       },
-       "static_output": "base [6.5, 6.5, 6.5, 6.5]\nresidual [-3.5, -1.5, 1.5, 3.5]\nweak_tree [-2.5, -2.5, 2.5, 2.5]\nupdated [5.5, 5.5, 7.5, 7.5]\nmse 7.25 -> 3.25\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "ml-09-01-logistic-gradient",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "logistic loss의 음의 gradient를 옮깁니다",
-   "implementations": [
+      "id": "nb-residual-boosting-intro",
+      "type": "markdown",
+      "source": "# 11.1 코드로 이해하기 — 잔차와 logistic gradient를 한 단계씩 수정하기\n\n왼쪽 개념을 두 개의 작은 실행으로 이어 봅니다. 첫 셀은 핵심 계산을 눈으로 읽을 수 있는 표와 필요한 경우 그래프로 보여 주고, 두 번째 셀은 다음 운영 판단의 경계를 확인합니다."
+    },
     {
-     "stack": "numpy",
-     "role": "scratch",
-     "variants": {
-      "easy": {
-       "full_solution": "import numpy as np\n\n# 저자 교육 fixture: logistic loss의 한 gradient 단계만 관찰합니다.\ny = np.array([0.0, 0.0, 1.0, 1.0])\nlogits = np.zeros(4)\np0 = 1.0 / (1.0 + np.exp(-logits))\nnegative_gradient = y - p0\neta = 0.3\nupdated_logits = logits + eta * negative_gradient\np1 = 1.0 / (1.0 + np.exp(-updated_logits))\n\ndef logloss(target: np.ndarray, probability: np.ndarray) -> float:\n    return float(-np.mean(target * np.log(probability) + (1.0 - target) * np.log(1.0 - probability)))\n\nprint(\"negative_gradient\", negative_gradient.tolist())\nprint(\"logits\", [f\"{value:.2f}\" for value in updated_logits])\nprint(\"prob\", [f\"{value:.4f}\" for value in p1])\nprint(\"logloss\", f\"{logloss(y, p0):.4f}\", \"->\", f\"{logloss(y, p1):.4f}\")\n",
-       "slots": [
-        {
-         "id": "s1",
-         "answer": "p0 = 1.0 / (1.0 + np.exp(-logits))"
-        },
-        {
-         "id": "s2",
-         "answer": "negative_gradient = y - p0"
-        },
-        {
-         "id": "s3",
-         "answer": "updated_logits = logits + eta * negative_gradient"
-        },
-        {
-         "id": "s4",
-         "answer": "print(\"logloss\", f\"{logloss(y, p0):.4f}\", \"->\", f\"{logloss(y, p1):.4f}\")"
-        }
-       ],
-       "block_split": {
-        "blocks": [
-         "p0 = 1.0 / (1.0 + np.exp(-logits))",
-         "negative_gradient = y - p0",
-         "updated_logits = logits + eta * negative_gradient",
-         "print(\"logloss\", f\"{logloss(y, p0):.4f}\", \"->\", f\"{logloss(y, p1):.4f}\")"
-        ]
-       },
-       "static_output": "negative_gradient [-0.5, -0.5, 0.5, 0.5]\nlogits ['-0.15', '-0.15', '0.15', '0.15']\nprob ['0.4626', '0.4626', '0.5374', '0.5374']\nlogloss 0.6931 -> 0.6210\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "nb-xgboost-regularization-splits-intro",
-   "type": "markdown",
-   "source": "## XGBoost — 정규화·결측·분할 최적화\n\n정규화된 split gain을 손으로 검산하고, UCI 실제 행에서 XGBoost의 결측 라우팅을 실행합니다."
-  },
-  {
-   "id": "ml-09-02-regularized-gain",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "정규화된 split gain을 손으로 검산합니다",
-   "implementations": [
+      "id": "residual-boosting-situation",
+      "type": "markdown",
+      "source": "## 11.1 실습 — 잔차와 logistic gradient를 한 단계씩 수정하기\n\n같은 네 행을 회귀 값과 이진 label이라는 두 관점에서 봅니다. 첫 셀은 잔차로 예측값을, 둘째 셀은 `y-p`로 logit을 한 번 움직여 손실이 줄어드는지 판단합니다.\n\n| 셀 | 단위·shape | grain | 경계 |\n|---|---|---|---|\n| 잔차 수정 | `y`, `pred0`, `weak_tree`: 각각 `(4,)` 실수 | 저자 합성 행 1개 | 한 round의 MSE 산술이며 GBDT 성능이 아닙니다. |\n| logistic gradient | label·logit·확률: 각각 `(4,)` | 저자 합성 사례 1개 | gradient는 확률이 아니라 logit을 먼저 움직이며 일반화 성능을 말하지 않습니다. |\n\n### 로드 파일의 상위 5행 — `data/boosting_one_step_fixture.csv`\n\n| task | row_id | target |\n|---|---:|---:|\n| residual | 1 | 3.0 |\n| residual | 2 | 5.0 |\n| residual | 3 | 8.0 |\n| residual | 4 | 10.0 |\n| logistic | 1 | 0.0 |\n\n**결정** — 수정 뒤 손실이 실제로 줄고, 수정 공간을 회귀값과 logit으로 구분할 수 있어야 합니다."
+    },
     {
-     "stack": "python",
-     "role": "scratch",
-     "variants": {
-      "easy": {
-       "full_solution": "gl, hl, gr, hr = -6.0, 4.0, 2.0, 3.0\nreg_lambda = 2.0\ngamma = 0.5\n\ndef structure_score(gradient_sum: float, hessian_sum: float) -> float:\n    return gradient_sum * gradient_sum / (hessian_sum + reg_lambda)\n\ngain = 0.5 * (\n    structure_score(gl, hl)\n    + structure_score(gr, hr)\n    - structure_score(gl + gr, hl + hr)\n) - gamma\nleft_weight = -gl / (hl + reg_lambda)\nright_weight = -gr / (hr + reg_lambda)\n\nprint(\"left_weight\", f\"{left_weight:.4f}\")\nprint(\"right_weight\", f\"{right_weight:.4f}\")\nprint(\"regularized_gain\", f\"{gain:.4f}\")\nprint(\"split_kept\", gain > 0.0)\n",
-       "slots": [
-        {
-         "id": "s1",
-         "answer": "    return gradient_sum * gradient_sum / (hessian_sum + reg_lambda)"
-        },
-        {
-         "id": "s2",
-         "answer": "gain = 0.5 * (\n    structure_score(gl, hl)\n    + structure_score(gr, hr)\n    - structure_score(gl + gr, hl + hr)\n) - gamma"
-        },
-        {
-         "id": "s3",
-         "answer": "left_weight = -gl / (hl + reg_lambda)"
-        },
-        {
-         "id": "s4",
-         "answer": "print(\"split_kept\", gain > 0.0)"
-        }
-       ],
-       "block_split": {
-        "blocks": [
-         "    return gradient_sum * gradient_sum / (hessian_sum + reg_lambda)",
-         "gain = 0.5 * (\n    structure_score(gl, hl)\n    + structure_score(gr, hr)\n    - structure_score(gl + gr, hl + hr)\n) - gamma",
-         "left_weight = -gl / (hl + reg_lambda)",
-         "print(\"split_kept\", gain > 0.0)"
-        ]
-       },
-       "static_output": "left_weight 1.0000\nright_weight -0.4000\nregularized_gain 2.0111\nsplit_kept True\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "ml-09-02-xgb-missing",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "UCI 실제 행에서 XGBoost missing route를 실행합니다",
-   "implementations": [
+      "id": "residual-boosting-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n- **후보 A — 한 단계 수정량을 직접 계산**: 네 행의 잔차와 logit 갱신을 벡터 연산으로 검산할 수 있습니다. 다만 작은 고정 fixture라 여러 트리의 누적 효과나 일반화 성능은 보여 주지 못합니다.\n- **후보 B — `GradientBoostingRegressor`를 끝까지 학습해 점수만 비교**: 설치된 scikit-learn으로 바로 실행할 수 있습니다. 다만 최종 점수만 보면 각 트리가 무엇을 고쳤는지 숨고, 이 절의 원리 질문에 답하기 어렵습니다.\n\n이번 절은 **후보 A**를 택합니다. 첫 셀에서 target·기준 예측·잔차·수정 후 예측을 같은 행에 놓고, 다음 셀에서 `y-p`가 확률 자체가 아니라 logit 수정 방향임을 확인해야 두 손실의 공통 구조를 가장 적은 단계로 볼 수 있기 때문입니다."
+    },
     {
-     "stack": "xgboost",
-     "role": "practice",
-     "variants": {
-      "easy": {
-       "full_solution": "import numpy as np\nfrom xgboost import XGBClassifier\n\n# UCI Iranian Churn 실제 행: Call Failure, Complains, Subscription Length, Seconds of Use, Churn\nrows = np.array([\n    [8,0,38,4370,0],[16,0,33,960,0],[1,0,35,2955,0],[31,1,39,15850,0],\n    [2,0,34,3833,0],[0,0,27,700,0],[0,0,34,1553,0],[4,0,36,1933,0],\n    [18,0,21,9318,0],[9,0,38,1243,0],[28,0,35,15445,0],[7,0,11,4695,0],\n    [0,0,37,875,1],[28,1,39,1215,1],[0,0,36,0,1],[11,1,41,2268,1],\n    [0,1,7,1183,1],[0,0,28,0,1],[18,0,30,535,1],[4,0,8,1892,1],\n    [5,1,9,1733,1],[6,1,8,1613,1],[6,1,11,1602,1],[8,1,11,1792,1],\n], dtype=float)\nsource_rows = np.array([1,291,576,863,1154,1442,1730,2012,2297,2583,2863,3149,\n                        17,273,532,828,1100,1379,1673,1950,2250,2550,2850,3150])\nX, y = rows[:, :4], rows[:, 4].astype(int)\ntrain_index = np.r_[0:8, 12:20]\ntest_index = np.r_[8:12, 20:24]\nX_test = X[test_index].copy()\nX_test[0, 3] = np.nan  # UCI row 2297의 원본 9318을 missing route 테스트로만 변형합니다.\n\nmodel = XGBClassifier(\n    n_estimators=20, max_depth=2, learning_rate=0.15,\n    subsample=1.0, colsample_bytree=1.0,\n    reg_lambda=1.0, reg_alpha=0.0,\n    random_state=7, n_jobs=1, tree_method=\"hist\",\n    eval_metric=\"logloss\", verbosity=0,\n)\nmodel.fit(X[train_index], y[train_index])\nprobability = model.predict_proba(X_test)[:, 1]\n\nprint(\"test_source_rows\", source_rows[test_index].tolist())\nprint(\"injected_missing\", \"UCI row 2297 Seconds of Use\")\nprint(\"prob\", [f\"{value:.4f}\" for value in probability])\nprint(\"pred\", (probability >= 0.5).astype(int).tolist())\nprint(\"feature_count\", model.n_features_in_)\n",
-       "slots": [
-        {
-         "id": "s1",
-         "answer": "train_index = np.r_[0:8, 12:20]\ntest_index = np.r_[8:12, 20:24]"
-        },
-        {
-         "id": "s2",
-         "answer": "X_test[0, 3] = np.nan"
-        },
-        {
-         "id": "s3",
-         "answer": "    random_state=7, n_jobs=1, tree_method=\"hist\",\n    eval_metric=\"logloss\", verbosity=0,"
-        },
-        {
-         "id": "s4",
-         "answer": "probability = model.predict_proba(X_test)[:, 1]"
-        }
-       ],
-       "block_split": {
-        "blocks": [
-         "train_index = np.r_[0:8, 12:20]\ntest_index = np.r_[8:12, 20:24]",
-         "X_test[0, 3] = np.nan",
-         "    random_state=7, n_jobs=1, tree_method=\"hist\",\n    eval_metric=\"logloss\", verbosity=0,",
-         "probability = model.predict_proba(X_test)[:, 1]"
-        ]
-       },
-       "static_output": "test_source_rows [2297, 2583, 2863, 3149, 2250, 2550, 2850, 3150]\ninjected_missing UCI row 2297 Seconds of Use\nprob ['0.2266', '0.6747', '0.2019', '0.2266', '0.5587', '0.5587', '0.5587', '0.5587']\npred [0, 1, 0, 0, 1, 1, 1, 1]\nfeature_count 4\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "nb-lightgbm-leaf-wise-intro",
-   "type": "markdown",
-   "source": "## LightGBM — leaf-wise 성장·속도·과적합\n\nleaf-wise 선택 순서와 histogram bin 요약을 결정론적으로 관찰합니다(LightGBM 미실행)."
-  },
-  {
-   "id": "ml-09-03-leaf-schedule",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "leaf-wise 선택 순서를 gain 표에서 읽습니다",
-   "implementations": [
+      "id": "residual-boosting-structure",
+      "type": "markdown",
+      "source": "### 구조 — 결과가 만들어지는 경로\n\n```text\nboosting_one_step_fixture.csv → path·열·dtype·결측 gate\ntask=residual → target → base → residual → weak update → MSE\ntask=logistic → label → logit → y-p → sigmoid → logloss\n```\n\n각 화살표는 다음 셀의 변수 또는 출력 열과 연결됩니다. 가운데 단계가 빠지면 마지막 숫자는 같아 보여도 다른 실험이 됩니다."
+    },
     {
-     "stack": "python",
-     "role": "scratch",
-     "variants": {
-      "easy": {
-       "full_solution": "rounds = [\n    {\"root/L\": 0.18, \"root/R\": 0.61},\n    {\"root/L\": 0.18, \"root/R/L\": 0.09, \"root/R/R\": 0.27},\n    {\"root/L\": 0.22, \"root/R/L\": 0.09, \"root/R/R/L\": 0.06, \"root/R/R/R\": 0.04},\n]\nchosen = []\nfor step, gains in enumerate(rounds, start=1):\n    leaf = max(gains, key=lambda name: (gains[name], name))\n    chosen.append(leaf)\n    print(f\"round={step} choose={leaf} gain={gains[leaf]:.2f}\")\n\nprint(\"growth_path\", \" -> \".join(chosen))\nprint(\"library_executed\", False)\n",
-       "slots": [
-        {
-         "id": "s1",
-         "answer": "rounds = [\n    {\"root/L\": 0.18, \"root/R\": 0.61},\n    {\"root/L\": 0.18, \"root/R/L\": 0.09, \"root/R/R\": 0.27},\n    {\"root/L\": 0.22, \"root/R/L\": 0.09, \"root/R/R/L\": 0.06, \"root/R/R/R\": 0.04},\n]"
-        },
-        {
-         "id": "s2",
-         "answer": "    leaf = max(gains, key=lambda name: (gains[name], name))"
-        },
-        {
-         "id": "s3",
-         "answer": "    chosen.append(leaf)"
-        },
-        {
-         "id": "s4",
-         "answer": "print(\"library_executed\", False)"
-        }
-       ],
-       "block_split": {
-        "blocks": [
-         "rounds = [\n    {\"root/L\": 0.18, \"root/R\": 0.61},\n    {\"root/L\": 0.18, \"root/R/L\": 0.09, \"root/R/R\": 0.27},\n    {\"root/L\": 0.22, \"root/R/L\": 0.09, \"root/R/R/L\": 0.06, \"root/R/R/R\": 0.04},\n]",
-         "    leaf = max(gains, key=lambda name: (gains[name], name))",
-         "    chosen.append(leaf)",
-         "print(\"library_executed\", False)"
-        ]
-       },
-       "static_output": "round=1 choose=root/R gain=0.61\nround=2 choose=root/R/R gain=0.27\nround=3 choose=root/L gain=0.22\ngrowth_path root/R -> root/R/R -> root/L\nlibrary_executed False\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "ml-09-03-hist-contract",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "UCI 실제 값을 histogram bin으로 요약합니다",
-   "implementations": [
+      "id": "residual-boosting-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> 회귀 잔차랑 이진분류의 y-p가 예측을 어느 방향으로 움직이는지 4개 값으로 보여줘. 값은 `data/boosting_one_step_fixture.csv`에서 읽고 경로·열·dtype·결측부터 검사해줘. 학습률 적용 전후 손실도 같이 찍어줘.\n\n### 하네스 — boosting-one-step\n\n```markdown\n# boosting-one-step.md\n## 상황\n잔차와 logit 수정이 손실을 줄이는 방향인지 같은 출력에서 검산합니다.\n## 계약\n커밋된 CSV가 필요한 셀은 파일 존재·필수 열·dtype·결측을 계산 전에 검사합니다. 고정 4행과 학습률을 사용하고 두 손실의 전후 값을 출력합니다.\n## 요구\n회귀에서는 MSE, 분류에서는 logloss를 계산합니다.\n## 출력\n고정 4행의 행별 값은 표로, 수정 전후 예측은 그림으로 남깁니다.\n## 금지\n관측 행·학습 표본을 코드 리터럴로 다시 만들지 않습니다. 트리 학습기 전체를 NumPy로 재구현하지 않습니다.\n```\n\n**아래 셀** — 회귀 잔차를 한 번 수정합니다."
+    },
     {
-     "stack": "numpy",
-     "role": "scratch",
-     "variants": {
-      "easy": {
-       "full_solution": "import numpy as np\n\n# UCI Iranian Churn 실제 24행의 Seconds of Use와 Churn입니다.\nseconds = np.array([4370,960,2955,15850,3833,700,1553,1933,9318,1243,15445,4695,\n                    875,1215,0,2268,1183,0,535,1892,1733,1613,1602,1792])\ny = np.array([0] * 12 + [1] * 12)\nedges = np.array([0, 1000, 3000, 6000, 10000, 20000])\nbin_id = np.clip(np.searchsorted(edges, seconds, side=\"right\") - 1, 0, len(edges) - 2)\n\nfor index in range(len(edges) - 1):\n    mask = bin_id == index\n    if mask.any():\n        rate = y[mask].mean()\n        print(f\"[{edges[index]},{edges[index + 1]}) n={mask.sum()} churn={rate:.3f}\")\n    else:\n        print(f\"[{edges[index]},{edges[index + 1]}) n=0 churn=NA\")\nprint(\"library_executed\", False)\n",
-       "slots": [
+      "id": "ml-09-01-residual-step",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "회귀 잔차를 한 번 수정합니다",
+      "implementations": [
         {
-         "id": "s1",
-         "answer": "edges = np.array([0, 1000, 3000, 6000, 10000, 20000])"
-        },
-        {
-         "id": "s2",
-         "answer": "np.searchsorted(edges, seconds, side=\"right\") - 1"
-        },
-        {
-         "id": "s3",
-         "answer": "        rate = y[mask].mean()"
-        },
-        {
-         "id": "s4",
-         "answer": "print(\"library_executed\", False)"
+          "stack": "numpy",
+          "role": "scratch",
+          "variants": {
+            "easy": {
+              "full_solution": "from pathlib import Path\nimport pandas as pd\n\ndata_path = Path(\"data/boosting_one_step_fixture.csv\")\nrequired_columns = [\"task\", \"row_id\", \"target\"]\nif not data_path.is_file():\n    raise FileNotFoundError(f\"required lesson data not found: {data_path}\")\ndata = pd.read_csv(data_path)\nif data.columns.tolist() != required_columns:\n    raise ValueError(f\"columns must be {required_columns}\")\nif not pd.api.types.is_string_dtype(data[\"task\"]):\n    raise TypeError(\"task must be a string column\")\nif not pd.api.types.is_integer_dtype(data[\"row_id\"]):\n    raise TypeError(\"row_id must be an integer column\")\nif not pd.api.types.is_numeric_dtype(data[\"target\"]):\n    raise TypeError(\"target must be numeric\")\nif data.isna().any().any():\n    raise ValueError(\"boosting fixture must not contain missing values\")\nresidual_rows = data.loc[data[\"task\"] == \"residual\"].sort_values(\"row_id\")\nif residual_rows[\"row_id\"].tolist() != [1, 2, 3, 4]:\n    raise ValueError(\"residual rows must be ordered 1..4\")\n\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\nfrom matplotlib import font_manager\n\nfont_family = None\nfor candidate in (\"AppleGothic\", \"Noto Sans CJK KR\", \"Noto Sans KR\", \"Arial Unicode MS\"):\n    try:\n        font_manager.findfont(candidate, fallback_to_default=False)\n    except ValueError:\n        continue\n    font_family = candidate\n    break\nif font_family is None:\n    raise RuntimeError(\"Korean font required: AppleGothic or Noto Sans CJK KR\")\nplt.rcParams[\"font.family\"] = font_family\nplt.rcParams[\"axes.unicode_minus\"] = False\n\n# 고정 크기와 경로로 같은 교육 그림을 다시 만듭니다.\noutput_root = Path(globals().get(\"__file__\", \"outputs/src/ml-09-01-residual-step.py\")).resolve().parents[1]\noutput_path = output_root / \"ml-09-01-residual-step\" / \"numpy-1.webp\"\noutput_path.parent.mkdir(parents=True, exist_ok=True)\n\nimport numpy as np\n\n# 커밋된 저자 교육 fixture에서 네 target을 읽어 한 수정 단계만 관찰합니다.\ny = residual_rows[\"target\"].to_numpy(dtype=float)\nx = np.arange(1, 5)\npred0 = np.full_like(y, y.mean())\nresidual = y - pred0\nweak_tree = np.where(x < 2.5, -2.5, 2.5)\neta = 0.4\npred1 = pred0 + eta * weak_tree\n\nprint(\"base\", pred0.tolist())\nprint(\"residual\", residual.tolist())\nprint(\"weak_tree\", weak_tree.tolist())\nprint(\"updated\", pred1.tolist())\nprint(\"mse\", f\"{np.mean((y - pred0) ** 2):.2f}\", \"->\", f\"{np.mean((y - pred1) ** 2):.2f}\")\n\n# 행별 원값을 나란히 두어 수정 방향이 타깃 쪽인지 판단합니다.\nfig, ax = plt.subplots(figsize=(6.4, 3.2), dpi=200)\nwidth = 0.24\nax.bar(x - width, y, width, label=\"타깃\", color=\"#de7557\")\nax.bar(x, pred0, width, label=\"기준 예측\", color=\"#97a1ae\")\nax.bar(x + width, pred1, width, label=\"수정 후\", color=\"#377dff\")\nax.set(xlabel=\"행\", ylabel=\"값\", xticks=x, title=\"잔차를 이용한 한 번의 수정\")\nax.legend(frameon=False, ncol=3)\nax.grid(axis=\"y\", color=\"#dedbd3\", linewidth=0.6)\nfig.tight_layout()\nfig.savefig(output_path, dpi=200, facecolor=\"white\")\nplt.close(fig)\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "pred0 = np.full_like(y, y.mean())"
+                },
+                {
+                  "id": "s2",
+                  "answer": "residual = y - pred0"
+                },
+                {
+                  "id": "s3",
+                  "answer": "pred1 = pred0 + eta * weak_tree"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"mse\", f\"{np.mean((y - pred0) ** 2):.2f}\", \"->\", f\"{np.mean((y - pred1) ** 2):.2f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "pred0 = np.full_like(y, y.mean())",
+                  "residual = y - pred0",
+                  "pred1 = pred0 + eta * weak_tree",
+                  "print(\"mse\", f\"{np.mean((y - pred0) ** 2):.2f}\", \"->\", f\"{np.mean((y - pred1) ** 2):.2f}\")"
+                ]
+              },
+              "static_output": "base [6.5, 6.5, 6.5, 6.5]\nresidual [-3.5, -1.5, 1.5, 3.5]\nweak_tree [-2.5, -2.5, 2.5, 2.5]\nupdated [5.5, 5.5, 7.5, 7.5]\nmse 7.25 -> 3.25\n[matplotlib figure] ml-09-01-residual-step/numpy-1.webp\n",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "base [6.5, 6.5, 6.5, 6.5]\nresidual [-3.5, -1.5, 1.5, 3.5]\nweak_tree [-2.5, -2.5, 2.5, 2.5]\nupdated [5.5, 5.5, 7.5, 7.5]\nmse 7.25 -> 3.25\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "row",
+                    "target",
+                    "base",
+                    "residual",
+                    "weak_tree",
+                    "updated"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      3.0,
+                      6.5,
+                      -3.5,
+                      -2.5,
+                      5.5
+                    ],
+                    [
+                      2,
+                      5.0,
+                      6.5,
+                      -1.5,
+                      -2.5,
+                      5.5
+                    ],
+                    [
+                      3,
+                      8.0,
+                      6.5,
+                      1.5,
+                      2.5,
+                      7.5
+                    ],
+                    [
+                      4,
+                      10.0,
+                      6.5,
+                      3.5,
+                      2.5,
+                      7.5
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "float64",
+                    "float64",
+                    "float64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "수정 후 예측이 두 그룹 모두 타깃 방향으로 움직이고 MSE가 줄어듭니다."
+                },
+                {
+                  "type": "image",
+                  "src": "ml-09-01-residual-step/numpy-1.webp",
+                  "alt": "네 행의 target, 기준 예측 6.5, 수정 후 예측을 묶은 막대그래프입니다. 수정 후 막대는 앞 두 행에서 내려가고 뒤 두 행에서 올라 target 쪽으로 이동합니다.",
+                  "width": 1280,
+                  "height": 640,
+                  "source": "src/ml-09-01-residual-step.py",
+                  "caption": "한 번의 잔차 수정으로 MSE가 7.25에서 3.25로 줄어드는 방향을 확인합니다."
+                }
+              ]
+            }
+          }
         }
-       ],
-       "block_split": {
-        "blocks": [
-         "edges = np.array([0, 1000, 3000, 6000, 10000, 20000])",
-         "np.searchsorted(edges, seconds, side=\"right\") - 1",
-         "        rate = y[mask].mean()",
-         "print(\"library_executed\", False)"
-        ]
-       },
-       "static_output": "[0,1000) n=6 churn=0.667\n[1000,3000) n=12 churn=0.667\n[3000,6000) n=3 churn=0.000\n[6000,10000) n=1 churn=0.000\n[10000,20000) n=2 churn=0.000\nlibrary_executed False\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "nb-catboost-categorical-intro",
-   "type": "markdown",
-   "source": "## CatBoost — 범주형 처리와 ordered statistics\n\nordered statistic의 접두사 계산과 category 계약 검사를 실행합니다(CatBoost 미실행)."
-  },
-  {
-   "id": "ml-09-04-ordered-statistic",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "prefix-only ordered statistic을 계산합니다",
-   "implementations": [
+      ]
+    },
     {
-     "stack": "python",
-     "role": "scratch",
-     "variants": {
-      "easy": {
-       "full_solution": "from collections import defaultdict\n\ncategories = [\"payg\", \"contract\", \"payg\", \"vip\", \"payg\", \"contract\"]\ny = [1, 0, 0, 1, 1, 1]\npositive_so_far = defaultdict(float)\ncount_so_far = defaultdict(int)\nordered = []\nprior = 0.5\n\nfor category, target in zip(categories, y):\n    ordered.append((positive_so_far[category] + prior) / (count_so_far[category] + 1.0))\n    positive_so_far[category] += target\n    count_so_far[category] += 1\n\nfull_mean = {\n    category: sum(target for value, target in zip(categories, y) if value == category)\n    / sum(value == category for value in categories)\n    for category in sorted(set(categories))\n}\nprint(\"ordered\", [f\"{value:.3f}\" for value in ordered])\nprint(\"full_mean\", {key: f\"{value:.3f}\" for key, value in full_mean.items()})\nprint(\"first_payg_uses_own_target\", False)\nprint(\"library_executed\", False)\n",
-       "slots": [
-        {
-         "id": "s1",
-         "answer": "positive_so_far = defaultdict(float)\ncount_so_far = defaultdict(int)"
-        },
-        {
-         "id": "s2",
-         "answer": "(positive_so_far[category] + prior) / (count_so_far[category] + 1.0)"
-        },
-        {
-         "id": "s3",
-         "answer": "    positive_so_far[category] += target\n    count_so_far[category] += 1"
-        },
-        {
-         "id": "s4",
-         "answer": "print(\"library_executed\", False)"
-        }
-       ],
-       "block_split": {
-        "blocks": [
-         "positive_so_far = defaultdict(float)\ncount_so_far = defaultdict(int)",
-         "(positive_so_far[category] + prior) / (count_so_far[category] + 1.0)",
-         "    positive_so_far[category] += target\n    count_so_far[category] += 1",
-         "print(\"library_executed\", False)"
-        ]
-       },
-       "static_output": "ordered ['0.500', '0.500', '0.750', '0.500', '0.500', '0.250']\nfull_mean {'contract': '0.500', 'payg': '0.667', 'vip': '1.000'}\nfirst_payg_uses_own_target False\nlibrary_executed False\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "ml-09-04-category-contract",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "CatBoost 실행 전 category 계약을 검사합니다",
-   "implementations": [
+      "id": "residual-boosting-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n두 셀은 같은 `data/boosting_one_step_fixture.csv`를 읽지만 `task` 값으로 회귀 target과 이진 label을 분리하므로 계산 상태를 공유하지 않습니다. 첫 셀에서 잔차가 예측값을 타깃 쪽으로 옮겼다면, 둘째 셀에서는 같은 ‘남은 오차’ 생각이 `y-p`로 바뀌어 logit과 logloss를 움직이는지 확인합니다.\n\n**아래 셀** — 확률을 직접 더하지 않고 logit을 한 번 수정합니다."
+    },
     {
-     "stack": "python",
-     "role": "practice",
-     "variants": {
-      "easy": {
-       "full_solution": "records = [\n    {\"tariff_plan_code\": 1, \"age_group\": 3},\n    {\"tariff_plan_code\": 2, \"age_group\": 2},\n    {\"tariff_plan_code\": 1, \"age_group\": 4},\n]\nplan_name = {1: \"payg\", 2: \"contract\"}\nfeatures = [\n    {\"tariff_plan\": plan_name[row[\"tariff_plan_code\"]], \"age_group\": str(row[\"age_group\"])}\n    for row in records\n]\nconfig = {\n    \"cat_features\": [\"tariff_plan\", \"age_group\"],\n    \"iterations\": 40,\n    \"random_seed\": 17,\n    \"thread_count\": 1,\n    \"allow_writing_files\": False,\n}\nfor row in features:\n    assert all(isinstance(row[name], str) for name in config[\"cat_features\"])\n\nprint(\"execution_mode\", \"contract_only\")\nprint(\"cat_features\", config[\"cat_features\"])\nprint(\"row0\", features[0])\nprint(\"seed_threads\", config[\"random_seed\"], config[\"thread_count\"])\nprint(\"library_executed\", False)\n",
-       "slots": [
+      "id": "ml-09-01-logistic-gradient",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "logistic loss의 음의 gradient를 옮깁니다",
+      "implementations": [
         {
-         "id": "s1",
-         "answer": "plan_name = {1: \"payg\", 2: \"contract\"}"
-        },
-        {
-         "id": "s2",
-         "answer": "    {\"tariff_plan\": plan_name[row[\"tariff_plan_code\"]], \"age_group\": str(row[\"age_group\"])}"
-        },
-        {
-         "id": "s3",
-         "answer": "    \"cat_features\": [\"tariff_plan\", \"age_group\"],"
-        },
-        {
-         "id": "s4",
-         "answer": "print(\"library_executed\", False)"
+          "stack": "numpy",
+          "role": "scratch",
+          "variants": {
+            "easy": {
+              "full_solution": "from pathlib import Path\nimport pandas as pd\n\ndata_path = Path(\"data/boosting_one_step_fixture.csv\")\nrequired_columns = [\"task\", \"row_id\", \"target\"]\nif not data_path.is_file():\n    raise FileNotFoundError(f\"required lesson data not found: {data_path}\")\ndata = pd.read_csv(data_path)\nif data.columns.tolist() != required_columns:\n    raise ValueError(f\"columns must be {required_columns}\")\nif not pd.api.types.is_string_dtype(data[\"task\"]):\n    raise TypeError(\"task must be a string column\")\nif not pd.api.types.is_integer_dtype(data[\"row_id\"]):\n    raise TypeError(\"row_id must be an integer column\")\nif not pd.api.types.is_numeric_dtype(data[\"target\"]):\n    raise TypeError(\"target must be numeric\")\nif data.isna().any().any():\n    raise ValueError(\"boosting fixture must not contain missing values\")\nlogistic_rows = data.loc[data[\"task\"] == \"logistic\"].sort_values(\"row_id\")\nif logistic_rows[\"row_id\"].tolist() != [1, 2, 3, 4]:\n    raise ValueError(\"logistic rows must be ordered 1..4\")\n\n# 확률이 아니라 logit 공간에서 한 번만 수정해 방향을 분리합니다.\n# 커밋된 저자 fixture에서 이진 label을 읽고 전후 logloss를 연결합니다.\nimport numpy as np\n\ny = logistic_rows[\"target\"].to_numpy(dtype=float)\nlogits = np.zeros(len(y))\np0 = 1.0 / (1.0 + np.exp(-logits))\nnegative_gradient = y - p0\neta = 0.3\nupdated_logits = logits + eta * negative_gradient\np1 = 1.0 / (1.0 + np.exp(-updated_logits))\n\ndef logloss(target: np.ndarray, probability: np.ndarray) -> float:\n    return float(-np.mean(target * np.log(probability) + (1.0 - target) * np.log(1.0 - probability)))\n\nprint(\"negative_gradient\", negative_gradient.tolist())\nprint(\"logits\", [f\"{value:.2f}\" for value in updated_logits])\nprint(\"prob\", [f\"{value:.4f}\" for value in p1])\nprint(\"logloss\", f\"{logloss(y, p0):.4f}\", \"->\", f\"{logloss(y, p1):.4f}\")\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "p0 = 1.0 / (1.0 + np.exp(-logits))"
+                },
+                {
+                  "id": "s2",
+                  "answer": "negative_gradient = y - p0"
+                },
+                {
+                  "id": "s3",
+                  "answer": "updated_logits = logits + eta * negative_gradient"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"logloss\", f\"{logloss(y, p0):.4f}\", \"->\", f\"{logloss(y, p1):.4f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "p0 = 1.0 / (1.0 + np.exp(-logits))",
+                  "negative_gradient = y - p0",
+                  "updated_logits = logits + eta * negative_gradient",
+                  "print(\"logloss\", f\"{logloss(y, p0):.4f}\", \"->\", f\"{logloss(y, p1):.4f}\")"
+                ]
+              },
+              "static_output": "negative_gradient [-0.5, -0.5, 0.5, 0.5]\nlogits ['-0.15', '-0.15', '0.15', '0.15']\nprob ['0.4626', '0.4626', '0.5374', '0.5374']\nlogloss 0.6931 -> 0.6210\n",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "negative_gradient [-0.5, -0.5, 0.5, 0.5]\nlogits ['-0.15', '-0.15', '0.15', '0.15']\nprob ['0.4626', '0.4626', '0.5374', '0.5374']\nlogloss 0.6931 -> 0.6210\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "row",
+                    "label",
+                    "negative_gradient",
+                    "updated_logit",
+                    "probability"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      0,
+                      -0.5,
+                      -0.15,
+                      0.4626
+                    ],
+                    [
+                      2,
+                      0,
+                      -0.5,
+                      -0.15,
+                      0.4626
+                    ],
+                    [
+                      3,
+                      1,
+                      0.5,
+                      0.15,
+                      0.5374
+                    ],
+                    [
+                      4,
+                      1,
+                      0.5,
+                      0.15,
+                      0.5374
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "int64",
+                    "float64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "y-p의 부호가 logit을 정답 방향으로 옮깁니다."
+                }
+              ]
+            }
+          }
         }
-       ],
-       "block_split": {
-        "blocks": [
-         "plan_name = {1: \"payg\", 2: \"contract\"}",
-         "    {\"tariff_plan\": plan_name[row[\"tariff_plan_code\"]], \"age_group\": str(row[\"age_group\"])}",
-         "    \"cat_features\": [\"tariff_plan\", \"age_group\"],",
-         "print(\"library_executed\", False)"
-        ]
-       },
-       "static_output": "execution_mode contract_only\ncat_features ['tariff_plan', 'age_group']\nrow0 {'tariff_plan': 'payg', 'age_group': '3'}\nseed_threads 17 1\nlibrary_executed False\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "nb-learning-rate-early-stopping-intro",
-   "type": "markdown",
-   "source": "## learning rate·tree 수·early stopping·튜닝\n\npatience 상태 기계로 정지 시점을 찾고, 튜닝 요청을 하네스로 검사합니다."
-  },
-  {
-   "id": "ml-09-05-early-stop-state",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "patience와 min delta로 stop round를 찾습니다",
-   "implementations": [
+      ]
+    },
     {
-     "stack": "python",
-     "role": "scratch",
-     "variants": {
-      "easy": {
-       "full_solution": "losses = [0.681, 0.642, 0.615, 0.604, 0.603, 0.605, 0.607, 0.606]\npatience = 2\nmin_delta = 0.0005\nbest = float(\"inf\")\nbest_round = 0\nstale = 0\nstop_round = None\n\nfor round_no, loss in enumerate(losses, start=1):\n    if loss < best - min_delta:\n        best, best_round, stale = loss, round_no, 0\n    else:\n        stale += 1\n    if stale >= patience:\n        stop_round = round_no\n        break\n\nprint(\"trace\", [f\"{value:.3f}\" for value in losses[:stop_round]])\nprint(\"best_round\", best_round, \"best_loss\", f\"{best:.3f}\")\nprint(\"stop_round\", stop_round, \"patience\", patience)\nprint(\"test_consulted\", False)\n",
-       "slots": [
-        {
-         "id": "s1",
-         "answer": "best = float(\"inf\")\nbest_round = 0\nstale = 0"
-        },
-        {
-         "id": "s2",
-         "answer": "    if loss < best - min_delta:"
-        },
-        {
-         "id": "s3",
-         "answer": "    if stale >= patience:\n        stop_round = round_no\n        break"
-        },
-        {
-         "id": "s4",
-         "answer": "print(\"test_consulted\", False)"
-        }
-       ],
-       "block_split": {
-        "blocks": [
-         "best = float(\"inf\")\nbest_round = 0\nstale = 0",
-         "    if loss < best - min_delta:",
-         "    if stale >= patience:\n        stop_round = round_no\n        break",
-         "print(\"test_consulted\", False)"
-        ]
-       },
-       "static_output": "trace ['0.681', '0.642', '0.615', '0.604', '0.603', '0.605', '0.607']\nbest_round 5 best_loss 0.603\nstop_round 7 patience 2\ntest_consulted False\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "ml-09-05-tuning-contract",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "AI가 낸 튜닝 요청을 하네스로 검사합니다",
-   "implementations": [
+      "id": "residual-boosting-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 수정 공간과 손실을 함께 봅니다\n\n```python\ndata_path = Path(\"data/boosting_one_step_fixture.csv\")\ndata = pd.read_csv(data_path)\nif data.columns.tolist() != required_columns:\n\nresidual = y - pred0\npred1 = pred0 + eta * weak_tree\nupdated_logits = logits + eta * negative_gradient\n```\n\n```text\nmse 7.25 -> 3.25\nlogloss 0.6931 -> 0.6210\n```\n\n첫 줄은 회귀값의 남은 오차, 셋째 줄은 logistic loss의 logit 수정입니다. 두 손실은 모두 줄지만 4행·한 round 결과이므로 일반화 성능은 증명하지 않습니다."
+    },
     {
-     "stack": "python",
-     "role": "practice",
-     "variants": {
-      "easy": {
-       "full_solution": "request = {\n    \"objective\": \"binary:logistic\",\n    \"metric\": \"logloss\",\n    \"learning_rate\": 0.05,\n    \"max_depth\": 3,\n    \"n_estimators_cap\": 300,\n    \"early_stopping_rounds\": 20,\n    \"eval_partition\": \"validation\",\n    \"random_state\": 17,\n    \"n_jobs\": 1,\n}\nrequired = {\n    \"objective\", \"metric\", \"learning_rate\", \"max_depth\", \"n_estimators_cap\",\n    \"early_stopping_rounds\", \"eval_partition\", \"random_state\", \"n_jobs\",\n}\nchecks = {\n    \"schema_complete\": set(request) == required,\n    \"validation_only\": request[\"eval_partition\"] == \"validation\",\n    \"deterministic\": request[\"random_state\"] == 17 and request[\"n_jobs\"] == 1,\n    \"one_configuration\": True,\n}\n\nprint(\"checks\", checks)\nprint(\"test_partition_in_request\", \"test\" in request.values())\nprint(\"approval_gate\", all(checks.values()))\n",
-       "slots": [
-        {
-         "id": "s1",
-         "answer": "request = {\n    \"objective\": \"binary:logistic\",\n    \"metric\": \"logloss\",\n    \"learning_rate\": 0.05,\n    \"max_depth\": 3,\n    \"n_estimators_cap\": 300,\n    \"early_stopping_rounds\": 20,\n    \"eval_partition\": \"validation\",\n    \"random_state\": 17,\n    \"n_jobs\": 1,\n}"
-        },
-        {
-         "id": "s2",
-         "answer": "request[\"eval_partition\"] == \"validation\""
-        },
-        {
-         "id": "s3",
-         "answer": "request[\"random_state\"] == 17 and request[\"n_jobs\"] == 1"
-        },
-        {
-         "id": "s4",
-         "answer": "print(\"approval_gate\", all(checks.values()))"
-        }
-       ],
-       "block_split": {
-        "blocks": [
-         "request = {\n    \"objective\": \"binary:logistic\",\n    \"metric\": \"logloss\",\n    \"learning_rate\": 0.05,\n    \"max_depth\": 3,\n    \"n_estimators_cap\": 300,\n    \"early_stopping_rounds\": 20,\n    \"eval_partition\": \"validation\",\n    \"random_state\": 17,\n    \"n_jobs\": 1,\n}",
-         "request[\"eval_partition\"] == \"validation\"",
-         "request[\"random_state\"] == 17 and request[\"n_jobs\"] == 1",
-         "print(\"approval_gate\", all(checks.values()))"
-        ]
-       },
-       "static_output": "checks {'schema_complete': True, 'validation_only': True, 'deterministic': True, 'one_configuration': True}\ntest_partition_in_request False\napproval_gate True\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "nb-gbdt-comparison-calibration-intro",
-   "type": "markdown",
-   "source": "## GBDT 비교·불균형·calibration·오류 slice\n\nreliability·Brier와 오류 slice를 분리해 확률 신뢰도와 실패 구간을 봅니다."
-  },
-  {
-   "id": "ml-09-06-calibration",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "reliability bin과 Brier score를 함께 읽습니다",
-   "implementations": [
+      "id": "residual-boosting-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 새 트리를 최종 답으로 봄 | `pred1 = eta * weak_tree` | 기준 예측이 사라져 ‘작은 수정량을 더한다’는 계약이 깨집니다. |\n| gradient를 확률에 직접 더함 | `p1 = p0 + eta * negative_gradient` | logistic loss가 정의된 logit 공간과 확률 범위를 혼동합니다. |\n| 네 행 손실을 성능으로 승인 | `release = mse_after < mse_before` | 한 round 산술 확인을 모집단 일반화로 과장합니다. |\n\n> **한 줄 정리** — 두 손실이 줄어 수정 방향은 맞지만 4행 한 round는 일반화 성능이 아닙니다."
+    },
     {
-     "stack": "sklearn",
-     "role": "practice",
-     "variants": {
-      "easy": {
-       "full_solution": "import numpy as np\nfrom sklearn.calibration import calibration_curve\nfrom sklearn.metrics import brier_score_loss\n\n# 저자 교육 fixture: 특정 GBDT의 성능 출력이 아닙니다.\ny = np.array([0,0,0,1,0,1,0,1,1,1,1,1])\nprobability = np.array([0.08,0.12,0.25,0.30,0.38,0.44,0.52,0.58,0.66,0.73,0.84,0.93])\nobserved, mean_predicted = calibration_curve(y, probability, n_bins=3, strategy=\"uniform\")\n\nprint(\"mean_pred\", [f\"{value:.3f}\" for value in mean_predicted])\nprint(\"observed\", [f\"{value:.3f}\" for value in observed])\nprint(\"brier\", f\"{brier_score_loss(y, probability):.4f}\")\nprint(\"positive_rate\", f\"{y.mean():.3f}\")\n",
-       "slots": [
-        {
-         "id": "s1",
-         "answer": "probability = np.array([0.08,0.12,0.25,0.30,0.38,0.44,0.52,0.58,0.66,0.73,0.84,0.93])"
-        },
-        {
-         "id": "s2",
-         "answer": "calibration_curve(y, probability, n_bins=3, strategy=\"uniform\")"
-        },
-        {
-         "id": "s3",
-         "answer": "brier_score_loss(y, probability)"
-        },
-        {
-         "id": "s4",
-         "answer": "print(\"positive_rate\", f\"{y.mean():.3f}\")"
-        }
-       ],
-       "block_split": {
-        "blocks": [
-         "probability = np.array([0.08,0.12,0.25,0.30,0.38,0.44,0.52,0.58,0.66,0.73,0.84,0.93])",
-         "calibration_curve(y, probability, n_bins=3, strategy=\"uniform\")",
-         "brier_score_loss(y, probability)",
-         "print(\"positive_rate\", f\"{y.mean():.3f}\")"
-        ]
-       },
-       "static_output": "mean_pred ['0.188', '0.516', '0.833']\nobserved ['0.250', '0.600', '1.000']\nbrier 0.1414\npositive_rate 0.583\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "ml-09-06-error-slices",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "UCI 실제 slice와 저자 score를 분리해 오류를 봅니다",
-   "implementations": [
+      "id": "nb-xgboost-regularization-splits-intro",
+      "type": "markdown",
+      "source": "# 11.2 코드로 이해하기 — 정규화 gain과 결측 route를 분리해 검증하기\n\n왼쪽 개념을 두 개의 작은 실행으로 이어 봅니다. 첫 셀은 핵심 계산을 눈으로 읽을 수 있는 표와 필요한 경우 그래프로 보여 주고, 두 번째 셀은 다음 운영 판단의 경계를 확인합니다."
+    },
     {
-     "stack": "numpy",
-     "role": "practice",
-     "variants": {
-      "easy": {
-       "full_solution": "import numpy as np\n\n# UCI 실제 24행의 Churn, Age, Complains입니다.\ny = np.array([0] * 12 + [1] * 12)\nage = np.array([30,30,30,30,25,45,30,30,55,55,30,30,\n                25,30,45,45,25,25,25,30,30,30,30,30])\ncomplains = np.array([0,0,0,1,0,0,0,0,0,0,0,0,\n                      0,1,0,1,1,0,0,0,1,1,1,1])\n# 저자 fixture score: 슬라이스 계산 계약용이며 모델 성능이 아닙니다.\nprobability = np.array([.2,.4,.3,.65,.15,.25,.45,.35,.7,.55,.25,.3,\n                        .6,.8,.4,.75,.7,.3,.55,.45,.8,.65,.52,.58])\nprediction = (probability >= 0.5).astype(int)\n\nslices = [\n    (\"age<35\", age < 35), (\"age>=35\", age >= 35),\n    (\"complains=0\", complains == 0), (\"complains=1\", complains == 1),\n]\nfor name, mask in slices:\n    target, predicted = y[mask], prediction[mask]\n    tp = int(((target == 1) & (predicted == 1)).sum())\n    fn = int(((target == 1) & (predicted == 0)).sum())\n    fp = int(((target == 0) & (predicted == 1)).sum())\n    tn = int(((target == 0) & (predicted == 0)).sum())\n    recall = tp / (tp + fn) if tp + fn else float(\"nan\")\n    fpr = fp / (fp + tn) if fp + tn else float(\"nan\")\n    print(f\"{name:12s} n={mask.sum():2d} recall={recall:.3f} fpr={fpr:.3f}\")\nprint(\"fixture_scores\", True)\n",
-       "slots": [
-        {
-         "id": "s1",
-         "answer": "age = np.array([30,30,30,30,25,45,30,30,55,55,30,30,\n                25,30,45,45,25,25,25,30,30,30,30,30])\ncomplains = np.array([0,0,0,1,0,0,0,0,0,0,0,0,\n                      0,1,0,1,1,0,0,0,1,1,1,1])"
-        },
-        {
-         "id": "s2",
-         "answer": "probability = np.array([.2,.4,.3,.65,.15,.25,.45,.35,.7,.55,.25,.3,\n                        .6,.8,.4,.75,.7,.3,.55,.45,.8,.65,.52,.58])"
-        },
-        {
-         "id": "s3",
-         "answer": "    tp = int(((target == 1) & (predicted == 1)).sum())\n    fn = int(((target == 1) & (predicted == 0)).sum())\n    fp = int(((target == 0) & (predicted == 1)).sum())\n    tn = int(((target == 0) & (predicted == 0)).sum())"
-        },
-        {
-         "id": "s4",
-         "answer": "print(\"fixture_scores\", True)"
-        }
-       ],
-       "block_split": {
-        "blocks": [
-         "age = np.array([30,30,30,30,25,45,30,30,55,55,30,30,\n                25,30,45,45,25,25,25,30,30,30,30,30])\ncomplains = np.array([0,0,0,1,0,0,0,0,0,0,0,0,\n                      0,1,0,1,1,0,0,0,1,1,1,1])",
-         "probability = np.array([.2,.4,.3,.65,.15,.25,.45,.35,.7,.55,.25,.3,\n                        .6,.8,.4,.75,.7,.3,.55,.45,.8,.65,.52,.58])",
-         "    tp = int(((target == 1) & (predicted == 1)).sum())\n    fn = int(((target == 1) & (predicted == 0)).sum())\n    fp = int(((target == 0) & (predicted == 1)).sum())\n    tn = int(((target == 0) & (predicted == 0)).sum())",
-         "print(\"fixture_scores\", True)"
-        ]
-       },
-       "static_output": "age<35       n=19 recall=0.800 fpr=0.111\nage>=35      n= 5 recall=0.500 fpr=0.667\ncomplains=0  n=16 recall=0.400 fpr=0.182\ncomplains=1  n= 8 recall=1.000 fpr=1.000\nfixture_scores True\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "nb-churn-e2e-review-intro",
-   "type": "markdown",
-   "source": "## 이탈 예측 종단 심의 — artifact에서 serving까지\n\nartifact 왕복과 요청 schema·지연 라벨 모니터 계약을 종단으로 확인합니다."
-  },
-  {
-   "id": "ml-09-07-artifact-roundtrip",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "실제 UCI 행으로 artifact와 serving 왕복 계약을 확인합니다",
-   "implementations": [
+      "id": "xgboost-regularization-splits-situation",
+      "type": "markdown",
+      "source": "## 11.2 실습 — 정규화 gain과 결측 route를 분리해 검증하기\n\n손계산 gain fixture와 실제 UCI 행을 섞지 않습니다. 첫 셀은 후보 분할 하나의 순이득을, 둘째 셀은 test 복사본 한 값에만 `NaN`을 주입한 XGBoost 내구성을 확인합니다.\n\n| 셀 | 단위·shape | grain | 경계 |\n|---|---|---|---|\n| 정규화 gain | 좌·우 `G,H` 스칼라 4개와 `lambda`, `gamma` | 후보 split 1개 | 저자 수식 fixture이며 UCI 행이나 라이브러리 결과가 아닙니다. |\n| 결측 route | UCI 24행×`4 features + Churn`; train 16행·test 8행 | 고객 1명 = 1행 | 원본 결측은 없고 UCI row 2297의 `Seconds of Use`만 test 복사본에서 `NaN`으로 바꿉니다. |\n\n### 로드 파일의 상위 5행 — `data/iranian_churn_24.csv`\n\n| source_row | call_failure | complains | subscription_length | seconds_of_use | age | churn |\n|---:|---:|---:|---:|---:|---:|---:|\n| 1 | 8 | 0 | 38 | 4370 | 30 | 0 |\n| 291 | 16 | 0 | 33 | 960 | 30 | 0 |\n| 576 | 1 | 0 | 35 | 2955 | 30 | 0 |\n| 863 | 31 | 1 | 39 | 15850 | 30 | 0 |\n| 1154 | 2 | 0 | 34 | 3833 | 25 | 0 |\n\n**결정** — gain이 복잡도 비용 뒤에도 양수이고, 실제 실행한 XGBoost가 8개 유한 확률을 내야 합니다."
+    },
     {
-     "stack": "sklearn",
-     "role": "practice",
-     "variants": {
-      "easy": {
-       "full_solution": "import json\nimport pickle\nimport numpy as np\nfrom sklearn.ensemble import GradientBoostingClassifier\n\n# UCI Iranian Churn 실제 행 24개: call_failure, complains,\n# subscription_length, seconds_of_use, Churn. 교육용 API 계약 표본입니다.\nrows = np.array([\n    [8, 0, 38, 4370, 0], [16, 0, 33, 960, 0],\n    [1, 0, 35, 2955, 0], [31, 1, 39, 15850, 0],\n    [2, 0, 34, 3833, 0], [0, 0, 27, 700, 0],\n    [0, 0, 34, 1553, 0], [4, 0, 36, 1933, 0],\n    [18, 0, 21, 9318, 0], [9, 0, 38, 1243, 0],\n    [28, 0, 35, 15445, 0], [7, 0, 11, 4695, 0],\n    [0, 0, 37, 875, 1], [28, 1, 39, 1215, 1],\n    [0, 0, 36, 0, 1], [11, 1, 41, 2268, 1],\n    [0, 1, 7, 1183, 1], [0, 0, 28, 0, 1],\n    [18, 0, 30, 535, 1], [4, 0, 8, 1892, 1],\n    [5, 1, 9, 1733, 1], [6, 1, 8, 1613, 1],\n    [6, 1, 11, 1602, 1], [8, 1, 11, 1792, 1],\n], dtype=float)\nX, y = rows[:, :4], rows[:, 4].astype(int)\ntrain = np.r_[0:8, 12:20]\nserve = np.r_[8:12, 20:24]\n\nmodel = GradientBoostingClassifier(\n    n_estimators=12, learning_rate=0.1, max_depth=2, random_state=7\n).fit(X[train], y[train])\nmanifest = {\n    \"excluded\": [\"anonymous_customer_id\", \"status\"],\n    \"feature_order\": [\n        \"call_failure\", \"complains\", \"subscription_length\", \"seconds_of_use\"\n    ],\n    \"label\": \"churn_at_month_12\",\n    \"observation\": \"months_1_9\",\n    \"planning_gap\": \"months_10_12\",\n}\np_before = model.predict_proba(X[serve])[:, 1]\nloaded = pickle.loads(pickle.dumps(model, protocol=5))\np_after = loaded.predict_proba(X[serve])[:, 1]\n\nprint(\"manifest\", json.dumps(manifest, sort_keys=True, separators=(\",\", \":\")))\nprint(\"roundtrip_equal\", np.array_equal(p_before, p_after))\nprint(\"serve_prob\", [f\"{v:.4f}\" for v in p_after])\nprint(\"serve_class\", (p_after >= 0.5).astype(int).tolist())\n",
-       "slots": [
-        {
-         "id": "s1",
-         "answer": "rows = np.array([\n    [8, 0, 38, 4370, 0], [16, 0, 33, 960, 0],\n    [1, 0, 35, 2955, 0], [31, 1, 39, 15850, 0],\n    [2, 0, 34, 3833, 0], [0, 0, 27, 700, 0],\n    [0, 0, 34, 1553, 0], [4, 0, 36, 1933, 0],\n    [18, 0, 21, 9318, 0], [9, 0, 38, 1243, 0],\n    [28, 0, 35, 15445, 0], [7, 0, 11, 4695, 0],\n    [0, 0, 37, 875, 1], [28, 1, 39, 1215, 1],\n    [0, 0, 36, 0, 1], [11, 1, 41, 2268, 1],\n    [0, 1, 7, 1183, 1], [0, 0, 28, 0, 1],\n    [18, 0, 30, 535, 1], [4, 0, 8, 1892, 1],\n    [5, 1, 9, 1733, 1], [6, 1, 8, 1613, 1],\n    [6, 1, 11, 1602, 1], [8, 1, 11, 1792, 1],\n], dtype=float)"
-        },
-        {
-         "id": "s2",
-         "answer": "train = np.r_[0:8, 12:20]\nserve = np.r_[8:12, 20:24]"
-        },
-        {
-         "id": "s3",
-         "answer": "manifest = {\n    \"excluded\": [\"anonymous_customer_id\", \"status\"],\n    \"feature_order\": [\n        \"call_failure\", \"complains\", \"subscription_length\", \"seconds_of_use\"\n    ],\n    \"label\": \"churn_at_month_12\",\n    \"observation\": \"months_1_9\",\n    \"planning_gap\": \"months_10_12\",\n}"
-        },
-        {
-         "id": "s4",
-         "answer": "loaded = pickle.loads(pickle.dumps(model, protocol=5))"
-        }
-       ],
-       "block_split": {
-        "blocks": [
-         "rows = np.array([\n    [8, 0, 38, 4370, 0], [16, 0, 33, 960, 0],\n    [1, 0, 35, 2955, 0], [31, 1, 39, 15850, 0],\n    [2, 0, 34, 3833, 0], [0, 0, 27, 700, 0],\n    [0, 0, 34, 1553, 0], [4, 0, 36, 1933, 0],\n    [18, 0, 21, 9318, 0], [9, 0, 38, 1243, 0],\n    [28, 0, 35, 15445, 0], [7, 0, 11, 4695, 0],\n    [0, 0, 37, 875, 1], [28, 1, 39, 1215, 1],\n    [0, 0, 36, 0, 1], [11, 1, 41, 2268, 1],\n    [0, 1, 7, 1183, 1], [0, 0, 28, 0, 1],\n    [18, 0, 30, 535, 1], [4, 0, 8, 1892, 1],\n    [5, 1, 9, 1733, 1], [6, 1, 8, 1613, 1],\n    [6, 1, 11, 1602, 1], [8, 1, 11, 1792, 1],\n], dtype=float)",
-         "train = np.r_[0:8, 12:20]\nserve = np.r_[8:12, 20:24]",
-         "manifest = {\n    \"excluded\": [\"anonymous_customer_id\", \"status\"],\n    \"feature_order\": [\n        \"call_failure\", \"complains\", \"subscription_length\", \"seconds_of_use\"\n    ],\n    \"label\": \"churn_at_month_12\",\n    \"observation\": \"months_1_9\",\n    \"planning_gap\": \"months_10_12\",\n}",
-         "loaded = pickle.loads(pickle.dumps(model, protocol=5))"
-        ]
-       },
-       "static_output": "manifest {\"excluded\":[\"anonymous_customer_id\",\"status\"],\"feature_order\":[\"call_failure\",\"complains\",\"subscription_length\",\"seconds_of_use\"],\"label\":\"churn_at_month_12\",\"observation\":\"months_1_9\",\"planning_gap\":\"months_10_12\"}\nroundtrip_equal True\nserve_prob ['0.1934', '0.5705', '0.1925', '0.4398', '0.7560', '0.7560', '0.7560', '0.7560']\nserve_class [0, 1, 0, 0, 1, 1, 1, 1]\n",
-       "reveal_on_complete": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "ml-09-07-serving-monitor",
-   "type": "code",
-   "intentional_error": false,
-   "learning_objective": "요청 schema와 지연 라벨 모니터 계약을 검사합니다",
-   "implementations": [
+      "id": "xgboost-regularization-splits-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n- **후보 A — XGBoost만 학습해 결측 확률을 확인**: 현재 설치된 XGBoost와 24행 fixture로 바로 실행할 수 있습니다. 다만 작은 표의 예측 확률만으로는 `lambda`·`gamma`가 분할을 왜 막았는지 추적할 수 없습니다.\n- **후보 B — G/H 이득 영수증을 먼저 계산하고 실제 XGBoost 결측 경로를 확인**: 정규화 계산과 라이브러리 실행을 모두 검산할 수 있습니다. 대신 두 fixture를 따로 읽어야 하므로 한 번의 학습보다 단계가 늘어납니다.\n\n이번 절은 **후보 B**를 택합니다. 첫 셀에서 자식 score−부모 score−`gamma`를 수치로 남긴 뒤, 다음 셀에서 원본 행 번호와 NaN 주입 위치를 보존한 8개 확률을 확인해야 계산 원리와 실제 API 경계를 섞지 않고 설명할 수 있기 때문입니다."
+    },
     {
-     "stack": "python",
-     "role": "practice",
-     "variants": {
-      "easy": {
-       "full_solution": "import math\n\nfeature_order = [\n    \"call_failure\", \"complains\", \"subscription_length\", \"seconds_of_use\"\n]\nvalid = {\n    \"call_failure\": 1.0,\n    \"complains\": 0.0,\n    \"subscription_length\": 24.0,\n    \"seconds_of_use\": 1094.0,\n}\ninvalid = {**valid, \"status\": 2.0}\n\ndef validate(payload):\n    got = list(payload)\n    if got != feature_order:\n        return False, f\"feature_order expected={feature_order} got={got}\"\n    if not all(type(payload[name]) in (int, float) for name in feature_order):\n        return False, \"numeric feature required\"\n    if not all(math.isfinite(payload[name]) for name in feature_order):\n        return False, \"finite feature required\"\n    return True, \"ok\"\n\n# 저자 monitoring fixture: 실제 UCI 분포나 모델 score가 아닙니다.\nref = [40, 30, 20, 10]\nlive = [25, 25, 25, 25]\n\ndef psi(reference_counts, live_counts):\n    r_total, l_total = sum(reference_counts), sum(live_counts)\n    terms = []\n    for r_count, l_count in zip(reference_counts, live_counts):\n        r, l = r_count / r_total, l_count / l_total\n        terms.append((l - r) * math.log(l / r))\n    return sum(terms)\n\nprint(\"valid\", validate(valid))\nprint(\"invalid\", validate(invalid))\nprint(\"score_bin_ref\", ref)\nprint(\"score_bin_live\", live)\nprint(\"psi_fixture\", f\"{psi(ref, live):.4f}\")\nprint(\"label_ready\", \"after month 12\")\n",
-       "slots": [
+      "id": "xgboost-regularization-splits-structure",
+      "type": "markdown",
+      "source": "### 구조 — 결과가 만들어지는 경로\n\n```text\nG,H 정책 상수 → regularized score → gain gate\niranian_churn_24.csv → path·열·dtype·결측 gate → UCI row lineage → controlled NaN → CPU hist fit → probability\n```\n\n각 화살표는 다음 셀의 변수 또는 출력 열과 연결됩니다. 가운데 단계가 빠지면 마지막 숫자는 같아 보여도 다른 실험이 됩니다."
+    },
+    {
+      "id": "xgboost-regularization-splits-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> XGBoost 분할 gain을 G,H 정책 상수로 먼저 검산해줘. 그다음 `data/iranian_churn_24.csv`의 경로·열·dtype·결측을 검사하고 테스트 한 값만 NaN으로 바꿔 확률이 정상적으로 나오는지 보여줘.\n\n### 하네스 — xgb-split-missing\n\n```markdown\n# xgb-split-missing.md\n## 상황\n정규화된 분할 이득이 양수인지 검산하고, 실제 행 한 값의 NaN이 XGBoost에서 유한 확률로 처리되는지 확인합니다.\n## 계약\n커밋된 CSV가 필요한 셀은 파일 존재·필수 열·dtype·결측을 계산 전에 검사합니다. gain fixture와 UCI 실제 행을 섞지 않고 NaN 변형 위치를 출력합니다.\n## 요구\nCPU hist, seed 7, thread 1로 고정하고 8개 확률과 feature 수를 출력합니다.\n## 출력\n8개 확률은 원본 행 번호가 있는 표와 그림으로 남깁니다.\n## 금지\n관측 행·학습 표본을 코드 리터럴로 다시 만들지 않습니다. 교육 fixture의 점수를 원본 데이터 성능으로 해석하지 않습니다.\n```\n\n**아래 셀** — 정규화된 split gain을 손으로 검산합니다."
+    },
+    {
+      "id": "ml-09-02-regularized-gain",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "정규화된 split gain을 손으로 검산합니다",
+      "implementations": [
         {
-         "id": "s1",
-         "answer": "feature_order = [\n    \"call_failure\", \"complains\", \"subscription_length\", \"seconds_of_use\"\n]"
-        },
-        {
-         "id": "s2",
-         "answer": "def validate(payload):\n    got = list(payload)\n    if got != feature_order:\n        return False, f\"feature_order expected={feature_order} got={got}\"\n    if not all(type(payload[name]) in (int, float) for name in feature_order):\n        return False, \"numeric feature required\"\n    if not all(math.isfinite(payload[name]) for name in feature_order):\n        return False, \"finite feature required\"\n    return True, \"ok\""
-        },
-        {
-         "id": "s3",
-         "answer": "ref = [40, 30, 20, 10]\nlive = [25, 25, 25, 25]"
-        },
-        {
-         "id": "s4",
-         "answer": "terms.append((l - r) * math.log(l / r))"
+          "stack": "python",
+          "role": "scratch",
+          "variants": {
+            "easy": {
+              "full_solution": "# 고정된 G,H로 분할 전후 score를 같은 식에서 비교합니다.\n# lambda와 gamma를 모두 반영해 순손실 감소가 남는지 판단합니다.\ngl, hl, gr, hr = -6.0, 4.0, 2.0, 3.0\nreg_lambda = 2.0\ngamma = 0.5\n\ndef structure_score(gradient_sum: float, hessian_sum: float) -> float:\n    return gradient_sum * gradient_sum / (hessian_sum + reg_lambda)\n\ngain = 0.5 * (\n    structure_score(gl, hl)\n    + structure_score(gr, hr)\n    - structure_score(gl + gr, hl + hr)\n) - gamma\nleft_weight = -gl / (hl + reg_lambda)\nright_weight = -gr / (hr + reg_lambda)\n\nprint(\"left_weight\", f\"{left_weight:.4f}\")\nprint(\"right_weight\", f\"{right_weight:.4f}\")\nprint(\"regularized_gain\", f\"{gain:.4f}\")\nprint(\"split_kept\", gain > 0.0)\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "    return gradient_sum * gradient_sum / (hessian_sum + reg_lambda)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "gain = 0.5 * (\n    structure_score(gl, hl)\n    + structure_score(gr, hr)\n    - structure_score(gl + gr, hl + hr)\n) - gamma"
+                },
+                {
+                  "id": "s3",
+                  "answer": "left_weight = -gl / (hl + reg_lambda)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"split_kept\", gain > 0.0)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "    return gradient_sum * gradient_sum / (hessian_sum + reg_lambda)",
+                  "gain = 0.5 * (\n    structure_score(gl, hl)\n    + structure_score(gr, hr)\n    - structure_score(gl + gr, hl + hr)\n) - gamma",
+                  "left_weight = -gl / (hl + reg_lambda)",
+                  "print(\"split_kept\", gain > 0.0)"
+                ]
+              },
+              "static_output": "left_weight 1.0000\nright_weight -0.4000\nregularized_gain 2.0111\nsplit_kept True\n",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "left_weight 1.0000\nright_weight -0.4000\nregularized_gain 2.0111\nsplit_kept True\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "side",
+                    "G",
+                    "H",
+                    "weight"
+                  ],
+                  "rows": [
+                    [
+                      "left",
+                      -6.0,
+                      4.0,
+                      1.0
+                    ],
+                    [
+                      "right",
+                      2.0,
+                      3.0,
+                      -0.4
+                    ],
+                    [
+                      "parent",
+                      -4.0,
+                      7.0,
+                      null
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "float64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "정규화된 gain 2.0111이 0보다 커 분할을 유지합니다."
+                }
+              ]
+            }
+          }
         }
-       ],
-       "block_split": {
-        "blocks": [
-         "feature_order = [\n    \"call_failure\", \"complains\", \"subscription_length\", \"seconds_of_use\"\n]",
-         "def validate(payload):\n    got = list(payload)\n    if got != feature_order:\n        return False, f\"feature_order expected={feature_order} got={got}\"\n    if not all(type(payload[name]) in (int, float) for name in feature_order):\n        return False, \"numeric feature required\"\n    if not all(math.isfinite(payload[name]) for name in feature_order):\n        return False, \"finite feature required\"\n    return True, \"ok\"",
-         "ref = [40, 30, 20, 10]\nlive = [25, 25, 25, 25]",
-         "terms.append((l - r) * math.log(l / r))"
-        ]
-       },
-       "static_output": "valid (True, 'ok')\ninvalid (False, \"feature_order expected=['call_failure', 'complains', 'subscription_length', 'seconds_of_use'] got=['call_failure', 'complains', 'subscription_length', 'seconds_of_use', 'status']\")\nscore_bin_ref [40, 30, 20, 10]\nscore_bin_live [25, 25, 25, 25]\npsi_fixture 0.2282\nlabel_ready after month 12\n",
-       "reveal_on_complete": true
-      }
-     }
+      ]
+    },
+    {
+      "id": "xgboost-regularization-splits-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n첫 셀의 `G,H` 스칼라는 데이터가 아닌 손계산 정책 fixture여서 코드에 남깁니다. 둘째 셀만 검증된 `data/iranian_churn_24.csv`를 읽으며, 원본 행 계보를 보존한 test 복사본의 `NaN` 한 값이 유한 확률로 라우팅되는지 확인합니다.\n\n**아래 셀** — UCI row 2297의 한 값만 바꾼 test 복사본을 실행합니다."
+    },
+    {
+      "id": "ml-09-02-xgb-missing",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "UCI 실제 행에서 XGBoost missing route를 실행합니다",
+      "implementations": [
+        {
+          "stack": "xgboost",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from pathlib import Path\nimport pandas as pd\n\ndata_path = Path(\"data/iranian_churn_24.csv\")\nfeature_columns = [\"call_failure\", \"complains\", \"subscription_length\", \"seconds_of_use\"]\nrequired_columns = [\"source_row\", *feature_columns, \"age\", \"churn\"]\nif not data_path.is_file():\n    raise FileNotFoundError(f\"required lesson data not found: {data_path}\")\ndata = pd.read_csv(data_path)\nif data.columns.tolist() != required_columns:\n    raise ValueError(f\"columns must be {required_columns}\")\nif not all(pd.api.types.is_integer_dtype(data[name]) for name in required_columns):\n    raise TypeError(\"Iranian Churn extract columns must all be integer dtype\")\nif data.isna().any().any():\n    raise ValueError(\"UCI extract must not contain missing values\")\nif len(data) != 24 or data[\"churn\"].value_counts().to_dict() != {0: 12, 1: 12}:\n    raise ValueError(\"expected the documented 24-row stratified extract\")\n\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\nfrom matplotlib import font_manager\n\nfont_family = None\nfor candidate in (\"AppleGothic\", \"Noto Sans CJK KR\", \"Noto Sans KR\", \"Arial Unicode MS\"):\n    try:\n        font_manager.findfont(candidate, fallback_to_default=False)\n    except ValueError:\n        continue\n    font_family = candidate\n    break\nif font_family is None:\n    raise RuntimeError(\"Korean font required: AppleGothic or Noto Sans CJK KR\")\nplt.rcParams[\"font.family\"] = font_family\nplt.rcParams[\"axes.unicode_minus\"] = False\n\n# 고정 크기와 경로로 같은 교육 그림을 다시 만듭니다.\noutput_root = Path(globals().get(\"__file__\", \"outputs/src/ml-09-02-xgb-missing.py\")).resolve().parents[1]\noutput_path = output_root / \"ml-09-02-xgb-missing\" / \"xgboost-1.webp\"\noutput_path.parent.mkdir(parents=True, exist_ok=True)\n\nimport numpy as np\nfrom xgboost import XGBClassifier\n\n# UCI 실제 24행의 계보와 값은 CSV에서 함께 읽습니다.\nsource_rows = data[\"source_row\"].to_numpy(dtype=int)\nX = data[feature_columns].to_numpy(dtype=float)\ny = data[\"churn\"].to_numpy(dtype=int)\ntrain_index = np.r_[0:8, 12:20]\ntest_index = np.r_[8:12, 20:24]\nX_test = X[test_index].copy()\nX_test[0, 3] = np.nan  # UCI row 2297의 원본 9318을 missing route 테스트로만 변형합니다.\n\nmodel = XGBClassifier(\n    n_estimators=20, max_depth=2, learning_rate=0.15,\n    subsample=1.0, colsample_bytree=1.0,\n    reg_lambda=1.0, reg_alpha=0.0,\n    random_state=7, n_jobs=1, tree_method=\"hist\",\n    eval_metric=\"logloss\", verbosity=0,\n)\nmodel.fit(X[train_index], y[train_index])\nprobability = model.predict_proba(X_test)[:, 1]\n\nprint(\"test_source_rows\", source_rows[test_index].tolist())\nprint(\"injected_missing\", \"UCI row 2297 Seconds of Use\")\nprint(\"prob\", [f\"{value:.4f}\" for value in probability])\nprint(\"pred\", (probability >= 0.5).astype(int).tolist())\nprint(\"feature_count\", model.n_features_in_)\n\n# 원본 행 번호를 보존해 NaN 주입 행과 확률을 함께 추적합니다.\nfig, ax = plt.subplots(figsize=(6.4, 3.2), dpi=200)\ncolors = [\"#de7557\"] + [\"#377dff\"] * (len(probability) - 1)\nax.bar(range(len(probability)), probability, color=colors)\nax.axhline(0.5, color=\"#616975\", linestyle=\"--\", linewidth=1)\nax.set(xlabel=\"UCI 원본 행 번호\", ylabel=\"이탈 확률\", ylim=(0, 1), title=\"XGBoost 결측 경로 내구성 검사\")\nax.set_xticks(range(len(probability)), source_rows[test_index], rotation=30)\nax.grid(axis=\"y\", color=\"#dedbd3\", linewidth=0.6)\nfig.tight_layout()\nfig.savefig(output_path, dpi=200, facecolor=\"white\")\nplt.close(fig)\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "train_index = np.r_[0:8, 12:20]\ntest_index = np.r_[8:12, 20:24]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "X_test[0, 3] = np.nan"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    random_state=7, n_jobs=1, tree_method=\"hist\",\n    eval_metric=\"logloss\", verbosity=0,"
+                },
+                {
+                  "id": "s4",
+                  "answer": "probability = model.predict_proba(X_test)[:, 1]"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "train_index = np.r_[0:8, 12:20]\ntest_index = np.r_[8:12, 20:24]",
+                  "X_test[0, 3] = np.nan",
+                  "    random_state=7, n_jobs=1, tree_method=\"hist\",\n    eval_metric=\"logloss\", verbosity=0,",
+                  "probability = model.predict_proba(X_test)[:, 1]"
+                ]
+              },
+              "static_output": "test_source_rows [2297, 2583, 2863, 3149, 2250, 2550, 2850, 3150]\ninjected_missing UCI row 2297 Seconds of Use\nprob ['0.2266', '0.6747', '0.2019', '0.2266', '0.5587', '0.5587', '0.5587', '0.5587']\npred [0, 1, 0, 0, 1, 1, 1, 1]\nfeature_count 4\n[matplotlib figure] ml-09-02-xgb-missing/xgboost-1.webp\n",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "test_source_rows [2297, 2583, 2863, 3149, 2250, 2550, 2850, 3150]\ninjected_missing UCI row 2297 Seconds of Use\nprob ['0.2266', '0.6747', '0.2019', '0.2266', '0.5587', '0.5587', '0.5587', '0.5587']\npred [0, 1, 0, 0, 1, 1, 1, 1]\nfeature_count 4\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "source_row",
+                    "controlled_missing",
+                    "probability",
+                    "prediction"
+                  ],
+                  "rows": [
+                    [
+                      2297,
+                      true,
+                      0.2266,
+                      0
+                    ],
+                    [
+                      2583,
+                      false,
+                      0.6747,
+                      1
+                    ],
+                    [
+                      2863,
+                      false,
+                      0.2019,
+                      0
+                    ],
+                    [
+                      3149,
+                      false,
+                      0.2266,
+                      0
+                    ],
+                    [
+                      2250,
+                      false,
+                      0.5587,
+                      1
+                    ],
+                    [
+                      2550,
+                      false,
+                      0.5587,
+                      1
+                    ],
+                    [
+                      2850,
+                      false,
+                      0.5587,
+                      1
+                    ],
+                    [
+                      3150,
+                      false,
+                      0.5587,
+                      1
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "bool",
+                    "float64",
+                    "int64"
+                  ],
+                  "caption": "UCI row 2297만 test 복사본에서 NaN으로 바뀌었고 8개 확률은 모두 유한합니다."
+                },
+                {
+                  "type": "image",
+                  "src": "ml-09-02-xgb-missing/xgboost-1.webp",
+                  "alt": "UCI 원본 행 번호별 이탈 확률 막대그래프입니다. NaN을 주입한 2297번 행만 주황색이고 나머지는 파란색이며 0.5 기준선이 표시됩니다.",
+                  "width": 1280,
+                  "height": 640,
+                  "source": "src/ml-09-02-xgb-missing.py",
+                  "caption": "NaN 주입 행의 계보를 보존한 채 XGBoost가 유한 확률을 내는지 확인합니다."
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "xgboost-regularization-splits-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 수식 영수증과 결측 계보를 나눠 봅니다\n\n```python\ndata_path = Path(\"data/iranian_churn_24.csv\")\ndata = pd.read_csv(data_path)\nif data.isna().any().any():\n\ngain = 0.5 * (\n    structure_score(gl, hl)\n    + structure_score(gr, hr)\n    - structure_score(gl + gr, hl + hr)\n) - gamma\nX_test[0, 3] = np.nan  # UCI row 2297의 원본 9318을 missing route 테스트로만 변형합니다.\nmodel.fit(X[train_index], y[train_index])\n```\n\n```text\nregularized_gain 2.0111\ninjected_missing UCI row 2297 Seconds of Use\nfeature_count 4\n```\n\ngain은 양수이고 8개 확률은 모두 유한합니다. `NaN`은 원본 결측이 아니라 test 복사본의 한 값만 바꾼 내구성 fixture입니다."
+    },
+    {
+      "id": "xgboost-regularization-splits-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 복잡도 비용을 빼지 않음 | `gain = 0.5 * (left + right - parent)` | 훈련 손실만 줄인 작은 가지를 유지합니다. |\n| 결측을 미리 0으로 바꿈 | `X_test = np.nan_to_num(X_test)` | 학습된 missing route를 검사하지 못합니다. |\n| 변형 행 계보를 지움 | `X_test[0, 3] = np.nan`만 기록 | 원본 결측과 저자 내구성 fixture를 구분할 수 없습니다. |\n\n> **한 줄 정리** — gain 영수증과 UCI row 2297의 한 값 변형을 서로 다른 증거로 남깁니다."
+    },
+    {
+      "id": "nb-lightgbm-leaf-wise-intro",
+      "type": "markdown",
+      "source": "# 11.3 코드로 이해하기 — leaf 우선순위와 histogram 계약 관찰하기\n\n왼쪽 개념을 두 개의 작은 실행으로 이어 봅니다. 첫 셀은 핵심 계산을 눈으로 읽을 수 있는 표와 필요한 경우 그래프로 보여 주고, 두 번째 셀은 다음 운영 판단의 경계를 확인합니다."
+    },
+    {
+      "id": "lightgbm-leaf-wise-situation",
+      "type": "markdown",
+      "source": "## 11.3 실습 — leaf 우선순위와 histogram 계약 관찰하기\n\nLightGBM을 실행한 척하지 않고 두 원리를 각각 작은 fixture로 봅니다. 첫 셀은 매 round 현재 leaf 전체의 gain을 다시 비교하고, 둘째 셀은 UCI 24개 사용량을 다섯 고정 bin으로 집계합니다.\n\n| 셀 | 단위·shape | grain | 경계 |\n|---|---|---|---|\n| leaf schedule | 3 round의 `leaf → gain` 사전 | round 안의 후보 leaf 1개 | 저자 선택 규칙 fixture이며 실제 LightGBM tree가 아닙니다. |\n| histogram | `Seconds of Use (24,)`, `Churn (24,)`, 경계 6개·bin 5개 | UCI 고객 1명 = 1행 | 24행 교육 표본의 support·이탈률이며 원본 성능을 대표하지 않습니다. |\n\n### 로드 파일의 상위 5행 — `data/iranian_churn_24.csv`\n\n| source_row | call_failure | complains | subscription_length | seconds_of_use | age | churn |\n|---:|---:|---:|---:|---:|---:|---:|\n| 1 | 8 | 0 | 38 | 4370 | 30 | 0 |\n| 291 | 16 | 0 | 33 | 960 | 30 | 0 |\n| 576 | 1 | 0 | 35 | 2955 | 30 | 0 |\n| 863 | 31 | 1 | 39 | 15850 | 30 | 0 |\n| 1154 | 2 | 0 | 34 | 3833 | 25 | 0 |\n\n**결정** — 선택은 새 자식만 따라가지 않고, bin 비율은 반드시 support와 함께 읽어야 합니다."
+    },
+    {
+      "id": "lightgbm-leaf-wise-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n- **후보 A — Python 우선순위 큐와 고정 histogram을 직접 모사**: 지금 환경에서 결정론적으로 실행되며, 어떤 leaf가 다음에 선택되는지와 bin별 support를 분리해 볼 수 있습니다. 다만 실제 LightGBM의 학습 속도·정확도나 완전한 트리 구조를 재현하지는 않습니다.\n- **후보 B — 설치된 XGBoost의 `hist`·`lossguide`를 대리 비교**: 라이브러리 학습은 지금도 실행할 수 있습니다. 다만 LightGBM과 구현 세부가 달라 그 결과를 LightGBM 실행 증거로 해석할 수 없습니다.\n\n이번 절은 **후보 A**를 택합니다. LightGBM이 설치되지 않은 상태에서 다른 라이브러리 결과를 대신 제시하지 않고, 전역 최대 gain 선택과 다섯 bin의 support·이탈률이라는 이 절의 관찰 대상만 정확히 검산할 수 있기 때문입니다."
+    },
+    {
+      "id": "lightgbm-leaf-wise-structure",
+      "type": "markdown",
+      "source": "### 구조 — 결과가 만들어지는 경로\n\n```text\nround별 gain 정책 fixture → global max leaf → growth path\niranian_churn_24.csv → path·열·dtype·결측 gate → Seconds of Use → fixed edges → support/churn summary\n```\n\n각 화살표는 다음 셀의 변수 또는 출력 열과 연결됩니다. 가운데 단계가 빠지면 마지막 숫자는 같아 보여도 다른 실험이 됩니다."
+    },
+    {
+      "id": "lightgbm-leaf-wise-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> LightGBM을 설치한 척하지 말고 leaf-wise가 매번 어떤 leaf를 고르는지만 고정 gain 표로 보여줘. `data/iranian_churn_24.csv`를 검증해 읽은 뒤 24개 사용량을 5개 bin으로 묶어 support랑 이탈률도 찍어줘.\n\n### 하네스 — lightgbm-mechanism-observation\n\n```markdown\n# lightgbm-mechanism-observation.md\n## 상황\n매 round 현재 leaf 전체에서 최대 gain을 고르고, 실제 사용량 값을 고정 bin으로 요약합니다.\n## 계약\n커밋된 CSV가 필요한 셀은 파일 존재·필수 열·dtype·결측을 계산 전에 검사합니다. LightGBM을 import하지 않고 모든 출력에 미실행 경계를 남깁니다.\n## 요구\n동률 규칙과 bin 경계를 고정하고 0을 실제 값으로 유지합니다.\n## 출력\nbin support·rate는 표와 그림으로 남기고 라이브러리 미실행을 표시합니다.\n## 금지\n관측 행·학습 표본을 코드 리터럴로 다시 만들지 않습니다. 출력을 LightGBM 성능이나 최적 split으로 부르지 않습니다.\n```\n\n**아래 셀** — leaf-wise 선택 순서를 gain 표에서 읽습니다."
+    },
+    {
+      "id": "ml-09-03-leaf-schedule",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "leaf-wise 선택 순서를 gain 표에서 읽습니다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "scratch",
+          "variants": {
+            "easy": {
+              "full_solution": "# 매 round 현재 leaf 전체를 다시 비교해 전역 최대 gain을 고릅니다.\n# 라이브러리 성능이 아니라 선택 규칙만 관찰하는 fixture입니다.\nrounds = [\n    {\"root/L\": 0.18, \"root/R\": 0.61},\n    {\"root/L\": 0.18, \"root/R/L\": 0.09, \"root/R/R\": 0.27},\n    {\"root/L\": 0.22, \"root/R/L\": 0.09, \"root/R/R/L\": 0.06, \"root/R/R/R\": 0.04},\n]\nchosen = []\nfor step, gains in enumerate(rounds, start=1):\n    leaf = max(gains, key=lambda name: (gains[name], name))\n    chosen.append(leaf)\n    print(f\"round={step} choose={leaf} gain={gains[leaf]:.2f}\")\n\nprint(\"growth_path\", \" -> \".join(chosen))\nprint(\"library_executed\", False)\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "rounds = [\n    {\"root/L\": 0.18, \"root/R\": 0.61},\n    {\"root/L\": 0.18, \"root/R/L\": 0.09, \"root/R/R\": 0.27},\n    {\"root/L\": 0.22, \"root/R/L\": 0.09, \"root/R/R/L\": 0.06, \"root/R/R/R\": 0.04},\n]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    leaf = max(gains, key=lambda name: (gains[name], name))"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    chosen.append(leaf)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"library_executed\", False)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "rounds = [\n    {\"root/L\": 0.18, \"root/R\": 0.61},\n    {\"root/L\": 0.18, \"root/R/L\": 0.09, \"root/R/R\": 0.27},\n    {\"root/L\": 0.22, \"root/R/L\": 0.09, \"root/R/R/L\": 0.06, \"root/R/R/R\": 0.04},\n]",
+                  "    leaf = max(gains, key=lambda name: (gains[name], name))",
+                  "    chosen.append(leaf)",
+                  "print(\"library_executed\", False)"
+                ]
+              },
+              "static_output": "round=1 choose=root/R gain=0.61\nround=2 choose=root/R/R gain=0.27\nround=3 choose=root/L gain=0.22\ngrowth_path root/R -> root/R/R -> root/L\nlibrary_executed False\n",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "round=1 choose=root/R gain=0.61\nround=2 choose=root/R/R gain=0.27\nround=3 choose=root/L gain=0.22\ngrowth_path root/R -> root/R/R -> root/L\nlibrary_executed False\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "round",
+                    "chosen_leaf",
+                    "gain"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "root/R",
+                      0.61
+                    ],
+                    [
+                      2,
+                      "root/R/R",
+                      0.27
+                    ],
+                    [
+                      3,
+                      "root/L",
+                      0.22
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "object",
+                    "float64"
+                  ],
+                  "caption": "세 번째 round에는 새 자식이 아니라 root/L이 다시 선택됩니다."
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "lightgbm-leaf-wise-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n첫 셀의 세 round leaf 사전은 실제 관측 행이 아니라 전역 선택 규칙을 고정하는 정책 fixture여서 코드에 남깁니다. 둘째 셀은 `data/iranian_churn_24.csv`를 검증해 읽고 bin별 비율보다 support가 먼저 보이는지 확인합니다. 둘 다 LightGBM 실행 결과는 아닙니다.\n\n**아래 셀** — 고정 경계 다섯 구간의 support와 이탈률을 함께 집계합니다."
+    },
+    {
+      "id": "ml-09-03-hist-contract",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "UCI 실제 값을 histogram bin으로 요약합니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "scratch",
+          "variants": {
+            "easy": {
+              "full_solution": "from pathlib import Path\nimport pandas as pd\n\ndata_path = Path(\"data/iranian_churn_24.csv\")\nrequired_columns = [\n    \"source_row\", \"call_failure\", \"complains\", \"subscription_length\",\n    \"seconds_of_use\", \"age\", \"churn\",\n]\nif not data_path.is_file():\n    raise FileNotFoundError(f\"required lesson data not found: {data_path}\")\ndata = pd.read_csv(data_path)\nif data.columns.tolist() != required_columns:\n    raise ValueError(f\"columns must be {required_columns}\")\nif not all(pd.api.types.is_integer_dtype(data[name]) for name in required_columns):\n    raise TypeError(\"Iranian Churn extract columns must all be integer dtype\")\nif data.isna().any().any():\n    raise ValueError(\"UCI extract must not contain missing values\")\nif len(data) != 24 or data[\"churn\"].value_counts().to_dict() != {0: 12, 1: 12}:\n    raise ValueError(\"expected the documented 24-row stratified extract\")\n\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\nfrom matplotlib import font_manager\n\nfont_family = None\nfor candidate in (\"AppleGothic\", \"Noto Sans CJK KR\", \"Noto Sans KR\", \"Arial Unicode MS\"):\n    try:\n        font_manager.findfont(candidate, fallback_to_default=False)\n    except ValueError:\n        continue\n    font_family = candidate\n    break\nif font_family is None:\n    raise RuntimeError(\"Korean font required: AppleGothic or Noto Sans CJK KR\")\nplt.rcParams[\"font.family\"] = font_family\nplt.rcParams[\"axes.unicode_minus\"] = False\n\n# 고정 크기와 경로로 같은 교육 그림을 다시 만듭니다.\noutput_root = Path(globals().get(\"__file__\", \"outputs/src/ml-09-03-hist-contract.py\")).resolve().parents[1]\noutput_path = output_root / \"ml-09-03-hist-contract\" / \"numpy-1.webp\"\noutput_path.parent.mkdir(parents=True, exist_ok=True)\n\nimport numpy as np\n\n# UCI Iranian Churn 실제 24행의 Seconds of Use와 Churn을 CSV에서 읽습니다.\nseconds = data[\"seconds_of_use\"].to_numpy(dtype=int)\ny = data[\"churn\"].to_numpy(dtype=int)\nedges = np.array([0, 1000, 3000, 6000, 10000, 20000])\nbin_id = np.clip(np.searchsorted(edges, seconds, side=\"right\") - 1, 0, len(edges) - 2)\n\nfor index in range(len(edges) - 1):\n    mask = bin_id == index\n    if mask.any():\n        rate = y[mask].mean()\n        print(f\"[{edges[index]},{edges[index + 1]}) n={mask.sum()} churn={rate:.3f}\")\n    else:\n        print(f\"[{edges[index]},{edges[index + 1]}) n=0 churn=NA\")\nprint(\"library_executed\", False)\n\n# support와 이탈률을 분리해 작은 bin의 비율을 과대해석하지 않습니다.\nsupport = np.array([(bin_id == i).sum() for i in range(len(edges) - 1)])\nrates = np.array([y[bin_id == i].mean() if (bin_id == i).any() else np.nan for i in range(len(edges) - 1)])\nlabels = [f\"{edges[i]}–{edges[i + 1]}\" for i in range(len(edges) - 1)]\nfig, axes = plt.subplots(1, 2, figsize=(6.4, 3.2), dpi=200)\naxes[0].barh(labels, support, color=\"#377dff\")\naxes[0].set(xlabel=\"표본 수\", title=\"구간별 표본 수\")\naxes[1].barh(labels, rates, color=\"#de7557\")\naxes[1].set(xlabel=\"이탈률\", xlim=(0, 1), title=\"교육 fixture 이탈률\")\nfor ax in axes:\n    ax.grid(axis=\"x\", color=\"#dedbd3\", linewidth=0.6)\nfig.tight_layout()\nfig.savefig(output_path, dpi=200, facecolor=\"white\")\nplt.close(fig)\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "edges = np.array([0, 1000, 3000, 6000, 10000, 20000])"
+                },
+                {
+                  "id": "s2",
+                  "answer": "np.searchsorted(edges, seconds, side=\"right\") - 1"
+                },
+                {
+                  "id": "s3",
+                  "answer": "        rate = y[mask].mean()"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"library_executed\", False)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "edges = np.array([0, 1000, 3000, 6000, 10000, 20000])",
+                  "np.searchsorted(edges, seconds, side=\"right\") - 1",
+                  "        rate = y[mask].mean()",
+                  "print(\"library_executed\", False)"
+                ]
+              },
+              "static_output": "[0,1000) n=6 churn=0.667\n[1000,3000) n=12 churn=0.667\n[3000,6000) n=3 churn=0.000\n[6000,10000) n=1 churn=0.000\n[10000,20000) n=2 churn=0.000\nlibrary_executed False\n[matplotlib figure] ml-09-03-hist-contract/numpy-1.webp\n",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "[0,1000) n=6 churn=0.667\n[1000,3000) n=12 churn=0.667\n[3000,6000) n=3 churn=0.000\n[6000,10000) n=1 churn=0.000\n[10000,20000) n=2 churn=0.000\nlibrary_executed False\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "bin",
+                    "support",
+                    "churn_rate"
+                  ],
+                  "rows": [
+                    [
+                      "[0,1000)",
+                      6,
+                      0.667
+                    ],
+                    [
+                      "[1000,3000)",
+                      12,
+                      0.667
+                    ],
+                    [
+                      "[3000,6000)",
+                      3,
+                      0.0
+                    ],
+                    [
+                      "[6000,10000)",
+                      1,
+                      0.0
+                    ],
+                    [
+                      "[10000,20000)",
+                      2,
+                      0.0
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "int64",
+                    "float64"
+                  ],
+                  "caption": "support가 작은 bin의 이탈률을 원본 성능으로 확대하지 않습니다."
+                },
+                {
+                  "type": "image",
+                  "src": "ml-09-03-hist-contract/numpy-1.webp",
+                  "alt": "다섯 사용량 bin의 support와 저자 층화 fixture 이탈률을 나란히 놓은 가로 막대그래프입니다.",
+                  "width": 1280,
+                  "height": 640,
+                  "source": "src/ml-09-03-hist-contract.py",
+                  "caption": "bin support와 rate를 분리해 표본이 작은 구간을 과대해석하지 않습니다."
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "lightgbm-leaf-wise-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 선택 순서와 bin support를 봅니다\n\n```python\ndata_path = Path(\"data/iranian_churn_24.csv\")\ndata = pd.read_csv(data_path)\nif data.isna().any().any():\n\nleaf = max(gains, key=lambda name: (gains[name], name))\nbin_id = np.clip(np.searchsorted(edges, seconds, side=\"right\") - 1, 0, len(edges) - 2)\n```\n\n```text\ngrowth_path root/R -> root/R/R -> root/L\n[1000,3000) n=12 churn=0.667\nlibrary_executed False\n```\n\n세 번째 선택이 `root/L`로 돌아오는 것은 현재 leaf 전체를 다시 비교했기 때문입니다. bin 집계와 선택 규칙만 확인했으며 LightGBM 성능이나 최적 split을 측정하지 않았습니다."
+    },
+    {
+      "id": "lightgbm-leaf-wise-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 새 자식만 다음 후보로 봄 | `leaf = max(last_children)` | 이전에 남은 `root/L`의 더 큰 gain을 놓칩니다. |\n| 비율만 출력함 | `print(y[mask].mean())` | n=1과 n=12의 이탈률을 같은 근거로 읽습니다. |\n| 원리 fixture를 라이브러리 benchmark로 부름 | `library_executed False`를 무시 | 실행하지 않은 LightGBM의 속도·성능을 주장합니다. |\n\n> **한 줄 정리** — 현재 leaf 전체와 bin support를 보되 LightGBM 실행 결과로 부르지 않습니다."
+    },
+    {
+      "id": "nb-catboost-categorical-intro",
+      "type": "markdown",
+      "source": "# 11.4 코드로 이해하기 — ordered 통계와 category schema 검사하기\n\n왼쪽 개념을 두 개의 작은 실행으로 이어 봅니다. 첫 셀은 핵심 계산을 눈으로 읽을 수 있는 표와 필요한 경우 그래프로 보여 주고, 두 번째 셀은 다음 운영 판단의 경계를 확인합니다."
+    },
+    {
+      "id": "catboost-categorical-situation",
+      "type": "markdown",
+      "source": "## 11.4 실습 — ordered 통계와 category schema 검사하기\n\n현재 행의 label을 보지 않는 계산과 서비스 입력 계약을 독립적으로 확인합니다. CatBoost 라이브러리는 실행하지 않으며 ordered statistic의 동기와 API 전 조건만 관찰합니다.\n\n| 셀 | 단위·shape | grain | 경계 |\n|---|---|---|---|\n| ordered statistic | 범주·label 6행, prior `0.5` | 순열 안의 이벤트 1행 | 현재 행 이전의 같은 범주만 쓰는 저자 fixture입니다. |\n| category contract | record 3행×범주 열 2개, config key 5개 | 서빙 요청 1행 | 정수 code를 문자열로 복원하지만 CatBoost fit·성능은 실행하지 않습니다. |\n\n### 로드 파일의 상위 5행 — `data/ordered_categorical_fixture.csv`\n\n| row_id | tariff_plan | tariff_plan_code | age_group | churn |\n|---:|---|---:|---:|---:|\n| 1 | payg | 1 | 3 | 1 |\n| 2 | contract | 2 | 2 | 0 |\n| 3 | payg | 1 | 4 | 0 |\n| 4 | vip | 3 | 3 | 1 |\n| 5 | payg | 1 | 2 | 1 |\n\n**결정** — 첫 범주 값이 자기 label을 쓰지 않고, 두 범주 열이 문자열 schema로 고정되어야 합니다."
+    },
+    {
+      "id": "catboost-categorical-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n- **후보 A — 접두사 통계와 category 계약을 직접 검산**: 현재 환경에서 pandas 연산과 스키마 검사만으로 실행할 수 있고, 현재 행 라벨을 보기 전 통계를 확인할 수 있습니다. 다만 실제 CatBoost의 ordered boosting이나 성능은 측정하지 못합니다.\n- **후보 B — `OneHotEncoder` 기반 sklearn 기준선을 학습**: 설치된 도구로 범주형 기준 성능을 만들 수 있습니다. 다만 고유값이 많을수록 열이 늘고, CatBoost의 ordered statistic을 검증하는 대체 실행은 아닙니다.\n\n이번 절은 **후보 A**를 택합니다. CatBoost가 설치되지 않은 경계를 그대로 밝히면서, 전체 평균과 접두사 통계의 누수 차이 및 mapping·문자 dtype·seed·thread 계약을 이 절의 증거로 남길 수 있기 때문입니다."
+    },
+    {
+      "id": "catboost-categorical-structure",
+      "type": "markdown",
+      "source": "### 구조 — 결과가 만들어지는 경로\n\n```text\nordered_categorical_fixture.csv → path·열·dtype·결측 gate → row order → prefix count → ordered statistic → counter update\n요청 schema fixture → integer code → string mapping → cat_features/schema gate\n```\n\n각 화살표는 다음 셀의 변수 또는 출력 열과 연결됩니다. 가운데 단계가 빠지면 마지막 숫자는 같아 보여도 다른 실험이 됩니다."
+    },
+    {
+      "id": "catboost-categorical-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> `data/ordered_categorical_fixture.csv`의 경로·열·dtype·결측을 먼저 검사해줘. category 평균이 자기 label을 보는 문제를 6행으로 보여주고, 현재 행 계산 뒤에만 카운터를 갱신해줘. CatBoost에 넘길 문자열 mapping과 cat_features 계약도 검사해줘.\n\n### 하네스 — catboost-ordered-schema\n\n```markdown\n# catboost-ordered-schema.md\n## 상황\n현재 label을 보기 전의 category 통계를 계산하고, 실행 전 mapping과 cat_features 타입을 검사합니다.\n## 계약\n커밋된 CSV가 필요한 셀은 파일 존재·필수 열·dtype·결측을 계산 전에 검사합니다. 현재 label은 현재 CTR 계산 뒤에만 누적합니다.\n## 요구\nmapping·문자 dtype·seed·thread 계약과 라이브러리 미실행을 출력합니다.\n## 출력\n행별 ordered 값과 전체 평균을 표와 그림으로 비교합니다.\n## 금지\n관측 행·학습 표본을 코드 리터럴로 다시 만들지 않습니다. 접두사 계산을 CatBoost 전체 CTR·ordered boosting 구현으로 표현하지 않습니다.\n```\n\n**아래 셀** — prefix-only ordered statistic을 계산합니다."
+    },
+    {
+      "id": "ml-09-04-ordered-statistic",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "prefix-only ordered statistic을 계산합니다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "scratch",
+          "variants": {
+            "easy": {
+              "full_solution": "from pathlib import Path\nimport pandas as pd\n\ndata_path = Path(\"data/ordered_categorical_fixture.csv\")\nrequired_columns = [\"row_id\", \"tariff_plan\", \"tariff_plan_code\", \"age_group\", \"churn\"]\nif not data_path.is_file():\n    raise FileNotFoundError(f\"required lesson data not found: {data_path}\")\ndata = pd.read_csv(data_path)\nif data.columns.tolist() != required_columns:\n    raise ValueError(f\"columns must be {required_columns}\")\ninteger_columns = [\"row_id\", \"tariff_plan_code\", \"age_group\", \"churn\"]\nif not all(pd.api.types.is_integer_dtype(data[name]) for name in integer_columns):\n    raise TypeError(\"row ids, category codes, age groups, and labels must be integer dtype\")\nif not pd.api.types.is_string_dtype(data[\"tariff_plan\"]):\n    raise TypeError(\"tariff_plan must be a string column\")\nif data.isna().any().any():\n    raise ValueError(\"ordered categorical fixture must not contain missing values\")\nif data[\"row_id\"].tolist() != [1, 2, 3, 4, 5, 6] or not data[\"churn\"].isin([0, 1]).all():\n    raise ValueError(\"expected six ordered binary-label rows\")\n\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\nfrom matplotlib import font_manager\n\nfont_family = None\nfor candidate in (\"AppleGothic\", \"Noto Sans CJK KR\", \"Noto Sans KR\", \"Arial Unicode MS\"):\n    try:\n        font_manager.findfont(candidate, fallback_to_default=False)\n    except ValueError:\n        continue\n    font_family = candidate\n    break\nif font_family is None:\n    raise RuntimeError(\"Korean font required: AppleGothic or Noto Sans CJK KR\")\nplt.rcParams[\"font.family\"] = font_family\nplt.rcParams[\"axes.unicode_minus\"] = False\n\n# 고정 크기와 경로로 같은 교육 그림을 다시 만듭니다.\noutput_root = Path(globals().get(\"__file__\", \"outputs/src/ml-09-04-ordered-statistic.py\")).resolve().parents[1]\noutput_path = output_root / \"ml-09-04-ordered-statistic\" / \"python-1.webp\"\noutput_path.parent.mkdir(parents=True, exist_ok=True)\n\nfrom collections import defaultdict\n\ncategories = data[\"tariff_plan\"].tolist()\ny = data[\"churn\"].astype(int).tolist()\npositive_so_far = defaultdict(float)\ncount_so_far = defaultdict(int)\nordered = []\nprior = 0.5\n\nfor category, target in zip(categories, y):\n    ordered.append((positive_so_far[category] + prior) / (count_so_far[category] + 1.0))\n    positive_so_far[category] += target\n    count_so_far[category] += 1\n\nfull_mean = {\n    category: sum(target for value, target in zip(categories, y) if value == category)\n    / sum(value == category for value in categories)\n    for category in sorted(set(categories))\n}\nprint(\"ordered\", [f\"{value:.3f}\" for value in ordered])\nprint(\"full_mean\", {key: f\"{value:.3f}\" for key, value in full_mean.items()})\nprint(\"first_payg_uses_own_target\", False)\nprint(\"library_executed\", False)\n\n# 행 순서 위에서 현재 label을 보지 않은 값과 전체 평균을 비교합니다.\nfull_by_row = [full_mean[category] for category in categories]\nfig, ax = plt.subplots(figsize=(6.4, 3.2), dpi=200)\npositions = list(range(1, len(categories) + 1))\nax.plot(positions, ordered, marker=\"o\", color=\"#377dff\", label=\"순서 기반 통계\")\nax.plot(positions, full_by_row, marker=\"s\", color=\"#de7557\", label=\"전체 평균\")\nax.set(xlabel=\"행 순서\", ylabel=\"범주 통계\", ylim=(0, 1.05), title=\"이전 행만 본 통계와 전체 평균\")\nax.set_xticks(positions, categories, rotation=25)\nax.legend(frameon=False)\nax.grid(color=\"#dedbd3\", linewidth=0.6)\nfig.tight_layout()\nfig.savefig(output_path, dpi=200, facecolor=\"white\")\nplt.close(fig)\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "positive_so_far = defaultdict(float)\ncount_so_far = defaultdict(int)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "(positive_so_far[category] + prior) / (count_so_far[category] + 1.0)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    positive_so_far[category] += target\n    count_so_far[category] += 1"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"library_executed\", False)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "positive_so_far = defaultdict(float)\ncount_so_far = defaultdict(int)",
+                  "(positive_so_far[category] + prior) / (count_so_far[category] + 1.0)",
+                  "    positive_so_far[category] += target\n    count_so_far[category] += 1",
+                  "print(\"library_executed\", False)"
+                ]
+              },
+              "static_output": "ordered ['0.500', '0.500', '0.750', '0.500', '0.500', '0.250']\nfull_mean {'contract': '0.500', 'payg': '0.667', 'vip': '1.000'}\nfirst_payg_uses_own_target False\nlibrary_executed False\n[matplotlib figure] ml-09-04-ordered-statistic/python-1.webp\n",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "ordered ['0.500', '0.500', '0.750', '0.500', '0.500', '0.250']\nfull_mean {'contract': '0.500', 'payg': '0.667', 'vip': '1.000'}\nfirst_payg_uses_own_target False\nlibrary_executed False\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "row",
+                    "category",
+                    "label",
+                    "ordered",
+                    "full_mean"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      "payg",
+                      1,
+                      0.5,
+                      0.667
+                    ],
+                    [
+                      2,
+                      "contract",
+                      0,
+                      0.5,
+                      0.5
+                    ],
+                    [
+                      3,
+                      "payg",
+                      0,
+                      0.75,
+                      0.667
+                    ],
+                    [
+                      4,
+                      "vip",
+                      1,
+                      0.5,
+                      1.0
+                    ],
+                    [
+                      5,
+                      "payg",
+                      1,
+                      0.5,
+                      0.667
+                    ],
+                    [
+                      6,
+                      "contract",
+                      1,
+                      0.25,
+                      0.5
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "object",
+                    "int64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "첫 payg의 ordered 값 0.5는 자신의 label을 사용하지 않습니다."
+                },
+                {
+                  "type": "image",
+                  "src": "ml-09-04-ordered-statistic/python-1.webp",
+                  "alt": "여섯 행의 순서 위에 prefix-only ordered statistic과 train 전체 category 평균을 겹친 선그래프입니다.",
+                  "width": 1280,
+                  "height": 640,
+                  "source": "src/ml-09-04-ordered-statistic.py",
+                  "caption": "첫 payg 행이 자신의 label 대신 prior 0.5를 사용하는 차이를 확인합니다."
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "catboost-categorical-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n첫 셀은 `data/ordered_categorical_fixture.csv`의 여섯 ordered 행을 검증해 읽습니다. 둘째 셀의 3행 record는 학습 표본이 아니라 입력 mapping·dtype을 깨뜨려 보는 요청 schema fixture여서 코드에 남기며, CatBoost fit 없이 `cat_features`·seed·thread 계약만 검사합니다.\n\n**아래 셀** — CatBoost를 실행하지 않고 category schema와 재현 조건만 확인합니다."
+    },
+    {
+      "id": "ml-09-04-category-contract",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "CatBoost 실행 전 category 계약을 검사합니다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 정수 code를 업무상 순서가 없는 문자열 category로 복원합니다.\n# 실행 전에 cat_features와 재현성 설정을 schema로 검사합니다.\nrecords = [\n    {\"tariff_plan_code\": 1, \"age_group\": 3},\n    {\"tariff_plan_code\": 2, \"age_group\": 2},\n    {\"tariff_plan_code\": 1, \"age_group\": 4},\n]\nplan_name = {1: \"payg\", 2: \"contract\"}\nfeatures = [\n    {\"tariff_plan\": plan_name[row[\"tariff_plan_code\"]], \"age_group\": str(row[\"age_group\"])}\n    for row in records\n]\nconfig = {\n    \"cat_features\": [\"tariff_plan\", \"age_group\"],\n    \"iterations\": 40,\n    \"random_seed\": 17,\n    \"thread_count\": 1,\n    \"allow_writing_files\": False,\n}\nfor row in features:\n    assert all(isinstance(row[name], str) for name in config[\"cat_features\"])\n\nprint(\"execution_mode\", \"contract_only\")\nprint(\"cat_features\", config[\"cat_features\"])\nprint(\"row0\", features[0])\nprint(\"seed_threads\", config[\"random_seed\"], config[\"thread_count\"])\nprint(\"library_executed\", False)\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "plan_name = {1: \"payg\", 2: \"contract\"}"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    {\"tariff_plan\": plan_name[row[\"tariff_plan_code\"]], \"age_group\": str(row[\"age_group\"])}"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    \"cat_features\": [\"tariff_plan\", \"age_group\"],"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"library_executed\", False)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "plan_name = {1: \"payg\", 2: \"contract\"}",
+                  "    {\"tariff_plan\": plan_name[row[\"tariff_plan_code\"]], \"age_group\": str(row[\"age_group\"])}",
+                  "    \"cat_features\": [\"tariff_plan\", \"age_group\"],",
+                  "print(\"library_executed\", False)"
+                ]
+              },
+              "static_output": "execution_mode contract_only\ncat_features ['tariff_plan', 'age_group']\nrow0 {'tariff_plan': 'payg', 'age_group': '3'}\nseed_threads 17 1\nlibrary_executed False\n",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "execution_mode contract_only\ncat_features ['tariff_plan', 'age_group']\nrow0 {'tariff_plan': 'payg', 'age_group': '3'}\nseed_threads 17 1\nlibrary_executed False\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "field",
+                    "value",
+                    "contract"
+                  ],
+                  "rows": [
+                    [
+                      "tariff_plan",
+                      "payg",
+                      "string category"
+                    ],
+                    [
+                      "age_group",
+                      "3",
+                      "string category"
+                    ],
+                    [
+                      "random_seed",
+                      17,
+                      "fixed"
+                    ],
+                    [
+                      "thread_count",
+                      1,
+                      "fixed"
+                    ],
+                    [
+                      "library_executed",
+                      false,
+                      "contract only"
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "object",
+                    "object"
+                  ],
+                  "caption": "mapping과 dtype을 확인했으며 CatBoost 라이브러리는 실행하지 않았습니다."
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "catboost-categorical-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — label을 보는 시점과 입력 dtype을 봅니다\n\n```python\ndata_path = Path(\"data/ordered_categorical_fixture.csv\")\ndata = pd.read_csv(data_path)\nif data.isna().any().any():\n\nordered.append((positive_so_far[category] + prior) / (count_so_far[category] + 1.0))\npositive_so_far[category] += target\nassert all(isinstance(row[name], str) for name in config[\"cat_features\"])\n```\n\n```text\nfirst_payg_uses_own_target False\nexecution_mode contract_only\nlibrary_executed False\n```\n\n현재 label은 ordered 값을 만든 뒤 누적됩니다. 첫 `payg`는 prior 0.5만 사용하고 category mapping도 통과하지만 CatBoost 자체는 실행하지 않았습니다."
+    },
+    {
+      "id": "catboost-categorical-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 현재 label을 먼저 누적함 | `positive_so_far[category] += target`을 `ordered.append(...)`보다 앞에 둠 | 첫 등장 범주가 자기 정답을 특징으로 받습니다. |\n| 범주 code를 연속 수치로 둠 | `tariff_plan = tariff_plan_code` | 1과 2 사이에 존재하지 않는 크기·거리 의미를 만듭니다. |\n| 계약 확인을 CatBoost fit으로 부름 | `library_executed False`를 무시 | 미실행 라이브러리의 성능을 가장합니다. |\n\n> **한 줄 정리** — label 누적 순서와 문자열 category schema를 지키고 미실행 경계를 남깁니다."
+    },
+    {
+      "id": "nb-learning-rate-early-stopping-intro",
+      "type": "markdown",
+      "source": "# 11.5 코드로 이해하기 — best round와 튜닝 요청 계약 분리하기\n\n왼쪽 개념을 두 개의 작은 실행으로 이어 봅니다. 첫 셀은 핵심 계산을 눈으로 읽을 수 있는 표와 필요한 경우 그래프로 보여 주고, 두 번째 셀은 다음 운영 판단의 경계를 확인합니다."
+    },
+    {
+      "id": "learning-rate-early-stopping-situation",
+      "type": "markdown",
+      "source": "## 11.5 실습 — best round와 튜닝 요청 계약 분리하기\n\n관측된 validation loss 일곱 개만 상태 기계에 넣고, 정지 시점과 복원 시점을 분리합니다. 다음 셀은 이 trace와 상태를 공유하지 않는 별도 설정 요청을 검사합니다.\n\n| 셀 | 단위·shape | grain | 경계 |\n|---|---|---|---|\n| early-stop state | validation loss `(7,)`, round 1~7 | 학습 round 1개 | 저자 trace이며 round 7에서 멈춰 이후 값은 관측하지 않습니다. |\n| tuning contract | 요청 1개·필수 key 9개·check 4개 | AI가 제안한 설정 1개 | 실제 탐색을 실행하지 않고 validation-only·seed·thread 계약만 봅니다. |\n\n### 로드 파일의 상위 5행 — `data/early_stopping_trace.csv`\n\n| round | validation_loss |\n|---:|---:|\n| 1 | 0.681 |\n| 2 | 0.642 |\n| 3 | 0.615 |\n| 4 | 0.604 |\n| 5 | 0.603 |\n\n**결정** — stop은 7, restore는 5이며 어느 셀도 test를 선택에 사용하지 않아야 합니다."
+    },
+    {
+      "id": "learning-rate-early-stopping-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n- **후보 A — 고정된 7개 loss로 상태 기계를 한 단계씩 실행**: best 갱신과 stale 증가, stop 7을 결정론적으로 재현할 수 있습니다. 다만 실제 모델을 학습한 곡선이 아니므로 성능 비교 근거로는 쓸 수 없습니다.\n- **후보 B — XGBoost callback으로 24행 모델을 실제 조기 종료**: 현재 설치된 XGBoost로 실행할 수 있습니다. 다만 작은 표본의 trace는 버전·split에 민감하고, callback 세부가 best와 stop의 상태 차이를 가릴 수 있습니다.\n\n이번 절은 **후보 A**를 택합니다. best 5와 stop 7, validation-only, test 봉인을 먼저 흔들림 없이 확인한 뒤 요청 계약의 필수 필드·seed·thread를 별도로 판정하는 것이 이 절의 목표에 직접 맞기 때문입니다."
+    },
+    {
+      "id": "learning-rate-early-stopping-structure",
+      "type": "markdown",
+      "source": "### 구조 — 결과가 만들어지는 경로\n\n```text\nearly_stopping_trace.csv → path·열·dtype·결측 gate → validation loss → min_delta gate → stale counter → best/stop\nAI request 정책 fixture → required fields → partition/seed/thread gate\n```\n\n각 화살표는 다음 셀의 변수 또는 출력 열과 연결됩니다. 가운데 단계가 빠지면 마지막 숫자는 같아 보여도 다른 실험이 됩니다."
+    },
+    {
+      "id": "learning-rate-early-stopping-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> `data/early_stopping_trace.csv`의 경로·열·dtype·결측을 검사하고 validation loss 7개로 patience 2 상태를 돌려줘. best round와 stop round를 따로 보여주고 튜닝 설정에 test가 없으며 seed·thread·필수 필드가 있는지도 검사해줘.\n\n### 하네스 — early-stop-request-gate\n\n```markdown\n# early-stop-request-gate.md\n## 상황\npatience로 best와 stop round를 나누고 AI가 만든 설정에 validation-only 계약이 있는지 검사합니다.\n## 계약\n커밋된 CSV가 필요한 셀은 파일 존재·필수 열·dtype·결측을 계산 전에 검사합니다. best 상태와 stop 시점을 구분하고 eval partition은 validation만 허용합니다.\n## 요구\nmin_delta·patience·seed·thread·단일 설정 여부를 출력합니다.\n## 출력\nround별 상태는 표와 그림으로 남기고 best와 stop을 구분합니다.\n## 금지\n관측 행·학습 표본을 코드 리터럴로 다시 만들지 않습니다. test를 early stopping이나 설정 선택에 사용하지 않습니다.\n```\n\n**아래 셀** — patience와 min delta로 stop round를 찾습니다."
+    },
+    {
+      "id": "ml-09-05-early-stop-state",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "patience와 min delta로 stop round를 찾습니다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "scratch",
+          "variants": {
+            "easy": {
+              "full_solution": "from pathlib import Path\nimport pandas as pd\n\ndata_path = Path(\"data/early_stopping_trace.csv\")\nrequired_columns = [\"round\", \"validation_loss\"]\nif not data_path.is_file():\n    raise FileNotFoundError(f\"required lesson data not found: {data_path}\")\ndata = pd.read_csv(data_path)\nif data.columns.tolist() != required_columns:\n    raise ValueError(f\"columns must be {required_columns}\")\nif not pd.api.types.is_integer_dtype(data[\"round\"]):\n    raise TypeError(\"round must be an integer column\")\nif not pd.api.types.is_float_dtype(data[\"validation_loss\"]):\n    raise TypeError(\"validation_loss must be a float column\")\nif data.isna().any().any():\n    raise ValueError(\"early-stopping trace must not contain missing values\")\nif data[\"round\"].tolist() != list(range(1, 8)):\n    raise ValueError(\"trace must contain observed rounds 1..7 only\")\n\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\nfrom matplotlib import font_manager\n\nfont_family = None\nfor candidate in (\"AppleGothic\", \"Noto Sans CJK KR\", \"Noto Sans KR\", \"Arial Unicode MS\"):\n    try:\n        font_manager.findfont(candidate, fallback_to_default=False)\n    except ValueError:\n        continue\n    font_family = candidate\n    break\nif font_family is None:\n    raise RuntimeError(\"Korean font required: AppleGothic or Noto Sans CJK KR\")\nplt.rcParams[\"font.family\"] = font_family\nplt.rcParams[\"axes.unicode_minus\"] = False\n\n# 고정 크기와 경로로 같은 교육 그림을 다시 만듭니다.\noutput_root = Path(globals().get(\"__file__\", \"outputs/src/ml-09-05-early-stop-state.py\")).resolve().parents[1]\noutput_path = output_root / \"ml-09-05-early-stop-state\" / \"python-1.webp\"\noutput_path.parent.mkdir(parents=True, exist_ok=True)\n\nlosses = data[\"validation_loss\"].astype(float).tolist()\npatience = 2\nmin_delta = 0.0005\nbest = float(\"inf\")\nbest_round = 0\nstale = 0\nstop_round = None\n\nfor round_no, loss in enumerate(losses, start=1):\n    if loss < best - min_delta:\n        best, best_round, stale = loss, round_no, 0\n    else:\n        stale += 1\n    if stale >= patience:\n        stop_round = round_no\n        break\n\nprint(\"trace\", [f\"{value:.3f}\" for value in losses[:stop_round]])\nprint(\"best_round\", best_round, \"best_loss\", f\"{best:.3f}\")\nprint(\"stop_round\", stop_round, \"patience\", patience)\nprint(\"test_consulted\", False)\n\n# best와 stop을 다른 표식으로 남겨 복원 round를 혼동하지 않습니다.\nfig, ax = plt.subplots(figsize=(6.4, 3.2), dpi=200)\nrounds_axis = list(range(1, len(losses) + 1))\nax.plot(rounds_axis, losses, marker=\"o\", color=\"#377dff\")\nax.scatter([best_round], [best], color=\"#23856d\", s=55, zorder=3, label=f\"최적={best_round}\")\nax.axvline(stop_round, color=\"#de7557\", linestyle=\"--\", label=f\"정지={stop_round}\")\nax.set(xlabel=\"라운드\", ylabel=\"검증 손실\", title=\"조기 정지 상태\")\nax.legend(frameon=False)\nax.grid(color=\"#dedbd3\", linewidth=0.6)\nfig.tight_layout()\nfig.savefig(output_path, dpi=200, facecolor=\"white\")\nplt.close(fig)\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "best = float(\"inf\")\nbest_round = 0\nstale = 0"
+                },
+                {
+                  "id": "s2",
+                  "answer": "    if loss < best - min_delta:"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    if stale >= patience:\n        stop_round = round_no\n        break"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"test_consulted\", False)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "best = float(\"inf\")\nbest_round = 0\nstale = 0",
+                  "    if loss < best - min_delta:",
+                  "    if stale >= patience:\n        stop_round = round_no\n        break",
+                  "print(\"test_consulted\", False)"
+                ]
+              },
+              "static_output": "trace ['0.681', '0.642', '0.615', '0.604', '0.603', '0.605', '0.607']\nbest_round 5 best_loss 0.603\nstop_round 7 patience 2\ntest_consulted False\n[matplotlib figure] ml-09-05-early-stop-state/python-1.webp\n",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "trace ['0.681', '0.642', '0.615', '0.604', '0.603', '0.605', '0.607']\nbest_round 5 best_loss 0.603\nstop_round 7 patience 2\ntest_consulted False\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "round",
+                    "validation_loss",
+                    "state"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      0.681,
+                      "best"
+                    ],
+                    [
+                      2,
+                      0.642,
+                      "best"
+                    ],
+                    [
+                      3,
+                      0.615,
+                      "best"
+                    ],
+                    [
+                      4,
+                      0.604,
+                      "best"
+                    ],
+                    [
+                      5,
+                      0.603,
+                      "best/restore"
+                    ],
+                    [
+                      6,
+                      0.605,
+                      "stale=1"
+                    ],
+                    [
+                      7,
+                      0.607,
+                      "stop, stale=2"
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "float64",
+                    "object"
+                  ],
+                  "caption": "stop은 7번째지만 복원할 best 상태는 5번째입니다."
+                },
+                {
+                  "type": "image",
+                  "src": "ml-09-05-early-stop-state/python-1.webp",
+                  "alt": "7개 validation loss의 선그래프이며 5번째 best 점은 초록색, 7번째 stop 선은 주황색 점선으로 표시됩니다.",
+                  "width": 1280,
+                  "height": 640,
+                  "source": "src/ml-09-05-early-stop-state.py",
+                  "caption": "정지한 round 7과 복원할 best round 5를 구분합니다."
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-rate-early-stopping-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n첫 셀은 `data/early_stopping_trace.csv`에서 관측된 1~7 round만 읽고 best 5와 stop 7을 분리합니다. 둘째 셀의 9-key 요청은 관측 데이터가 아니라 test 봉인·seed·thread를 심의하는 정책 fixture여서 코드에 남기고 독립적으로 검사합니다.\n\n**아래 셀** — 실제 탐색 대신 한 설정 요청의 승인 조건을 판정합니다."
+    },
+    {
+      "id": "ml-09-05-tuning-contract",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "AI가 낸 튜닝 요청을 하네스로 검사합니다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# AI가 만든 한 설정을 실행하기 전에 필수 계약부터 검사합니다.\n# test를 봉인하고 seed와 thread를 고정했을 때만 승인합니다.\nrequest = {\n    \"objective\": \"binary:logistic\",\n    \"metric\": \"logloss\",\n    \"learning_rate\": 0.05,\n    \"max_depth\": 3,\n    \"n_estimators_cap\": 300,\n    \"early_stopping_rounds\": 20,\n    \"eval_partition\": \"validation\",\n    \"random_state\": 17,\n    \"n_jobs\": 1,\n}\nrequired = {\n    \"objective\", \"metric\", \"learning_rate\", \"max_depth\", \"n_estimators_cap\",\n    \"early_stopping_rounds\", \"eval_partition\", \"random_state\", \"n_jobs\",\n}\nchecks = {\n    \"schema_complete\": set(request) == required,\n    \"validation_only\": request[\"eval_partition\"] == \"validation\",\n    \"deterministic\": request[\"random_state\"] == 17 and request[\"n_jobs\"] == 1,\n    \"one_configuration\": True,\n}\n\nprint(\"checks\", checks)\nprint(\"test_partition_in_request\", \"test\" in request.values())\nprint(\"approval_gate\", all(checks.values()))\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "request = {\n    \"objective\": \"binary:logistic\",\n    \"metric\": \"logloss\",\n    \"learning_rate\": 0.05,\n    \"max_depth\": 3,\n    \"n_estimators_cap\": 300,\n    \"early_stopping_rounds\": 20,\n    \"eval_partition\": \"validation\",\n    \"random_state\": 17,\n    \"n_jobs\": 1,\n}"
+                },
+                {
+                  "id": "s2",
+                  "answer": "request[\"eval_partition\"] == \"validation\""
+                },
+                {
+                  "id": "s3",
+                  "answer": "request[\"random_state\"] == 17 and request[\"n_jobs\"] == 1"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"approval_gate\", all(checks.values()))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "request = {\n    \"objective\": \"binary:logistic\",\n    \"metric\": \"logloss\",\n    \"learning_rate\": 0.05,\n    \"max_depth\": 3,\n    \"n_estimators_cap\": 300,\n    \"early_stopping_rounds\": 20,\n    \"eval_partition\": \"validation\",\n    \"random_state\": 17,\n    \"n_jobs\": 1,\n}",
+                  "request[\"eval_partition\"] == \"validation\"",
+                  "request[\"random_state\"] == 17 and request[\"n_jobs\"] == 1",
+                  "print(\"approval_gate\", all(checks.values()))"
+                ]
+              },
+              "static_output": "checks {'schema_complete': True, 'validation_only': True, 'deterministic': True, 'one_configuration': True}\ntest_partition_in_request False\napproval_gate True\n",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "checks {'schema_complete': True, 'validation_only': True, 'deterministic': True, 'one_configuration': True}\ntest_partition_in_request False\napproval_gate True\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "check",
+                    "passed"
+                  ],
+                  "rows": [
+                    [
+                      "schema_complete",
+                      true
+                    ],
+                    [
+                      "validation_only",
+                      true
+                    ],
+                    [
+                      "deterministic",
+                      true
+                    ],
+                    [
+                      "one_configuration",
+                      true
+                    ],
+                    [
+                      "test_partition_in_request",
+                      false
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "bool"
+                  ],
+                  "caption": "필수 계약이 모두 통과했고 test partition은 요청에 없습니다."
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-rate-early-stopping-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 관측 종료와 복원 시점을 구분합니다\n\n```python\ndata_path = Path(\"data/early_stopping_trace.csv\")\ndata = pd.read_csv(data_path)\nif data[\"round\"].tolist() != list(range(1, 8)):\n\nif loss < best - min_delta:\n    best, best_round, stale = loss, round_no, 0\nif stale >= patience:\n    stop_round = round_no\n```\n\n```text\ntrace ['0.681', '0.642', '0.615', '0.604', '0.603', '0.605', '0.607']\nbest_round 5 best_loss 0.603\nstop_round 7 patience 2\ntest_partition_in_request False\n```\n\ntrace는 stop round 7까지 관측한 일곱 값뿐입니다. 정지는 7번째지만 복원 대상은 5번째이며 test는 두 셀의 선택 과정에 들어가지 않습니다."
+    },
+    {
+      "id": "learning-rate-early-stopping-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| stop round를 복원함 | `restore_round = stop_round` | 두 번 악화된 round 7을 best round 5 대신 배포합니다. |\n| 정지 뒤 값을 같은 trace로 그림 | `losses[stop_round:]`도 곡선에 포함 | 학습이 이미 멈춘 뒤의 미관측 값을 관측 증거처럼 보입니다. |\n| test로 설정을 고름 | `eval_partition = \"test\"` | 최종 보고 partition이 튜닝에 누출됩니다. |\n\n> **한 줄 정리** — round 7에서 관측을 끝내고 round 5를 복원하며 test는 봉인합니다."
+    },
+    {
+      "id": "nb-gbdt-comparison-calibration-intro",
+      "type": "markdown",
+      "source": "# 11.6 코드로 이해하기 — 확률 신뢰도와 오류 slice를 따로 읽기\n\n왼쪽 개념을 두 개의 작은 실행으로 이어 봅니다. 첫 셀은 핵심 계산을 눈으로 읽을 수 있는 표와 필요한 경우 그래프로 보여 주고, 두 번째 셀은 다음 운영 판단의 경계를 확인합니다."
+    },
+    {
+      "id": "gbdt-comparison-calibration-situation",
+      "type": "markdown",
+      "source": "## 11.6 실습 — 확률 신뢰도와 오류 slice를 따로 읽기\n\n전체 점수 하나로 승인하지 않고 확률의 신뢰도와 집단별 오류를 별도 fixture에서 봅니다. 두 셀의 확률은 실제 GBDT 출력이 아니라 계산 계약을 보여 주는 저자 점수입니다.\n\n| 셀 | 단위·shape | grain | 경계 |\n|---|---|---|---|\n| calibration | label·확률 각각 `(12,)`, 균등 bin 3개 | 저자 합성 사례 1개 | Brier와 reliability 계산용이며 모델 성능이 아닙니다. |\n| error slices | UCI label·Age·Complains 각각 `(24,)` + 저자 확률 `(24,)` | UCI 고객 1명 = 1행 | 실제 열과 합성 score를 구분하고 작은 support를 모집단 차이로 일반화하지 않습니다. |\n\n### 로드 파일의 상위 5행 — `data/model_review_fixture.csv`\n\n| source_row | churn | age | complains | slice_probability | calibration_row | calibration_target | calibration_probability |\n|---:|---:|---:|---:|---:|---:|---:|---:|\n| 1 | 0 | 30 | 0 | 0.20 | 1 | 0 | 0.08 |\n| 291 | 0 | 30 | 0 | 0.40 | 2 | 0 | 0.12 |\n| 576 | 0 | 30 | 0 | 0.30 | 3 | 0 | 0.25 |\n| 863 | 0 | 30 | 1 | 0.65 | 4 | 1 | 0.30 |\n| 1154 | 0 | 25 | 0 | 0.15 | 5 | 0 | 0.38 |\n\n`calibration_*` 열은 저자 보정 fixture 12행에만 값이 있고 나머지 12행은 빈 칸입니다. 코드가 이 의도된 결측 패턴을 검사합니다.\n\n**결정** — reliability 간격과 slice별 recall·FPR을 support와 함께 심의해야 합니다."
+    },
+    {
+      "id": "gbdt-comparison-calibration-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n- **후보 A — 전체 accuracy와 Brier score만 승인 기준으로 사용**: 두 집계값만 계산하면 되어 빠르게 실행할 수 있습니다. 다만 어느 확률 구간이나 고객 슬라이스에서 실패했는지 숨습니다.\n- **후보 B — reliability bin과 support가 있는 오류 슬라이스를 함께 감사**: 평균 예측·관측률과 recall·FPR을 모두 계산할 수 있습니다. 대신 두 fixture를 따로 읽어야 하고, 작은 고정 표의 수치를 모집단 성능으로 일반화할 수 없습니다.\n\n이번 절은 **후보 B**를 택합니다. 첫 셀의 calibration gap과 다음 셀의 support·recall·FPR을 함께 봐야 평균 점수가 통과해도 확률 품질이나 특정 집단 위험 때문에 승인을 보류할 근거를 찾을 수 있기 때문입니다."
+    },
+    {
+      "id": "gbdt-comparison-calibration-structure",
+      "type": "markdown",
+      "source": "### 구조 — 결과가 만들어지는 경로\n\n```text\nmodel_review_fixture.csv → path·열·dtype·의도된 결측 gate\ncalibration columns → reliability bins/Brier\nUCI slice columns + authored scores → confusion counts → recall/FPR\n```\n\n각 화살표는 다음 셀의 변수 또는 출력 열과 연결됩니다. 가운데 단계가 빠지면 마지막 숫자는 같아 보여도 다른 실험이 됩니다."
+    },
+    {
+      "id": "gbdt-comparison-calibration-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> `data/model_review_fixture.csv`의 경로·열·dtype과 의도된 결측 패턴을 먼저 검사해줘. 12개 확률을 3개 reliability bin으로 묶고 Brier를 보여준 뒤 UCI age·complains slice별 support·recall·FPR을 계산하되 확률은 저자 fixture라고 표시해줘.\n\n### 하네스 — calibration-slice-review\n\n```markdown\n# calibration-slice-review.md\n## 상황\nreliability와 Brier를 계산하고 support가 있는 slice별 recall·FPR을 비교합니다.\n## 계약\n커밋된 CSV가 필요한 셀은 파일 존재·필수 열·dtype·결측을 계산 전에 검사합니다. UCI 실제 열과 저자 확률을 분리하고 작은 support를 결론으로 확대하지 않습니다.\n## 요구\nbin 평균·관측률·Brier·양성률과 slice support·recall·FPR을 출력합니다.\n## 출력\nbin별 평균 예측·관측률은 표와 reliability 그림으로 남깁니다.\n## 금지\n관측 행·학습 표본을 코드 리터럴로 다시 만들지 않습니다. Brier 하나를 calibration의 단독 증거나 slice 차이를 원인으로 표현하지 않습니다.\n```\n\n**아래 셀** — reliability bin과 Brier score를 함께 읽습니다."
+    },
+    {
+      "id": "ml-09-06-calibration",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "reliability bin과 Brier score를 함께 읽습니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from pathlib import Path\nimport pandas as pd\n\ndata_path = Path(\"data/model_review_fixture.csv\")\nrequired_columns = [\n    \"source_row\", \"churn\", \"age\", \"complains\", \"slice_probability\",\n    \"calibration_row\", \"calibration_target\", \"calibration_probability\",\n]\nif not data_path.is_file():\n    raise FileNotFoundError(f\"required lesson data not found: {data_path}\")\ndata = pd.read_csv(data_path)\nif data.columns.tolist() != required_columns:\n    raise ValueError(f\"columns must be {required_columns}\")\nfor name in [\"source_row\", \"churn\", \"age\", \"complains\"]:\n    if not pd.api.types.is_integer_dtype(data[name]):\n        raise TypeError(f\"{name} must be an integer column\")\nif not pd.api.types.is_float_dtype(data[\"slice_probability\"]):\n    raise TypeError(\"slice_probability must be a float column\")\nfor name in [\"calibration_row\", \"calibration_target\", \"calibration_probability\"]:\n    if not pd.api.types.is_float_dtype(data[name]):\n        raise TypeError(f\"{name} must be a float column because intentional blanks are allowed\")\nif data[[\"source_row\", \"churn\", \"age\", \"complains\", \"slice_probability\"]].isna().any().any():\n    raise ValueError(\"slice columns must not contain missing values\")\ncalibration_mask = data[\"calibration_row\"].notna()\nif not data[[\"calibration_row\", \"calibration_target\", \"calibration_probability\"]].notna().eq(calibration_mask, axis=0).all().all():\n    raise ValueError(\"calibration fields must be present or missing together\")\ncalibration = data.loc[calibration_mask].sort_values(\"calibration_row\")\nif calibration[\"calibration_row\"].astype(int).tolist() != list(range(1, 13)):\n    raise ValueError(\"expected calibration rows 1..12\")\nif not calibration[\"calibration_target\"].isin([0.0, 1.0]).all():\n    raise ValueError(\"calibration_target must be binary\")\nif not calibration[\"calibration_probability\"].between(0.0, 1.0).all():\n    raise ValueError(\"calibration_probability must be in [0, 1]\")\n\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\nfrom matplotlib import font_manager\n\nfont_family = None\nfor candidate in (\"AppleGothic\", \"Noto Sans CJK KR\", \"Noto Sans KR\", \"Arial Unicode MS\"):\n    try:\n        font_manager.findfont(candidate, fallback_to_default=False)\n    except ValueError:\n        continue\n    font_family = candidate\n    break\nif font_family is None:\n    raise RuntimeError(\"Korean font required: AppleGothic or Noto Sans CJK KR\")\nplt.rcParams[\"font.family\"] = font_family\nplt.rcParams[\"axes.unicode_minus\"] = False\n\n# 고정 크기와 경로로 같은 교육 그림을 다시 만듭니다.\noutput_root = Path(globals().get(\"__file__\", \"outputs/src/ml-09-06-calibration.py\")).resolve().parents[1]\noutput_path = output_root / \"ml-09-06-calibration\" / \"sklearn-1.webp\"\noutput_path.parent.mkdir(parents=True, exist_ok=True)\n\nimport numpy as np\nfrom sklearn.calibration import calibration_curve\nfrom sklearn.metrics import brier_score_loss\n\n# 커밋된 저자 교육 fixture이며 특정 GBDT의 성능 출력이 아닙니다.\ny = calibration[\"calibration_target\"].to_numpy(dtype=int)\nprobability = calibration[\"calibration_probability\"].to_numpy(dtype=float)\nobserved, mean_predicted = calibration_curve(y, probability, n_bins=3, strategy=\"uniform\")\n\nprint(\"mean_pred\", [f\"{value:.3f}\" for value in mean_predicted])\nprint(\"observed\", [f\"{value:.3f}\" for value in observed])\nprint(\"brier\", f\"{brier_score_loss(y, probability):.4f}\")\nprint(\"positive_rate\", f\"{y.mean():.3f}\")\n\n# 완전 보정선과 bin 관측률의 간격을 support와 함께 해석합니다.\nfig, ax = plt.subplots(figsize=(6.4, 3.2), dpi=200)\nax.plot([0, 1], [0, 1], color=\"#616975\", linestyle=\"--\", label=\"완전 보정\")\nax.plot(mean_predicted, observed, marker=\"o\", color=\"#377dff\", label=\"교육 fixture\")\nax.set(xlabel=\"평균 예측 확률\", ylabel=\"관측 빈도\", xlim=(0, 1), ylim=(0, 1), title=\"세 구간의 신뢰도\")\nax.legend(frameon=False)\nax.grid(color=\"#dedbd3\", linewidth=0.6)\nfig.tight_layout()\nfig.savefig(output_path, dpi=200, facecolor=\"white\")\nplt.close(fig)\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "probability = calibration[\"calibration_probability\"].to_numpy(dtype=float)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "calibration_curve(y, probability, n_bins=3, strategy=\"uniform\")"
+                },
+                {
+                  "id": "s3",
+                  "answer": "brier_score_loss(y, probability)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"positive_rate\", f\"{y.mean():.3f}\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "probability = calibration[\"calibration_probability\"].to_numpy(dtype=float)",
+                  "calibration_curve(y, probability, n_bins=3, strategy=\"uniform\")",
+                  "brier_score_loss(y, probability)",
+                  "print(\"positive_rate\", f\"{y.mean():.3f}\")"
+                ]
+              },
+              "static_output": "mean_pred ['0.188', '0.516', '0.833']\nobserved ['0.250', '0.600', '1.000']\nbrier 0.1414\npositive_rate 0.583\n[matplotlib figure] ml-09-06-calibration/sklearn-1.webp\n",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "mean_pred ['0.188', '0.516', '0.833']\nobserved ['0.250', '0.600', '1.000']\nbrier 0.1414\npositive_rate 0.583\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "bin",
+                    "mean_predicted",
+                    "observed",
+                    "gap"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      0.188,
+                      0.25,
+                      0.062
+                    ],
+                    [
+                      2,
+                      0.516,
+                      0.6,
+                      0.084
+                    ],
+                    [
+                      3,
+                      0.833,
+                      1.0,
+                      0.167
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "float64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "세 bin 모두 관측률이 평균 예측보다 높지만 support가 작은 fixture입니다."
+                },
+                {
+                  "type": "image",
+                  "src": "ml-09-06-calibration/sklearn-1.webp",
+                  "alt": "완전 보정 대각선과 세 reliability bin의 평균 예측·관측률을 연결한 선그래프입니다.",
+                  "width": 1280,
+                  "height": 640,
+                  "source": "src/ml-09-06-calibration.py",
+                  "caption": "순위와 별개인 확률 신뢰도 차이를 세 bin에서 확인합니다."
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "gbdt-comparison-calibration-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n두 셀은 같은 `data/model_review_fixture.csv`를 읽되 첫 셀은 값이 있는 12개 `calibration_*` 행만, 둘째 셀은 24개 UCI slice 열과 `slice_probability`를 사용합니다. reliability와 slice score는 서로 다른 저자 fixture이며 실제 GBDT 출력이 아닙니다.\n\n**아래 셀** — 실제 UCI 열과 저자 score를 분리한 네 slice를 계산합니다."
+    },
+    {
+      "id": "ml-09-06-error-slices",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "UCI 실제 slice와 저자 score를 분리해 오류를 봅니다",
+      "implementations": [
+        {
+          "stack": "numpy",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from pathlib import Path\nimport pandas as pd\n\ndata_path = Path(\"data/model_review_fixture.csv\")\nrequired_columns = [\n    \"source_row\", \"churn\", \"age\", \"complains\", \"slice_probability\",\n    \"calibration_row\", \"calibration_target\", \"calibration_probability\",\n]\nif not data_path.is_file():\n    raise FileNotFoundError(f\"required lesson data not found: {data_path}\")\ndata = pd.read_csv(data_path)\nif data.columns.tolist() != required_columns:\n    raise ValueError(f\"columns must be {required_columns}\")\nfor name in [\"source_row\", \"churn\", \"age\", \"complains\"]:\n    if not pd.api.types.is_integer_dtype(data[name]):\n        raise TypeError(f\"{name} must be an integer column\")\nif not pd.api.types.is_float_dtype(data[\"slice_probability\"]):\n    raise TypeError(\"slice_probability must be a float column\")\nfor name in [\"calibration_row\", \"calibration_target\", \"calibration_probability\"]:\n    if not pd.api.types.is_float_dtype(data[name]):\n        raise TypeError(f\"{name} must be a float column because intentional blanks are allowed\")\nif data[[\"source_row\", \"churn\", \"age\", \"complains\", \"slice_probability\"]].isna().any().any():\n    raise ValueError(\"slice columns must not contain missing values\")\ncalibration_mask = data[\"calibration_row\"].notna()\nif not data[[\"calibration_row\", \"calibration_target\", \"calibration_probability\"]].notna().eq(calibration_mask, axis=0).all().all():\n    raise ValueError(\"calibration fields must be present or missing together\")\n\n# 전체 평균 뒤의 누락과 오탐을 support가 있는 slice로 나눕니다.\n# UCI 실제 열과 커밋된 저자 score를 분리해 성능 과장을 막습니다.\nimport numpy as np\n\ny = data[\"churn\"].to_numpy(dtype=int)\nage = data[\"age\"].to_numpy(dtype=int)\ncomplains = data[\"complains\"].to_numpy(dtype=int)\nprobability = data[\"slice_probability\"].to_numpy(dtype=float)\nprediction = (probability >= 0.5).astype(int)\n\nslices = [\n    (\"age<35\", age < 35), (\"age>=35\", age >= 35),\n    (\"complains=0\", complains == 0), (\"complains=1\", complains == 1),\n]\nfor name, mask in slices:\n    target, predicted = y[mask], prediction[mask]\n    tp = int(((target == 1) & (predicted == 1)).sum())\n    fn = int(((target == 1) & (predicted == 0)).sum())\n    fp = int(((target == 0) & (predicted == 1)).sum())\n    tn = int(((target == 0) & (predicted == 0)).sum())\n    recall = tp / (tp + fn) if tp + fn else float(\"nan\")\n    fpr = fp / (fp + tn) if fp + tn else float(\"nan\")\n    print(f\"{name:12s} n={mask.sum():2d} recall={recall:.3f} fpr={fpr:.3f}\")\nprint(\"fixture_scores\", True)\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "age = data[\"age\"].to_numpy(dtype=int)\ncomplains = data[\"complains\"].to_numpy(dtype=int)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "probability = data[\"slice_probability\"].to_numpy(dtype=float)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "    tp = int(((target == 1) & (predicted == 1)).sum())\n    fn = int(((target == 1) & (predicted == 0)).sum())\n    fp = int(((target == 0) & (predicted == 1)).sum())\n    tn = int(((target == 0) & (predicted == 0)).sum())"
+                },
+                {
+                  "id": "s4",
+                  "answer": "print(\"fixture_scores\", True)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "age = data[\"age\"].to_numpy(dtype=int)\ncomplains = data[\"complains\"].to_numpy(dtype=int)",
+                  "probability = data[\"slice_probability\"].to_numpy(dtype=float)",
+                  "    tp = int(((target == 1) & (predicted == 1)).sum())\n    fn = int(((target == 1) & (predicted == 0)).sum())\n    fp = int(((target == 0) & (predicted == 1)).sum())\n    tn = int(((target == 0) & (predicted == 0)).sum())",
+                  "print(\"fixture_scores\", True)"
+                ]
+              },
+              "static_output": "age<35       n=19 recall=0.800 fpr=0.111\nage>=35      n= 5 recall=0.500 fpr=0.667\ncomplains=0  n=16 recall=0.400 fpr=0.182\ncomplains=1  n= 8 recall=1.000 fpr=1.000\nfixture_scores True\n",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "age<35       n=19 recall=0.800 fpr=0.111\nage>=35      n= 5 recall=0.500 fpr=0.667\ncomplains=0  n=16 recall=0.400 fpr=0.182\ncomplains=1  n= 8 recall=1.000 fpr=1.000\nfixture_scores True\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "slice",
+                    "support",
+                    "recall",
+                    "fpr"
+                  ],
+                  "rows": [
+                    [
+                      "age<35",
+                      19,
+                      0.8,
+                      0.111
+                    ],
+                    [
+                      "age>=35",
+                      5,
+                      0.5,
+                      0.667
+                    ],
+                    [
+                      "complains=0",
+                      16,
+                      0.4,
+                      0.182
+                    ],
+                    [
+                      "complains=1",
+                      8,
+                      1.0,
+                      1.0
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "int64",
+                    "float64",
+                    "float64"
+                  ],
+                  "caption": "complains=1은 recall과 FPR이 모두 1.0이라 추가 심의가 필요합니다."
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "gbdt-comparison-calibration-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 확률 간격과 slice support를 봅니다\n\n```python\ndata_path = Path(\"data/model_review_fixture.csv\")\ndata = pd.read_csv(data_path)\ncalibration_mask = data[\"calibration_row\"].notna()\n\nobserved, mean_predicted = calibration_curve(y, probability, n_bins=3, strategy=\"uniform\")\nprediction = (probability >= 0.5).astype(int)\nrecall = tp / (tp + fn) if tp + fn else float(\"nan\")\n```\n\n```text\nbrier 0.1414\ncomplains=1  n= 8 recall=1.000 fpr=1.000\nfixture_scores True\n```\n\ncalibration의 12개 점수와 slice의 24개 점수는 별도 fixture입니다. reliability 간격과 slice 경고는 보이지만 이 수치는 모집단 성능이나 원인을 증명하지 않습니다."
+    },
+    {
+      "id": "gbdt-comparison-calibration-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 분류 정확도만 승인함 | `release = accuracy >= 0.8` | 확률 신뢰도와 threshold 피해를 숨깁니다. |\n| slice support를 버림 | `print(recall, fpr)` | n=5와 n=19의 차이를 같은 확신으로 읽습니다. |\n| 저자 score를 모델 성능으로 부름 | `fixture_scores True`를 무시 | 계산용 확률을 GBDT 실측 결과로 과장합니다. |\n\n> **한 줄 정리** — Brier·reliability와 support가 있는 slice를 분리해 심의합니다."
+    },
+    {
+      "id": "nb-churn-e2e-review-intro",
+      "type": "markdown",
+      "source": "# 11.7 코드로 이해하기 — artifact 왕복과 serving monitor 계약 닫기\n\n왼쪽 개념을 두 개의 작은 실행으로 이어 봅니다. 첫 셀은 핵심 계산을 눈으로 읽을 수 있는 표와 필요한 경우 그래프로 보여 주고, 두 번째 셀은 다음 운영 판단의 경계를 확인합니다."
+    },
+    {
+      "id": "churn-e2e-review-situation",
+      "type": "markdown",
+      "source": "## 11.7 실습 — artifact 왕복과 serving monitor 계약 닫기\n\n저장 전후 예측 동등성과 운영 요청·모니터링 경계를 서로 다른 셀에서 확인합니다. UCI 24행은 API 계약용 표본이며 장기 보존 형식이나 산업 성능을 승인하지 않습니다.\n\n| 셀 | 단위·shape | grain | 경계 |\n|---|---|---|---|\n| artifact roundtrip | UCI 24행×`4 features + Churn`; train 16행·serve 8행 | 고객 1명 = 1행 | 교육용 pickle 왕복이며 manifest와 네 feature 순서를 함께 확인합니다. |\n| serving monitor | 정상 요청 4열·오류 요청 5열, ref/live count bin 각각 `(4,)` | 요청 1건·집계 창 1개 | PSI는 저자 분포 fixture이고 성능 label은 month 12 이후에만 준비됩니다. |\n\n### 로드 파일의 상위 5행 — `data/iranian_churn_24.csv`\n\n| source_row | call_failure | complains | subscription_length | seconds_of_use | age | churn |\n|---:|---:|---:|---:|---:|---:|---:|\n| 1 | 8 | 0 | 38 | 4370 | 30 | 0 |\n| 291 | 16 | 0 | 33 | 960 | 30 | 0 |\n| 576 | 1 | 0 | 35 | 2955 | 30 | 0 |\n| 863 | 31 | 1 | 39 | 15850 | 30 | 0 |\n| 1154 | 2 | 0 | 34 | 3833 | 25 | 0 |\n\n**결정** — 같은 bundle은 같은 확률을 내고, schema 오류는 차단하며, 라벨 전 PSI를 성능 하락으로 부르지 않아야 합니다."
+    },
+    {
+      "id": "churn-e2e-review-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n- **후보 A — 모델 파일만 저장하고 예측 왕복만 비교**: 직렬화 전후 8개 확률 일치는 빠르게 확인할 수 있습니다. 다만 feature 순서·버전·monitor·rollback 조건이 빠져 같은 파일이 운영에서 안전한지는 판단할 수 없습니다.\n- **후보 B — 왕복 검산에 manifest·요청 gate·지연 라벨 모니터를 연결**: 현재 fixture로 모든 계약을 실행하고 추가 열 거부와 PSI·label-ready 시점을 분리할 수 있습니다. 대신 산출물이 늘며, 교육용 직렬화가 production 배포 방식 전체를 대신하지는 않습니다.\n\n이번 절은 **후보 B**를 택합니다. 예측 동일성뿐 아니라 입력 스키마와 provenance, 라벨 도착 전후의 감시 근거까지 있어야 승격·롤백을 심의할 수 있기 때문입니다."
+    },
+    {
+      "id": "churn-e2e-review-structure",
+      "type": "markdown",
+      "source": "### 구조 — 결과가 만들어지는 경로\n\n```text\niranian_churn_24.csv → path·열·dtype·결측 gate → train → manifest → serialize/load → probability equality\npayload·분포 정책 fixture → schema gate → reject/accept → score bins/PSI → label maturity\n```\n\n각 화살표는 다음 셀의 변수 또는 출력 열과 연결됩니다. 가운데 단계가 빠지면 마지막 숫자는 같아 보여도 다른 실험이 됩니다."
+    },
+    {
+      "id": "churn-e2e-review-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> `data/iranian_churn_24.csv`의 경로·열·dtype·결측을 검사하고 모델 bundle을 저장했다 다시 읽었을 때 확률이 같은지 보여줘. status 같은 추가 열은 거부하고 라벨 전에는 score 분포와 PSI만 보도록 monitor 정책 fixture도 검사해줘.\n\n### 하네스 — churn-bundle-serving\n\n```markdown\n# churn-bundle-serving.md\n## 상황\nmodel bundle 왕복 확률과 입력 schema 거부, 라벨 전 분포 감시를 한 흐름에서 확인합니다.\n## 계약\n커밋된 CSV가 필요한 셀은 파일 존재·필수 열·dtype·결측을 계산 전에 검사합니다. 관측 1~9개월·planning gap·제외 열·feature 순서와 bundle 버전을 manifest에 남깁니다.\n## 요구\n왕복 동등성, 8개 확률, 잘못된 요청 오류, 분포 bin, PSI, label_ready 시점을 출력합니다.\n## 출력\n직렬화 전후 확률은 같은 행에 둔 표와 그림으로 비교합니다.\n## 금지\n관측 행·학습 표본을 코드 리터럴로 다시 만들지 않습니다. 교육용 pickle을 장기 생산 형식으로 권고하거나 PSI를 recall 하락으로 단정하지 않습니다.\n```\n\n**아래 셀** — 실제 UCI 행으로 artifact와 serving 왕복 계약을 확인합니다."
+    },
+    {
+      "id": "ml-09-07-artifact-roundtrip",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "실제 UCI 행으로 artifact와 serving 왕복 계약을 확인합니다",
+      "implementations": [
+        {
+          "stack": "sklearn",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "from pathlib import Path\nimport pandas as pd\n\ndata_path = Path(\"data/iranian_churn_24.csv\")\nfeature_columns = [\"call_failure\", \"complains\", \"subscription_length\", \"seconds_of_use\"]\nrequired_columns = [\"source_row\", *feature_columns, \"age\", \"churn\"]\nif not data_path.is_file():\n    raise FileNotFoundError(f\"required lesson data not found: {data_path}\")\ndata = pd.read_csv(data_path)\nif data.columns.tolist() != required_columns:\n    raise ValueError(f\"columns must be {required_columns}\")\nif not all(pd.api.types.is_integer_dtype(data[name]) for name in required_columns):\n    raise TypeError(\"Iranian Churn extract columns must all be integer dtype\")\nif data.isna().any().any():\n    raise ValueError(\"UCI extract must not contain missing values\")\nif len(data) != 24 or data[\"churn\"].value_counts().to_dict() != {0: 12, 1: 12}:\n    raise ValueError(\"expected the documented 24-row stratified extract\")\n\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\nfrom matplotlib import font_manager\n\nfont_family = None\nfor candidate in (\"AppleGothic\", \"Noto Sans CJK KR\", \"Noto Sans KR\", \"Arial Unicode MS\"):\n    try:\n        font_manager.findfont(candidate, fallback_to_default=False)\n    except ValueError:\n        continue\n    font_family = candidate\n    break\nif font_family is None:\n    raise RuntimeError(\"Korean font required: AppleGothic or Noto Sans CJK KR\")\nplt.rcParams[\"font.family\"] = font_family\nplt.rcParams[\"axes.unicode_minus\"] = False\n\n# 고정 크기와 경로로 같은 교육 그림을 다시 만듭니다.\noutput_root = Path(globals().get(\"__file__\", \"outputs/src/ml-09-07-artifact-roundtrip.py\")).resolve().parents[1]\noutput_path = output_root / \"ml-09-07-artifact-roundtrip\" / \"sklearn-1.webp\"\noutput_path.parent.mkdir(parents=True, exist_ok=True)\n\nimport json\nimport pickle\nimport numpy as np\nfrom sklearn.ensemble import GradientBoostingClassifier\n\n# UCI Iranian Churn 실제 24행을 CSV에서 읽어 교육용 API 계약 표본으로 씁니다.\nX = data[feature_columns].to_numpy(dtype=float)\ny = data[\"churn\"].to_numpy(dtype=int)\ntrain = np.r_[0:8, 12:20]\nserve = np.r_[8:12, 20:24]\n\nmodel = GradientBoostingClassifier(\n    n_estimators=12, learning_rate=0.1, max_depth=2, random_state=7\n).fit(X[train], y[train])\nmanifest = {\n    \"excluded\": [\"anonymous_customer_id\", \"status\"],\n    \"feature_order\": [\n        \"call_failure\", \"complains\", \"subscription_length\", \"seconds_of_use\"\n    ],\n    \"label\": \"churn_at_month_12\",\n    \"observation\": \"months_1_9\",\n    \"planning_gap\": \"months_10_12\",\n}\np_before = model.predict_proba(X[serve])[:, 1]\nloaded = pickle.loads(pickle.dumps(model, protocol=5))\np_after = loaded.predict_proba(X[serve])[:, 1]\n\nprint(\"manifest\", json.dumps(manifest, sort_keys=True, separators=(\",\", \":\")))\nprint(\"roundtrip_equal\", np.array_equal(p_before, p_after))\nprint(\"serve_prob\", [f\"{v:.4f}\" for v in p_after])\nprint(\"serve_class\", (p_after >= 0.5).astype(int).tolist())\n\n# 같은 serve 행의 직렬화 전후 확률을 겹쳐 bundle 동등성을 확인합니다.\nfig, ax = plt.subplots(figsize=(6.4, 3.2), dpi=200)\npositions = np.arange(len(serve))\nax.plot(positions, p_before, marker=\"o\", linewidth=3, color=\"#97a1ae\", label=\"저장 전\")\nax.plot(positions, p_after, marker=\".\", linewidth=1, color=\"#377dff\", label=\"불러온 후\")\nax.set(xlabel=\"서빙 행 위치\", ylabel=\"이탈 확률\", ylim=(0, 1), title=\"아티팩트 왕복 확률 일치\")\nax.legend(frameon=False)\nax.grid(color=\"#dedbd3\", linewidth=0.6)\nfig.tight_layout()\nfig.savefig(output_path, dpi=200, facecolor=\"white\")\nplt.close(fig)\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "X = data[feature_columns].to_numpy(dtype=float)\ny = data[\"churn\"].to_numpy(dtype=int)"
+                },
+                {
+                  "id": "s2",
+                  "answer": "train = np.r_[0:8, 12:20]\nserve = np.r_[8:12, 20:24]"
+                },
+                {
+                  "id": "s3",
+                  "answer": "manifest = {\n    \"excluded\": [\"anonymous_customer_id\", \"status\"],\n    \"feature_order\": [\n        \"call_failure\", \"complains\", \"subscription_length\", \"seconds_of_use\"\n    ],\n    \"label\": \"churn_at_month_12\",\n    \"observation\": \"months_1_9\",\n    \"planning_gap\": \"months_10_12\",\n}"
+                },
+                {
+                  "id": "s4",
+                  "answer": "loaded = pickle.loads(pickle.dumps(model, protocol=5))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "X = data[feature_columns].to_numpy(dtype=float)\ny = data[\"churn\"].to_numpy(dtype=int)",
+                  "train = np.r_[0:8, 12:20]\nserve = np.r_[8:12, 20:24]",
+                  "manifest = {\n    \"excluded\": [\"anonymous_customer_id\", \"status\"],\n    \"feature_order\": [\n        \"call_failure\", \"complains\", \"subscription_length\", \"seconds_of_use\"\n    ],\n    \"label\": \"churn_at_month_12\",\n    \"observation\": \"months_1_9\",\n    \"planning_gap\": \"months_10_12\",\n}",
+                  "loaded = pickle.loads(pickle.dumps(model, protocol=5))"
+                ]
+              },
+              "static_output": "manifest {\"excluded\":[\"anonymous_customer_id\",\"status\"],\"feature_order\":[\"call_failure\",\"complains\",\"subscription_length\",\"seconds_of_use\"],\"label\":\"churn_at_month_12\",\"observation\":\"months_1_9\",\"planning_gap\":\"months_10_12\"}\nroundtrip_equal True\nserve_prob ['0.1934', '0.5705', '0.1925', '0.4398', '0.7560', '0.7560', '0.7560', '0.7560']\nserve_class [0, 1, 0, 0, 1, 1, 1, 1]\n[matplotlib figure] ml-09-07-artifact-roundtrip/sklearn-1.webp\n",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "manifest {\"excluded\":[\"anonymous_customer_id\",\"status\"],\"feature_order\":[\"call_failure\",\"complains\",\"subscription_length\",\"seconds_of_use\"],\"label\":\"churn_at_month_12\",\"observation\":\"months_1_9\",\"planning_gap\":\"months_10_12\"}\nroundtrip_equal True\nserve_prob ['0.1934', '0.5705', '0.1925', '0.4398', '0.7560', '0.7560', '0.7560', '0.7560']\nserve_class [0, 1, 0, 0, 1, 1, 1, 1]\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "serve_position",
+                    "prob_before",
+                    "prob_after",
+                    "equal"
+                  ],
+                  "rows": [
+                    [
+                      1,
+                      0.1934,
+                      0.1934,
+                      true
+                    ],
+                    [
+                      2,
+                      0.5705,
+                      0.5705,
+                      true
+                    ],
+                    [
+                      3,
+                      0.1925,
+                      0.1925,
+                      true
+                    ],
+                    [
+                      4,
+                      0.4398,
+                      0.4398,
+                      true
+                    ],
+                    [
+                      5,
+                      0.756,
+                      0.756,
+                      true
+                    ],
+                    [
+                      6,
+                      0.756,
+                      0.756,
+                      true
+                    ],
+                    [
+                      7,
+                      0.756,
+                      0.756,
+                      true
+                    ],
+                    [
+                      8,
+                      0.756,
+                      0.756,
+                      true
+                    ]
+                  ],
+                  "dtypes": [
+                    "int64",
+                    "float64",
+                    "float64",
+                    "bool"
+                  ],
+                  "caption": "직렬화 전후 8개 확률이 모두 정확히 같습니다."
+                },
+                {
+                  "type": "image",
+                  "src": "ml-09-07-artifact-roundtrip/sklearn-1.webp",
+                  "alt": "8개 serve 행의 직렬화 전후 이탈 확률 두 선이 정확히 겹치는 그래프입니다.",
+                  "width": 1280,
+                  "height": 640,
+                  "source": "src/ml-09-07-artifact-roundtrip.py",
+                  "caption": "artifact 왕복 뒤에도 행별 확률이 정확히 같음을 확인합니다."
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "churn-e2e-review-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n첫 셀은 검증된 `data/iranian_churn_24.csv`를 읽어 교육 모델과 8개 serve 확률을 만듭니다. 둘째 셀의 정상·오류 요청과 분포 count는 관측 고객 행이 아니라 schema 거부와 PSI 계산을 고정하는 운영 정책 fixture여서 코드에 남기며, 모델 상태를 공유하지 않습니다.\n\n**아래 셀** — 모델 없이도 실행 가능한 serving schema와 monitoring 경계를 확인합니다."
+    },
+    {
+      "id": "ml-09-07-serving-monitor",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "요청 schema와 지연 라벨 모니터 계약을 검사합니다",
+      "implementations": [
+        {
+          "stack": "python",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 요청 schema가 manifest의 feature 순서와 정확히 같은지 먼저 막습니다.\n# 라벨 전에는 분포 신호만 보고 성능 저하로 단정하지 않습니다.\nimport math\n\nfeature_order = [\n    \"call_failure\", \"complains\", \"subscription_length\", \"seconds_of_use\"\n]\nvalid = {\n    \"call_failure\": 1.0,\n    \"complains\": 0.0,\n    \"subscription_length\": 24.0,\n    \"seconds_of_use\": 1094.0,\n}\ninvalid = {**valid, \"status\": 2.0}\n\ndef validate(payload):\n    got = list(payload)\n    if got != feature_order:\n        return False, f\"feature_order expected={feature_order} got={got}\"\n    if not all(type(payload[name]) in (int, float) for name in feature_order):\n        return False, \"numeric feature required\"\n    if not all(math.isfinite(payload[name]) for name in feature_order):\n        return False, \"finite feature required\"\n    return True, \"ok\"\n\n# 저자 monitoring fixture: 실제 UCI 분포나 모델 score가 아닙니다.\nref = [40, 30, 20, 10]\nlive = [25, 25, 25, 25]\n\ndef psi(reference_counts, live_counts):\n    r_total, l_total = sum(reference_counts), sum(live_counts)\n    terms = []\n    for r_count, l_count in zip(reference_counts, live_counts):\n        r, l = r_count / r_total, l_count / l_total\n        terms.append((l - r) * math.log(l / r))\n    return sum(terms)\n\nprint(\"valid\", validate(valid))\nprint(\"invalid\", validate(invalid))\nprint(\"score_bin_ref\", ref)\nprint(\"score_bin_live\", live)\nprint(\"psi_fixture\", f\"{psi(ref, live):.4f}\")\nprint(\"label_ready\", \"after month 12\")\n",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "feature_order = [\n    \"call_failure\", \"complains\", \"subscription_length\", \"seconds_of_use\"\n]"
+                },
+                {
+                  "id": "s2",
+                  "answer": "def validate(payload):\n    got = list(payload)\n    if got != feature_order:\n        return False, f\"feature_order expected={feature_order} got={got}\"\n    if not all(type(payload[name]) in (int, float) for name in feature_order):\n        return False, \"numeric feature required\"\n    if not all(math.isfinite(payload[name]) for name in feature_order):\n        return False, \"finite feature required\"\n    return True, \"ok\""
+                },
+                {
+                  "id": "s3",
+                  "answer": "ref = [40, 30, 20, 10]\nlive = [25, 25, 25, 25]"
+                },
+                {
+                  "id": "s4",
+                  "answer": "terms.append((l - r) * math.log(l / r))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "feature_order = [\n    \"call_failure\", \"complains\", \"subscription_length\", \"seconds_of_use\"\n]",
+                  "def validate(payload):\n    got = list(payload)\n    if got != feature_order:\n        return False, f\"feature_order expected={feature_order} got={got}\"\n    if not all(type(payload[name]) in (int, float) for name in feature_order):\n        return False, \"numeric feature required\"\n    if not all(math.isfinite(payload[name]) for name in feature_order):\n        return False, \"finite feature required\"\n    return True, \"ok\"",
+                  "ref = [40, 30, 20, 10]\nlive = [25, 25, 25, 25]",
+                  "terms.append((l - r) * math.log(l / r))"
+                ]
+              },
+              "static_output": "valid (True, 'ok')\ninvalid (False, \"feature_order expected=['call_failure', 'complains', 'subscription_length', 'seconds_of_use'] got=['call_failure', 'complains', 'subscription_length', 'seconds_of_use', 'status']\")\nscore_bin_ref [40, 30, 20, 10]\nscore_bin_live [25, 25, 25, 25]\npsi_fixture 0.2282\nlabel_ready after month 12\n",
+              "reveal_on_complete": true,
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "valid (True, 'ok')\ninvalid (False, \"feature_order expected=['call_failure', 'complains', 'subscription_length', 'seconds_of_use'] got=['call_failure', 'complains', 'subscription_length', 'seconds_of_use', 'status']\")\nscore_bin_ref [40, 30, 20, 10]\nscore_bin_live [25, 25, 25, 25]\npsi_fixture 0.2282\nlabel_ready after month 12\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "gate",
+                    "value",
+                    "judgment"
+                  ],
+                  "rows": [
+                    [
+                      "valid_payload",
+                      true,
+                      "accept"
+                    ],
+                    [
+                      "extra_status",
+                      false,
+                      "reject"
+                    ],
+                    [
+                      "psi_fixture",
+                      0.2282,
+                      "investigate"
+                    ],
+                    [
+                      "label_ready",
+                      "after month 12",
+                      "defer performance"
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "object",
+                    "object"
+                  ],
+                  "caption": "PSI는 조사 신호이고 성능 평가는 12개월 말 라벨 이후입니다."
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "churn-e2e-review-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — bundle 동등성과 요청 거부를 분리합니다\n\n```python\ndata_path = Path(\"data/iranian_churn_24.csv\")\ndata = pd.read_csv(data_path)\nif data.columns.tolist() != required_columns:\n\nloaded = pickle.loads(pickle.dumps(model, protocol=5))\nprint(\"roundtrip_equal\", np.array_equal(p_before, p_after))\nif got != feature_order:\n    return False, f\"feature_order expected={feature_order} got={got}\"\n```\n\n```text\nroundtrip_equal True\npsi_fixture 0.2282\nlabel_ready after month 12\n```\n\n왕복 확률은 같고 추가 `status`가 있는 요청은 거부됩니다. PSI는 라벨 전 조사 신호이며 month 12 이후의 성능 label을 대신하지 않습니다."
+    },
+    {
+      "id": "churn-e2e-review-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 모델 파일만 저장함 | `pickle.dumps(model)`만 보존 | feature 순서·관측 시점·제외 열 계약을 잃습니다. |\n| 열 집합만 비교함 | `set(payload) == set(feature_order)` | 같은 열의 다른 순서를 허용해 잘못된 입력을 통과시킵니다. |\n| PSI를 성능 하락으로 단정함 | `if psi_value > 0.2: retrain()` | 라벨이 오기 전에 원인 조사 없이 자동 재학습합니다. |\n\n> **한 줄 정리** — bundle·schema·분포 신호·라벨 후 성능을 서로 다른 gate로 둡니다."
     }
-   ]
-  }
- ]
+  ]
 }

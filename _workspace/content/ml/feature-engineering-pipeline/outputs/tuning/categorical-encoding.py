@@ -1,5 +1,5 @@
 # 검증 환경: python 3.13.3 · scikit-learn 1.9.0 · pandas 3.0.3 (tools/viz/.venv)
-"""4.3 손잡이 돌리기 재현 — nb-categorical-encoding-tuning의 표를 그대로 찍습니다.
+"""4.3 `-tuning` 재현 재현 — nb-categorical-encoding-tuning의 표를 그대로 찍습니다.
 
 ml-10-02-onehot과 같은 train 4행·request 2행에서 OneHotEncoder의
 `min_frequency`만 바꿔 열 이름·train 벡터·unseen 판정을 함께 봅니다.

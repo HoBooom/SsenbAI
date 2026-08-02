@@ -1,0 +1,1462 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>원시 값 → bin 지지도 → 이탈률</title>
+<!-- DESIGN v3.1 migration: unchanged legacy fixture/state set; deterministic inline SVG. -->
+<style>
+:root{
+  /* 중립 (Paper & Ink) */
+  --viz-ink:#37352f;            /* 본문·테두리·잉크 축 */
+  --viz-ink-70:rgba(55,53,47,.7);
+  --viz-muted:#787774;          /* 보조 라벨 */
+  --viz-hairline:#E9E9E7;       /* 1px 경계·격자 */
+  --viz-faint:#D3D1CB;          /* 비강조 윤곽(격자보다 진한 보조) */
+  --viz-paper:#ffffff;          /* 캔버스 */
+  --viz-cream:#F7F6F3;          /* 카드·판 배경 */
+  /* 액션·강조 */
+  --viz-accent:#EB5757;         /* 결과·주목 — 화면당 1역할 */
+  --viz-accent-soft:rgba(235,87,87,.12);
+  /* 데이터 범주 (의미 고정) */
+  --viz-primary:#2a6fdb;        /* 주 개념·train·클래스B */
+  --viz-primary-deep:#1c4fa0;
+  --viz-primary-soft:#e3ecfb;
+  --viz-orange:#e07b16;         /* 대비 범주·오탐(rind) */
+  --viz-orange-soft:#f8e8d4;
+  --viz-magenta:#c2408e;        /* 위험·사기·클래스A */
+  --viz-teal:#2a9d8f;           /* 정상·통과 */
+  --viz-yellow:#f2b705;         /* test·경고 보조 */
+  --viz-purple:#7a4fd0;         /* LLM 등 시스템 구성요소 */
+  --viz-green:#1f9d76;          /* human/승인 */
+  /* 타이포·기하 */
+  --viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+  --viz-radius-btn:3px;         /* 버튼·칩 (pill 금지) */
+  --viz-radius-panel:4px;       /* 스테이지·카드 */
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--viz-paper);color:var(--viz-ink);font-family:var(--viz-font);
+padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+color:var(--viz-accent);margin:0 0 4px}
+h1{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.25}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);
+border-radius:var(--viz-radius-btn);transition:background .18s,color .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.legend{display:flex;gap:12px;font-size:12px;font-weight:600;margin:0 0 8px;flex-wrap:wrap;
+color:var(--viz-ink-70)}
+.legend .sq{width:9px;height:9px;display:inline-block;margin-right:4px}
+.legend .sw{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px}
+.stage{border:1px solid var(--viz-hairline);border-radius:var(--viz-radius-panel);padding:12px;
+background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);
+border-radius:var(--viz-radius-panel);padding:9px 11px}
+.cell .k{font-size:11.5px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.note{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--viz-ink-70)}
+@media (prefers-reduced-motion:reduce){.steps button{transition:none}}
+.stage{min-width:0;max-width:100%}
+.frame{display:none;min-width:0;width:100%;max-width:100%;box-sizing:border-box}.frame.on{display:block}
+.frame svg{width:100%;max-width:100%;height:auto}
+h1,.steps button,.state-description,.math-equivalent{overflow-wrap:anywhere;word-break:normal}
+.steps button{min-width:0;max-width:100%;white-space:normal;text-align:center}
+.state-description{display:none}.state-description.on{display:block}
+.desktop-story{margin:0}.mobile-flow{display:none}
+.mobile-state{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--viz-ink)}
+.mobile-sequence{display:grid;gap:9px;counter-reset:mobile-step}
+.mobile-step{position:relative;border:1px solid var(--viz-hairline);border-left:3px solid var(--viz-primary);border-radius:var(--viz-radius-panel);padding:9px 10px;background:var(--viz-paper)}
+.mobile-step+.mobile-step::before{content:"↓";position:absolute;top:-18px;left:11px;color:var(--viz-muted);font-size:13px;font-weight:900}
+.mobile-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-primary);margin-bottom:4px}
+.mobile-step p{margin:0;font-size:13px;line-height:1.55;color:var(--viz-ink)}
+.mobile-decision{border-left-color:var(--viz-accent);background:var(--viz-cream)}
+.mobile-decision .mobile-key{color:var(--viz-accent)}
+.mobile-receipt{margin-top:12px;border:1px solid var(--viz-ink);border-radius:var(--viz-radius-panel);padding:10px;background:var(--viz-paper)}
+.mobile-receipt h2{font-size:14px;line-height:1.4;margin:0 0 7px}
+.receipt-formula{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:7px 8px;background:var(--viz-cream);font-size:13px;line-height:1.45}
+.receipt-formula math{font-size:14px}.receipt-formula span{font-weight:800;font-variant-numeric:tabular-nums}
+.receipt-weights{display:flex;gap:6px 10px;flex-wrap:wrap;margin:0 0 7px;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}.receipt-weights span{width:100%;font-weight:800;color:var(--viz-muted)}.receipt-weights strong{font-size:13px}
+.receipt-rows{display:grid}.receipt-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:8px;row-gap:1px;padding:5px 2px;border-top:1px solid var(--viz-hairline);font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+.receipt-row:first-child{border-top:0}.receipt-label{grid-column:1;grid-row:1;font-weight:800}.receipt-expression{grid-column:1;grid-row:2;color:var(--viz-muted);font-size:12px;overflow-wrap:anywhere}.receipt-row strong{grid-column:2;grid-row:1/3;align-self:center;font-size:14px;text-align:right}
+.receipt-total{border-top-color:var(--viz-ink);color:var(--viz-accent)}
+.mobile-evidence-board{margin-top:7px;border-top:1px solid var(--viz-hairline);padding-top:6px}
+.mobile-evidence-board h3{font-size:13px;line-height:1.4;margin:0 0 3px}
+.evidence-order{font-size:12px!important;line-height:1.35!important;color:var(--viz-muted)!important;margin:0 0 5px!important}
+.evidence-row{display:grid;grid-template-columns:54px minmax(0,1fr);gap:6px;border-top:1px solid var(--viz-hairline);padding:3px 0}.evidence-row:first-of-type{border-top:0}
+.evidence-row-key{display:block;font-size:12px;line-height:1.35;font-weight:800;color:var(--viz-muted)}
+.evidence-items{display:block;min-width:0;font-size:12px;line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.evidence-item{display:inline;font-size:12px;line-height:1.4}.evidence-item+.evidence-item::before{content:" · ";color:var(--viz-muted)}
+.has-evidence .mobile-state{margin-bottom:5px;font-size:12px;line-height:1.35}
+.has-evidence .mobile-sequence{gap:4px}
+.has-evidence .mobile-step{padding:5px 7px}
+.has-evidence .mobile-step+.mobile-step::before{display:none}
+.has-evidence .mobile-step:not(:nth-child(2)){display:grid;grid-template-columns:70px minmax(0,1fr);gap:5px}
+.has-evidence .mobile-key{margin-bottom:2px}
+.has-evidence .mobile-step:not(:nth-child(2)) .mobile-key{margin:0}
+.has-evidence .mobile-step p{font-size:12px;line-height:1.4}
+.has-evidence .mobile-evidence-board{margin-top:4px;padding-top:4px}
+.has-evidence .mobile-evidence-board h3{margin-bottom:1px}
+.has-evidence .evidence-order{margin-bottom:3px!important}
+.math-equivalent{border-left:3px solid var(--viz-primary);padding:8px 10px;margin:10px 0;color:var(--viz-muted);font-size:13px;line-height:1.65}
+@media(max-width:510px){.stage{display:none}.desktop-story{display:none}.mobile-flow{display:block}.note{margin-top:0}.receipt-asset .math-equivalent{display:none}}
+@media(max-width:260px){body{padding-inline:10px}.steps{gap:6px}.steps button{padding:6px 9px}.has-evidence .evidence-row{display:block}.has-evidence .evidence-row-key{display:inline;margin-right:6px}.has-evidence .evidence-items{display:inline}}
+</style></head><body>
+<p class="kicker">LightGBM leaf-wise 성장</p>
+<h1>원시 값 → bin 지지도 → 이탈률</h1>
+<div class="steps" role="group" aria-label="원시 값 → bin 지지도 → 이탈률 상태 선택"><button type="button" data-s="raw-points" data-en="원시 점" aria-pressed="true" aria-describedby="ml-09-03-raw-to-bin-raw-points-description">원시 점</button><button type="button" data-s="bin-support" data-en="bin support" aria-pressed="false" aria-describedby="ml-09-03-raw-to-bin-bin-support-description">bin 지지도</button><button type="button" data-s="churn-rate" data-en="churn rate" aria-pressed="false" aria-describedby="ml-09-03-raw-to-bin-churn-rate-description">이탈률</button></div>
+<div class="stage" role="region" aria-label="원시 값 → bin 지지도 → 이탈률 시각자료"><div class="frame on" data-s="raw-points"><svg role="img" aria-label="원시 값 → bin 지지도 → 이탈률 — 원시-점" aria-describedby="ml-09-03-raw-to-bin-raw-points-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="raw-points-figure_1">
+  <g id="raw-points-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="raw-points-axes_1">
+   <g id="raw-points-line2d_1">
+    <path d="M 100.8 219.6
+L 878.4 219.6
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="raw-points-line2d_2">
+    <path d="M 100.8 219.6
+L 100.8 298.8
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.5"/>
+   </g>
+   <g id="raw-points-line2d_3">
+    <path d="M 256.32 219.6
+L 256.32 298.8
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.5"/>
+   </g>
+   <g id="raw-points-line2d_4">
+    <path d="M 411.84 219.6
+L 411.84 298.8
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.5"/>
+   </g>
+   <g id="raw-points-line2d_5">
+    <path d="M 567.36 219.6
+L 567.36 298.8
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.5"/>
+   </g>
+   <g id="raw-points-line2d_6">
+    <path d="M 722.88 219.6
+L 722.88 298.8
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.5"/>
+   </g>
+   <g id="raw-points-line2d_7">
+    <path d="M 878.4 219.6
+L 878.4 298.8
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.5"/>
+   </g>
+   <g id="raw-points-line2d_8">
+    <path d="M 57.6 354.96
+L 864 354.96
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="raw-points-patch_2">
+    <path d="M 100.8 118.8
+L 116.64 118.8
+L 116.64 102.96
+L 100.8 102.96
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_3">
+    <path d="M 244.8 118.8
+L 260.64 118.8
+L 260.64 102.96
+L 244.8 102.96
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_4">
+    <path d="M 100.8 298.8
+L 256.32 298.8
+L 256.32 248.4
+L 100.8 248.4
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_5">
+    <path d="M 256.32 298.8
+L 411.84 298.8
+L 411.84 248.4
+L 256.32 248.4
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_6">
+    <path d="M 411.84 298.8
+L 567.36 298.8
+L 567.36 248.4
+L 411.84 248.4
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_7">
+    <path d="M 567.36 298.8
+L 722.88 298.8
+L 722.88 248.4
+L 567.36 248.4
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_8">
+    <path d="M 722.88 298.8
+L 878.4 298.8
+L 878.4 248.4
+L 722.88 248.4
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-paper); stroke: var(--viz-ink); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-text_1">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="122.4" y="113.926875" transform="rotate(-0 122.4 113.926875)">이탈 = 1</text>
+   </g>
+   <g id="raw-points-text_2">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="266.4" y="113.926875" transform="rotate(-0 266.4 113.926875)">이탈 = 0</text>
+   </g>
+   <g id="raw-points-text_3">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="100.8" y="236.072969" transform="rotate(-0 100.8 236.072969)">0</text>
+   </g>
+   <g id="raw-points-text_4">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="256.32" y="236.072969" transform="rotate(-0 256.32 236.072969)">1k</text>
+   </g>
+   <g id="raw-points-text_5">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="411.84" y="236.072969" transform="rotate(-0 411.84 236.072969)">3k</text>
+   </g>
+   <g id="raw-points-text_6">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="567.36" y="236.072969" transform="rotate(-0 567.36 236.072969)">6k</text>
+   </g>
+   <g id="raw-points-text_7">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="722.88" y="236.072969" transform="rotate(-0 722.88 236.072969)">10k</text>
+   </g>
+   <g id="raw-points-text_8">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="878.4" y="236.072969" transform="rotate(-0 878.4 236.072969)">20k</text>
+   </g>
+   <g id="raw-points-text_9">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="864" y="114.478125" transform="rotate(-0 864 114.478125)">사용 시간 (동일 너비 bin)</text>
+   </g>
+   <g id="raw-points-patch_9">
+    <path d="M 477.8208 209.16
+L 487.9008 209.16
+L 487.9008 199.08
+L 477.8208 199.08
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_10">
+    <path d="M 245.0592 202.32
+L 255.1392 202.32
+L 255.1392 192.24
+L 245.0592 192.24
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_11">
+    <path d="M 402.1344 195.48
+L 412.2144 195.48
+L 412.2144 185.4
+L 402.1344 185.4
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_12">
+    <path d="M 808.8192 209.16
+L 818.8992 209.16
+L 818.8992 199.08
+L 808.8192 199.08
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_13">
+    <path d="M 449.98272 202.32
+L 460.06272 202.32
+L 460.06272 192.24
+L 449.98272 192.24
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_14">
+    <path d="M 204.624 195.48
+L 214.704 195.48
+L 214.704 185.4
+L 204.624 185.4
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_15">
+    <path d="M 294.28128 209.16
+L 304.36128 209.16
+L 304.36128 199.08
+L 294.28128 199.08
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_16">
+    <path d="M 323.83008 202.32
+L 333.91008 202.32
+L 333.91008 192.24
+L 323.83008 192.24
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_17">
+    <path d="M 691.32384 195.48
+L 701.40384 195.48
+L 701.40384 185.4
+L 691.32384 185.4
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_18">
+    <path d="M 270.17568 209.16
+L 280.25568 209.16
+L 280.25568 199.08
+L 270.17568 199.08
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_19">
+    <path d="M 802.52064 202.32
+L 812.60064 202.32
+L 812.60064 192.24
+L 802.52064 192.24
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_20">
+    <path d="M 494.6688 195.48
+L 504.7488 195.48
+L 504.7488 185.4
+L 494.6688 185.4
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_21">
+    <path d="M 231.84 173.16
+L 241.92 173.16
+L 241.92 163.08
+L 231.84 163.08
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_22">
+    <path d="M 267.9984 166.32
+L 278.0784 166.32
+L 278.0784 156.24
+L 267.9984 156.24
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_23">
+    <path d="M 100.4256 159.48
+L 110.5056 159.48
+L 110.5056 149.4
+L 100.4256 149.4
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_24">
+    <path d="M 349.87968 173.16
+L 359.95968 173.16
+L 359.95968 163.08
+L 349.87968 163.08
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_25">
+    <path d="M 265.51008 166.32
+L 275.59008 166.32
+L 275.59008 156.24
+L 265.51008 156.24
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_26">
+    <path d="M 100.4256 159.48
+L 110.5056 159.48
+L 110.5056 149.4
+L 100.4256 149.4
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_27">
+    <path d="M 178.9632 173.16
+L 189.0432 173.16
+L 189.0432 163.08
+L 178.9632 163.08
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_28">
+    <path d="M 320.64192 166.32
+L 330.72192 166.32
+L 330.72192 156.24
+L 320.64192 156.24
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_29">
+    <path d="M 308.27808 159.48
+L 318.35808 159.48
+L 318.35808 149.4
+L 308.27808 149.4
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_30">
+    <path d="M 298.94688 173.16
+L 309.02688 173.16
+L 309.02688 163.08
+L 298.94688 163.08
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_31">
+    <path d="M 298.09152 166.32
+L 308.17152 166.32
+L 308.17152 156.24
+L 298.09152 156.24
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-patch_32">
+    <path d="M 312.86592 159.48
+L 322.94592 159.48
+L 322.94592 149.4
+L 312.86592 149.4
+z
+" clip-path="url(#raw-points-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="raw-points-text_10">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="178.56" y="260.806875" transform="rotate(-0 178.56 260.806875)">B0</text>
+   </g>
+   <g id="raw-points-text_11">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="334.08" y="260.806875" transform="rotate(-0 334.08 260.806875)">B1</text>
+   </g>
+   <g id="raw-points-text_12">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="489.6" y="260.806875" transform="rotate(-0 489.6 260.806875)">B2</text>
+   </g>
+   <g id="raw-points-text_13">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="645.12" y="260.806875" transform="rotate(-0 645.12 260.806875)">B3</text>
+   </g>
+   <g id="raw-points-text_14">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="800.64" y="260.806875" transform="rotate(-0 800.64 260.806875)">B4</text>
+   </g>
+   <g id="raw-points-text_15">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="86.4" y="345.300781" transform="rotate(-0 86.4 345.300781)">기술 값 — bin</text>
+   </g>
+   <g id="raw-points-text_16">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="302.4" y="345.300781" transform="rotate(-0 302.4 345.300781)">초 범위</text>
+   </g>
+   <g id="raw-points-text_17">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="576" y="345.897969" transform="rotate(-0 576 345.897969)">지지도(support) n</text>
+   </g>
+   <g id="raw-points-text_18">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="748.8" y="345.300781" transform="rotate(-0 748.8 345.300781)">이탈 비율</text>
+   </g>
+   <g id="raw-points-text_19">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="86.4" y="381.766875" transform="rotate(-0 86.4 381.766875)">B0</text>
+   </g>
+   <g id="raw-points-text_20">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="302.4" y="381.9075" transform="rotate(-0 302.4 381.9075)">[0, 1000)</text>
+   </g>
+   <g id="raw-points-text_21">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="576" y="381.766875" transform="rotate(-0 576 381.766875)">-</text>
+   </g>
+   <g id="raw-points-text_22">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="748.8" y="381.766875" transform="rotate(-0 748.8 381.766875)">-</text>
+   </g>
+   <g id="raw-points-text_23">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="86.4" y="404.806875" transform="rotate(-0 86.4 404.806875)">B1</text>
+   </g>
+   <g id="raw-points-text_24">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="302.4" y="404.9475" transform="rotate(-0 302.4 404.9475)">[1000, 3000)</text>
+   </g>
+   <g id="raw-points-text_25">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="576" y="404.806875" transform="rotate(-0 576 404.806875)">-</text>
+   </g>
+   <g id="raw-points-text_26">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="748.8" y="404.806875" transform="rotate(-0 748.8 404.806875)">-</text>
+   </g>
+   <g id="raw-points-text_27">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="86.4" y="427.846875" transform="rotate(-0 86.4 427.846875)">B2</text>
+   </g>
+   <g id="raw-points-text_28">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="302.4" y="427.9875" transform="rotate(-0 302.4 427.9875)">[3000, 6000)</text>
+   </g>
+   <g id="raw-points-text_29">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="576" y="427.846875" transform="rotate(-0 576 427.846875)">-</text>
+   </g>
+   <g id="raw-points-text_30">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="748.8" y="427.846875" transform="rotate(-0 748.8 427.846875)">-</text>
+   </g>
+   <g id="raw-points-text_31">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="86.4" y="450.886875" transform="rotate(-0 86.4 450.886875)">B3</text>
+   </g>
+   <g id="raw-points-text_32">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="302.4" y="451.0275" transform="rotate(-0 302.4 451.0275)">[6000, 10000)</text>
+   </g>
+   <g id="raw-points-text_33">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="576" y="450.886875" transform="rotate(-0 576 450.886875)">-</text>
+   </g>
+   <g id="raw-points-text_34">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="748.8" y="450.886875" transform="rotate(-0 748.8 450.886875)">-</text>
+   </g>
+   <g id="raw-points-text_35">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="86.4" y="473.926875" transform="rotate(-0 86.4 473.926875)">B4</text>
+   </g>
+   <g id="raw-points-text_36">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="302.4" y="474.0675" transform="rotate(-0 302.4 474.0675)">[10000, 20000)</text>
+   </g>
+   <g id="raw-points-text_37">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="576" y="473.926875" transform="rotate(-0 576 473.926875)">-</text>
+   </g>
+   <g id="raw-points-text_38">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="748.8" y="473.926875" transform="rotate(-0 748.8 473.926875)">-</text>
+   </g>
+   <g id="raw-points-text_39">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">원시 값 → bin 지지도 → 이탈률</text>
+   </g>
+   <g id="raw-points-text_40">
+    <text style="font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="86.608594" transform="rotate(-0 460.8 86.608594)">초 단위 로그 축의 원시 값 24개</text>
+   </g>
+   <g id="raw-points-text_41">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 원시 값 → bin 지지도 → 이탈률의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="raw-points-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-s="bin-support"><svg role="img" aria-label="원시 값 → bin 지지도 → 이탈률 — bin-지지도(support)" aria-describedby="ml-09-03-raw-to-bin-bin-support-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="bin-support-figure_1">
+  <g id="bin-support-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="bin-support-axes_1">
+   <g id="bin-support-line2d_1">
+    <path d="M 100.8 219.6
+L 878.4 219.6
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="bin-support-line2d_2">
+    <path d="M 100.8 219.6
+L 100.8 298.8
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.5"/>
+   </g>
+   <g id="bin-support-line2d_3">
+    <path d="M 256.32 219.6
+L 256.32 298.8
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.5"/>
+   </g>
+   <g id="bin-support-line2d_4">
+    <path d="M 411.84 219.6
+L 411.84 298.8
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.5"/>
+   </g>
+   <g id="bin-support-line2d_5">
+    <path d="M 567.36 219.6
+L 567.36 298.8
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.5"/>
+   </g>
+   <g id="bin-support-line2d_6">
+    <path d="M 722.88 219.6
+L 722.88 298.8
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.5"/>
+   </g>
+   <g id="bin-support-line2d_7">
+    <path d="M 878.4 219.6
+L 878.4 298.8
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.5"/>
+   </g>
+   <g id="bin-support-line2d_8">
+    <path d="M 57.6 354.96
+L 864 354.96
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="bin-support-patch_2">
+    <path d="M 100.8 118.8
+L 116.64 118.8
+L 116.64 102.96
+L 100.8 102.96
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_3">
+    <path d="M 244.8 118.8
+L 260.64 118.8
+L 260.64 102.96
+L 244.8 102.96
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_4">
+    <path d="M 100.8 298.8
+L 256.32 298.8
+L 256.32 248.4
+L 100.8 248.4
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-ink); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_5">
+    <path d="M 256.32 298.8
+L 411.84 298.8
+L 411.84 248.4
+L 256.32 248.4
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-ink); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_6">
+    <path d="M 411.84 298.8
+L 567.36 298.8
+L 567.36 248.4
+L 411.84 248.4
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-ink); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_7">
+    <path d="M 567.36 298.8
+L 722.88 298.8
+L 722.88 248.4
+L 567.36 248.4
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-ink); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_8">
+    <path d="M 722.88 298.8
+L 878.4 298.8
+L 878.4 248.4
+L 722.88 248.4
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-primary-soft); stroke: var(--viz-ink); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-text_1">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="122.4" y="113.926875" transform="rotate(-0 122.4 113.926875)">이탈 = 1</text>
+   </g>
+   <g id="bin-support-text_2">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="266.4" y="113.926875" transform="rotate(-0 266.4 113.926875)">이탈 = 0</text>
+   </g>
+   <g id="bin-support-text_3">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="100.8" y="236.072969" transform="rotate(-0 100.8 236.072969)">0</text>
+   </g>
+   <g id="bin-support-text_4">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="256.32" y="236.072969" transform="rotate(-0 256.32 236.072969)">1k</text>
+   </g>
+   <g id="bin-support-text_5">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="411.84" y="236.072969" transform="rotate(-0 411.84 236.072969)">3k</text>
+   </g>
+   <g id="bin-support-text_6">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="567.36" y="236.072969" transform="rotate(-0 567.36 236.072969)">6k</text>
+   </g>
+   <g id="bin-support-text_7">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="722.88" y="236.072969" transform="rotate(-0 722.88 236.072969)">10k</text>
+   </g>
+   <g id="bin-support-text_8">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="878.4" y="236.072969" transform="rotate(-0 878.4 236.072969)">20k</text>
+   </g>
+   <g id="bin-support-text_9">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="864" y="114.478125" transform="rotate(-0 864 114.478125)">사용 시간 (동일 너비 bin)</text>
+   </g>
+   <g id="bin-support-patch_9">
+    <path d="M 477.8208 209.16
+L 487.9008 209.16
+L 487.9008 199.08
+L 477.8208 199.08
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_10">
+    <path d="M 245.0592 202.32
+L 255.1392 202.32
+L 255.1392 192.24
+L 245.0592 192.24
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_11">
+    <path d="M 402.1344 195.48
+L 412.2144 195.48
+L 412.2144 185.4
+L 402.1344 185.4
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_12">
+    <path d="M 808.8192 209.16
+L 818.8992 209.16
+L 818.8992 199.08
+L 808.8192 199.08
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_13">
+    <path d="M 449.98272 202.32
+L 460.06272 202.32
+L 460.06272 192.24
+L 449.98272 192.24
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_14">
+    <path d="M 204.624 195.48
+L 214.704 195.48
+L 214.704 185.4
+L 204.624 185.4
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_15">
+    <path d="M 294.28128 209.16
+L 304.36128 209.16
+L 304.36128 199.08
+L 294.28128 199.08
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_16">
+    <path d="M 323.83008 202.32
+L 333.91008 202.32
+L 333.91008 192.24
+L 323.83008 192.24
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_17">
+    <path d="M 691.32384 195.48
+L 701.40384 195.48
+L 701.40384 185.4
+L 691.32384 185.4
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_18">
+    <path d="M 270.17568 209.16
+L 280.25568 209.16
+L 280.25568 199.08
+L 270.17568 199.08
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_19">
+    <path d="M 802.52064 202.32
+L 812.60064 202.32
+L 812.60064 192.24
+L 802.52064 192.24
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_20">
+    <path d="M 494.6688 195.48
+L 504.7488 195.48
+L 504.7488 185.4
+L 494.6688 185.4
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_21">
+    <path d="M 231.84 173.16
+L 241.92 173.16
+L 241.92 163.08
+L 231.84 163.08
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_22">
+    <path d="M 267.9984 166.32
+L 278.0784 166.32
+L 278.0784 156.24
+L 267.9984 156.24
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_23">
+    <path d="M 100.4256 159.48
+L 110.5056 159.48
+L 110.5056 149.4
+L 100.4256 149.4
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_24">
+    <path d="M 349.87968 173.16
+L 359.95968 173.16
+L 359.95968 163.08
+L 349.87968 163.08
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_25">
+    <path d="M 265.51008 166.32
+L 275.59008 166.32
+L 275.59008 156.24
+L 265.51008 156.24
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_26">
+    <path d="M 100.4256 159.48
+L 110.5056 159.48
+L 110.5056 149.4
+L 100.4256 149.4
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_27">
+    <path d="M 178.9632 173.16
+L 189.0432 173.16
+L 189.0432 163.08
+L 178.9632 163.08
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_28">
+    <path d="M 320.64192 166.32
+L 330.72192 166.32
+L 330.72192 156.24
+L 320.64192 156.24
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_29">
+    <path d="M 308.27808 159.48
+L 318.35808 159.48
+L 318.35808 149.4
+L 308.27808 149.4
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_30">
+    <path d="M 298.94688 173.16
+L 309.02688 173.16
+L 309.02688 163.08
+L 298.94688 163.08
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_31">
+    <path d="M 298.09152 166.32
+L 308.17152 166.32
+L 308.17152 156.24
+L 298.09152 156.24
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-patch_32">
+    <path d="M 312.86592 159.48
+L 322.94592 159.48
+L 322.94592 149.4
+L 312.86592 149.4
+z
+" clip-path="url(#bin-support-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="bin-support-text_10">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="178.56" y="260.806875" transform="rotate(-0 178.56 260.806875)">B0</text>
+   </g>
+   <g id="bin-support-text_11">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="178.56" y="282.406875" transform="rotate(-0 178.56 282.406875)">n=6</text>
+   </g>
+   <g id="bin-support-text_12">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="334.08" y="260.806875" transform="rotate(-0 334.08 260.806875)">B1</text>
+   </g>
+   <g id="bin-support-text_13">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="334.08" y="282.406875" transform="rotate(-0 334.08 282.406875)">n=12</text>
+   </g>
+   <g id="bin-support-text_14">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="489.6" y="260.806875" transform="rotate(-0 489.6 260.806875)">B2</text>
+   </g>
+   <g id="bin-support-text_15">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="489.6" y="282.406875" transform="rotate(-0 489.6 282.406875)">n=3</text>
+   </g>
+   <g id="bin-support-text_16">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="645.12" y="260.806875" transform="rotate(-0 645.12 260.806875)">B3</text>
+   </g>
+   <g id="bin-support-text_17">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="645.12" y="282.406875" transform="rotate(-0 645.12 282.406875)">n=1</text>
+   </g>
+   <g id="bin-support-text_18">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="800.64" y="260.806875" transform="rotate(-0 800.64 260.806875)">B4</text>
+   </g>
+   <g id="bin-support-text_19">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="800.64" y="282.406875" transform="rotate(-0 800.64 282.406875)">n=2</text>
+   </g>
+   <g id="bin-support-text_20">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="86.4" y="345.300781" transform="rotate(-0 86.4 345.300781)">기술 값 — bin</text>
+   </g>
+   <g id="bin-support-text_21">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="302.4" y="345.300781" transform="rotate(-0 302.4 345.300781)">초 범위</text>
+   </g>
+   <g id="bin-support-text_22">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="576" y="345.897969" transform="rotate(-0 576 345.897969)">지지도(support) n</text>
+   </g>
+   <g id="bin-support-text_23">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="748.8" y="345.300781" transform="rotate(-0 748.8 345.300781)">이탈 비율</text>
+   </g>
+   <g id="bin-support-text_24">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="86.4" y="381.766875" transform="rotate(-0 86.4 381.766875)">B0</text>
+   </g>
+   <g id="bin-support-text_25">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="302.4" y="381.9075" transform="rotate(-0 302.4 381.9075)">[0, 1000)</text>
+   </g>
+   <g id="bin-support-text_26">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="576" y="381.766875" transform="rotate(-0 576 381.766875)">6</text>
+   </g>
+   <g id="bin-support-text_27">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="748.8" y="381.766875" transform="rotate(-0 748.8 381.766875)">-</text>
+   </g>
+   <g id="bin-support-text_28">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="86.4" y="404.806875" transform="rotate(-0 86.4 404.806875)">B1</text>
+   </g>
+   <g id="bin-support-text_29">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="302.4" y="404.9475" transform="rotate(-0 302.4 404.9475)">[1000, 3000)</text>
+   </g>
+   <g id="bin-support-text_30">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="576" y="404.806875" transform="rotate(-0 576 404.806875)">12</text>
+   </g>
+   <g id="bin-support-text_31">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="748.8" y="404.806875" transform="rotate(-0 748.8 404.806875)">-</text>
+   </g>
+   <g id="bin-support-text_32">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="86.4" y="427.846875" transform="rotate(-0 86.4 427.846875)">B2</text>
+   </g>
+   <g id="bin-support-text_33">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="302.4" y="427.9875" transform="rotate(-0 302.4 427.9875)">[3000, 6000)</text>
+   </g>
+   <g id="bin-support-text_34">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="576" y="427.846875" transform="rotate(-0 576 427.846875)">3</text>
+   </g>
+   <g id="bin-support-text_35">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="748.8" y="427.846875" transform="rotate(-0 748.8 427.846875)">-</text>
+   </g>
+   <g id="bin-support-text_36">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="86.4" y="450.886875" transform="rotate(-0 86.4 450.886875)">B3</text>
+   </g>
+   <g id="bin-support-text_37">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="302.4" y="451.0275" transform="rotate(-0 302.4 451.0275)">[6000, 10000)</text>
+   </g>
+   <g id="bin-support-text_38">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="576" y="450.886875" transform="rotate(-0 576 450.886875)">1</text>
+   </g>
+   <g id="bin-support-text_39">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="748.8" y="450.886875" transform="rotate(-0 748.8 450.886875)">-</text>
+   </g>
+   <g id="bin-support-text_40">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="86.4" y="473.926875" transform="rotate(-0 86.4 473.926875)">B4</text>
+   </g>
+   <g id="bin-support-text_41">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="302.4" y="474.0675" transform="rotate(-0 302.4 474.0675)">[10000, 20000)</text>
+   </g>
+   <g id="bin-support-text_42">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-primary)" x="576" y="473.926875" transform="rotate(-0 576 473.926875)">2</text>
+   </g>
+   <g id="bin-support-text_43">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="748.8" y="473.926875" transform="rotate(-0 748.8 473.926875)">-</text>
+   </g>
+   <g id="bin-support-text_44">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">원시 값 → bin 지지도 → 이탈률</text>
+   </g>
+   <g id="bin-support-text_45">
+    <text style="font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="87.223828" transform="rotate(-0 460.8 87.223828)">개수 행 당 bin (지지도(support))</text>
+   </g>
+   <g id="bin-support-text_46">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 원시 값 → bin 지지도 → 이탈률의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="bin-support-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div><div class="frame" data-s="churn-rate"><svg role="img" aria-label="원시 값 → bin 지지도 → 이탈률 — 이탈-비율" aria-describedby="ml-09-03-raw-to-bin-churn-rate-description" focusable="false" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 921.6 518.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="churn-rate-figure_1">
+  <g id="churn-rate-patch_1">
+   <path d="M 0 518.4
+L 921.6 518.4
+L 921.6 0
+L 0 0
+L 0 518.4
+z
+" style="fill: none"/>
+  </g>
+  <g id="churn-rate-axes_1">
+   <g id="churn-rate-line2d_1">
+    <path d="M 100.8 219.6
+L 878.4 219.6
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: none; stroke: var(--viz-ink); stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="churn-rate-line2d_2">
+    <path d="M 100.8 219.6
+L 100.8 298.8
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.5"/>
+   </g>
+   <g id="churn-rate-line2d_3">
+    <path d="M 256.32 219.6
+L 256.32 298.8
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.5"/>
+   </g>
+   <g id="churn-rate-line2d_4">
+    <path d="M 411.84 219.6
+L 411.84 298.8
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.5"/>
+   </g>
+   <g id="churn-rate-line2d_5">
+    <path d="M 567.36 219.6
+L 567.36 298.8
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.5"/>
+   </g>
+   <g id="churn-rate-line2d_6">
+    <path d="M 722.88 219.6
+L 722.88 298.8
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.5"/>
+   </g>
+   <g id="churn-rate-line2d_7">
+    <path d="M 878.4 219.6
+L 878.4 298.8
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: var(--viz-faint); stroke-width: 1.5"/>
+   </g>
+   <g id="churn-rate-line2d_8">
+    <path d="M 57.6 354.96
+L 864 354.96
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: none; stroke: var(--viz-faint); stroke-width: 1.6; stroke-linecap: square"/>
+   </g>
+   <g id="churn-rate-patch_2">
+    <path d="M 100.8 118.8
+L 116.64 118.8
+L 116.64 102.96
+L 100.8 102.96
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_3">
+    <path d="M 244.8 118.8
+L 260.64 118.8
+L 260.64 102.96
+L 244.8 102.96
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_4">
+    <path d="M 100.8 298.8
+L 256.32 298.8
+L 256.32 248.4
+L 100.8 248.4
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-ink); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_5">
+    <path d="M 256.32 298.8
+L 411.84 298.8
+L 411.84 248.4
+L 256.32 248.4
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-orange-soft); stroke: var(--viz-ink); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_6">
+    <path d="M 411.84 298.8
+L 567.36 298.8
+L 567.36 248.4
+L 411.84 248.4
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_7">
+    <path d="M 567.36 298.8
+L 722.88 298.8
+L 722.88 248.4
+L 567.36 248.4
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_8">
+    <path d="M 722.88 298.8
+L 878.4 298.8
+L 878.4 248.4
+L 722.88 248.4
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-cream); stroke: var(--viz-ink); stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-text_1">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="122.4" y="113.926875" transform="rotate(-0 122.4 113.926875)">이탈 = 1</text>
+   </g>
+   <g id="churn-rate-text_2">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="266.4" y="113.926875" transform="rotate(-0 266.4 113.926875)">이탈 = 0</text>
+   </g>
+   <g id="churn-rate-text_3">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="100.8" y="236.072969" transform="rotate(-0 100.8 236.072969)">0</text>
+   </g>
+   <g id="churn-rate-text_4">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="256.32" y="236.072969" transform="rotate(-0 256.32 236.072969)">1k</text>
+   </g>
+   <g id="churn-rate-text_5">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="411.84" y="236.072969" transform="rotate(-0 411.84 236.072969)">3k</text>
+   </g>
+   <g id="churn-rate-text_6">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="567.36" y="236.072969" transform="rotate(-0 567.36 236.072969)">6k</text>
+   </g>
+   <g id="churn-rate-text_7">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="722.88" y="236.072969" transform="rotate(-0 722.88 236.072969)">10k</text>
+   </g>
+   <g id="churn-rate-text_8">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="878.4" y="236.072969" transform="rotate(-0 878.4 236.072969)">20k</text>
+   </g>
+   <g id="churn-rate-text_9">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: end; fill: var(--viz-muted)" x="864" y="114.478125" transform="rotate(-0 864 114.478125)">사용 시간 (동일 너비 bin)</text>
+   </g>
+   <g id="churn-rate-patch_9">
+    <path d="M 477.8208 209.16
+L 487.9008 209.16
+L 487.9008 199.08
+L 477.8208 199.08
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_10">
+    <path d="M 245.0592 202.32
+L 255.1392 202.32
+L 255.1392 192.24
+L 245.0592 192.24
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_11">
+    <path d="M 402.1344 195.48
+L 412.2144 195.48
+L 412.2144 185.4
+L 402.1344 185.4
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_12">
+    <path d="M 808.8192 209.16
+L 818.8992 209.16
+L 818.8992 199.08
+L 808.8192 199.08
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_13">
+    <path d="M 449.98272 202.32
+L 460.06272 202.32
+L 460.06272 192.24
+L 449.98272 192.24
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_14">
+    <path d="M 204.624 195.48
+L 214.704 195.48
+L 214.704 185.4
+L 204.624 185.4
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_15">
+    <path d="M 294.28128 209.16
+L 304.36128 209.16
+L 304.36128 199.08
+L 294.28128 199.08
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_16">
+    <path d="M 323.83008 202.32
+L 333.91008 202.32
+L 333.91008 192.24
+L 323.83008 192.24
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_17">
+    <path d="M 691.32384 195.48
+L 701.40384 195.48
+L 701.40384 185.4
+L 691.32384 185.4
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_18">
+    <path d="M 270.17568 209.16
+L 280.25568 209.16
+L 280.25568 199.08
+L 270.17568 199.08
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_19">
+    <path d="M 802.52064 202.32
+L 812.60064 202.32
+L 812.60064 192.24
+L 802.52064 192.24
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_20">
+    <path d="M 494.6688 195.48
+L 504.7488 195.48
+L 504.7488 185.4
+L 494.6688 185.4
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-primary); stroke: var(--viz-primary); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_21">
+    <path d="M 231.84 173.16
+L 241.92 173.16
+L 241.92 163.08
+L 231.84 163.08
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_22">
+    <path d="M 267.9984 166.32
+L 278.0784 166.32
+L 278.0784 156.24
+L 267.9984 156.24
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_23">
+    <path d="M 100.4256 159.48
+L 110.5056 159.48
+L 110.5056 149.4
+L 100.4256 149.4
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_24">
+    <path d="M 349.87968 173.16
+L 359.95968 173.16
+L 359.95968 163.08
+L 349.87968 163.08
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_25">
+    <path d="M 265.51008 166.32
+L 275.59008 166.32
+L 275.59008 156.24
+L 265.51008 156.24
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_26">
+    <path d="M 100.4256 159.48
+L 110.5056 159.48
+L 110.5056 149.4
+L 100.4256 149.4
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_27">
+    <path d="M 178.9632 173.16
+L 189.0432 173.16
+L 189.0432 163.08
+L 178.9632 163.08
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_28">
+    <path d="M 320.64192 166.32
+L 330.72192 166.32
+L 330.72192 156.24
+L 320.64192 156.24
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_29">
+    <path d="M 308.27808 159.48
+L 318.35808 159.48
+L 318.35808 149.4
+L 308.27808 149.4
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_30">
+    <path d="M 298.94688 173.16
+L 309.02688 173.16
+L 309.02688 163.08
+L 298.94688 163.08
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_31">
+    <path d="M 298.09152 166.32
+L 308.17152 166.32
+L 308.17152 156.24
+L 298.09152 156.24
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-patch_32">
+    <path d="M 312.86592 159.48
+L 322.94592 159.48
+L 322.94592 149.4
+L 312.86592 149.4
+z
+" clip-path="url(#churn-rate-p1d96caeb3b)" style="fill: var(--viz-orange); stroke: var(--viz-orange); stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="churn-rate-text_10">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="178.56" y="260.806875" transform="rotate(-0 178.56 260.806875)">B0</text>
+   </g>
+   <g id="churn-rate-text_11">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="178.56" y="282.152969" transform="rotate(-0 178.56 282.152969)">0.67</text>
+   </g>
+   <g id="churn-rate-text_12">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="334.08" y="260.806875" transform="rotate(-0 334.08 260.806875)">B1</text>
+   </g>
+   <g id="churn-rate-text_13">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="334.08" y="282.152969" transform="rotate(-0 334.08 282.152969)">0.67</text>
+   </g>
+   <g id="churn-rate-text_14">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="489.6" y="260.806875" transform="rotate(-0 489.6 260.806875)">B2</text>
+   </g>
+   <g id="churn-rate-text_15">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="489.6" y="282.152969" transform="rotate(-0 489.6 282.152969)">0.00</text>
+   </g>
+   <g id="churn-rate-text_16">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="645.12" y="260.806875" transform="rotate(-0 645.12 260.806875)">B3</text>
+   </g>
+   <g id="churn-rate-text_17">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="645.12" y="282.152969" transform="rotate(-0 645.12 282.152969)">0.00</text>
+   </g>
+   <g id="churn-rate-text_18">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="800.64" y="260.806875" transform="rotate(-0 800.64 260.806875)">B4</text>
+   </g>
+   <g id="churn-rate-text_19">
+    <text style="font-weight: 700; font-size: 11px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="800.64" y="282.152969" transform="rotate(-0 800.64 282.152969)">0.00</text>
+   </g>
+   <g id="churn-rate-text_20">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-muted)" x="86.4" y="345.300781" transform="rotate(-0 86.4 345.300781)">기술 값 — bin</text>
+   </g>
+   <g id="churn-rate-text_21">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="302.4" y="345.300781" transform="rotate(-0 302.4 345.300781)">초 범위</text>
+   </g>
+   <g id="churn-rate-text_22">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="576" y="345.897969" transform="rotate(-0 576 345.897969)">지지도(support) n</text>
+   </g>
+   <g id="churn-rate-text_23">
+    <text style="font-weight: 700; font-size: 13px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="748.8" y="345.300781" transform="rotate(-0 748.8 345.300781)">이탈 비율</text>
+   </g>
+   <g id="churn-rate-text_24">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="86.4" y="381.766875" transform="rotate(-0 86.4 381.766875)">B0</text>
+   </g>
+   <g id="churn-rate-text_25">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="302.4" y="381.9075" transform="rotate(-0 302.4 381.9075)">[0, 1000)</text>
+   </g>
+   <g id="churn-rate-text_26">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="576" y="381.766875" transform="rotate(-0 576 381.766875)">6</text>
+   </g>
+   <g id="churn-rate-text_27">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="748.8" y="381.766875" transform="rotate(-0 748.8 381.766875)">0.667</text>
+   </g>
+   <g id="churn-rate-text_28">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="86.4" y="404.806875" transform="rotate(-0 86.4 404.806875)">B1</text>
+   </g>
+   <g id="churn-rate-text_29">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="302.4" y="404.9475" transform="rotate(-0 302.4 404.9475)">[1000, 3000)</text>
+   </g>
+   <g id="churn-rate-text_30">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="576" y="404.806875" transform="rotate(-0 576 404.806875)">12</text>
+   </g>
+   <g id="churn-rate-text_31">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-orange)" x="748.8" y="404.806875" transform="rotate(-0 748.8 404.806875)">0.667</text>
+   </g>
+   <g id="churn-rate-text_32">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="86.4" y="427.846875" transform="rotate(-0 86.4 427.846875)">B2</text>
+   </g>
+   <g id="churn-rate-text_33">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="302.4" y="427.9875" transform="rotate(-0 302.4 427.9875)">[3000, 6000)</text>
+   </g>
+   <g id="churn-rate-text_34">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="576" y="427.846875" transform="rotate(-0 576 427.846875)">3</text>
+   </g>
+   <g id="churn-rate-text_35">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="748.8" y="427.846875" transform="rotate(-0 748.8 427.846875)">0.000</text>
+   </g>
+   <g id="churn-rate-text_36">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="86.4" y="450.886875" transform="rotate(-0 86.4 450.886875)">B3</text>
+   </g>
+   <g id="churn-rate-text_37">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="302.4" y="451.0275" transform="rotate(-0 302.4 451.0275)">[6000, 10000)</text>
+   </g>
+   <g id="churn-rate-text_38">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="576" y="450.886875" transform="rotate(-0 576 450.886875)">1</text>
+   </g>
+   <g id="churn-rate-text_39">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="748.8" y="450.886875" transform="rotate(-0 748.8 450.886875)">0.000</text>
+   </g>
+   <g id="churn-rate-text_40">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: start; fill: var(--viz-ink)" x="86.4" y="473.926875" transform="rotate(-0 86.4 473.926875)">B4</text>
+   </g>
+   <g id="churn-rate-text_41">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="302.4" y="474.0675" transform="rotate(-0 302.4 474.0675)">[10000, 20000)</text>
+   </g>
+   <g id="churn-rate-text_42">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="576" y="473.926875" transform="rotate(-0 576 473.926875)">2</text>
+   </g>
+   <g id="churn-rate-text_43">
+    <text style="font-weight: 700; font-size: 12px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="748.8" y="473.926875" transform="rotate(-0 748.8 473.926875)">0.000</text>
+   </g>
+   <g id="churn-rate-text_44">
+    <text style="font-weight: 700; font-size: 25px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="45.947656" transform="rotate(-0 460.8 45.947656)">원시 값 → bin 지지도 → 이탈률</text>
+   </g>
+   <g id="churn-rate-text_45">
+    <text style="font-size: 15px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-muted)" x="460.8" y="87.223828" transform="rotate(-0 460.8 87.223828)">이탈 비율 당 bin (빈 bin -&gt; NA)</text>
+   </g>
+   <g id="churn-rate-text_46">
+    <text style="font-weight: 700; font-size: 14px; font-family:var(--viz-font); text-anchor: middle; fill: var(--viz-ink)" x="460.8" y="496.034687" transform="rotate(-0 460.8 496.034687)">상태를 바꾸며 원시 값 → bin 지지도 → 이탈률의 판단 차이를 확인합니다.</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="churn-rate-p1d96caeb3b">
+   <rect x="0" y="0" width="921.6" height="518.4"/>
+  </clipPath>
+ </defs>
+</svg></div></div>
+<div class="note" id="state-descriptions" aria-live="polite"><div class="state-description on" id="ml-09-03-raw-to-bin-raw-points-description" data-s="raw-points"><p class="desktop-story">원인: 24개 원시 체류시간을 그대로 펼치기 때문입니다. 화면: 각 원시 값이 개별 점으로 표시됩니다. 판단: bin 집계 전 데이터 분포를 확인할 수 있습니다.</p><div class="mobile-flow"><p class="mobile-state">현재 상태 · <strong>원시 점</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>24개 원시 체류시간을 그대로 펼치기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>각 원시 값이 개별 점으로 표시됩니다.</p></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>bin 집계 전 데이터 분포를 확인할 수 있습니다.</p></div></div></div></div><div class="state-description" id="ml-09-03-raw-to-bin-bin-support-description" data-s="bin-support" hidden><p class="desktop-story">원인: 정한 경계로 원시 값을 다섯 bin에 모으기 때문입니다. 화면: 지지도 6, 12, 3, 1, 2가 표시됩니다. 판단: 희소 bin과 충분한 bin을 구분할 수 있음을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>bin 지지도</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>정한 경계로 원시 값을 다섯 bin에 모으기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>지지도 6, 12, 3, 1, 2가 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">n=6</span><span class="evidence-item">n=12</span><span class="evidence-item">n=3</span><span class="evidence-item">n=1</span><span class="evidence-item">n=2</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">B0</span><span class="evidence-item">[0, 1000)</span><span class="evidence-item">6</span><span class="evidence-item">-</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">B1</span><span class="evidence-item">[1000, 3000)</span><span class="evidence-item">12</span><span class="evidence-item">-</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 4</span><div class="evidence-items"><span class="evidence-item">B2</span><span class="evidence-item">[3000, 6000)</span><span class="evidence-item">3</span><span class="evidence-item">-</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 5</span><div class="evidence-items"><span class="evidence-item">B3</span><span class="evidence-item">[6000, 10000)</span><span class="evidence-item">1</span><span class="evidence-item">-</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 6</span><div class="evidence-items"><span class="evidence-item">B4</span><span class="evidence-item">[10000, 20000)</span><span class="evidence-item">2</span><span class="evidence-item">-</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>희소 bin과 충분한 bin을 구분할 수 있음을 확인할 수 있습니다.</p></div></div></div></div><div class="state-description" id="ml-09-03-raw-to-bin-churn-rate-description" data-s="churn-rate" hidden><p class="desktop-story">원인: 각 bin의 이탈 건수를 지지도로 나누기 때문입니다. 화면: 이탈률 0.667, 0.667, 0, 0, 0이 표시됩니다. 판단: 비율은 지지도와 함께 읽어야 함을 확인할 수 있습니다.</p><div class="mobile-flow has-evidence"><p class="mobile-state">현재 상태 · <strong>이탈률</strong></p><div class="mobile-sequence" aria-label="조건에서 비교 판단까지의 읽기 순서"><div class="mobile-step"><span class="mobile-key">1 · 조건</span><p>각 bin의 이탈 건수를 지지도로 나누기 때문입니다.</p></div><div class="mobile-step"><span class="mobile-key">2 · 화면 근거</span><p>이탈률 0.667, 0.667, 0, 0, 0이 표시됩니다.</p><section class="mobile-evidence-board" aria-label="현재 상태 SVG의 화면 근거판"><h3>현재 화면 근거판</h3><p class="evidence-order">화면은 위에서 아래로, 같은 행은 왼쪽에서 오른쪽 순서로 읽습니다.</p><div class="evidence-row"><span class="evidence-row-key">화면 행 1</span><div class="evidence-items"><span class="evidence-item">0.67</span><span class="evidence-item">0.67</span><span class="evidence-item">0.00</span><span class="evidence-item">0.00</span><span class="evidence-item">0.00</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 2</span><div class="evidence-items"><span class="evidence-item">B0</span><span class="evidence-item">[0, 1000)</span><span class="evidence-item">6</span><span class="evidence-item">0.667</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 3</span><div class="evidence-items"><span class="evidence-item">B1</span><span class="evidence-item">[1000, 3000)</span><span class="evidence-item">12</span><span class="evidence-item">0.667</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 4</span><div class="evidence-items"><span class="evidence-item">B2</span><span class="evidence-item">[3000, 6000)</span><span class="evidence-item">3</span><span class="evidence-item">0.000</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 5</span><div class="evidence-items"><span class="evidence-item">B3</span><span class="evidence-item">[6000, 10000)</span><span class="evidence-item">1</span><span class="evidence-item">0.000</span></div></div><div class="evidence-row"><span class="evidence-row-key">화면 행 6</span><div class="evidence-items"><span class="evidence-item">B4</span><span class="evidence-item">[10000, 20000)</span><span class="evidence-item">2</span><span class="evidence-item">0.000</span></div></div></section></div><div class="mobile-step mobile-decision"><span class="mobile-key">3 · 비교 판단</span><p>비율은 지지도와 함께 읽어야 함을 확인할 수 있습니다.</p></div></div></div></div></div>
+<p class="math-equivalent" aria-label="수식과 수치의 텍스트 표현"><strong>수치 확인</strong> — [1000,3000) bin 지지도을 fixture에서 다시 계산한 기준값은 12입니다.</p>
+<script type="application/json" id="viz-language-en">{"title_en": "원시 값 → bin support → churn rate", "section_en": "lightgbm-leaf-wise", "states": [{"id": "raw-points", "label_en": "원시 점", "alt_en": "Twenty-four raw 'Seconds of Use' values before binning."}, {"id": "bin-support", "label_en": "bin support", "alt_en": "The five bins with their support counts (6, 12, 3, 1, 2)."}, {"id": "churn-rate", "label_en": "churn rate", "alt_en": "Per-bin churn rate (0.667, 0.667, 0, 0, 0); empty bins are NA."}], "learner_strings_en": ["10k", "1k", "20k", "24 raw values on a log seconds axis", "3k", "6k", "B0", "B1", "B2", "B3", "B4", "Seconds of Use (equal-width bins)", "bin", "bin 지지도", "bin-support", "churn = 0", "churn = 1", "churn rate", "churn rate per bin (empty bin -> NA)", "churn-rate", "count rows per bin (support)", "n=1", "n=12", "n=2", "n=3", "n=6", "raw-points", "seconds range", "support n", "원시 값 → bin support → churn rate", "원인: 24개 원시 체류시간을 그대로 펼치기 때문입니다. 화면: 각 원시 값이 개별 점으로 표시됩니다. 판단: bin 집계 전 데이터 분포를 확인할 수 있습니다.", "원인: 각 bin의 이탈 건수를 지지도로 나누기 때문입니다. 화면: 이탈률 0.667, 0.667, 0, 0, 0이 표시됩니다. 판단: 비율은 지지도와 함께 읽어야 함을 확인할 수 있습니다.", "원인: 정한 경계로 원시 값을 다섯 bin에 모으기 때문입니다. 화면: 지지도 6, 12, 3, 1, 2가 표시됩니다. 판단: 희소 bin과 충분한 bin을 구분할 수 있음을 확인할 수 있습니다."], "legacy_source": "src/ml-09-03-raw-to-bin.py"}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"xs": [4370, 960, 2955, 15850, 3833, 700, 1553, 1933, 9318, 1243, 15445, 4695, 875, 1215, 0, 2268, 1183, 0, 535, 1892, 1733, 1613, 1602, 1792], "lo": 1000, "hi": 3000}, "claims": [{"id": "second-bin-support", "shown_as": "[1000,3000) bin 지지도", "js": "VIZMATH.binCount(xs,lo,hi)", "ref": "sum(1 for x in xs if lo <= x < hi)", "value": 12, "tol": 1e-09, "in_asset": "12"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function mean(xs){return xs.reduce(function(a,b){return a+b;},0)/xs.length;}
+function mse(a,b){return mean(a.map(function(x,i){var d=x-b[i];return d*d;}));}
+function sigmoid(z){return 1/(1+Math.exp(-z));}
+function firstRound(eta,target,maxRound){for(var n=1;n<=maxRound;n++){if(1-Math.pow(1-eta,n)>=target)return n;}return null;}
+function gain(gl,hl,gr,hr,lam,gamma){var s=function(g,h){return g*g/(h+lam);};return .5*(s(gl,hl)+s(gr,hr)-s(gl+gr,hl+hr))-gamma;}
+function bestHistGain(gs,hs,lam){var best=-Infinity;for(var k=0;k<gs.length-1;k++){var gl=gs.slice(0,k+1).reduce(function(a,b){return a+b;},0),hl=hs.slice(0,k+1).reduce(function(a,b){return a+b;},0),gr=gs.slice(k+1).reduce(function(a,b){return a+b;},0),hr=hs.slice(k+1).reduce(function(a,b){return a+b;},0);best=Math.max(best,gain(gl,hl,gr,hr,lam,0));}return best;}
+function binCount(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function smoothedRate(pos,total,prior){return (pos+prior)/(total+2*prior);}
+function argmin1(xs){var k=0;for(var i=1;i<xs.length;i++)if(xs[i]<xs[k])k=i;return k+1;}
+function stopRound(losses,patience,minDelta){var best=Infinity,stale=0;for(var i=0;i<losses.length;i++){if(losses[i]<best-minDelta){best=losses[i];stale=0;}else{stale++;if(stale>=patience)return i+1;}}return losses.length;}
+function bestFeasibleTrees(rows,cap,floor){var ok=rows.filter(function(r){return r[0]<=cap&&r[1]>=floor;});ok.sort(function(a,b){return b[1]-a[1];});return ok[0][2];}
+function psi(ref,live){var sr=ref.reduce(function(a,b){return a+b;},0),sl=live.reduce(function(a,b){return a+b;},0),z=0;for(var i=0;i<ref.length;i++){var p=ref[i]/sr,q=live[i]/sl;z+=(q-p)*Math.log(q/p);}return z;}
+return {mean:mean,mse:mse,sigmoid:sigmoid,firstRound:firstRound,gain:gain,bestHistGain:bestHistGain,binCount:binCount,smoothedRate:smoothedRate,argmin1:argmin1,stopRound:stopRound,bestFeasibleTrees:bestFeasibleTrees,psi:psi};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+<script>(function(){var bs=document.querySelectorAll(".steps button"),fs=document.querySelectorAll(".frame"),ds=document.querySelectorAll(".state-description");bs.forEach(function(b){b.onclick=function(){bs.forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false");});fs.forEach(function(f){f.classList.toggle("on",f.dataset.s===b.dataset.s);});ds.forEach(function(d){var active=d.dataset.s===b.dataset.s;d.classList.toggle("on",active);d.hidden=!active;});};});})();</script>
+</body></html>

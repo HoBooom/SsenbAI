@@ -1,0 +1,100 @@
+{
+  "id": "evaluation-scarce-labels",
+  "title": "라벨이 부족할 때의 평가",
+  "body": {
+    "katex": true,
+    "citations": [
+      "uci-ai4i-2020"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — fault label이 늦고 일부 사건만 검토될 때 detector와 조사 정책의 가치를 회고 평가할 때 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — top-k 효율, random audit, 잠긴 시간 holdout, count와 interval을 함께 봅니다. pending은 정상 label이 아닙니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### queue를 만들었어도 잘 작동하는지는 아직 모릅니다\n\nthreshold와 검토 예산을 정하면 상위 후보는 보이지만, 실제 fault는 정비가 끝나거나 시간이 지난 뒤에야 드러납니다. 더구나 alert된 사건만 검토하면 queue 밖에서 놓친 fault는 영원히 보이지 않습니다. 그래서 이상탐지 평가는 완전한 정답표의 accuracy가 아니라 **제한된 검토 예산·선택 편향·label 지연**을 함께 다루는 문제입니다. 우선 우리가 label이라고 부르는 근거가 어디서 생겼는지부터 나눠야 합니다. 근거의 출처와 성숙 시점을 기록했으면, 제한된 검토 자리에서 얼마나 촘촘히 fault를 찾는지 측정할 수 있습니다."
+      },
+      {
+        "type": "visual",
+        "viz": "evaluation-scarce-labels-v1",
+        "caption": "score와 세 label 출처의 합류",
+        "body_md": "같은 alert에 연결할 evidence source만 바꿉니다.\n\n**[정비 기록]** — 수리 개입은 남지만 예방된 fault가 false alert처럼 보일 수 있습니다.\n\n**[운영자 검토]** — 빠르지만 alert된 사건에 선택 편향이 있습니다.\n\n**[후속 고장]** — 강한 근거지만 심각한 사건과 긴 지연에 치우칩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### precision@k는 review budget의 직접 지표입니다\n\nscore 순으로 k건을 검토할 때 TP/k와 known fault 포착률을 함께 셉니다. precision만 높이려고 k를 줄이면 놓침이 늘고, recall만 높이려고 늘리면 queue가 감당하지 못합니다. top-k 안의 효율만 보면 queue 밖 놓침이 보이지 않으므로, 다음에는 낮은 score 구간도 표본으로 열어야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "evaluation-scarce-labels-v2",
+        "caption": "top-k queue와 포착 밀도",
+        "body_md": "20개 event와 stable order는 고정하고 k만 바꿉니다.\n\n**[상위 5건]** — known fault 4건을 이미 모두 포착해 recall 1.0, precision 0.8입니다.\n\n**[상위 10건]** — 포착 fault는 4건으로 그대로이고 false alert만 5건 더 늘어 precision이 0.4로 떨어집니다.\n\n**[상위 20건]** — recall은 여전히 1.0이지만 전체를 검토하므로 precision은 0.2이고 우선순위 이득이 사라집니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### top score 밖도 무작위로 확인합니다\n\nalert만 검토하면 낮은 score의 false negative를 볼 수 없습니다. score 구간별 random audit와 blind review를 추가하고 reviewer·근거·합의 상태를 남깁니다. 표본 편향을 줄여도 미래 정보를 과거 모델 선택에 되먹이면 성능이 부풀기 때문에 시간 순서를 잠급니다."
+      },
+      {
+        "type": "visual",
+        "viz": "evaluation-scarce-labels-v3",
+        "caption": "top-k review와 random audit",
+        "body_md": "daily budget은 고정하고 표본 배분만 바꿉니다.\n\n**[조사 큐만]** — 낮은 score 영역의 놓침은 관찰할 수 없습니다.\n\n**[조사 큐 + 무작위 감사]** — 전 구간 표본이 생겨 verification bias를 줄입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 과거 fit과 미래 label 공개 순서를 잠급니다\n\n과거 정상 reference로 fit하고 미래 기간을 score한 뒤 detector·threshold·k를 고정합니다. label delay가 지난 행만 열어 평가하며 인접 window가 양쪽에 겹치지 않게 gap을 둡니다. 시간 누수를 막았다면 같은 0.75도 표본 네 건과 400건이 다른 증거라는 점을 보고해야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "evaluation-scarce-labels-v4",
+        "caption": "과거 fit과 미래 회고 평가",
+        "body_md": "cutoff·gap·maturity rule은 고정하고 평가 월을 바꿉니다.\n\n**[첫째 달]** — detector를 잠그고 미래 score를 저장합니다.\n\n**[둘째 달]** — 같은 계약으로 다음 snapshot을 평가합니다.\n\n**[셋째 달]** — label이 성숙한 행만 metric에 들어갑니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 작은 n에서는 비율보다 count가 먼저입니다\n\n3/4와 300/400은 둘 다 0.75지만 증거 강도는 다릅니다. TP·FP·FN·reviewed n과 interval을 함께 쓰고, 연속 window는 machine·episode 단위로 묶어 resample합니다. count와 interval까지 갖췄어도 proxy label과 episode 중복이 남아 있는지 별도로 점검해야 합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "evaluation-scarce-labels-v5",
+        "caption": "같은 precision, 다른 검토 표본",
+        "body_md": "point estimate 0.75는 고정하고 표본·episode 구조만 바꿉니다.\n\n**[검토 4건]** — 한 건이 25%p라 interval이 매우 넓습니다.\n\n**[검토 400건]** — 독립 표본이면 interval이 좁아집니다.\n\n**[에피소드 묶음 400건]** — 행 수는 같아도 effective n이 작아 interval이 다시 넓어집니다."
+      },
+      {
+        "type": "collapse",
+        "title": "더 살펴보기 — proxy label과 lead time",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "정비 ticket·sensor limit·operator note는 proxy라는 이름과 한계를 유지합니다. fault 한 건 전의 alert 100개는 episode TP 하나일 수 있고, 첫 유효 alert에서 fault까지 lead time을 따로 계산합니다. 약한 label을 학습에 넣으면 semi-supervised version으로 분리합니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### AI4I 평가의 경계\n\nAI4I는 완전한 합성 target 덕분에 평가 코드를 검산하기 좋지만 실제 정비 log의 누락·지연·개입 효과를 재현하지 않습니다. DOI `10.24432/C5HS5C`·CC BY 4.0을 유지하고 실제 공장 성능 주장에 쓰지 않습니다. AI4I의 완전한 target은 절차 검산에는 유용하지만, 이제 실제 운영의 사람 review와 release gate로 넘어가야 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 코드로 확인하기\n\n오른쪽 실습은 k=3·5·8의 포착 밀도를 비교하고, 별도 시간 fixture에서 과거 정상 fit→미래 score→잠긴 label 평가 순서를 확인합니다. 표와 미래-window 그림은 지표값보다 label을 언제 열었는지를 먼저 확인하게 합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 마무리\n\n> **한 줄 정리** — 희소 label 평가는 top-k와 random audit, 시간 잠금, label provenance, count·interval·episode 단위를 함께 요구합니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-evaluation-scarce-labels-situation",
+    "nb-evaluation-scarce-labels-approach",
+    "nb-evaluation-scarce-labels-structure",
+    "nb-evaluation-scarce-labels-prompt",
+    "ml-14-05-precision-at-k",
+    "nb-evaluation-scarce-labels-bridge",
+    "ml-14-05-temporal-evaluation",
+    "nb-evaluation-scarce-labels-reading",
+    "nb-evaluation-scarce-labels-pitfalls"
+  ]
+}

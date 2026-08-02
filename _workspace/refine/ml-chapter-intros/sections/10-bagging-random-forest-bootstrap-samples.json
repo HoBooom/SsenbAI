@@ -1,0 +1,317 @@
+{
+  "id": "bootstrap-samples",
+  "title": "bootstrap 표본과 서로 다른 학습 데이터",
+  "body": {
+    "katex": true,
+    "citations": [
+      "scikit-learn-ensemble-guide"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 학습표 한 장으로 트리를 만들었는데, 행 몇 개를 빼고 다시 학습하니 첫 분기부터 달라집니다. 흔들리는 트리 하나 대신 **여러 트리의 평균**을 쓰기로 했다면, 먼저 서로 다른 학습표부터 만들어야 합니다. 그 표를 만드는 방법이 이 절의 주제입니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — n행에서 n번 복원추출하므로 어떤 행은 반복되고 어떤 행은 빠집니다. 빠진 행이 그 트리의 OOB입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "표는 한 장뿐인데 트리는 여러 개가 필요합니다. 같은 표를 그대로 넣으면 같은 트리가 나옵니다. 방법은 둘입니다.\n\n- **표를 새로 구합니다** — 데이터를 더 모읍니다. 시간과 비용이 듭니다.\n- **가진 표에서 다시 뽑습니다** — 이미 있는 행을 **중복을 허용해** 원본과 같은 크기로 다시 뽑습니다. 이것이 **부트스트랩**(bootstrap)입니다.\n\n이 절은 두 번째 방법이 무엇을 만들어 주고 무엇은 만들어 주지 못하는지 정리합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "이 절이 서는 자리는 모델을 고르기 **전**, 학습표를 나누고 다시 뽑는 전처리 쪽입니다."
+      },
+      {
+        "type": "collapse",
+        "title": "이 장의 학습 지도 — 무엇을 왜 이 순서로 배우나요",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "결정트리 하나는 해석하기 쉽지만 학습행 몇 개만 바뀌어도 구조와 예측이 크게 흔들릴 수 있습니다. 여러 트리를 모으면 안정될 수 있지만, 똑같은 트리를 복사해서는 도움이 되지 않습니다. 이 장은 서로 다른 트리를 만드는 원인부터 평균 효과와 운영 비용까지 연결합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "학습 흐름은 다섯 묶음입니다. 먼저 **bootstrap과 OOB**로 트리마다 다른 학습표를 만듭니다. 다음으로 **bagging의 평균·투표와 분산 감소**를 이해하고, **feature subsampling**을 더해 random forest의 트리 상관을 낮춥니다. 이어 **OOB·validation·하이퍼파라미터**로 후보를 고르고 **오류 상관과 importance 편향**을 진단합니다. 마지막에는 크기·지연·drift를 포함해 배포를 심의합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "다양성이 어디서 생기는지 알아야 평균이 왜 흔들림을 줄이는지 이해할 수 있습니다. 행 재표집만으로 트리가 여전히 비슷하다면 feature 후보도 달리해 상관을 낮춰야 합니다. 이런 구성 원리를 확인한 뒤에야 OOB와 validation을 올바르게 해석할 수 있고, 남은 오류 상관과 importance 한계를 알아야 트리 수와 운영 비용을 결정할 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "장을 마치면 bootstrap·bagging·random forest가 각각 무엇을 추가하는지 설명하고, OOB를 독립 test와 구분할 수 있어야 합니다. 또한 평균으로 줄어드는 오류와 줄지 않는 공통 오류를 나누고, 성능·오류 상관·importance·지연을 근거로 산림을 배포 후보로 남길지 판정할 수 있어야 합니다."
+          }
+        ]
+      },
+      {
+        "type": "collapse",
+        "title": "쉽게 풀어보기 — 배깅(bagging)·랜덤포레스트는 실제 문제 어디에 끼워 넣나요",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "이 절은 아래 네 단계 중 **2단계 데이터 전처리**에 해당합니다 — bootstrap이 group 구조를 깨뜨리지 않는지가 여기서 걸러집니다."
+          },
+          {
+            "type": "text",
+            "body_md": "**실제 사용 흐름** — 이 모델을 배운 뒤 실제 문제 어디에 끼워 넣는지 네 단계로 확인합니다.\n\n1. **어떤 상황, 어떤 문제인가** — 단일 트리가 흔들릴 때 여러 트리의 평균·투표로 안정적인 표형 기준 모델을 만들 때 씁니다.\n2. **데이터 전처리** — 행 독립성, 누수 없는 split, 범주 처리, 결측 정책, bootstrap이 깨뜨릴 수 있는 group 구조를 확인합니다.\n3. **모델 파이프라인** — bagging·random forest 후보를 OOB와 validation으로 비교하고 오류 상관·importance·slice 성능을 봅니다.\n4. **배포 시 고려할 점** — 트리 수와 모델 크기, inference latency, importance 과신, 데이터 drift 뒤 OOB 착시를 점검합니다.\n\n절 안의 시각자료와 코드 실습은 이 네 단계 중 어느 판단을 보여 주는지 연결해 읽습니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 복사본이 아니라 다시 뽑은 표입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "- **복사는 다양성을 만들지 못합니다** — 원본을 여러 장 복사하면 모든 tree가 같은 행을 보고 비슷한 경계를 배웁니다.\n- **bootstrap은 매번 다시 뽑습니다** — 원본 train 행으로 돌아가 하나씩 뽑으므로, 크기는 같아도 행의 가중치가 우연히 달라진 학습표가 나옵니다.\n- **이것이 첫 원천입니다** — tree 구조 다양성은 여기서 시작합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "추첨통에 넣는 것은 **이미 확정된 train partition**뿐입니다. 여기서 모집단은 전체 서비스 사용자가 아닙니다. validation·test 행까지 넣으면 평가 정보를 학습에 흘리는 누수가 됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 복원추출은 중복을 허용합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "원본 인덱스가 0~5라면 `[5,3,4,5,3,4]`도 bootstrap입니다. 행 3~5는 두 번 뽑혔고, 행 0~2는 한 번도 선택되지 않았습니다."
+      },
+      {
+        "type": "collapse",
+        "title": "쉽게 풀어보기 — bootstrap으로 같은 표에서 뽑았는데 왜 트리마다 구조가 달라지나요",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "추첨통에서 공을 뽑고 **도로 넣는** 것을 여섯 번 반복한다고 생각해 보십시오. 여섯 개를 뽑았지만 어떤 공은 두 번 나오고 어떤 공은 한 번도 안 나옵니다."
+          },
+          {
+            "type": "text",
+            "body_md": "중복 횟수는 그 tree 학습에서 **표본 가중치**처럼 작동합니다. 예를 들어 경계 사례가 세 번 뽑히면 그 tree의 분할 불순도 계산에 세 번 기여합니다. 그러나 데이터 자체가 세 배 다양해진 것은 아니므로, 작은 원본의 정보 부족을 bootstrap으로 숨길 수 없습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "그래서 원본이 같아도 경계 가까운 행이 몇 번 포함되었는지에 따라 첫 분기와 잎이 달라집니다. 깊은 결정트리는 표본 한두 개 변화에도 앞쪽 분기가 바뀌는 **불안정한 학습기**이고, bagging은 이 민감성을 결함으로만 보지 않고 여러 방향으로 펼친 뒤 평균합니다. 반대로 규제가 매우 강한 stump처럼 원래 거의 흔들리지 않는 모델은 같은 bootstrap을 써도 다양성이 작아 평균 이득이 제한될 수 있습니다."
+          }
+        ]
+      },
+      {
+        "type": "visual",
+        "viz": "ml-08-01-lottery-to-sample",
+        "caption": "",
+        "body_md": "원본 행 0~5 여섯 칸 아래에 `n=6 뽑기` 화살표가 있고, 그 아래에 실제로 뽑힌 bootstrap 표본 여섯 칸이 놓입니다. 오른쪽 막대는 각 행이 뽑힌 횟수이고 0회인 행만 주황입니다. 상태 버튼 `tree A`·`tree B`로 두 표본을 비교하면 tree A는 `[5,3,4,5,3,4]`에 OOB가 0·1·2, tree B는 OOB가 2·3·5로 달라집니다. 두 상태 모두 표본 칸은 6개인데 아래에 `남은 고유 행: 6개 중 3개`라고 적힙니다 — 줄어드는 것은 칸 수가 아니라 고유 행 수입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 각 트리는 다른 질문 경로를 배웁니다"
+      },
+      {
+        "type": "text",
+        "body_md": "중복 행은 그 트리의 분할 통계에 더 많이 기여합니다. 원본이 같아도 어떤 행이 몇 번 들어갔느냐에 따라 **루트 분기 자체가 달라집니다.**"
+      },
+      {
+        "type": "visual",
+        "viz": "ml-08-01-three-bootstraps-trees",
+        "caption": "",
+        "body_md": "위쪽 한 줄짜리 heatmap이 이 bootstrap에서 행 0~5가 각각 몇 번 뽑혔는지이고, 오른쪽 상자에 그 표본으로 학습한 트리의 루트 분기가 적힙니다. 상태 버튼 `tree 1`·`tree 2`·`tree 3`을 지나면 루트 분기가 `x2 < t`·`x0 < t`·`x1 < t`로 바뀌고 OOB 행도 1 / 3 / 2·3·5로 달라집니다. 같은 원본에서 뽑았는데 트리가 던지는 첫 질문이 바뀐다는 것이 이 자료의 요점입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### OOB는 트리마다 다릅니다"
+      },
+      {
+        "type": "text",
+        "body_md": "한 트리에 빠진 행이 다른 트리에는 포함될 수 있습니다. 산림 전체에서 각 행은 **자신을 학습에 쓰지 않은 트리**의 예측만 모아 OOB 예측을 얻습니다."
+      },
+      {
+        "type": "collapse",
+        "title": "쉽게 풀어보기 — OOB 예측이 행마다 다른 평균이라는 게 무슨 뜻인가요",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "반 전체가 아니라 **그 학생을 가르치지 않은 선생님들만** 모아서 채점하는 것과 같습니다. 학생마다 채점에 참여하는 선생님 수가 다릅니다."
+          },
+          {
+            "type": "text",
+            "body_md": "그래서 행별 OOB 확률은 서로 다른 수의 tree가 만든 평균입니다. tree 수가 적으면 특정 행은 OOB 투표가 없거나 한두 개뿐일 수 있어 불안정합니다. OOB 점수뿐 아니라 **행별 유효 투표 수**와 `oob_decision_function_`의 결측 가능성을 함께 확인합니다."
+          }
+        ]
+      },
+      {
+        "type": "visual",
+        "viz": "ml-08-01-row-tree-grid",
+        "caption": "",
+        "body_md": "행 r0~r5와 트리 t0~t4의 격자입니다. 각 칸은 그 트리가 그 행을 학습했으면 `in`, 아니면 `OOB`입니다. 상태 버튼으로 행을 고르면 아래 문장이 그 행의 OOB 투표 트리와 표 수로 바뀝니다 — r3은 4개(t0·t1·t3·t4), r1은 2개(t0·t4), r0은 2개(t1·t3)입니다. 트리가 다섯뿐인 작은 산림에서도 행에 따라 OOB 투표 수가 두 배 차이 난다는 점을 확인합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 63.2%는 기대값이지 보장값이 아닙니다"
+      },
+      {
+        "type": "text",
+        "body_md": "큰 n에서 한 bootstrap에 포함되는 고유 행 비율은 약 $1-e^{-1}$, OOB는 약 $e^{-1}$입니다. 작은 표본에서는 실제 비율이 크게 흔들립니다."
+      },
+      {
+        "type": "formula",
+        "katex": "\\left(1-\\tfrac{1}{n}\\right)^{n} \\xrightarrow[n\\to\\infty]{} e^{-1}\\approx 0.368",
+        "note": "한 행이 한 번도 뽑히지 않을 확률 — 큰 $n$에서 약 36.8%",
+        "plain": "표본이 커질수록 빠지는 행의 비율이 약 36.8%로 수렴",
+        "vars": [
+          {
+            "sym": "n",
+            "meaning": "train 행 수(추첨 횟수와 같음)"
+          },
+          {
+            "sym": "e^{-1}",
+            "meaning": "약 $0.368$ — OOB 기대 비율"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "이 식은 **평균적 포함 비율**만 설명합니다. 각 class·group이 tree마다 63.2%씩 유지된다는 보장은 아니며, 희귀 class가 우연히 거의 빠진 tree는 확률이 거칠 수 있습니다."
+      },
+      {
+        "type": "collapse",
+        "title": "쉽게 풀어보기 — OOB로 빠지는 행의 비율이 왜 36.8%에 가까워지나요",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "추첨은 n번 하고, 통 안에는 늘 n개가 들어 있습니다. 한 번의 추첨에서 **특정 행이 안 뽑힐 확률**은 $1-1/n$입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "추첨을 n번 반복하고 매번 도로 넣으므로, 그 행이 **끝까지 한 번도 안 뽑힐 확률**은 $(1-1/n)^{n}$입니다. n=10이면 약 0.349, n=100이면 약 0.366, n=1000이면 약 0.368로 점점 한 값에 다가갑니다. 그 값이 $e^{-1}\\approx 0.368$입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "그래서 **약 36.8%가 빠지고 약 63.2%가 남는다**고 말합니다. 다만 이것은 여러 번 반복했을 때의 평균이지, 지금 만든 표본 하나가 정확히 그 비율이라는 뜻은 아닙니다."
+          }
+        ]
+      },
+      {
+        "type": "visual",
+        "viz": "ml-08-01-unique-oob-ratio",
+        "caption": "",
+        "body_md": "bootstrap을 400번 반복해 얻은 **OOB 비율**의 히스토그램입니다(고유 행 비율은 이 화면에 그리지 않습니다). 주황 점선이 $e^{-1}\\approx0.368$ 자리이고, 아래에 그 400회의 평균과 최소·최대 범위가 적힙니다. 상태 버튼 `n = 10`·`n = 100`·`n = 1000`을 차례로 누르면 막대가 점선 주변으로 점점 좁아집니다 — 기대값은 그대로인데 표본 하나가 그 값에서 벗어나는 폭이 달라집니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### group과 시간을 bootstrap 전에 지킵니다"
+      },
+      {
+        "type": "text",
+        "body_md": "환자·고객의 여러 행을 행 단위로 독립 추출하면 같은 entity가 학습과 평가에 섞일 수 있습니다. **먼저 group/time split을 고정하고, train 안에서만 bootstrap합니다.**"
+      },
+      {
+        "type": "collapse",
+        "title": "쉽게 풀어보기 — WDBC 같은 데이터에서 group leakage는 어떻게 생기나요",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "WDBC는 환자 단위 관측으로 알려진 교육 자료지만, 실제 의료 파이프라인에서는 한 환자의 여러 검사·이미지·파생행이 존재할 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "같은 환자의 일부 행을 train bootstrap에 넣고 다른 행으로 검증하면, 모델은 질병 패턴이 아니라 **그 환자 고유의 신호**를 외운 뒤 좋은 점수를 냅니다. 새 환자에게는 그 신호가 없으므로 성능이 무너집니다. 1993년 WDBC 기반 실습은 의료 진단이 아니며 기관·장비·시점 외부 검증을 대신하지 않습니다."
+          }
+        ]
+      },
+      {
+        "type": "visual",
+        "viz": "ml-08-01-group-boundary",
+        "caption": "",
+        "body_md": "환자 P0~P3이 각각 두 행씩 있는 표입니다. `잘못: 행 bootstrap` 상태에서는 행마다 `tr`/`ev` 꼬리표가 따로 붙어 P0과 P2가 train과 eval 양쪽에 등장하고, 아래 문장이 그것을 누수라고 짚습니다. `올바름: group 분할` 상태에서는 환자 하나가 통째로 한쪽에만 놓이고 문장이 “eval 환자는 어떤 트리의 학습 집합에도 들어가지 않습니다”로 바뀝니다. 누수가 행 단위 추출 자체에서 생긴다는 것을 두 상태의 차이로 확인합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### bootstrap은 모집단 편향을 고치지 않습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "- **없는 집단은 생기지 않습니다** — 원본에서 빠진 집단은 어떤 재표집에도 나타나지 않습니다.\n- **반복은 다양성이 아닙니다** — 희귀 집단 한 행을 여러 번 뽑아도 정보가 늘지 않습니다.\n- **시점도 갱신되지 않습니다** — Adult에 bootstrap을 적용해도 1994년 Census의 표본·측정·사회 구조가 2026년 현실로 바뀌지 않고, 민감 속성과 대리변수에 담긴 역사적 불평등도 그대로 재표집됩니다."
+      },
+      {
+        "type": "collapse",
+        "title": "쉽게 풀어보기 — class imbalance는 bootstrap 대신 무엇으로 다루나요",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "class imbalance가 목적이면 stratified split, class weight, threshold와 metric을 별도로 검토하고 집단별 support·오류를 함께 보고합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "희귀 집단의 행을 복제해 균형을 맞추는 선택도 **평가 partition에는 적용하지 않습니다.** train 안에서만 수행하고, 중복에 따른 과적합과 calibration 변화를 독립 validation에서 확인합니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### provenance에는 tree별 표본 규칙이 들어갑니다"
+      },
+      {
+        "type": "text",
+        "body_md": "`random_state`, `bootstrap`, `max_samples`, group split hash, 원본 row ID를 기록합니다. 실제 개인정보 ID 대신 안정된 내부 키를 사용합니다."
+      },
+      {
+        "type": "collapse",
+        "title": "쉽게 풀어보기 — bootstrap을 그대로 재현하려면 seed 말고 무엇을 더 남겨야 하나요",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "재현 가능한 실험은 seed 하나만 적는 것으로 끝나지 않습니다. 데이터 snapshot hash, 행 정렬 규칙, scikit-learn·NumPy version, `n_jobs`, 전처리 artifact까지 고정해야 같은 bootstrap과 같은 예측을 다시 만들 수 있습니다. 원본 row ID는 비식별 내부 key로 manifest에 저장하고 로그에 직접 개인정보를 남기지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "`max_samples<1.0`은 tree마다 뽑는 행 수를 줄여 학습 비용과 tree 다양성을 바꿉니다. 기본값과 다르면 선택 근거, OOB 유효 투표 수, held-out 성능, 집단별 표본 포함률을 모델 카드에 남깁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "프롬프트 입력에는 target 시점, entity key, time column, 누수 금지 열, train cutoff, class·group support를 포함합니다. 출력 schema는 `bootstrap`, `max_samples`, `random_state`, `n_jobs`, OOB 사용 여부와 근거를 필수화하고, LLM이 실제로 측정하지 않은 OOB 점수를 지어내지 못하게 합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "자동 검사는 train row ID 집합과 각 partition의 교집합이 0인지 먼저 확인합니다. 같은 설정을 두 번 실행해 bootstrap 표본·정적 stdout이 같은지 비교하고, warning이나 version drift가 있으면 발행을 멈춥니다. 최종 test는 모델 선택이 끝난 뒤에만 열어 봅니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — bootstrap은 train 안에서 n번 복원추출해 중복과 OOB를 만들며, group·time 경계와 원본 대표성을 대신하지 않습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "다음 절에서는 이렇게 만든 서로 다른 트리들을 **평균했을 때 오차가 왜 줄어드는지**, 그리고 어떤 오차는 평균해도 줄지 않는지를 분산 식으로 다룹니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-bootstrap-samples-intro",
+    "nb-bootstrap-samples-approach",
+    "nb-bootstrap-samples-structure",
+    "nb-bootstrap-samples-prompt",
+    "ml-08-01-bootstrap",
+    "nb-bootstrap-samples-bridge",
+    "ml-08-01-oob-sets",
+    "nb-bootstrap-samples-reading",
+    "nb-bootstrap-samples-pitfalls"
+  ]
+}

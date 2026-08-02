@@ -19,7 +19,7 @@ X_train, X_test, y_train, y_test = train_test_split(
     X, y, test_size=0.2, stratify=y, random_state=42)
 print(f"train={len(y_train)}행 test={len(y_test)}행 (셀과 동일한 분할)")
 
-# 셀이 쓰는 4-fold 프로토콜(9.4·9.6과 같은 cv 객체)로 같은 손잡이를 다시 잽니다.
+# 셀이 쓰는 4-fold 프로토콜(9.4·9.6과 같은 cv 객체)로 같은 설정을 다시 잽니다.
 cv = StratifiedKFold(n_splits=4, shuffle=True, random_state=42)
 
 print()
