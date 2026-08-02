@@ -225,12 +225,18 @@ def load_viz_assets(d: Path, viz: dict[str, Any] | None) -> dict[str, str] | Non
             validate_viz_frames(d, item)
             continue
         asset = item.get("asset")
-        sandbox = item.get("sandbox") or {}
-        attrs = sandbox.get("iframe_attrs", "")
-        if not attrs or "allow-same-origin" in attrs:
-            raise RuntimeError(
-                f"{d.name}/{viz_id}: sandbox 선언 누락 또는 allow-same-origin 금지 위반"
-            )
+        sandbox = item.get("sandbox")
+        if not isinstance(sandbox, dict):
+            raise RuntimeError(f"{d.name}/{viz_id}: sandbox 선언 누락 또는 형식 위반")
+
+        # content-schema §6.3: 저작자는 max_height_px만 선언해도 된다.
+        # iframe_attrs는 렌더러가 allow-scripts로 고정하며 콘텐츠 값은 읽지 않지만,
+        # 남아 있는 레거시 선언이 보안 계약과 정면으로 충돌하는 경우는 계속 반려한다.
+        attrs = sandbox.get("iframe_attrs")
+        if attrs is not None and not isinstance(attrs, str):
+            raise RuntimeError(f"{d.name}/{viz_id}: sandbox.iframe_attrs 형식 위반")
+        if attrs is not None and "allow-same-origin" in attrs.split():
+            raise RuntimeError(f"{d.name}/{viz_id}: allow-same-origin 금지 위반")
         html = (d / "visualizations" / asset).read_text(encoding="utf-8")
         if _VIZ_EXTERNAL_RE.search(html):
             raise RuntimeError(f"{d.name}/{viz_id}: 외부 네트워크 참조 발견(자체완결 위반)")
