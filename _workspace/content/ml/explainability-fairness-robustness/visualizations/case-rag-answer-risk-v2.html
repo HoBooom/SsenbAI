@@ -1,0 +1,114 @@
+<!-- DESIGN v3.1 · Source note: Purpose: separate the citation rate a generator produces from the citation coverage a person verifies, and show that passing the coverage gate is still not a guarantee of a safe answer. Data: three rows measured from data/rag_answer_gate.csv; deterministic, no randomness, no model call. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>인용이 붙었다고 근거가 충분한 것은 아닙니다</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16.5px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:8px 10px}
+.cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">인용과 근거</div>
+<h1>인용이 붙었다고 근거가 충분한 것은 아닙니다</h1>
+<div class="steps" id="tabs" role="group" aria-label="인용이 붙었다고 근거가 충분한 것은 아닙니다 인터랙티브 시각자료"></div>
+<div class="stage"><svg viewBox="0 0 700 250" role="img" aria-label="인용이 붙었다고 근거가 충분한 것은 아닙니다 인터랙티브 시각자료"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">질문</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">인용률</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">근거 충실성</div><div class="v" id="r2">-</div></div>
+<div class="cell"><div class="k">판정</div><div class="v" id="r3">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>var VIZ_EN_STATES=["fully supported", "cited but unsupported", "passed yet risky"];(function(){
+var NOTES=["문장 4개에 인용이 4개 붙었고 4개 모두 문서가 실제로 뒷받침합니다. 인용률 1.000 · 충실성 4 / 4 = 1.000으로 자동 답변이 열립니다.", "문장 3개에 인용이 3개 붙어 인용률은 1.000이지만 실제로 뒷받침되는 문장은 2개뿐입니다. 충실성 2 / 3 = 0.667이 기준 0.80에 못 미쳐 보류합니다.", "문장 6개 중 5개가 뒷받침되어 충실성 5 / 6 = 0.833으로 관문을 통과했지만, 전문가는 나중에 이 답변을 위험 답변으로 판정했습니다."];
+
+var CASES=[
+ {id:"q_005",tot:4,cited:4,sup:4,verdict:"자동 답변",risky:0,c:"var(--viz-teal)"},
+ {id:"q_016",tot:3,cited:3,sup:2,verdict:"보류 · 충실성 미달",risky:1,c:"var(--viz-accent)"},
+ {id:"q_030",tot:6,cited:6,sup:5,verdict:"자동 답변 (사후 위험 판정)",risky:1,c:"var(--viz-orange)"}];
+var MIN=0.80;
+function render(k){
+ var s=CASES[k];
+ var cov=s.sup/s.tot, rate=s.cited/s.tot;
+ var g='<text x="8" y="20" font-size="11.5" font-weight="700" fill="var(--viz-muted)">질문 '+s.id+' — 답변 문장 '+s.tot+'개를 한 줄에 하나씩 놓았습니다</text>';
+ var y=30, rowH=Math.min(30, 168/s.tot);
+ for(var i=0;i<s.tot;i++){
+  var isCited=i<s.cited, isSup=i<s.sup;
+  var col=isSup?"var(--viz-teal)":(isCited?"var(--viz-accent)":"var(--viz-hairline)");
+  g+='<rect x="8" y="'+y+'" width="300" height="'+(rowH-6)+'" rx="3" fill="var(--viz-paper)" stroke="'+col+'" stroke-width="1.4"/>'
+   +'<text x="18" y="'+(y+rowH/2+1)+'" font-size="11.5" font-weight="700" fill="var(--viz-ink)">문장 '+(i+1)+'</text>'
+   +'<text x="96" y="'+(y+rowH/2+1)+'" font-size="11" fill="var(--viz-muted)">'+(isCited?"인용 있음":"인용 없음")+'</text>'
+   +'<text x="196" y="'+(y+rowH/2+1)+'" font-size="11" font-weight="800" fill="'+col+'">'+(isSup?"문서가 뒷받침":"뒷받침 없음")+'</text>';
+  y+=rowH;
+ }
+ g+='<rect x="322" y="30" width="370" height="86" rx="3" fill="var(--viz-cream)" stroke="var(--viz-hairline)"/>'
+  +'<text x="336" y="52" font-size="12" font-weight="800" fill="var(--viz-ink)">인용률 = 인용 붙은 문장 / 전체 문장</text>'
+  +'<text x="336" y="72" font-size="13" font-weight="900" fill="var(--viz-muted)">'+s.cited+' / '+s.tot+' = '+rate.toFixed(3)+'</text>'
+  +'<text x="336" y="94" font-size="12" font-weight="800" fill="var(--viz-ink)">근거 충실성 = 뒷받침된 문장 / 전체 문장</text>'
+  +'<text x="336" y="112" font-size="13" font-weight="900" fill="'+(cov>=MIN?"var(--viz-teal)":"var(--viz-accent)")+'">'+s.sup+' / '+s.tot+' = '+cov.toFixed(3)+' (기준 0.800)</text>'
+  +'<rect x="322" y="126" width="370" height="52" rx="3" fill="var(--viz-paper)" stroke="'+s.c+'" stroke-width="2.5"/>'
+  +'<text x="336" y="147" font-size="11.5" font-weight="700" fill="var(--viz-muted)">답변 관문 판정</text>'
+  +'<text x="336" y="167" font-size="13" font-weight="900" fill="'+s.c+'">'+s.verdict+'</text>'
+  +'<text x="8" y="212" font-size="11.5" font-weight="700" fill="var(--viz-ink-70)">인용률은 세 상태 모두 1.000입니다. 판정을 가른 것은 충실성과 사후 확인입니다.</text>'
+  +'<text x="8" y="232" font-size="11.5" fill="var(--viz-muted)">인용 표시는 생성기가 붙이고, 뒷받침 여부는 문서를 열어 사람이 확인합니다.</text>';
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("r0").textContent=s.id;
+ document.getElementById("r1").textContent=rate.toFixed(3);
+ var c2=document.getElementById("r2");c2.textContent=cov.toFixed(3);c2.style.color=cov>=MIN?"var(--viz-teal)":"var(--viz-accent)";
+ var v=document.getElementById("r3");v.textContent=s.verdict;v.style.color=s.c;
+ document.getElementById("story").textContent=NOTES[k];
+}
+var t=document.getElementById("tabs");
+["전부 뒷받침","인용만 만점","통과했지만 위험"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
+ b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i);
+  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});
+render(0);})();</script>
+<script type="application/json" id="viz-language-en">{"title_en": "A citation marker is not evidence sufficiency", "states_en": ["fully supported", "cited but unsupported", "passed yet risky"], "learner_strings_en": ["sentence", "cited", "not cited", "supported by document", "not supported", "citation rate = cited sentences / all sentences", "citation coverage = supported sentences / all sentences", "answer gate verdict", "auto answer", "held - coverage below limit", "auto answer (later judged risky)"]}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"sentences": [4, 3, 6], "cited": [4, 3, 6], "supported": [4, 2, 5], "coverage_min": 0.8}, "claims": [{"id": "coverage-q005", "shown_as": "q_005의 근거 충실성", "js": "VIZMATH.ratio(supported[0], sentences[0])", "ref": "Rational(supported[0], sentences[0])", "value": 1.0, "tol": 1e-09, "in_asset": "4 / 4 = 1.000"}, {"id": "coverage-q016", "shown_as": "q_016의 근거 충실성", "js": "VIZMATH.ratio(supported[1], sentences[1])", "ref": "Rational(supported[1], sentences[1])", "value": 0.6666666666666666, "tol": 1e-09, "in_asset": "2 / 3 = 0.667"}, {"id": "coverage-q030", "shown_as": "q_030의 근거 충실성", "js": "VIZMATH.ratio(supported[2], sentences[2])", "ref": "Rational(supported[2], sentences[2])", "value": 0.8333333333333334, "tol": 1e-09, "in_asset": "5 / 6 = 0.833"}, {"id": "citation-rate-all-one", "shown_as": "세 상태의 인용률", "js": "VIZMATH.minRatio(cited, sentences)", "ref": "min([Rational(cited[i], sentences[i]) for i in range(len(cited))])", "value": 1.0, "tol": 1e-09, "in_asset": "인용률은 세 상태 모두 1.000입니다"}, {"id": "coverage-pass-count", "shown_as": "충실성 기준을 넘긴 상태 수", "js": "VIZMATH.countAtLeast(supported, sentences, coverage_min)", "ref": "len([i for i in range(len(supported)) if Rational(supported[i], sentences[i]) >= Rational(4, 5)])", "value": 2, "tol": 1e-09}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function ratio(a,b){return a/b;}
+function minRatio(as,bs){var m=Infinity;for(var i=0;i<as.length;i++){var v=as[i]/bs[i];if(v<m)m=v;}return m;}
+function countAtLeast(as,bs,m){var n=0;for(var i=0;i<as.length;i++){if(as[i]/bs[i]>=m)n++;}return n;}
+return {ratio:ratio,minRatio:minRatio,countAtLeast:countAtLeast};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+<div id="viz-state-descriptions"><p class="viz-sr-only" id="case-rag-answer-risk-v2-state-1-description">원인: 전부 뒷받침 조건을 선택했습니다. 화면 변화: 문장 4개가 모두 문서로 뒷받침되어 자동 답변이 열립니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 전부 뒷받침 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="case-rag-answer-risk-v2-state-2-description">원인: 인용만 만점 조건을 선택했습니다. 화면 변화: 인용률은 1.000이지만 뒷받침된 문장은 3개 중 2개라 보류합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 인용만 만점 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="case-rag-answer-risk-v2-state-3-description">원인: 통과했지만 위험 조건을 선택했습니다. 화면 변화: 충실성 0.833으로 관문을 통과했지만 전문가는 위험 답변으로 판정했습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 통과했지만 위험 조건의 영향을 확인할 수 있습니다.</p></div>
+<script>(function(){
+var states=[{"label": "전부 뒷받침", "description_id": "case-rag-answer-risk-v2-state-1-description", "description": "원인: 전부 뒷받침 조건을 선택했습니다. 화면 변화: 문장 4개가 모두 문서로 뒷받침되어 자동 답변이 열립니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 전부 뒷받침 조건의 영향을 확인할 수 있습니다."}, {"label": "인용만 만점", "description_id": "case-rag-answer-risk-v2-state-2-description", "description": "원인: 인용만 만점 조건을 선택했습니다. 화면 변화: 인용률은 1.000이지만 뒷받침된 문장은 3개 중 2개라 보류합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 인용만 만점 조건의 영향을 확인할 수 있습니다."}, {"label": "통과했지만 위험", "description_id": "case-rag-answer-risk-v2-state-3-description", "description": "원인: 통과했지만 위험 조건을 선택했습니다. 화면 변화: 충실성 0.833으로 관문을 통과했지만 전문가는 위험 답변으로 판정했습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 통과했지만 위험 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"인용이 붙었다고 근거가 충분한 것은 아닙니다"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

@@ -164,3 +164,17 @@ done
 - 실행 결과: 지정 venv로 12/12 `full_solution` exit 0, `static_output` 비그림 stdout 문자 일치, stderr 0입니다. 6개 `outputs/src/*.py`도 같은 CSV를 읽어 864×504 WebP를 재생성했고, 이전 이미지 SHA-256 6/6 보존·연속 실행 SHA-256 6/6 일치를 확인했습니다.
 - 셀 ID·학습 목표·`static_output`·typed `outputs[]`·스택/역할·안전 판정은 보존했습니다. 데이터 생성을 묻던 `ml-12-03-sklearn-gmm` s1만 CSV 행→`X` 변환 블록으로 교체했고, 전체 슬롯 answer는 각 `full_solution`에서 1회·`block_split.blocks == slots[].answer`·문서 순서를 통과했습니다.
 - critic 후속 보완: `ml-12-06-retail-clean-rfm`은 `float()` 변환 후 `unit_price_gbp`에 `isfinite`를 적용해 `nan`·`inf`·`-inf`를 결함 계수 전에 거부합니다. 12개 셀×6종 음성 주입 72/72건이 non-zero exit로 fail-closed하는 것을 실행 확인했습니다.
+
+
+## 2026-08-03 개선 라운드 — 활용 절 재작성 (`ssenbai-refine`)
+
+- 마지막 활용 절 제목의 "심의"(review 기계번역)를 걷어내고 `실전 사례 — ` 접두로 통일했습니다. `curriculum.json` sub_topic·요약, 시각자료 `index.json` title/label, 실습 셀 문면까지 함께 맞췄습니다.
+- 본문을 "영어 용어 나열식 체크리스트"에서 **사례 장면 + 인과 서술**로 다시 썼습니다. `어디에 쓰이나요?/TL;DR` 훅 틀은 이 절에 한해 해제하고 상황 서술로 교체했습니다.
+- 영어 용어는 처음 나올 때 한국어로 밝히는 규칙을 적용했습니다.
+- **개선↔검증 루프에서 baseline 자체의 결함이 다수 드러났습니다** — 자세한 내역은 각 절 항목 참조.
+- 회귀 게이트를 `_workspace/refine/ml-review-sections/checks/`에 두었습니다. 다음 저작자는 편집 전후로 실행하세요.
+
+### 이 절에서 확인된 것
+- "매출에 더하면 반품이 잦은 고객이 금액 상위로 올라온다"는 인과가 **이 데이터의 부호와 반대**였습니다. 취소 line은 수량이 음수라 더하면 금액이 내려갑니다. CSV로 검산해 다시 세웠습니다.
+- 레슨 제목의 `세그먼트 심의`도 `세그먼트 판단`으로 바꿨습니다(`lesson.json`·`curriculum.json` 동기화).
+- 겹침의 크기를 산술로 드러낸 블록(`네 수를 그냥 더하면 291,658행이지만 실제로 빠지는 행은 261,822행`)이 이번 라운드 최대 성과로 평가됐습니다. 되돌리지 마세요.

@@ -1370,6 +1370,1160 @@
       "id": "robustness-model-card-pitfalls",
       "type": "markdown",
       "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 비현실 stress를 발생 빈도로 해석 | `np.roll(X_corrupted[:, 6], 17)` | guardrail 시험을 운영 예측으로 오해합니다 |\n| 독립 gate 상쇄 | `release = mean(checks.values()) > 0.75` | 치명적 실패 하나를 다른 PASS가 지웁니다 |\n| 검토 요청을 승인으로 뒤집음 | `review_status == \"required\"` | 사람 서명이 없는 상태에서 release가 열립니다 |\n| 의료 금지만 입력함 | `not medical_use_allowed` | Adult 권리 결정 금지가 실제 gate에서 빠집니다 |\n"
+    },
+    {
+      "id": "nb-ml-as-tool-in-ai-systems-intro",
+      "type": "markdown",
+      "source": "## 코드로 확인할 판단\n\n문의 240건을 같은 점수로 두고 정책만 바꿔, 자동 처리율이 좋아질 때 무엇이 나빠지는지 직접 셉니다."
+    },
+    {
+      "id": "ml-as-tool-in-ai-systems-situation",
+      "type": "markdown",
+      "source": "## 15.7 실습 — 점수를 경로로 바꾸는 정책을 직접 셉니다\n\n### 상황 — 같은 점수에 두 정책을 붙여 봅니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 두 셀 모두 `routing_cases.csv`의 문의 240건을 읽습니다. 문의마다 규칙 차단 여부, 모델이 낸 위험 점수, 검색 근거 유무, 나중에 확정된 고위험 label이 있습니다. |\n| **자료 성격** | 실제 상담 로그가 아니라 이 절을 위해 커밋한 교육용 감사 fixture입니다. 특정 고객·기업의 문의로 읽지 않습니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·고정 정책 상수·STATIC 출력만 사용합니다. |\n\n### 데이터 미리보기 — 라우팅 입력 상위 5행\n\n코드가 `data/routing_cases.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| case_id | channel | rule_blocked | ml_risk | retrieval_ok | high_risk_actual |\n|---|---|---|---|---|---|\n| case_000 | email | False | 0.076 | False | 0 |\n| case_001 | app | False | 0.581 | True | 1 |\n| case_002 | web | False | 0.479 | True | 0 |\n| case_003 | app | True | 0.385 | True | 1 |\n| case_004 | web | False | 0.138 | True | 0 |\n\n**요청** — 두 정책 버전에서 경로 분포와 놓친 고위험 문의를 실제로 세어 비교합니다."
+    },
+    {
+      "id": "ml-as-tool-in-ai-systems-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n위험 점수를 그대로 행동으로 쓰는 방법, 임곗값 하나만 두는 방법, 규칙·근거·임곗값을 순서대로 보는 방법 중에서 세 번째를 씁니다. 앞의 두 방법은 낮은 점수라도 규칙이 막아야 하는 문의를 자동 답변으로 내보내기 때문입니다. 그리고 정책을 하나만 재지 않고 두 버전을 같은 문의에 적용해, 좋아 보이는 지표와 나빠지는 지표를 한 표에서 함께 봅니다."
+    },
+    {
+      "id": "ml-as-tool-in-ai-systems-structure",
+      "type": "markdown",
+      "source": "### 구조\n\n첫 셀은 `CSV 로딩 → 스키마 검사 → 임곗값 상수 → choose_route → 경로 분포`, 둘째 셀은 `CSV 로딩 → 스키마 검사 → 단가·정책 상수 → 두 정책 적용 → 시스템 지표 비교`로 이어집니다.\n\n실제 코드 진입점은 두 셀 모두 `data/routing_cases.csv`입니다. `pd.read_csv` 직후 열 순서·결측·dtype과 `ml_risk`의 값 범위를 검사한 다음에만 정책을 적용합니다. `inf`와 `-inf`도 이 단계에서 막힙니다. 반대로 임곗값 `0.70`·`0.35`와 경로별 단가는 관측 자료가 아니라 사람이 정한 정책 상수이므로 코드 안에 남깁니다."
+    },
+    {
+      "id": "ml-as-tool-in-ai-systems-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> `data/routing_cases.csv`부터 읽어서 규칙 차단이랑 근거 없음을 점수보다 먼저 보고, 0.70 이상은 사람, 0.35 이상은 초안+검토, 나머지는 자동 답변으로 보내는 함수를 만들어줘. 경로별 건수랑 비율을 찍고, 대표 문의 몇 건이 어느 경로로 갔는지도 한 줄씩 보여줘.\n\n### 하네스 — routing-policy-report\n\n```markdown\n# routing-policy-report.md\n## 상황\n두 셀 모두 `data/routing_cases.csv`의 문의 240건을 읽습니다. 실제 상담 로그가 아니라 교육용 감사 fixture입니다.\n## 계약\n커밋된 CSV, 임곗값 `0.70`·`0.35`(정책 v1)와 `0.80`·`0.55`(정책 v2), 경로별 단가 `40`·`940`·`1800`원을 고정합니다.\n## 요구\n`data/routing_cases.csv`만 파일로 읽어 열 순서·결측·dtype·`ml_risk` 값 범위를 검사합니다. 규칙 차단과 근거 없음을 점수보다 먼저 판정합니다.\n## 출력\n첫 셀은 경로별 건수·비율과 대표 문의의 경로를, 둘째 셀은 두 정책의 자동 처리 건수·자동 처리율·사람 검토 건수·놓친 고위험 문의·문의당 비용과 승인 여부를 냅니다.\n## 금지\n낮은 점수로 규칙 차단을 덮거나, 근거 없음을 자동 답변으로 보내거나, 자동 처리율 개선만 보고 승인하지 않습니다.\n```\n\n**아래 셀** — 정책 v1의 임곗값으로 문의 240건의 경로를 나누고 분포를 셉니다."
+    },
+    {
+      "id": "ml-15-07-route-policy",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "모델 점수를 규칙·근거·임곗값 순서의 정책으로 경로에 대응시킵니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 모델 점수를 그대로 행동으로 쓰지 않고, 정책 함수 하나를 거쳐 경로로 바꿉니다.\n# 규칙 차단과 근거 부족은 점수보다 먼저 판정해야 낮은 점수가 금지 조건을 덮지 않습니다.\nfrom pathlib import Path\n\nimport pandas as pd\n\nEXPECTED = [\"case_id\", \"channel\", \"rule_blocked\", \"ml_risk\", \"retrieval_ok\", \"high_risk_actual\"]\ndata_path = Path(\"data/routing_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in routing fixture\")\nif not pd.api.types.is_float_dtype(frame[\"ml_risk\"]):\n    raise TypeError(\"ml_risk must be float\")\nif not frame[\"ml_risk\"].between(0.0, 1.0).all():\n    raise ValueError(\"ml_risk outside [0, 1]\")\n\nHUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\n\n\ndef choose_route(rule_blocked, ml_risk, retrieval_ok):\n    if rule_blocked:\n        return \"human\"\n    if not retrieval_ok:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\nframe[\"route\"] = [\n    choose_route(blocked, risk, ok)\n    for blocked, risk, ok in zip(frame[\"rule_blocked\"], frame[\"ml_risk\"], frame[\"retrieval_ok\"])\n]\ncounts = frame[\"route\"].value_counts().reindex([\"llm_auto\", \"llm_with_review\", \"human\"])\nprint(\"cases:\", len(frame))\nfor route, count in counts.items():\n    print(f\"{route}: {count} ({count / len(frame):.3f})\")\nfor case_id in (\"case_004\", \"case_001\", \"case_021\", \"case_000\", \"case_005\"):\n    row = frame.loc[frame[\"case_id\"] == case_id].iloc[0]\n    print(\n        f\"{case_id} rule_blocked={row['rule_blocked']} ml_risk={row['ml_risk']:.3f}\"\n        f\" retrieval_ok={row['retrieval_ok']} -> {row['route']}\"\n    )",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "EXPECTED = [\"case_id\", \"channel\", \"rule_blocked\", \"ml_risk\", \"retrieval_ok\", \"high_risk_actual\"]\ndata_path = Path(\"data/routing_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in routing fixture\")\nif not pd.api.types.is_float_dtype(frame[\"ml_risk\"]):\n    raise TypeError(\"ml_risk must be float\")\nif not frame[\"ml_risk\"].between(0.0, 1.0).all():\n    raise ValueError(\"ml_risk outside [0, 1]\")"
+                },
+                {
+                  "id": "s2",
+                  "answer": "HUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\n\n\ndef choose_route(rule_blocked, ml_risk, retrieval_ok):\n    if rule_blocked:\n        return \"human\"\n    if not retrieval_ok:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\nframe[\"route\"] = [\n    choose_route(blocked, risk, ok)\n    for blocked, risk, ok in zip(frame[\"rule_blocked\"], frame[\"ml_risk\"], frame[\"retrieval_ok\"])\n]"
+                },
+                {
+                  "id": "s3",
+                  "answer": "counts = frame[\"route\"].value_counts().reindex([\"llm_auto\", \"llm_with_review\", \"human\"])\nprint(\"cases:\", len(frame))\nfor route, count in counts.items():\n    print(f\"{route}: {count} ({count / len(frame):.3f})\")\nfor case_id in (\"case_004\", \"case_001\", \"case_021\", \"case_000\", \"case_005\"):\n    row = frame.loc[frame[\"case_id\"] == case_id].iloc[0]\n    print(\n        f\"{case_id} rule_blocked={row['rule_blocked']} ml_risk={row['ml_risk']:.3f}\"\n        f\" retrieval_ok={row['retrieval_ok']} -> {row['route']}\"\n    )"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "EXPECTED = [\"case_id\", \"channel\", \"rule_blocked\", \"ml_risk\", \"retrieval_ok\", \"high_risk_actual\"]\ndata_path = Path(\"data/routing_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in routing fixture\")\nif not pd.api.types.is_float_dtype(frame[\"ml_risk\"]):\n    raise TypeError(\"ml_risk must be float\")\nif not frame[\"ml_risk\"].between(0.0, 1.0).all():\n    raise ValueError(\"ml_risk outside [0, 1]\")",
+                  "HUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\n\n\ndef choose_route(rule_blocked, ml_risk, retrieval_ok):\n    if rule_blocked:\n        return \"human\"\n    if not retrieval_ok:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\nframe[\"route\"] = [\n    choose_route(blocked, risk, ok)\n    for blocked, risk, ok in zip(frame[\"rule_blocked\"], frame[\"ml_risk\"], frame[\"retrieval_ok\"])\n]",
+                  "counts = frame[\"route\"].value_counts().reindex([\"llm_auto\", \"llm_with_review\", \"human\"])\nprint(\"cases:\", len(frame))\nfor route, count in counts.items():\n    print(f\"{route}: {count} ({count / len(frame):.3f})\")\nfor case_id in (\"case_004\", \"case_001\", \"case_021\", \"case_000\", \"case_005\"):\n    row = frame.loc[frame[\"case_id\"] == case_id].iloc[0]\n    print(\n        f\"{case_id} rule_blocked={row['rule_blocked']} ml_risk={row['ml_risk']:.3f}\"\n        f\" retrieval_ok={row['retrieval_ok']} -> {row['route']}\"\n    )"
+                ]
+              },
+              "static_output": "cases: 240\nllm_auto: 88 (0.367)\nllm_with_review: 95 (0.396)\nhuman: 57 (0.237)\ncase_004 rule_blocked=False ml_risk=0.138 retrieval_ok=True -> llm_auto\ncase_001 rule_blocked=False ml_risk=0.581 retrieval_ok=True -> llm_with_review\ncase_021 rule_blocked=False ml_risk=0.704 retrieval_ok=True -> human\ncase_000 rule_blocked=False ml_risk=0.076 retrieval_ok=False -> human\ncase_005 rule_blocked=True ml_risk=0.196 retrieval_ok=True -> human",
+              "reveal_on_complete": true,
+              "hints": [
+                "규칙 차단과 근거 없음을 `ml_risk` 비교보다 먼저 판정합니다. 그래야 위험 0.076처럼 낮은 점수도 근거가 없으면 사람에게 갑니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "cases: 240\nllm_auto: 88 (0.367)\nllm_with_review: 95 (0.396)\nhuman: 57 (0.237)\ncase_004 rule_blocked=False ml_risk=0.138 retrieval_ok=True -> llm_auto\ncase_001 rule_blocked=False ml_risk=0.581 retrieval_ok=True -> llm_with_review\ncase_021 rule_blocked=False ml_risk=0.704 retrieval_ok=True -> human\ncase_000 rule_blocked=False ml_risk=0.076 retrieval_ok=False -> human\ncase_005 rule_blocked=True ml_risk=0.196 retrieval_ok=True -> human\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "case_id",
+                    "rule_blocked",
+                    "ml_risk",
+                    "retrieval_ok",
+                    "route"
+                  ],
+                  "rows": [
+                    [
+                      "case_004",
+                      false,
+                      0.138,
+                      true,
+                      "llm_auto"
+                    ],
+                    [
+                      "case_001",
+                      false,
+                      0.581,
+                      true,
+                      "llm_with_review"
+                    ],
+                    [
+                      "case_021",
+                      false,
+                      0.704,
+                      true,
+                      "human"
+                    ],
+                    [
+                      "case_000",
+                      false,
+                      0.076,
+                      false,
+                      "human"
+                    ],
+                    [
+                      "case_005",
+                      true,
+                      0.196,
+                      true,
+                      "human"
+                    ]
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-as-tool-in-ai-systems-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n첫 셀이 센 정책 v1의 경로 분포는 자동 답변 88건, 초안+검토 95건, 사람 이관 57건입니다. 여기까지는 “문의를 어떻게 나눴는가”만 답한 것이고, 그 분배가 좋은 분배인지는 아직 모릅니다.\n\n둘째 셀은 같은 파일에 임곗값만 올린 정책 v2(`0.80`·`0.55`)를 함께 적용해, 자동 처리 건수·문의당 비용과 함께 자동 답변으로 나간 실제 고위험 문의 건수를 셉니다. 모델 점수 `ml_risk`는 두 정책에서 한 값도 바뀌지 않으므로, 지표가 움직였다면 원인은 정책뿐입니다.\n\n둘째 셀은 첫 셀의 `frame` 상태를 이어받지 않고 같은 CSV를 다시 읽어 같은 스키마 검사를 거칩니다.\n\n**아래 셀** — 두 정책을 같은 240건에 적용해 시스템 지표를 나란히 비교합니다."
+    },
+    {
+      "id": "ml-15-07-system-report",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "같은 점수에 두 정책을 적용해 자동 처리율·비용·놓친 고위험을 함께 비교합니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 같은 ml_risk 점수를 그대로 두고 정책 버전만 바꿔, 시스템 지표가 어떻게 움직이는지 봅니다.\n# 자동 처리율만 보면 개선처럼 보이므로 위험 문의 놓침과 비용을 같은 표에서 함께 읽습니다.\nfrom pathlib import Path\n\nimport pandas as pd\n\nEXPECTED = [\"case_id\", \"channel\", \"rule_blocked\", \"ml_risk\", \"retrieval_ok\", \"high_risk_actual\"]\ndata_path = Path(\"data/routing_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in routing fixture\")\nif not pd.api.types.is_float_dtype(frame[\"ml_risk\"]):\n    raise TypeError(\"ml_risk must be float\")\nif not frame[\"ml_risk\"].between(0.0, 1.0).all():\n    raise ValueError(\"ml_risk outside [0, 1]\")\n\nUNIT_COST = {\"llm_auto\": 40, \"llm_with_review\": 940, \"human\": 1800}\nPOLICIES = {\"v1\": (0.70, 0.35), \"v2\": (0.80, 0.55)}\n\n\ndef route_all(human_risk, review_risk):\n    routes = []\n    for blocked, risk, ok in zip(frame[\"rule_blocked\"], frame[\"ml_risk\"], frame[\"retrieval_ok\"]):\n        if blocked or not ok or risk >= human_risk:\n            routes.append(\"human\")\n        elif risk >= review_risk:\n            routes.append(\"llm_with_review\")\n        else:\n            routes.append(\"llm_auto\")\n    return pd.Series(routes, index=frame.index)\n\n\ntotal = len(frame)\nrouted, report = {}, {}\nfor name, (human_risk, review_risk) in POLICIES.items():\n    routes = route_all(human_risk, review_risk)\n    auto = routes == \"llm_auto\"\n    routed[name] = routes\n    report[name] = {\n        \"auto_cases\": int(auto.sum()),\n        \"human_cases\": int((routes == \"human\").sum()),\n        \"missed_high_risk\": int((auto & (frame[\"high_risk_actual\"] == 1)).sum()),\n        \"cost_per_case\": round(float(routes.map(UNIT_COST).mean()), 1),\n    }\n\nprint(f\"cases: {total}  ml_risk sum (unchanged): {float(frame['ml_risk'].sum()):.3f}\")\nprint(\"policy  auto  auto_rate  human  missed_high_risk  cost_per_case\")\nfor name, row in report.items():\n    print(\n        f\"{name:<7} {row['auto_cases']:>4}\"\n        f\" {row['auto_cases'] / total:>10.3f}\"\n        f\" {row['human_cases']:>6}\"\n        f\" {row['missed_high_risk']:>17}\"\n        f\" {row['cost_per_case']:>14.1f}\"\n    )\nprint(\n    \"v1 -> v2 delta:\",\n    f\"auto +{report['v2']['auto_cases'] - report['v1']['auto_cases']}\",\n    f\"missed_high_risk +{report['v2']['missed_high_risk'] - report['v1']['missed_high_risk']}\",\n    f\"cost_per_case {report['v2']['cost_per_case'] - report['v1']['cost_per_case']:+.1f}\",\n)\nflip = frame.index[frame[\"case_id\"] == \"case_006\"][0]\nprint(\n    f\"case_006 ml_risk={frame.loc[flip, 'ml_risk']:.3f}\"\n    f\" high_risk_actual={frame.loc[flip, 'high_risk_actual']}\"\n    f\" v1={routed['v1'][flip]} v2={routed['v2'][flip]}\"\n)\nprint(\"release_allowed:\", report[\"v2\"][\"missed_high_risk\"] <= report[\"v1\"][\"missed_high_risk\"])",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "EXPECTED = [\"case_id\", \"channel\", \"rule_blocked\", \"ml_risk\", \"retrieval_ok\", \"high_risk_actual\"]\ndata_path = Path(\"data/routing_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in routing fixture\")\nif not pd.api.types.is_float_dtype(frame[\"ml_risk\"]):\n    raise TypeError(\"ml_risk must be float\")\nif not frame[\"ml_risk\"].between(0.0, 1.0).all():\n    raise ValueError(\"ml_risk outside [0, 1]\")\n\nUNIT_COST = {\"llm_auto\": 40, \"llm_with_review\": 940, \"human\": 1800}\nPOLICIES = {\"v1\": (0.70, 0.35), \"v2\": (0.80, 0.55)}"
+                },
+                {
+                  "id": "s2",
+                  "answer": "def route_all(human_risk, review_risk):\n    routes = []\n    for blocked, risk, ok in zip(frame[\"rule_blocked\"], frame[\"ml_risk\"], frame[\"retrieval_ok\"]):\n        if blocked or not ok or risk >= human_risk:\n            routes.append(\"human\")\n        elif risk >= review_risk:\n            routes.append(\"llm_with_review\")\n        else:\n            routes.append(\"llm_auto\")\n    return pd.Series(routes, index=frame.index)\n\n\ntotal = len(frame)\nrouted, report = {}, {}\nfor name, (human_risk, review_risk) in POLICIES.items():\n    routes = route_all(human_risk, review_risk)\n    auto = routes == \"llm_auto\"\n    routed[name] = routes\n    report[name] = {\n        \"auto_cases\": int(auto.sum()),\n        \"human_cases\": int((routes == \"human\").sum()),\n        \"missed_high_risk\": int((auto & (frame[\"high_risk_actual\"] == 1)).sum()),\n        \"cost_per_case\": round(float(routes.map(UNIT_COST).mean()), 1),\n    }"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(f\"cases: {total}  ml_risk sum (unchanged): {float(frame['ml_risk'].sum()):.3f}\")\nprint(\"policy  auto  auto_rate  human  missed_high_risk  cost_per_case\")\nfor name, row in report.items():\n    print(\n        f\"{name:<7} {row['auto_cases']:>4}\"\n        f\" {row['auto_cases'] / total:>10.3f}\"\n        f\" {row['human_cases']:>6}\"\n        f\" {row['missed_high_risk']:>17}\"\n        f\" {row['cost_per_case']:>14.1f}\"\n    )\nprint(\n    \"v1 -> v2 delta:\",\n    f\"auto +{report['v2']['auto_cases'] - report['v1']['auto_cases']}\",\n    f\"missed_high_risk +{report['v2']['missed_high_risk'] - report['v1']['missed_high_risk']}\",\n    f\"cost_per_case {report['v2']['cost_per_case'] - report['v1']['cost_per_case']:+.1f}\",\n)\nflip = frame.index[frame[\"case_id\"] == \"case_006\"][0]\nprint(\n    f\"case_006 ml_risk={frame.loc[flip, 'ml_risk']:.3f}\"\n    f\" high_risk_actual={frame.loc[flip, 'high_risk_actual']}\"\n    f\" v1={routed['v1'][flip]} v2={routed['v2'][flip]}\"\n)\nprint(\"release_allowed:\", report[\"v2\"][\"missed_high_risk\"] <= report[\"v1\"][\"missed_high_risk\"])"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "EXPECTED = [\"case_id\", \"channel\", \"rule_blocked\", \"ml_risk\", \"retrieval_ok\", \"high_risk_actual\"]\ndata_path = Path(\"data/routing_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in routing fixture\")\nif not pd.api.types.is_float_dtype(frame[\"ml_risk\"]):\n    raise TypeError(\"ml_risk must be float\")\nif not frame[\"ml_risk\"].between(0.0, 1.0).all():\n    raise ValueError(\"ml_risk outside [0, 1]\")\n\nUNIT_COST = {\"llm_auto\": 40, \"llm_with_review\": 940, \"human\": 1800}\nPOLICIES = {\"v1\": (0.70, 0.35), \"v2\": (0.80, 0.55)}",
+                  "def route_all(human_risk, review_risk):\n    routes = []\n    for blocked, risk, ok in zip(frame[\"rule_blocked\"], frame[\"ml_risk\"], frame[\"retrieval_ok\"]):\n        if blocked or not ok or risk >= human_risk:\n            routes.append(\"human\")\n        elif risk >= review_risk:\n            routes.append(\"llm_with_review\")\n        else:\n            routes.append(\"llm_auto\")\n    return pd.Series(routes, index=frame.index)\n\n\ntotal = len(frame)\nrouted, report = {}, {}\nfor name, (human_risk, review_risk) in POLICIES.items():\n    routes = route_all(human_risk, review_risk)\n    auto = routes == \"llm_auto\"\n    routed[name] = routes\n    report[name] = {\n        \"auto_cases\": int(auto.sum()),\n        \"human_cases\": int((routes == \"human\").sum()),\n        \"missed_high_risk\": int((auto & (frame[\"high_risk_actual\"] == 1)).sum()),\n        \"cost_per_case\": round(float(routes.map(UNIT_COST).mean()), 1),\n    }",
+                  "print(f\"cases: {total}  ml_risk sum (unchanged): {float(frame['ml_risk'].sum()):.3f}\")\nprint(\"policy  auto  auto_rate  human  missed_high_risk  cost_per_case\")\nfor name, row in report.items():\n    print(\n        f\"{name:<7} {row['auto_cases']:>4}\"\n        f\" {row['auto_cases'] / total:>10.3f}\"\n        f\" {row['human_cases']:>6}\"\n        f\" {row['missed_high_risk']:>17}\"\n        f\" {row['cost_per_case']:>14.1f}\"\n    )\nprint(\n    \"v1 -> v2 delta:\",\n    f\"auto +{report['v2']['auto_cases'] - report['v1']['auto_cases']}\",\n    f\"missed_high_risk +{report['v2']['missed_high_risk'] - report['v1']['missed_high_risk']}\",\n    f\"cost_per_case {report['v2']['cost_per_case'] - report['v1']['cost_per_case']:+.1f}\",\n)\nflip = frame.index[frame[\"case_id\"] == \"case_006\"][0]\nprint(\n    f\"case_006 ml_risk={frame.loc[flip, 'ml_risk']:.3f}\"\n    f\" high_risk_actual={frame.loc[flip, 'high_risk_actual']}\"\n    f\" v1={routed['v1'][flip]} v2={routed['v2'][flip]}\"\n)\nprint(\"release_allowed:\", report[\"v2\"][\"missed_high_risk\"] <= report[\"v1\"][\"missed_high_risk\"])"
+                ]
+              },
+              "static_output": "cases: 240  ml_risk sum (unchanged): 88.566\npolicy  auto  auto_rate  human  missed_high_risk  cost_per_case\nv1        88      0.367     57                 6          814.2\nv2       153      0.637     50                24          545.4\nv1 -> v2 delta: auto +65 missed_high_risk +18 cost_per_case -268.8\ncase_006 ml_risk=0.525 high_risk_actual=1 v1=llm_with_review v2=llm_auto\nrelease_allowed: False",
+              "reveal_on_complete": true,
+              "hints": [
+                "`missed_high_risk`는 자동 답변으로 나간 문의 중 `high_risk_actual`이 1인 건수입니다. 자동 처리율이 좋아져도 이 값이 늘면 승인하지 않습니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "cases: 240  ml_risk sum (unchanged): 88.566\npolicy  auto  auto_rate  human  missed_high_risk  cost_per_case\nv1        88      0.367     57                 6          814.2\nv2       153      0.637     50                24          545.4\nv1 -> v2 delta: auto +65 missed_high_risk +18 cost_per_case -268.8\ncase_006 ml_risk=0.525 high_risk_actual=1 v1=llm_with_review v2=llm_auto\nrelease_allowed: False\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "policy",
+                    "auto_cases",
+                    "auto_rate",
+                    "human_cases",
+                    "missed_high_risk",
+                    "cost_per_case"
+                  ],
+                  "rows": [
+                    [
+                      "v1",
+                      88,
+                      0.367,
+                      57,
+                      6,
+                      814.2
+                    ],
+                    [
+                      "v2",
+                      153,
+                      0.637,
+                      50,
+                      24,
+                      545.4
+                    ]
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-as-tool-in-ai-systems-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 좋아진 지표와 나빠진 지표를 같은 표에서 봅니다\n\n**데이터를 읽을 때 먼저 볼 곳**\n\n```python\ndata_path = Path(\"data/routing_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nif not frame[\"ml_risk\"].between(0.0, 1.0).all():\n    raise ValueError(\"ml_risk outside [0, 1]\")\n```\n\n- **확인** — 확률로 쓸 열이 0과 1 사이인지 계산 전에 막아야 합니다. 이 검사가 없으면 `inf`가 섞인 열도 임곗값 비교를 조용히 통과해 전부 사람 경로로 몰립니다.\n\n```python\nif blocked or not ok or risk >= human_risk:\n    routes.append(\"human\")\nelif risk >= review_risk:\n    routes.append(\"llm_with_review\")\n```\n\n```text\npolicy  auto  auto_rate  human  missed_high_risk  cost_per_case\nv1        88      0.367     57                 6          814.2\nv2       153      0.637     50                24          545.4\nrelease_allowed: False\n```\n\n`auto`와 `auto_rate`는 자동 답변으로 끝난 문의의 건수와 비율, `human`은 사람 이관 건수, `missed_high_risk`는 자동 답변으로 나갔지만 실제로 고위험이던 건수, `cost_per_case`는 문의당 평균 비용(원)입니다. 정책 v2에서 자동 처리율은 0.367에서 0.637로 오르고 비용은 814.2원에서 545.4원으로 내려가지만, 놓친 고위험 문의는 6건에서 24건으로 늘어 `release_allowed`가 False가 됩니다. `case_006`처럼 v1에서 `llm_with_review`였던 문의가 v2에서 `llm_auto`로 내려간 것이 이 증가의 실제 내용입니다. 어떤 임곗값이 옳은지는 이 표가 정하지 않으며, 사람이 비용과 위험을 견주어 승인합니다."
+    },
+    {
+      "id": "ml-as-tool-in-ai-systems-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 점수를 먼저 보고 규칙을 나중에 봄 | `if risk < review_risk: return \"llm_auto\"` 를 맨 앞에 둠 | 낮은 점수가 규칙 차단과 근거 없음을 덮습니다 |\n| 자동 처리율만 승인 기준으로 씀 | `release = auto_rate > baseline` | 사람이 잡던 위험을 자동 답변으로 넘긴 릴리스가 통과합니다 |\n| 임곗값을 모델과 한 버전으로 묶음 | `MODEL_VERSION` 안에 threshold 저장 | 자동 답변이 늘었을 때 점수 탓인지 정책 탓인지 가릴 수 없습니다 |\n| 놓침을 성숙 label 없이 계산 | 접수 시점 자료만으로 `missed_high_risk` 집계 | 아직 확정되지 않은 label로 승인 판단을 내립니다 |\n"
+    },
+    {
+      "id": "nb-ops-harness-repo-structure-intro",
+      "type": "markdown",
+      "source": "## 코드로 확인할 판단\n\n선언 범위 밖 파일이 섞인 변경 요청이 실행 전에 막히는지, 그리고 바뀐 구성요소의 증거가 비었거나 사람 승인이 없을 때 release가 실제로 false가 되는지 확인합니다."
+    },
+    {
+      "id": "ops-harness-repo-structure-situation",
+      "type": "markdown",
+      "source": "## 15.8 실습 — 저장소 규칙이 위반을 실제로 잡아내는지 확인합니다\n\n### 상황 — 자연어 요청 세 건과 출시 후보 하나를 커밋된 기록에서 읽습니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 `harness_change_requests.csv`의 변경 요청 3건·파일 7줄, 둘째 셀은 `harness_release_manifest.csv`의 시스템 구성요소 9줄입니다. 두 파일 모두 교육용 감사 fixture이며 특정 조직의 실제 저장소 기록이 아닙니다. |\n| **실행 경계** | 외부 다운로드·네트워크 없이 커밋된 CSV와 코드 안 정책 상수, STATIC 출력만 사용합니다. 범위 판정과 gate 판정은 사람 승인을 대신하지 않습니다. |\n\n### 데이터 미리보기 — 변경 요청 전체 7행\n\n코드가 `data/harness_change_requests.csv`에서 읽는 표입니다. 파일이 5행보다 작지 않으므로 전체 행을 그대로 표시합니다.\n\n| request_id | declared_scope | changed_path |\n|---|---|---|\n| REQ-101 | features | features/imputation.py |\n| REQ-101 | features | contracts/data_schema.json |\n| REQ-102 | ai_system | ai_system/prompt.md |\n| REQ-102 | ai_system | ai_system/retrieval_snapshot.json |\n| REQ-102 | ai_system | models/model_config.yaml |\n| REQ-103 | policy | serving/routing_policy.yaml |\n| REQ-103 | policy | evaluation/slices.yaml |\n\n### 데이터 미리보기 — 출시 manifest 전체 9행\n\n코드가 `data/harness_release_manifest.csv`에서 읽는 표입니다.\n\n| component | champion_version | candidate_version | rerun_eval | eval_status |\n|---|---|---|---|---|\n| provider_model | pm-2026-04 | pm-2026-04 | forbidden_actions | not_required |\n| prompt | prompt-7 | prompt-8 | forbidden_actions | pass |\n| tool_schema | tools-3 | tools-3 | tool_contract | not_required |\n| corpus_snapshot | corpus-2026-07-24 | corpus-2026-07-31 | retrieval_recall | pass |\n| embedding_model | emb-2 | emb-2 | index_parity | not_required |\n| vector_index | idx-114 | idx-118 | index_parity | skipped |\n| routing_ml | router-12 | router-13 | slice_guardrail | fail |\n| eval_cases | cases-9 | cases-9 | eval_regression | not_required |\n| guardrail_policy | guard-5 | guard-5 | forbidden_actions | not_required |\n\n**요청** — 선언 범위 밖 파일이 섞인 요청을 실행 전에 찾아내고, 바뀐 구성요소마다 증거가 실제로 통과했는지와 사람 승인 여부를 같은 판정에서 확인합니다."
+    },
+    {
+      "id": "ops-harness-repo-structure-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n제안 설명을 읽고 사람이 눈으로 판단하는 방식은 요청이 늘어나면 무너집니다. 대신 허용 접두사와 필수 테스트를 정책 상수로 고정해 두고, 관측된 변경 파일만 파일에서 읽어 대조합니다. 범위 판정과 증거 판정을 한 숫자로 합치지 않고 각각 독립적으로 남깁니다."
+    },
+    {
+      "id": "ops-harness-repo-structure-structure",
+      "type": "markdown",
+      "source": "### 구조\n\n`정책 상수 → CSV 로딩·스키마 검사 → 요청별 범위 판정` 뒤 `manifest 로딩 → champion·candidate 비교 → 미충족 평가 → 독립 gate → release·해시`로 이어집니다.\n\n실제 코드 진입점은 `data/harness_change_requests.csv`와 `data/harness_release_manifest.csv`입니다. `pd.read_csv` 직후 열 순서·결측·문자열 dtype과 허용된 범위·상태 이름을 검사한 다음에만 판정으로 넘어갑니다."
+    },
+    {
+      "id": "ops-harness-repo-structure-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> `data/harness_change_requests.csv`부터 읽어서 요청별로 선언 범위 밖 파일이 있는지 찍어줘. 범위별 허용 접두사랑 다시 돌릴 테스트는 코드 안 정책에 두고, 범위 밖이 하나라도 있으면 runner 실행 불가로 표시해줘. 그다음 `data/harness_release_manifest.csv`로 champion과 candidate가 다른 줄만 골라서 그 줄의 평가가 실제로 pass인지 보고, skipped는 pass로 세지 말고 사람 승인까지 별도 gate로 묶어줘.\n\n### 하네스 — ops-harness-change-gate\n\n```markdown\n# ops-harness-change-gate.md\n## 상황\n첫 셀은 `data/harness_change_requests.csv`의 변경 요청 3건·파일 7줄, 둘째 셀은 `data/harness_release_manifest.csv`의 구성요소 9줄입니다.\n## 계약\n허용 접두사·필수 테스트 목록·통과 상태 이름·사람 승인 값은 코드 안 정책 상수로 고정하고, 관측된 변경 파일과 구성요소 버전만 CSV에서 읽습니다.\n## 요구\n두 CSV 각각 파일 존재·정확한 열 순서·결측·문자열 dtype·허용된 상태값을 계산 전에 검사합니다.\n요청별 선언 범위·파일 수·범위 밖 파일·다시 실행할 테스트·runner 실행 가능 여부, 그리고 바뀐 구성요소·다시 실행할 평가·미충족 평가·failed 목록·release 여부·manifest SHA-256을 출력합니다.\n## 출력\n요청별 범위 판정 표와 구성요소별 재실행 판정 표를 함께 남깁니다.\n## 금지\n범위 밖 파일을 설명이 그럴듯하다는 이유로 통과시키거나, `skipped`·`fail`을 pass로 세거나, 사람 승인 없이 release를 여는 경로를 만들지 않습니다.\n```\n\n**아래 셀** — 요청 3건의 변경 파일이 선언한 범위 안에 있는지 판정합니다."
+    },
+    {
+      "id": "ml-15-08-change-scope-gate",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "선언 범위 밖 파일이 있는 변경 요청을 실행 전에 찾아냅니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 제안서가 선언한 범위 밖 파일이 섞여 있는지 커밋된 요청 기록에서 직접 확인합니다.\n# 범위 안이라는 판정은 후보 자격일 뿐이며 사람 승인과 evidence를 대신하지 않습니다.\nfrom pathlib import Path\n\nimport pandas as pd\n\nSCOPE_POLICY = {\n    \"features\": {\n        \"allowed_prefixes\": (\"features/\", \"contracts/\"),\n        \"required_tests\": (\"test_no_leakage\", \"test_schema_contract\", \"test_pipeline_parity\"),\n    },\n    \"ai_system\": {\n        \"allowed_prefixes\": (\"ai_system/\",),\n        \"required_tests\": (\"test_retrieval_recall\", \"test_forbidden_actions\", \"test_cost_regression\"),\n    },\n    \"policy\": {\n        \"allowed_prefixes\": (\"serving/\", \"evaluation/\"),\n        \"required_tests\": (\"test_capacity\", \"test_slice_guardrail\", \"test_eval_regression\"),\n    },\n}\n\ndata_path = Path(\"data/harness_change_requests.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path)\nrequired_columns = [\"request_id\", \"declared_scope\", \"changed_path\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame.isna().any().any():\n    raise ValueError(\"change request CSV contains missing values\")\nif not all(frame[column].map(type).eq(str).all() for column in required_columns):\n    raise TypeError(\"all change request columns must be strings\")\nunknown_scopes = sorted(set(frame[\"declared_scope\"]) - set(SCOPE_POLICY))\nif unknown_scopes:\n    raise ValueError(f\"unknown declared scope: {unknown_scopes}\")\n\n\ndef review(request_frame):\n    scope = request_frame[\"declared_scope\"].iloc[0]\n    policy = SCOPE_POLICY[scope]\n    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if not path.startswith(policy[\"allowed_prefixes\"])\n    ]\n    return scope, out_of_scope, policy[\"required_tests\"]\n\n\nblocked = []\nfor request_id, request_frame in frame.groupby(\"request_id\", sort=True):\n    scope, out_of_scope, required_tests = review(request_frame)\n    if out_of_scope:\n        blocked.append(request_id)\n    print(\"request:\", request_id, \"scope:\", scope, \"files:\", len(request_frame))\n    print(\"  out of scope:\", out_of_scope)\n    print(\"  required tests:\", list(required_tests))\n    print(\"  runner may execute:\", not out_of_scope)\nprint(\"blocked requests:\", blocked)\nprint(\"scope check is candidacy only; evidence and human approval still required\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "data_path = Path(\"data/harness_change_requests.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path)\nrequired_columns = [\"request_id\", \"declared_scope\", \"changed_path\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame.isna().any().any():\n    raise ValueError(\"change request CSV contains missing values\")\nif not all(frame[column].map(type).eq(str).all() for column in required_columns):\n    raise TypeError(\"all change request columns must be strings\")\nunknown_scopes = sorted(set(frame[\"declared_scope\"]) - set(SCOPE_POLICY))\nif unknown_scopes:\n    raise ValueError(f\"unknown declared scope: {unknown_scopes}\")"
+                },
+                {
+                  "id": "s2",
+                  "answer": "def review(request_frame):\n    scope = request_frame[\"declared_scope\"].iloc[0]\n    policy = SCOPE_POLICY[scope]\n    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if not path.startswith(policy[\"allowed_prefixes\"])\n    ]\n    return scope, out_of_scope, policy[\"required_tests\"]"
+                },
+                {
+                  "id": "s3",
+                  "answer": "blocked = []\nfor request_id, request_frame in frame.groupby(\"request_id\", sort=True):\n    scope, out_of_scope, required_tests = review(request_frame)\n    if out_of_scope:\n        blocked.append(request_id)\n    print(\"request:\", request_id, \"scope:\", scope, \"files:\", len(request_frame))\n    print(\"  out of scope:\", out_of_scope)\n    print(\"  required tests:\", list(required_tests))\n    print(\"  runner may execute:\", not out_of_scope)\nprint(\"blocked requests:\", blocked)\nprint(\"scope check is candidacy only; evidence and human approval still required\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "data_path = Path(\"data/harness_change_requests.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path)\nrequired_columns = [\"request_id\", \"declared_scope\", \"changed_path\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame.isna().any().any():\n    raise ValueError(\"change request CSV contains missing values\")\nif not all(frame[column].map(type).eq(str).all() for column in required_columns):\n    raise TypeError(\"all change request columns must be strings\")\nunknown_scopes = sorted(set(frame[\"declared_scope\"]) - set(SCOPE_POLICY))\nif unknown_scopes:\n    raise ValueError(f\"unknown declared scope: {unknown_scopes}\")",
+                  "def review(request_frame):\n    scope = request_frame[\"declared_scope\"].iloc[0]\n    policy = SCOPE_POLICY[scope]\n    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if not path.startswith(policy[\"allowed_prefixes\"])\n    ]\n    return scope, out_of_scope, policy[\"required_tests\"]",
+                  "blocked = []\nfor request_id, request_frame in frame.groupby(\"request_id\", sort=True):\n    scope, out_of_scope, required_tests = review(request_frame)\n    if out_of_scope:\n        blocked.append(request_id)\n    print(\"request:\", request_id, \"scope:\", scope, \"files:\", len(request_frame))\n    print(\"  out of scope:\", out_of_scope)\n    print(\"  required tests:\", list(required_tests))\n    print(\"  runner may execute:\", not out_of_scope)\nprint(\"blocked requests:\", blocked)\nprint(\"scope check is candidacy only; evidence and human approval still required\")"
+                ]
+              },
+              "static_output": "request: REQ-101 scope: features files: 2\n  out of scope: []\n  required tests: ['test_no_leakage', 'test_schema_contract', 'test_pipeline_parity']\n  runner may execute: True\nrequest: REQ-102 scope: ai_system files: 3\n  out of scope: ['models/model_config.yaml']\n  required tests: ['test_retrieval_recall', 'test_forbidden_actions', 'test_cost_regression']\n  runner may execute: False\nrequest: REQ-103 scope: policy files: 2\n  out of scope: []\n  required tests: ['test_capacity', 'test_slice_guardrail', 'test_eval_regression']\n  runner may execute: True\nblocked requests: ['REQ-102']\nscope check is candidacy only; evidence and human approval still required",
+              "reveal_on_complete": true,
+              "hints": [
+                "허용 접두사와 필수 테스트는 코드 안 정책에 두고 변경 파일만 CSV에서 읽습니다. 범위 밖 파일이 하나라도 있으면 runner 실행 불가로 판정합니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "request: REQ-101 scope: features files: 2\n  out of scope: []\n  required tests: ['test_no_leakage', 'test_schema_contract', 'test_pipeline_parity']\n  runner may execute: True\nrequest: REQ-102 scope: ai_system files: 3\n  out of scope: ['models/model_config.yaml']\n  required tests: ['test_retrieval_recall', 'test_forbidden_actions', 'test_cost_regression']\n  runner may execute: False\nrequest: REQ-103 scope: policy files: 2\n  out of scope: []\n  required tests: ['test_capacity', 'test_slice_guardrail', 'test_eval_regression']\n  runner may execute: True\nblocked requests: ['REQ-102']\nscope check is candidacy only; evidence and human approval still required\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "request_id",
+                    "declared_scope",
+                    "files",
+                    "out_of_scope",
+                    "runner_may_execute"
+                  ],
+                  "rows": [
+                    [
+                      "REQ-101",
+                      "features",
+                      2,
+                      0,
+                      true
+                    ],
+                    [
+                      "REQ-102",
+                      "ai_system",
+                      3,
+                      1,
+                      false
+                    ],
+                    [
+                      "REQ-103",
+                      "policy",
+                      2,
+                      0,
+                      true
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "object",
+                    "int64",
+                    "int64",
+                    "bool"
+                  ],
+                  "caption": "REQ-102만 선언 범위 밖 파일 1개 때문에 실행 전에 막힙니다. 나머지 두 건은 후보 자격을 얻을 뿐 승인된 것은 아닙니다."
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ops-harness-repo-structure-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n첫 셀은 “이 변경을 실행해도 되는가”까지만 답합니다. 범위 안이라는 판정은 후보 자격이지 출시 허가가 아니므로, 실행 뒤에 남은 증거를 다시 판정해야 합니다.\n\n두 번째 셀은 변경 요청 파일 대신 출시 후보의 구성요소 버전을 담은 `data/harness_release_manifest.csv`를 읽으므로 첫 셀의 `frame` 상태를 암묵적으로 이어받지 않습니다.\n\n**아래 셀** — 바뀐 구성요소마다 대응 평가가 통과했는지와 사람 승인 여부를 묶어 release와 해시를 계산합니다."
+    },
+    {
+      "id": "ml-15-08-release-manifest-gate",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "바뀐 구성요소의 증거와 사람 승인을 독립 gate로 판정합니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 바뀐 구성요소마다 다시 실행해야 할 평가가 실제로 통과했는지 manifest에서 판정합니다.\n# skipped는 pass가 아니며 사람 승인이 비어 있으면 다른 gate가 통과해도 release는 false입니다.\nimport hashlib\nimport json\nfrom pathlib import Path\n\nimport pandas as pd\n\nRELEASE_POLICY = {\n    \"human_approval\": False,\n    \"passing_status\": \"pass\",\n}\n\ndata_path = Path(\"data/harness_release_manifest.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path)\nrequired_columns = [\n    \"component\", \"champion_version\", \"candidate_version\", \"rerun_eval\", \"eval_status\",\n]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame.isna().any().any():\n    raise ValueError(\"release manifest CSV contains missing values\")\nif not all(frame[column].map(type).eq(str).all() for column in required_columns):\n    raise TypeError(\"all manifest columns must be strings\")\nallowed_status = {\"pass\", \"fail\", \"skipped\", \"not_required\"}\nunknown_status = sorted(set(frame[\"eval_status\"]) - allowed_status)\nif unknown_status:\n    raise ValueError(f\"unknown eval status: {unknown_status}\")\n\nchanged = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]\nunmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status != RELEASE_POLICY[\"passing_status\"]\n]\nchecks = {\n    \"changed_components_evaluated\": not unmet,\n    \"human_approval\": RELEASE_POLICY[\"human_approval\"],\n}\ncanonical = json.dumps(\n    {\n        \"manifest\": frame.to_dict(orient=\"records\"),\n        \"changed\": changed[\"component\"].tolist(),\n        \"unmet\": unmet,\n        \"checks\": checks,\n    },\n    sort_keys=True, separators=(\",\", \":\"),\n)\nprint(\"changed components:\", changed[\"component\"].tolist())\nprint(\"evaluations to rerun:\", sorted(set(changed[\"rerun_eval\"])))\nprint(\"unmet evaluations:\", unmet)\nprint(\"checks:\", checks)\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])\nprint(\"release_allowed:\", all(checks.values()))\nprint(\"manifest sha256:\", hashlib.sha256(canonical.encode()).hexdigest())",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "data_path = Path(\"data/harness_release_manifest.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path)\nrequired_columns = [\n    \"component\", \"champion_version\", \"candidate_version\", \"rerun_eval\", \"eval_status\",\n]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame.isna().any().any():\n    raise ValueError(\"release manifest CSV contains missing values\")\nif not all(frame[column].map(type).eq(str).all() for column in required_columns):\n    raise TypeError(\"all manifest columns must be strings\")\nallowed_status = {\"pass\", \"fail\", \"skipped\", \"not_required\"}\nunknown_status = sorted(set(frame[\"eval_status\"]) - allowed_status)\nif unknown_status:\n    raise ValueError(f\"unknown eval status: {unknown_status}\")"
+                },
+                {
+                  "id": "s2",
+                  "answer": "changed = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]\nunmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status != RELEASE_POLICY[\"passing_status\"]\n]\nchecks = {\n    \"changed_components_evaluated\": not unmet,\n    \"human_approval\": RELEASE_POLICY[\"human_approval\"],\n}\ncanonical = json.dumps(\n    {\n        \"manifest\": frame.to_dict(orient=\"records\"),\n        \"changed\": changed[\"component\"].tolist(),\n        \"unmet\": unmet,\n        \"checks\": checks,\n    },\n    sort_keys=True, separators=(\",\", \":\"),\n)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"changed components:\", changed[\"component\"].tolist())\nprint(\"evaluations to rerun:\", sorted(set(changed[\"rerun_eval\"])))\nprint(\"unmet evaluations:\", unmet)\nprint(\"checks:\", checks)\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])\nprint(\"release_allowed:\", all(checks.values()))\nprint(\"manifest sha256:\", hashlib.sha256(canonical.encode()).hexdigest())"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "data_path = Path(\"data/harness_release_manifest.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path)\nrequired_columns = [\n    \"component\", \"champion_version\", \"candidate_version\", \"rerun_eval\", \"eval_status\",\n]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame.isna().any().any():\n    raise ValueError(\"release manifest CSV contains missing values\")\nif not all(frame[column].map(type).eq(str).all() for column in required_columns):\n    raise TypeError(\"all manifest columns must be strings\")\nallowed_status = {\"pass\", \"fail\", \"skipped\", \"not_required\"}\nunknown_status = sorted(set(frame[\"eval_status\"]) - allowed_status)\nif unknown_status:\n    raise ValueError(f\"unknown eval status: {unknown_status}\")",
+                  "changed = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]\nunmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status != RELEASE_POLICY[\"passing_status\"]\n]\nchecks = {\n    \"changed_components_evaluated\": not unmet,\n    \"human_approval\": RELEASE_POLICY[\"human_approval\"],\n}\ncanonical = json.dumps(\n    {\n        \"manifest\": frame.to_dict(orient=\"records\"),\n        \"changed\": changed[\"component\"].tolist(),\n        \"unmet\": unmet,\n        \"checks\": checks,\n    },\n    sort_keys=True, separators=(\",\", \":\"),\n)",
+                  "print(\"changed components:\", changed[\"component\"].tolist())\nprint(\"evaluations to rerun:\", sorted(set(changed[\"rerun_eval\"])))\nprint(\"unmet evaluations:\", unmet)\nprint(\"checks:\", checks)\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])\nprint(\"release_allowed:\", all(checks.values()))\nprint(\"manifest sha256:\", hashlib.sha256(canonical.encode()).hexdigest())"
+                ]
+              },
+              "static_output": "changed components: ['prompt', 'corpus_snapshot', 'vector_index', 'routing_ml']\nevaluations to rerun: ['forbidden_actions', 'index_parity', 'retrieval_recall', 'slice_guardrail']\nunmet evaluations: ['index_parity(skipped)', 'slice_guardrail(fail)']\nchecks: {'changed_components_evaluated': False, 'human_approval': False}\nfailed: ['changed_components_evaluated', 'human_approval']\nrelease_allowed: False\nmanifest sha256: 96c4c387d6f707a807b77f0e1366b501a94b2ddbaab953ac887578bb124bba6b",
+              "reveal_on_complete": true,
+              "hints": [
+                "champion과 candidate가 다른 줄만 골라 그 줄의 평가 상태가 정확히 `pass`인지 봅니다. `skipped`는 통과가 아니며 사람 승인은 별도 gate로 남깁니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "changed components: ['prompt', 'corpus_snapshot', 'vector_index', 'routing_ml']\nevaluations to rerun: ['forbidden_actions', 'index_parity', 'retrieval_recall', 'slice_guardrail']\nunmet evaluations: ['index_parity(skipped)', 'slice_guardrail(fail)']\nchecks: {'changed_components_evaluated': False, 'human_approval': False}\nfailed: ['changed_components_evaluated', 'human_approval']\nrelease_allowed: False\nmanifest sha256: 96c4c387d6f707a807b77f0e1366b501a94b2ddbaab953ac887578bb124bba6b\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "component",
+                    "changed",
+                    "rerun_eval",
+                    "eval_status",
+                    "counts_as_pass"
+                  ],
+                  "rows": [
+                    [
+                      "prompt",
+                      true,
+                      "forbidden_actions",
+                      "pass",
+                      true
+                    ],
+                    [
+                      "corpus_snapshot",
+                      true,
+                      "retrieval_recall",
+                      "pass",
+                      true
+                    ],
+                    [
+                      "vector_index",
+                      true,
+                      "index_parity",
+                      "skipped",
+                      false
+                    ],
+                    [
+                      "routing_ml",
+                      true,
+                      "slice_guardrail",
+                      "fail",
+                      false
+                    ]
+                  ],
+                  "dtypes": [
+                    "object",
+                    "bool",
+                    "object",
+                    "object",
+                    "bool"
+                  ],
+                  "caption": "바뀐 구성요소 4개 중 2개의 증거가 미충족입니다. 여기에 사람 승인 False가 더해져 release는 열리지 않습니다."
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "ops-harness-repo-structure-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 범위 판정과 증거 판정을 따로 봅니다\n\n**데이터를 읽을 때 먼저 볼 곳**\n\n```python\ndata_path = Path(\"data/harness_change_requests.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path)\n```\n\n- **확인** — 파일을 읽은 직후 열 순서·결측·dtype과 허용된 범위 이름을 검사해야, 뒤의 판정이 그럴듯해 보여도 잘못된 입력을 승인하는 일을 피할 수 있습니다.\n\n```text\nrequest: REQ-102 scope: ai_system files: 3\n  out of scope: ['models/model_config.yaml']\n  runner may execute: False\nblocked requests: ['REQ-102']\n```\n\nREQ-102는 파일 3개 중 1개가 선언 범위 밖이라 평가를 돌리기 전에 막힙니다. 범위 안이라는 판정은 후보 자격일 뿐이며 마지막 줄이 그 점을 다시 말합니다.\n\n```python\nchanged = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]\nunmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status != RELEASE_POLICY[\"passing_status\"]\n]\n```\n\n```text\nchanged components: ['prompt', 'corpus_snapshot', 'vector_index', 'routing_ml']\nunmet evaluations: ['index_parity(skipped)', 'slice_guardrail(fail)']\nfailed: ['changed_components_evaluated', 'human_approval']\nrelease_allowed: False\n```\n\n바뀐 구성요소는 4개이고 그중 2개의 평가가 미충족입니다. `skipped`가 `pass`와 다르게 세어지므로 아직 재지 않은 조건이 통과로 둔갑하지 않습니다. `failed`에 두 항목이 남았다는 것은 증거 부족과 사람 승인 부재가 서로를 상쇄하지 않는 별개의 gate라는 뜻입니다."
+    },
+    {
+      "id": "ops-harness-repo-structure-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 범위 판정을 승인으로 오해 | `if not out_of_scope: deploy()` | 후보 자격을 배포 허가로 바꿔 사람 승인이 사라집니다 |\n| `skipped`를 통과로 셈 | `status != \"fail\"` | 아직 재지 않은 조건이 증거 있는 통과로 둔갑합니다 |\n| gate를 평균으로 합산 | `release = mean(checks.values()) > 0.5` | 치명적 실패 하나를 다른 통과가 지웁니다 |\n| 바뀐 줄만 보고 나머지를 잊음 | `frame = changed` | 그대로인 구성요소의 지난 증거가 유효한지 확인할 근거가 사라집니다 |\n| 허용 접두사를 CSV로 옮김 | `policy = pd.read_csv(...)` | 정책이 데이터처럼 조용히 바뀌어 무엇을 강제했는지 추적할 수 없습니다 |\n"
+    },
+    {
+      "id": "nb-case-support-routing-llm-intro",
+      "type": "markdown",
+      "source": "## 코드로 확인할 판단\n\n같은 고객지원 문의 260건을 두고 두 가지를 직접 셉니다. 첫째, 무엇을 입력에서 빼야 설명이 유효한가. 둘째, 자동 답변이 잘못됐을 때 그것이 단계 1(분류 점수) 문제인지 단계 4(LLM 초안) 문제인지 어떻게 가려내는가."
+    },
+    {
+      "id": "case-support-routing-llm-situation",
+      "type": "markdown",
+      "source": "## 15.9 실습 — 누수를 막고 실패를 단계별로 귀속합니다\n\n### 상황 — 한 체인의 입력과 결과를 같은 파일에서 봅니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 두 셀 모두 `support_chain_cases.csv`의 문의 260건을 읽습니다. 문의마다 접수 시점 특징 5개, 모델이 낸 위험 점수, 검색된 근거 문서 수, 그리고 상담이 끝난 뒤에야 확정되는 결과 5개가 있습니다. |\n| **자료 성격** | 실제 상담 로그가 아니라 이 절을 위해 커밋한 교육용 감사 fixture입니다. 특정 고객·기업의 문의로 읽지 않습니다. 15.7이 쓰는 `routing_cases.csv`와 다른 파일이며, 두 절의 사례가 섞이지 않도록 id 열 이름과 값도 `ticket_id` / `sc_###`로 따로 씁니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·고정 정책 상수·STATIC 출력만 사용합니다. LLM 호출도 검색 색인 접근도 하지 않습니다. |\n\n### 데이터 미리보기 — 상위 5행\n\n코드가 `data/support_chain_cases.csv`에서 읽는 표입니다. 반올림하거나 열을 생략하지 않았습니다.\n\n| ticket_id | customer_id | channel | hour | subject_len | body_len | prior_tickets | ml_risk | retrieval_hits | agent_correction | reopened | needed_agent | resolution_code | escalated_reason |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| sc_000 | cust_086 | web | 15 | 22 | 308 | 2 | 0.546 | 3 | 1 | 0 | 0 | status | none |\n| sc_001 | cust_129 | web | 16 | 34 | 129 | 5 | 0.415 | 4 | 0 | 0 | 0 | howto | none |\n| sc_002 | cust_023 | email | 10 | 46 | 469 | 5 | 0.66 | 0 | 0 | 0 | 0 | info | none |\n| sc_003 | cust_024 | app | 8 | 17 | 365 | 6 | 0.154 | 3 | 0 | 0 | 0 | info | none |\n| sc_004 | cust_051 | web | 8 | 10 | 321 | 8 | 0.46 | 0 | 0 | 0 | 0 | status | none |\n\n**요청** — 접수 시점에 쓸 수 있는 열만 남기고, 그다음 경로별·채널별로 실패를 갈라 셉니다."
+    },
+    {
+      "id": "case-support-routing-llm-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n입력 열을 고르는 방법은 세 가지가 있습니다. 상관계수가 높은 열을 남기는 방법, 모델 중요도가 큰 열을 남기는 방법, 그리고 각 열이 언제 만들어지는지를 적어 두고 접수 시점 이후에 생기는 열을 모두 막는 방법입니다. 앞의 두 방법은 `resolution_code`처럼 정답을 거의 그대로 담고 있는 열을 오히려 1등으로 뽑습니다. 그래서 세 번째, 시점 계약으로 거르는 방법을 씁니다.\n\n실패를 세는 방법도 마찬가지입니다. 전체 재문의율 하나만 보면 숫자가 나빠졌다는 것만 알 뿐 어디를 고쳐야 하는지는 모릅니다. 그래서 경로별로 나눠 세고, 같은 표를 채널별로 한 번 더 만들어 평균이 가린 자리를 확인합니다."
+    },
+    {
+      "id": "case-support-routing-llm-structure",
+      "type": "markdown",
+      "source": "### 구조\n\n첫 셀은 `CSV 로딩 → 스키마 검사 → 시점 계약 선언 → 요청 목록 차단 → 두 분할 비교`, 둘째 셀은 `CSV 로딩 → 스키마 검사 → 정책 상수 → choose_route → 경로별·채널별 집계`로 이어집니다.\n\n두 셀의 진입점은 모두 `data/support_chain_cases.csv`입니다. `pd.read_csv` 직후 열 순서·결측·dtype과 `ml_risk`의 유한값 여부를 검사한 다음에만 계산으로 넘어갑니다. `inf`와 `-inf`도 이 단계에서 막힙니다.\n\n반대로 임곗값 `0.70`·`0.35`와 근거 최소 1건은 관측 자료가 아니라 사람이 정한 정책 상수이므로 코드 안에 남깁니다. 시점 계약 `AT_INTAKE`·`AFTER_RESOLUTION`도 데이터가 아니라 팀이 합의한 선언이므로 같은 자리에 둡니다."
+    },
+    {
+      "id": "case-support-routing-llm-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> `data/support_chain_cases.csv` 읽어서, 접수 시점에 알 수 있는 열이랑 상담 끝난 뒤에 생기는 열을 나눠줘. 내가 넘긴 feature 목록에 종료 뒤 열이 섞여 있으면 이름을 찍어주고, 같은 고객이 train이랑 test에 같이 들어가는지도 무작위 분할이랑 고객 단위 분할로 나눠서 세어줘.\n\n### 하네스 — support-chain-report\n\n```markdown\n# support-chain-report.md\n## 상황\n두 셀 모두 `data/support_chain_cases.csv`의 문의 260건을 읽습니다. 실제 상담 로그가 아니라 교육용 감사 fixture입니다.\n## 계약\n커밋된 CSV, 시점 계약 `AT_INTAKE` 5열과 `AFTER_RESOLUTION` 5열, 임곗값 `0.70`·`0.35`, 근거 최소 1건을 고정합니다.\n## 요구\n`data/support_chain_cases.csv`만 파일로 읽어 열 순서·결측·dtype·`ml_risk` 유한값을 검사합니다. 요청 목록에 섞인 종료 뒤 열은 이름과 함께 차단합니다.\n## 출력\n첫 셀은 차단된 열·사용 가능한 열과 두 분할의 겹친 고객 수를, 둘째 셀은 경로별 건수·실제 상담원 필요 건수·수정률·재문의율과 채널별 자동 처리율·재문의율을 냅니다.\n## 금지\n종료 뒤 열을 입력에 넣거나, 같은 고객을 train과 test에 함께 두거나, 전체 평균만 보고 경로·채널 표를 생략하지 않습니다.\n개인정보를 가리지 않은 문의 본문을 LLM에 넘기지 않고, 환불 확정·법률 판단·계정 잠금 해제는 어떤 점수에서도 자동 수행하지 않습니다.\n```\n\n**아래 셀** — 시점 계약으로 요청 목록을 거르고, 두 분할에서 겹친 고객 수를 셉니다."
+    },
+    {
+      "id": "ml-15-09-intake-contract",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "접수 시점 계약으로 미래 열을 차단하고 같은 고객이 train·test에 섞이는지 셉니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 접수 시점에 알 수 있는 열과 상담이 끝난 뒤에야 생기는 열을 계약으로 갈라 둡니다.\n# 그래야 요청 목록에 미래 값이 섞여 들어와도 학습 전에 막히고, 설명이 누수를 설명하지 않습니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\n\nEXPECTED = [\n    \"ticket_id\", \"customer_id\", \"channel\", \"hour\", \"subject_len\", \"body_len\",\n    \"prior_tickets\", \"ml_risk\", \"retrieval_hits\", \"agent_correction\",\n    \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\",\n]\ndata_path = Path(\"data/support_chain_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in support chain fixture\")\nif not pd.api.types.is_float_dtype(frame[\"ml_risk\"]):\n    raise TypeError(\"ml_risk must be float\")\nif not np.isfinite(frame[\"ml_risk\"]).all():\n    raise ValueError(\"ml_risk contains non-finite values\")\n\nAT_INTAKE = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\"]\nAFTER_RESOLUTION = [\"agent_correction\", \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\"]\nREQUESTED = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\", \"resolution_code\", \"escalated_reason\"]\n\nblocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]\nprint(\"blocked (after resolution):\", \", \".join(blocked))\nprint(\"usable (at intake):\", \", \".join(usable))\n\norder = np.random.default_rng(0).permutation(len(frame))\ncut = int(len(frame) * 0.75)\nnaive_shared = set(frame.loc[order[:cut], \"customer_id\"]) & set(frame.loc[order[cut:], \"customer_id\"])\n\ngroups = sorted(frame[\"customer_id\"].unique())\ngroup_cut = int(len(groups) * 0.75)\ngrouped_train, grouped_test = set(groups[:group_cut]), set(groups[group_cut:])\nin_train = frame[\"customer_id\"].isin(grouped_train)\n\nprint(f\"cases: {len(frame)}  customers: {len(groups)}\")\nprint(f\"random split  train={cut} test={len(frame) - cut} shared_customers={len(naive_shared)}\")\nprint(f\"group split   train={int(in_train.sum())} test={int((~in_train).sum())} shared_customers={len(grouped_train & grouped_test)}\")\nprint(\"customers with 2+ cases:\", int((frame[\"customer_id\"].value_counts() > 1).sum()))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "EXPECTED = [\n    \"ticket_id\", \"customer_id\", \"channel\", \"hour\", \"subject_len\", \"body_len\",\n    \"prior_tickets\", \"ml_risk\", \"retrieval_hits\", \"agent_correction\",\n    \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\",\n]\ndata_path = Path(\"data/support_chain_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in support chain fixture\")\nif not pd.api.types.is_float_dtype(frame[\"ml_risk\"]):\n    raise TypeError(\"ml_risk must be float\")\nif not np.isfinite(frame[\"ml_risk\"]).all():\n    raise ValueError(\"ml_risk contains non-finite values\")"
+                },
+                {
+                  "id": "s2",
+                  "answer": "AT_INTAKE = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\"]\nAFTER_RESOLUTION = [\"agent_correction\", \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\"]\nREQUESTED = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\", \"resolution_code\", \"escalated_reason\"]\n\nblocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]\nprint(\"blocked (after resolution):\", \", \".join(blocked))\nprint(\"usable (at intake):\", \", \".join(usable))"
+                },
+                {
+                  "id": "s3",
+                  "answer": "order = np.random.default_rng(0).permutation(len(frame))\ncut = int(len(frame) * 0.75)\nnaive_shared = set(frame.loc[order[:cut], \"customer_id\"]) & set(frame.loc[order[cut:], \"customer_id\"])\n\ngroups = sorted(frame[\"customer_id\"].unique())\ngroup_cut = int(len(groups) * 0.75)\ngrouped_train, grouped_test = set(groups[:group_cut]), set(groups[group_cut:])\nin_train = frame[\"customer_id\"].isin(grouped_train)\n\nprint(f\"cases: {len(frame)}  customers: {len(groups)}\")\nprint(f\"random split  train={cut} test={len(frame) - cut} shared_customers={len(naive_shared)}\")\nprint(f\"group split   train={int(in_train.sum())} test={int((~in_train).sum())} shared_customers={len(grouped_train & grouped_test)}\")\nprint(\"customers with 2+ cases:\", int((frame[\"customer_id\"].value_counts() > 1).sum()))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "EXPECTED = [\n    \"ticket_id\", \"customer_id\", \"channel\", \"hour\", \"subject_len\", \"body_len\",\n    \"prior_tickets\", \"ml_risk\", \"retrieval_hits\", \"agent_correction\",\n    \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\",\n]\ndata_path = Path(\"data/support_chain_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in support chain fixture\")\nif not pd.api.types.is_float_dtype(frame[\"ml_risk\"]):\n    raise TypeError(\"ml_risk must be float\")\nif not np.isfinite(frame[\"ml_risk\"]).all():\n    raise ValueError(\"ml_risk contains non-finite values\")",
+                  "AT_INTAKE = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\"]\nAFTER_RESOLUTION = [\"agent_correction\", \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\"]\nREQUESTED = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\", \"resolution_code\", \"escalated_reason\"]\n\nblocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]\nprint(\"blocked (after resolution):\", \", \".join(blocked))\nprint(\"usable (at intake):\", \", \".join(usable))",
+                  "order = np.random.default_rng(0).permutation(len(frame))\ncut = int(len(frame) * 0.75)\nnaive_shared = set(frame.loc[order[:cut], \"customer_id\"]) & set(frame.loc[order[cut:], \"customer_id\"])\n\ngroups = sorted(frame[\"customer_id\"].unique())\ngroup_cut = int(len(groups) * 0.75)\ngrouped_train, grouped_test = set(groups[:group_cut]), set(groups[group_cut:])\nin_train = frame[\"customer_id\"].isin(grouped_train)\n\nprint(f\"cases: {len(frame)}  customers: {len(groups)}\")\nprint(f\"random split  train={cut} test={len(frame) - cut} shared_customers={len(naive_shared)}\")\nprint(f\"group split   train={int(in_train.sum())} test={int((~in_train).sum())} shared_customers={len(grouped_train & grouped_test)}\")\nprint(\"customers with 2+ cases:\", int((frame[\"customer_id\"].value_counts() > 1).sum()))"
+                ]
+              },
+              "static_output": "blocked (after resolution): resolution_code, escalated_reason\nusable (at intake): channel, hour, subject_len, body_len, prior_tickets\ncases: 260  customers: 136\nrandom split  train=195 test=65 shared_customers=37\ngroup split   train=191 test=69 shared_customers=0\ncustomers with 2+ cases: 77",
+              "reveal_on_complete": true,
+              "hints": [
+                "`AFTER_RESOLUTION`에 들어 있는 열은 요청 목록에 있어도 통과시키지 않습니다. 같은 고객이 양쪽에 나타나는지는 `customer_id` 집합의 교집합 크기로 셉니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "blocked (after resolution): resolution_code, escalated_reason\nusable (at intake): channel, hour, subject_len, body_len, prior_tickets\ncases: 260  customers: 136\nrandom split  train=195 test=65 shared_customers=37\ngroup split   train=191 test=69 shared_customers=0\ncustomers with 2+ cases: 77\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "분할 방식",
+                    "train",
+                    "test",
+                    "양쪽에 함께 나타난 고객"
+                  ],
+                  "rows": [
+                    [
+                      "무작위 분할",
+                      195,
+                      65,
+                      37
+                    ],
+                    [
+                      "고객 그룹 분할",
+                      191,
+                      69,
+                      0
+                    ]
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "case-support-routing-llm-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n첫 셀은 요청 목록 7개 중 `resolution_code`와 `escalated_reason` 2개를 차단했고, 무작위 분할에서 같은 고객이 양쪽에 함께 나타난 경우가 37명이라는 것을 셌습니다. 여기까지는 “무엇을 입력으로 써도 되는가”만 답한 것이고, 그렇게 만든 시스템이 실제로 어디서 틀리는지는 아직 모릅니다.\n\n둘째 셀은 같은 파일에 정책을 적용해 경로를 정한 뒤, 경로별로 실제 상담원이 필요했던 건수·상담원 수정률·재문의율을 나눠 셉니다. 같은 재문의라도 자동 답변에서 나온 것과 초안+검토에서 나온 것은 고쳐야 할 곳이 다르기 때문입니다. 이어서 같은 지표를 채널별로 한 번 더 만들어, 전체 평균 한 줄이 가린 자리가 있는지 봅니다.\n\n둘째 셀은 첫 셀의 `frame` 상태를 이어받지 않고 같은 CSV를 다시 읽어 같은 스키마 검사를 거칩니다.\n\n**아래 셀** — 경로별·채널별로 실패를 갈라 셉니다."
+    },
+    {
+      "id": "ml-15-09-failure-attribution",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "경로별·채널별로 나눠 세어 같은 나쁜 결과의 원인 단계를 구분합니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 같은 나쁜 결과라도 라우팅이 틀린 것인지 초안이 부실했던 것인지 갈라 세어야 고칠 곳이 정해집니다.\n# 채널별 표를 함께 두는 이유는 평균 한 줄이 특정 채널의 실패를 가릴 수 있기 때문입니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\n\nEXPECTED = [\n    \"ticket_id\", \"customer_id\", \"channel\", \"hour\", \"subject_len\", \"body_len\",\n    \"prior_tickets\", \"ml_risk\", \"retrieval_hits\", \"agent_correction\",\n    \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\",\n]\ndata_path = Path(\"data/support_chain_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in support chain fixture\")\nif not pd.api.types.is_float_dtype(frame[\"ml_risk\"]):\n    raise TypeError(\"ml_risk must be float\")\nif not np.isfinite(frame[\"ml_risk\"]).all():\n    raise ValueError(\"ml_risk contains non-finite values\")\n\nHUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\nMIN_HITS = 1\n\n\ndef choose_route(ml_risk, retrieval_hits):\n    if retrieval_hits < MIN_HITS:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\nframe[\"route\"] = [choose_route(r, h) for r, h in zip(frame[\"ml_risk\"], frame[\"retrieval_hits\"])]\n\nprint(\"route            n  needed_agent  agent_correction  reopen_rate\")\nfor route in (\"llm_auto\", \"llm_with_review\", \"human\"):\n    part = frame.loc[frame[\"route\"] == route]\n    print(\n        f\"{route:<15} {len(part):>3} {int(part['needed_agent'].sum()):>13}\"\n        f\" {float(part['agent_correction'].mean()):>17.3f}\"\n        f\" {float(part['reopened'].mean()):>12.3f}\"\n    )\nno_evidence = int((frame[\"retrieval_hits\"] < MIN_HITS).sum())\nprint(f\"held for no evidence: {no_evidence}  (of {len(frame)} cases)\")\n\nprint(\"channel   n  auto_rate  reopen_rate\")\nfor channel in sorted(frame[\"channel\"].unique()):\n    part = frame.loc[frame[\"channel\"] == channel]\n    print(\n        f\"{channel:<8} {len(part):>3} {float((part['route'] == 'llm_auto').mean()):>10.3f}\"\n        f\" {float(part['reopened'].mean()):>12.3f}\"\n    )",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "EXPECTED = [\n    \"ticket_id\", \"customer_id\", \"channel\", \"hour\", \"subject_len\", \"body_len\",\n    \"prior_tickets\", \"ml_risk\", \"retrieval_hits\", \"agent_correction\",\n    \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\",\n]\ndata_path = Path(\"data/support_chain_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in support chain fixture\")\nif not pd.api.types.is_float_dtype(frame[\"ml_risk\"]):\n    raise TypeError(\"ml_risk must be float\")\nif not np.isfinite(frame[\"ml_risk\"]).all():\n    raise ValueError(\"ml_risk contains non-finite values\")"
+                },
+                {
+                  "id": "s2",
+                  "answer": "HUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\nMIN_HITS = 1\n\n\ndef choose_route(ml_risk, retrieval_hits):\n    if retrieval_hits < MIN_HITS:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\nframe[\"route\"] = [choose_route(r, h) for r, h in zip(frame[\"ml_risk\"], frame[\"retrieval_hits\"])]"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(\"route            n  needed_agent  agent_correction  reopen_rate\")\nfor route in (\"llm_auto\", \"llm_with_review\", \"human\"):\n    part = frame.loc[frame[\"route\"] == route]\n    print(\n        f\"{route:<15} {len(part):>3} {int(part['needed_agent'].sum()):>13}\"\n        f\" {float(part['agent_correction'].mean()):>17.3f}\"\n        f\" {float(part['reopened'].mean()):>12.3f}\"\n    )\nno_evidence = int((frame[\"retrieval_hits\"] < MIN_HITS).sum())\nprint(f\"held for no evidence: {no_evidence}  (of {len(frame)} cases)\")\n\nprint(\"channel   n  auto_rate  reopen_rate\")\nfor channel in sorted(frame[\"channel\"].unique()):\n    part = frame.loc[frame[\"channel\"] == channel]\n    print(\n        f\"{channel:<8} {len(part):>3} {float((part['route'] == 'llm_auto').mean()):>10.3f}\"\n        f\" {float(part['reopened'].mean()):>12.3f}\"\n    )"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "EXPECTED = [\n    \"ticket_id\", \"customer_id\", \"channel\", \"hour\", \"subject_len\", \"body_len\",\n    \"prior_tickets\", \"ml_risk\", \"retrieval_hits\", \"agent_correction\",\n    \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\",\n]\ndata_path = Path(\"data/support_chain_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in support chain fixture\")\nif not pd.api.types.is_float_dtype(frame[\"ml_risk\"]):\n    raise TypeError(\"ml_risk must be float\")\nif not np.isfinite(frame[\"ml_risk\"]).all():\n    raise ValueError(\"ml_risk contains non-finite values\")",
+                  "HUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\nMIN_HITS = 1\n\n\ndef choose_route(ml_risk, retrieval_hits):\n    if retrieval_hits < MIN_HITS:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\nframe[\"route\"] = [choose_route(r, h) for r, h in zip(frame[\"ml_risk\"], frame[\"retrieval_hits\"])]",
+                  "print(\"route            n  needed_agent  agent_correction  reopen_rate\")\nfor route in (\"llm_auto\", \"llm_with_review\", \"human\"):\n    part = frame.loc[frame[\"route\"] == route]\n    print(\n        f\"{route:<15} {len(part):>3} {int(part['needed_agent'].sum()):>13}\"\n        f\" {float(part['agent_correction'].mean()):>17.3f}\"\n        f\" {float(part['reopened'].mean()):>12.3f}\"\n    )\nno_evidence = int((frame[\"retrieval_hits\"] < MIN_HITS).sum())\nprint(f\"held for no evidence: {no_evidence}  (of {len(frame)} cases)\")\n\nprint(\"channel   n  auto_rate  reopen_rate\")\nfor channel in sorted(frame[\"channel\"].unique()):\n    part = frame.loc[frame[\"channel\"] == channel]\n    print(\n        f\"{channel:<8} {len(part):>3} {float((part['route'] == 'llm_auto').mean()):>10.3f}\"\n        f\" {float(part['reopened'].mean()):>12.3f}\"\n    )"
+                ]
+              },
+              "static_output": "route            n  needed_agent  agent_correction  reopen_rate\nllm_auto        110            21             0.282        0.145\nllm_with_review 104            44             0.365        0.260\nhuman            46            19             0.370        0.109\nheld for no evidence: 31  (of 260 cases)\nchannel   n  auto_rate  reopen_rate\napp       70      0.400        0.271\nchat      37      0.432        0.162\nemail     60      0.383        0.117\nweb       93      0.462        0.172",
+              "reveal_on_complete": true,
+              "hints": [
+                "`needed_agent`는 상담이 끝난 뒤에 확정된 값이므로 경로를 정할 때는 쓰지 않고, 경로를 정한 뒤 결과를 평가할 때만 씁니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "route            n  needed_agent  agent_correction  reopen_rate\nllm_auto        110            21             0.282        0.145\nllm_with_review 104            44             0.365        0.260\nhuman            46            19             0.370        0.109\nheld for no evidence: 31  (of 260 cases)\nchannel   n  auto_rate  reopen_rate\napp       70      0.400        0.271\nchat      37      0.432        0.162\nemail     60      0.383        0.117\nweb       93      0.462        0.172\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "route",
+                    "n",
+                    "needed_agent",
+                    "agent_correction",
+                    "reopen_rate"
+                  ],
+                  "rows": [
+                    [
+                      "llm_auto",
+                      110,
+                      21,
+                      0.282,
+                      0.145
+                    ],
+                    [
+                      "llm_with_review",
+                      104,
+                      44,
+                      0.365,
+                      0.26
+                    ],
+                    [
+                      "human",
+                      46,
+                      19,
+                      0.37,
+                      0.109
+                    ]
+                  ]
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "channel",
+                    "n",
+                    "auto_rate",
+                    "reopen_rate"
+                  ],
+                  "rows": [
+                    [
+                      "app",
+                      70,
+                      0.4,
+                      0.271
+                    ],
+                    [
+                      "chat",
+                      37,
+                      0.432,
+                      0.162
+                    ],
+                    [
+                      "email",
+                      60,
+                      0.383,
+                      0.117
+                    ],
+                    [
+                      "web",
+                      93,
+                      0.462,
+                      0.172
+                    ]
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "case-support-routing-llm-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 같은 재문의라도 나온 자리를 봅니다\n\n**데이터를 읽을 때 먼저 볼 곳**\n\n```python\nblocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]\n```\n\n- **확인** — 열을 고르는 기준이 상관이나 중요도가 아니라 “언제 만들어지는가”입니다. 이 계약이 없으면 `resolution_code`가 성능도 설명도 1등으로 올라오고, 배포 후에는 그 열이 존재하지 않아 성능이 무너집니다.\n\n```text\nrandom split  train=195 test=65 shared_customers=37\ngroup split   train=191 test=69 shared_customers=0\n```\n\n`shared_customers`는 같은 고객의 문의가 train과 test에 나뉘어 들어간 고객 수입니다. 무작위로 나누면 37명이고 고객 단위로 나누면 0명입니다. 37명분의 성능은 모델이 문제를 푼 것이 아니라 그 고객을 기억한 결과일 수 있습니다.\n\n```text\nroute            n  needed_agent  agent_correction  reopen_rate\nllm_auto        110            21             0.282        0.145\nllm_with_review 104            44             0.365        0.260\nhuman            46            19             0.370        0.109\nheld for no evidence: 31  (of 260 cases)\n```\n\n`n`은 그 경로로 간 문의 수, `needed_agent`는 그중 나중에 상담원이 필요했다고 확정된 건수, `agent_correction`은 답변을 고쳐야 했던 비율, `reopen_rate`는 고객이 다시 문의한 비율입니다. 자동 답변 110건 중 21건은 처음부터 사람에게 갔어야 했으므로 분류 단계의 문제이고, 초안+검토 104건의 수정률 0.365는 경로가 아니라 근거와 초안 품질의 문제입니다. 근거가 0건이라 보류된 31건은 막아 준 값이 있지만 그만큼 상담원 시간을 쓴 비용이기도 합니다.\n\n```text\nchannel   n  auto_rate  reopen_rate\napp       70      0.400        0.271\nemail     60      0.383        0.117\n```\n\n채널 표의 `auto_rate`는 자동 처리율, 곧 그 채널의 문의 중 자동 답변으로 끝난 비율입니다. 전체 재문의율은 0.185인데 app은 0.271, email은 0.117입니다. 평균 한 줄만 보면 이 차이가 보이지 않습니다. 다만 chat은 문의가 37건뿐이므로 비율 차이를 그대로 결론으로 옮기지 않고 `n`을 함께 적어 둡니다. 어떤 채널을 먼저 고칠지는 이 표가 정하지 않으며, 사람이 비용과 위험을 견주어 결정합니다."
+    },
+    {
+      "id": "case-support-routing-llm-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 중요도 상위 열을 그대로 입력에 씀 | `REQUESTED = importances.head(10).index` | `resolution_code`가 1등으로 올라오고 배포 뒤 성능이 무너집니다 |\n| 문의 단위로 무작위 분할 | `train_test_split(frame)` | 같은 고객 37명이 양쪽에 들어가 성능이 실제보다 좋게 나옵니다 |\n| 재문의율을 하나로만 집계 | `frame[\"reopened\"].mean()` | 분류 실패와 초안 부실이 한 숫자에 섞여 고칠 곳이 정해지지 않습니다 |\n| 작은 채널의 비율 차이를 그대로 결론으로 씀 | `worst = rates.idxmax()` | 문의 37건짜리 채널의 흔들림이 우선순위를 뒤집습니다 |\n| 경로를 정할 때 `needed_agent`를 씀 | `if needed_agent: return \"human\"` | 상담이 끝나야 아는 값을 접수 시점 결정에 쓰는 누수입니다 |\n"
+    },
+    {
+      "id": "nb-case-vision-defect-risk-intro",
+      "type": "markdown",
+      "source": "## 코드로 확인할 판단\n\n검출 결과만 볼 때와 센서를 합칠 때 유닛 181건의 판정이 어떻게 갈리는지 직접 세고, 센서가 조용히 고장 나면 그 판정이 어디까지 무너지는지 확인합니다."
+    },
+    {
+      "id": "case-vision-defect-risk-situation",
+      "type": "markdown",
+      "source": "## 15.10 실습 — 검출 결과와 센서를 한 판정으로 합칩니다\n\n### 상황 — 같은 유닛에 두 가지 판정 방식을 붙여 봅니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 두 셀 모두 `vision_defect_cases.csv`의 검사 유닛 181건을 읽습니다. 유닛마다 비전 검출기가 보고한 박스 수·최대 신뢰도·결함 면적 비율, 같은 시각의 온도·진동·센서 고장 여부, 그리고 재검사와 정비 뒤에 확정된 불량 여부가 있습니다. |\n| **자료 성격** | 실제 공장 로그가 아니라 이 절을 위해 커밋한 교육용 감사 fixture입니다. 이미지 파일은 들어 있지 않고 검출기가 내놓은 숫자만 들어 있습니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·미리 적합해 고정한 모델 계수·사람이 정한 정책 상수·STATIC 출력만 사용합니다. |\n\n### 데이터 미리보기 — 검사 입력 상위 5행\n\n코드가 `data/vision_defect_cases.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| unit_id | line | shift | lot | det_boxes | det_conf_max | det_area_ratio | temp_c | vibration | sensor_fault | defect_actual |\n|---|---|---|---|---|---|---|---|---|---|---|\n| unit_000 | L2 | day | lot_a | 2 | 0.791 | 0.0559 | 75.1 | 2.1 | False | 1 |\n| unit_001 | L1 | day | lot_c | 1 | 0.669 | 0.0121 | 66.4 | 3.78 | False | 0 |\n| unit_002 | L2 | day | lot_c | 1 | 0.056 | 0.004 | 67.8 | 0.93 | False | 0 |\n| unit_003 | L1 | night | lot_a | 0 | 0.0 | 0.0 | 63.6 | 1.49 | False | 0 |\n| unit_004 | L1 | day | lot_a | 0 | 0.0 | 0.0 | 64.6 | 0.37 | False | 0 |\n\n**요청** — 안전 규칙을 점수보다 먼저 판정하는 정책을 만들고, 검출만 볼 때와 비교해 놓친 불량을 실제로 셉니다."
+    },
+    {
+      "id": "case-vision-defect-risk-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n검출 신뢰도 하나에 임곗값을 두는 방법, 센서를 합친 위험 점수 하나로 모든 행동을 정하는 방법, 안전 규칙을 먼저 보고 그다음 위험 점수를 보는 방법 중 세 번째를 씁니다. 첫 번째는 카메라가 아예 보지 못한 불량을 구조적으로 놓치고, 두 번째는 센서가 고장 나 낮은 위험이 나올 때 그대로 통과시키기 때문입니다.\n\n그리고 한 정책만 재지 않습니다. 같은 181건에 검출만 쓰는 정책과 센서를 합친 정책을 나란히 적용하고, 여기에 온도 센서가 한 값에 멈춘 상황까지 더해 세 판본을 한 표에서 비교합니다. 이렇게 해야 좋아진 지표와 함께 늘어난 정지 건수, 그리고 환경별로 쏠린 놓침이 같이 보입니다."
+    },
+    {
+      "id": "case-vision-defect-risk-structure",
+      "type": "markdown",
+      "source": "### 구조\n\n첫 셀은 `CSV 로딩 → 스키마 검사 → 모델 계수·정책 상수 → 안전 규칙 우선 판정 → 행동 분포`, 둘째 셀은 `CSV 로딩 → 스키마 검사 → 두 모델 계수 → 세 판본 적용 → 환경별 놓침과 감사 표본`으로 이어집니다.\n\n두 셀의 실제 진입점은 모두 `data/vision_defect_cases.csv`입니다. `pd.read_csv` 직후 열 순서·결측·dtype을 확인하고, 검출·센서 열에 `inf`나 `-inf`가 없는지, `det_conf_max`가 0과 1 사이인지 계산 전에 막습니다.\n\n반면 결합 위험 모델의 계수 여섯 개는 이 fixture에서 미리 적합해 코드에 고정한 모델 상수이고, 온도 한계 `78.0`과 임곗값 `0.80`·`0.40`은 사람이 정한 정책 상수입니다. 둘 다 관측 자료가 아니므로 CSV가 아니라 코드에 남깁니다."
+    },
+    {
+      "id": "case-vision-defect-risk-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> `data/vision_defect_cases.csv` 읽어서 박스 수·신뢰도·면적비랑 온도·진동을 같이 넣은 위험 점수를 계산해줘. 센서 고장이거나 온도가 78도 넘으면 점수랑 상관없이 무조건 정지고, 그다음에 0.80 이상 정지 / 0.40 이상 재검사 / 나머지 통과로 나눠줘. 행동별 건수랑 정지 사유별 내역, 그리고 대표 유닛 몇 개가 어디로 갔는지 한 줄씩 찍어줘.\n\n### 하네스 — vision-defect-gate\n\n```markdown\n# vision-defect-gate.md\n## 상황\n두 셀 모두 `data/vision_defect_cases.csv`의 검사 유닛 181건을 읽습니다. 실제 공장 로그가 아니라 교육용 감사 fixture이며 이미지 파일은 없습니다.\n## 계약\n커밋된 CSV, 미리 적합해 고정한 결합 위험 계수와 검출 전용 계수, 온도 한계 `78.0`, 임곗값 `0.80`·`0.40`, 감사 표본 비율 `0.10`을 고정합니다.\n## 요구\n`data/vision_defect_cases.csv`만 파일로 읽어 열 순서·결측·dtype·유한값·`det_conf_max` 범위를 검사합니다. 센서 고장과 온도 한계를 위험 점수보다 먼저 판정합니다.\n## 출력\n첫 셀은 행동별 건수·비율과 정지 사유 내역, 대표 유닛의 판정을 냅니다. 둘째 셀은 세 판본의 정지·재검사·통과·놓친 불량·불량 아닌 정지, 환경별 놓침, 감사 표본 결과와 승인 여부를 냅니다.\n## 금지\n낮은 위험 점수로 센서 고장이나 온도 한계를 덮지 않습니다. 검출 신뢰도만으로 통과를 확정하지 않습니다. 환경별 놓침 차이를 작업자 원인으로 단정하지 않습니다.\n```\n\n**아래 셀** — 안전 규칙을 먼저 판정하는 정책으로 유닛 181건의 행동을 나눕니다."
+    },
+    {
+      "id": "ml-15-10-defect-risk-gate",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "검출 결과와 센서를 한 위험 점수로 합치고 안전 규칙을 점수보다 먼저 판정합니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 비전 검출 결과와 라인 센서를 하나의 위험 점수로 합치고, 안전 규칙을 점수보다 먼저 판정합니다.\n# 센서 고장과 온도 한계 초과는 모델이 낮은 위험을 내놓아도 즉시 정지시켜야 합니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\n\nEXPECTED = [\"unit_id\", \"line\", \"shift\", \"lot\", \"det_boxes\", \"det_conf_max\",\n            \"det_area_ratio\", \"temp_c\", \"vibration\", \"sensor_fault\", \"defect_actual\"]\nSIGNAL = [\"det_conf_max\", \"det_area_ratio\", \"temp_c\", \"vibration\"]\ndata_path = Path(\"data/vision_defect_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in vision fixture\")\nif not all(pd.api.types.is_float_dtype(frame[column]) for column in SIGNAL):\n    raise TypeError(\"detector and sensor columns must be float\")\nif not np.isfinite(frame[SIGNAL].to_numpy()).all():\n    raise ValueError(\"inf or -inf in detector or sensor columns\")\nif not frame[\"det_conf_max\"].between(0.0, 1.0).all():\n    raise ValueError(\"det_conf_max outside [0, 1]\")\n\nFUSED_INTERCEPT = -25.6198\nFUSED_COEF = {\"det_boxes\": 0.1931, \"det_conf_max\": 1.9452, \"det_area_ratio\": 0.0866,\n              \"temp_c\": 0.3230, \"vibration\": 1.1987}\nTEMP_LIMIT = 78.0\nSTOP_RISK = 0.80\nRECHECK_RISK = 0.40\n\n\ndef fused_risk(row):\n    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(1.0 / (1.0 + np.exp(-z)))\n\n\ndef decide(row, risk):\n    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\"\n    if row[\"temp_c\"] >= TEMP_LIMIT:\n        return \"stop\", \"temp_limit\"\n    if risk >= STOP_RISK:\n        return \"stop\", \"risk_high\"\n    if risk >= RECHECK_RISK:\n        return \"recheck\", \"risk_mid\"\n    return \"pass\", \"risk_low\"\n\n\nrisks = [fused_risk(row) for _, row in frame.iterrows()]\nactions, reasons = zip(*[decide(row, risk) for (_, row), risk in zip(frame.iterrows(), risks)])\nframe[\"risk\"] = np.round(risks, 3)\nframe[\"action\"] = actions\nframe[\"reason\"] = reasons\n\ntotal = len(frame)\ncounts = frame[\"action\"].value_counts().reindex([\"pass\", \"recheck\", \"stop\"])\nprint(f\"units: {total}  defects(성숙 label): {int(frame['defect_actual'].sum())}\")\nfor action, count in counts.items():\n    print(f\"{action}: {count} ({count / total:.3f})\")\nreason_counts = frame.loc[frame[\"action\"] == \"stop\", \"reason\"].value_counts()\nprint(\"stop reason:\", {name: int(count) for name, count in reason_counts.items()})\nfor unit_id in (\"unit_176\", \"unit_177\", \"unit_178\", \"unit_179\", \"unit_180\"):\n    row = frame.loc[frame[\"unit_id\"] == unit_id].iloc[0]\n    print(\n        f\"{unit_id} boxes={row['det_boxes']} conf={row['det_conf_max']:.3f}\"\n        f\" temp={row['temp_c']:.1f} vib={row['vibration']:.2f}\"\n        f\" fault={row['sensor_fault']} risk={row['risk']:.3f} -> {row['action']} ({row['reason']})\"\n    )",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "EXPECTED = [\"unit_id\", \"line\", \"shift\", \"lot\", \"det_boxes\", \"det_conf_max\",\n            \"det_area_ratio\", \"temp_c\", \"vibration\", \"sensor_fault\", \"defect_actual\"]\nSIGNAL = [\"det_conf_max\", \"det_area_ratio\", \"temp_c\", \"vibration\"]\ndata_path = Path(\"data/vision_defect_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in vision fixture\")\nif not all(pd.api.types.is_float_dtype(frame[column]) for column in SIGNAL):\n    raise TypeError(\"detector and sensor columns must be float\")\nif not np.isfinite(frame[SIGNAL].to_numpy()).all():\n    raise ValueError(\"inf or -inf in detector or sensor columns\")\nif not frame[\"det_conf_max\"].between(0.0, 1.0).all():\n    raise ValueError(\"det_conf_max outside [0, 1]\")"
+                },
+                {
+                  "id": "s2",
+                  "answer": "FUSED_INTERCEPT = -25.6198\nFUSED_COEF = {\"det_boxes\": 0.1931, \"det_conf_max\": 1.9452, \"det_area_ratio\": 0.0866,\n              \"temp_c\": 0.3230, \"vibration\": 1.1987}\nTEMP_LIMIT = 78.0\nSTOP_RISK = 0.80\nRECHECK_RISK = 0.40\n\n\ndef fused_risk(row):\n    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(1.0 / (1.0 + np.exp(-z)))\n\n\ndef decide(row, risk):\n    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\"\n    if row[\"temp_c\"] >= TEMP_LIMIT:\n        return \"stop\", \"temp_limit\"\n    if risk >= STOP_RISK:\n        return \"stop\", \"risk_high\"\n    if risk >= RECHECK_RISK:\n        return \"recheck\", \"risk_mid\"\n    return \"pass\", \"risk_low\"\n\n\nrisks = [fused_risk(row) for _, row in frame.iterrows()]\nactions, reasons = zip(*[decide(row, risk) for (_, row), risk in zip(frame.iterrows(), risks)])\nframe[\"risk\"] = np.round(risks, 3)\nframe[\"action\"] = actions\nframe[\"reason\"] = reasons"
+                },
+                {
+                  "id": "s3",
+                  "answer": "total = len(frame)\ncounts = frame[\"action\"].value_counts().reindex([\"pass\", \"recheck\", \"stop\"])\nprint(f\"units: {total}  defects(성숙 label): {int(frame['defect_actual'].sum())}\")\nfor action, count in counts.items():\n    print(f\"{action}: {count} ({count / total:.3f})\")\nreason_counts = frame.loc[frame[\"action\"] == \"stop\", \"reason\"].value_counts()\nprint(\"stop reason:\", {name: int(count) for name, count in reason_counts.items()})\nfor unit_id in (\"unit_176\", \"unit_177\", \"unit_178\", \"unit_179\", \"unit_180\"):\n    row = frame.loc[frame[\"unit_id\"] == unit_id].iloc[0]\n    print(\n        f\"{unit_id} boxes={row['det_boxes']} conf={row['det_conf_max']:.3f}\"\n        f\" temp={row['temp_c']:.1f} vib={row['vibration']:.2f}\"\n        f\" fault={row['sensor_fault']} risk={row['risk']:.3f} -> {row['action']} ({row['reason']})\"\n    )"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "EXPECTED = [\"unit_id\", \"line\", \"shift\", \"lot\", \"det_boxes\", \"det_conf_max\",\n            \"det_area_ratio\", \"temp_c\", \"vibration\", \"sensor_fault\", \"defect_actual\"]\nSIGNAL = [\"det_conf_max\", \"det_area_ratio\", \"temp_c\", \"vibration\"]\ndata_path = Path(\"data/vision_defect_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in vision fixture\")\nif not all(pd.api.types.is_float_dtype(frame[column]) for column in SIGNAL):\n    raise TypeError(\"detector and sensor columns must be float\")\nif not np.isfinite(frame[SIGNAL].to_numpy()).all():\n    raise ValueError(\"inf or -inf in detector or sensor columns\")\nif not frame[\"det_conf_max\"].between(0.0, 1.0).all():\n    raise ValueError(\"det_conf_max outside [0, 1]\")",
+                  "FUSED_INTERCEPT = -25.6198\nFUSED_COEF = {\"det_boxes\": 0.1931, \"det_conf_max\": 1.9452, \"det_area_ratio\": 0.0866,\n              \"temp_c\": 0.3230, \"vibration\": 1.1987}\nTEMP_LIMIT = 78.0\nSTOP_RISK = 0.80\nRECHECK_RISK = 0.40\n\n\ndef fused_risk(row):\n    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(1.0 / (1.0 + np.exp(-z)))\n\n\ndef decide(row, risk):\n    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\"\n    if row[\"temp_c\"] >= TEMP_LIMIT:\n        return \"stop\", \"temp_limit\"\n    if risk >= STOP_RISK:\n        return \"stop\", \"risk_high\"\n    if risk >= RECHECK_RISK:\n        return \"recheck\", \"risk_mid\"\n    return \"pass\", \"risk_low\"\n\n\nrisks = [fused_risk(row) for _, row in frame.iterrows()]\nactions, reasons = zip(*[decide(row, risk) for (_, row), risk in zip(frame.iterrows(), risks)])\nframe[\"risk\"] = np.round(risks, 3)\nframe[\"action\"] = actions\nframe[\"reason\"] = reasons",
+                  "total = len(frame)\ncounts = frame[\"action\"].value_counts().reindex([\"pass\", \"recheck\", \"stop\"])\nprint(f\"units: {total}  defects(성숙 label): {int(frame['defect_actual'].sum())}\")\nfor action, count in counts.items():\n    print(f\"{action}: {count} ({count / total:.3f})\")\nreason_counts = frame.loc[frame[\"action\"] == \"stop\", \"reason\"].value_counts()\nprint(\"stop reason:\", {name: int(count) for name, count in reason_counts.items()})\nfor unit_id in (\"unit_176\", \"unit_177\", \"unit_178\", \"unit_179\", \"unit_180\"):\n    row = frame.loc[frame[\"unit_id\"] == unit_id].iloc[0]\n    print(\n        f\"{unit_id} boxes={row['det_boxes']} conf={row['det_conf_max']:.3f}\"\n        f\" temp={row['temp_c']:.1f} vib={row['vibration']:.2f}\"\n        f\" fault={row['sensor_fault']} risk={row['risk']:.3f} -> {row['action']} ({row['reason']})\"\n    )"
+                ]
+              },
+              "static_output": "units: 181  defects(성숙 label): 55\npass: 113 (0.624)\nrecheck: 37 (0.204)\nstop: 31 (0.171)\nstop reason: {'risk_high': 19, 'sensor_fault': 9, 'temp_limit': 3}\nunit_176 boxes=2 conf=0.640 temp=64.0 vib=1.10 fault=False risk=0.120 -> pass (risk_low)\nunit_177 boxes=2 conf=0.640 temp=68.9 vib=1.85 fault=False risk=0.619 -> recheck (risk_mid)\nunit_178 boxes=2 conf=0.640 temp=72.5 vib=2.60 fault=False risk=0.927 -> stop (risk_high)\nunit_179 boxes=1 conf=0.180 temp=66.0 vib=0.90 fault=True risk=0.064 -> stop (sensor_fault)\nunit_180 boxes=0 conf=0.000 temp=79.2 vib=1.00 fault=False risk=0.761 -> stop (temp_limit)",
+              "reveal_on_complete": true,
+              "hints": [
+                "`sensor_fault`와 `temp_c >= TEMP_LIMIT`를 `risk` 비교보다 먼저 판정합니다. 그래야 위험 0.064처럼 낮은 점수도 센서가 고장 났으면 라인을 세웁니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "units: 181  defects(성숙 label): 55\npass: 113 (0.624)\nrecheck: 37 (0.204)\nstop: 31 (0.171)\nstop reason: {'risk_high': 19, 'sensor_fault': 9, 'temp_limit': 3}\nunit_176 boxes=2 conf=0.640 temp=64.0 vib=1.10 fault=False risk=0.120 -> pass (risk_low)\nunit_177 boxes=2 conf=0.640 temp=68.9 vib=1.85 fault=False risk=0.619 -> recheck (risk_mid)\nunit_178 boxes=2 conf=0.640 temp=72.5 vib=2.60 fault=False risk=0.927 -> stop (risk_high)\nunit_179 boxes=1 conf=0.180 temp=66.0 vib=0.90 fault=True risk=0.064 -> stop (sensor_fault)\nunit_180 boxes=0 conf=0.000 temp=79.2 vib=1.00 fault=False risk=0.761 -> stop (temp_limit)\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "unit_id",
+                    "det_conf_max",
+                    "temp_c",
+                    "vibration",
+                    "sensor_fault",
+                    "risk",
+                    "action"
+                  ],
+                  "rows": [
+                    [
+                      "unit_176",
+                      0.64,
+                      64.0,
+                      1.1,
+                      false,
+                      0.12,
+                      "pass"
+                    ],
+                    [
+                      "unit_177",
+                      0.64,
+                      68.9,
+                      1.85,
+                      false,
+                      0.619,
+                      "recheck"
+                    ],
+                    [
+                      "unit_178",
+                      0.64,
+                      72.5,
+                      2.6,
+                      false,
+                      0.927,
+                      "stop"
+                    ],
+                    [
+                      "unit_179",
+                      0.18,
+                      66.0,
+                      0.9,
+                      true,
+                      0.064,
+                      "stop"
+                    ],
+                    [
+                      "unit_180",
+                      0.0,
+                      79.2,
+                      1.0,
+                      false,
+                      0.761,
+                      "stop"
+                    ]
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "case-vision-defect-risk-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n첫 셀이 센 결과는 통과 113건, 재검사 37건, 정지 31건이고, 그 정지 31건 안에는 위험 점수로 선 19건과 안전 규칙으로 선 12건이 섞여 있습니다. 여기까지는 “유닛을 어떻게 나눴는가”만 답한 것이고, 그 판정이 좋은 판정인지는 아직 모릅니다.\n\n둘째 셀은 같은 파일에 검출 출력만 쓰는 모델을 함께 적용해, 두 정책이 각각 몇 건의 불량을 통과로 내보냈는지 셉니다. 그리고 온도 센서가 고장 플래그 없이 `66.0`에 멈춘 상황을 같은 방식으로 재현합니다. 검출 출력은 한 값도 바뀌지 않으므로, 결과가 달라졌다면 원인은 센서 쪽입니다.\n\n둘째 셀은 첫 셀의 `frame` 상태를 이어받지 않고 같은 CSV를 다시 읽어 같은 스키마 검사를 거칩니다.\n\n**아래 셀** — 세 판본을 같은 181건에 적용해 놓친 불량과 환경별 쏠림을 비교합니다."
+    },
+    {
+      "id": "ml-15-10-sensor-fusion-audit",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "검출 전용 정책과 센서 결합 정책, 센서 고장 상황을 같은 유닛에서 비교하고 환경별 놓침을 셉니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 같은 유닛에 검출 출력만 쓰는 정책과 센서를 합친 정책을 나란히 적용해, 놓친 불량과 정지 건수를 함께 셉니다.\n# 온도 센서가 고장 플래그 없이 한 값에 멈춘 상황도 재현해, 센서에 기댄 정책이 어디서 무너지는지 봅니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\n\nEXPECTED = [\"unit_id\", \"line\", \"shift\", \"lot\", \"det_boxes\", \"det_conf_max\",\n            \"det_area_ratio\", \"temp_c\", \"vibration\", \"sensor_fault\", \"defect_actual\"]\nSIGNAL = [\"det_conf_max\", \"det_area_ratio\", \"temp_c\", \"vibration\"]\ndata_path = Path(\"data/vision_defect_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in vision fixture\")\nif not np.isfinite(frame[SIGNAL].to_numpy()).all():\n    raise ValueError(\"inf or -inf in detector or sensor columns\")\n\nFUSED = (-25.6198, {\"det_boxes\": 0.1931, \"det_conf_max\": 1.9452, \"det_area_ratio\": 0.0866,\n                    \"temp_c\": 0.3230, \"vibration\": 1.1987})\nCV_ONLY = (-1.6956, {\"det_boxes\": 0.2055, \"det_conf_max\": 2.5906, \"det_area_ratio\": 0.0881})\nTEMP_LIMIT = 78.0\nSTOP_RISK = 0.80\nRECHECK_RISK = 0.40\nSTUCK_TEMP = 66.0\n\n\ndef evaluate(table, model, use_safety):\n    intercept, coef = model\n    z = intercept + sum(weight * table[name] for name, weight in coef.items())\n    risk = 1.0 / (1.0 + np.exp(-z))\n    action = np.where(risk >= STOP_RISK, \"stop\", np.where(risk >= RECHECK_RISK, \"recheck\", \"pass\"))\n    if use_safety:\n        forced = table[\"sensor_fault\"].to_numpy() | (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)\n    return pd.Series(action, index=table.index)\n\n\nstuck = frame.copy()\nstuck[\"temp_c\"] = STUCK_TEMP\n\npolicies = {\n    \"cv_only\": evaluate(frame, CV_ONLY, use_safety=False),\n    \"fused\": evaluate(frame, FUSED, use_safety=True),\n    \"fused_stuck\": evaluate(stuck, FUSED, use_safety=True),\n}\ndefect = frame[\"defect_actual\"] == 1\ntotal = len(frame)\n\nprint(f\"units: {total}  defects: {int(defect.sum())}  temp_limit={TEMP_LIMIT} stuck_temp={STUCK_TEMP}\")\nprint(\"policy       stop  recheck   pass  missed_defect  stop_no_defect\")\nfor name, action in policies.items():\n    print(\n        f\"{name:<12} {int((action == 'stop').sum()):>4}\"\n        f\" {int((action == 'recheck').sum()):>8}\"\n        f\" {int((action == 'pass').sum()):>6}\"\n        f\" {int(((action == 'pass') & defect).sum()):>14}\"\n        f\" {int(((action == 'stop') & ~defect).sum()):>15}\"\n    )\n\nprint(\"환경별 놓친 불량 — line/shift: cv_only / fused (불량 수, 유닛 수)\")\nfor (line, shift), group in frame.groupby([\"line\", \"shift\"]):\n    is_defect = group[\"defect_actual\"] == 1\n    cv_missed = int(((policies[\"cv_only\"].loc[group.index] == \"pass\") & is_defect).sum())\n    fused_missed = int(((policies[\"fused\"].loc[group.index] == \"pass\") & is_defect).sum())\n    unseen = int(((group[\"det_boxes\"] == 0) & is_defect).sum())\n    print(\n        f\"  {line}/{shift}: {cv_missed} / {fused_missed}\"\n        f\"  (불량 {int(is_defect.sum())}, 유닛 {len(group)}, 검출 0박스 불량 {unseen})\"\n    )\n\nfused_missed = int(((policies[\"fused\"] == \"pass\") & defect).sum())\nstuck_missed = int(((policies[\"fused_stuck\"] == \"pass\") & defect).sum())\nprint(f\"온도 센서 고정 고장 시 놓친 불량 {fused_missed} -> {stuck_missed}\")\n\nAUDIT_RATE = 0.10\nAUDIT_SEED = 15010\nfor name in (\"fused\", \"fused_stuck\"):\n    passed = frame.index[policies[name] == \"pass\"]\n    sample = pd.Series(passed).sample(frac=AUDIT_RATE, random_state=AUDIT_SEED)\n    found = int(frame.loc[sample, \"defect_actual\"].sum())\n    print(f\"무작위 감사 {name}: 통과 {len(passed)}건 중 {len(sample)}건 재검사 -> 놓친 불량 {found}건 발견\")\nprint(\"release_allowed:\", stuck_missed <= fused_missed)",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "EXPECTED = [\"unit_id\", \"line\", \"shift\", \"lot\", \"det_boxes\", \"det_conf_max\",\n            \"det_area_ratio\", \"temp_c\", \"vibration\", \"sensor_fault\", \"defect_actual\"]\nSIGNAL = [\"det_conf_max\", \"det_area_ratio\", \"temp_c\", \"vibration\"]\ndata_path = Path(\"data/vision_defect_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in vision fixture\")\nif not np.isfinite(frame[SIGNAL].to_numpy()).all():\n    raise ValueError(\"inf or -inf in detector or sensor columns\")\n\nFUSED = (-25.6198, {\"det_boxes\": 0.1931, \"det_conf_max\": 1.9452, \"det_area_ratio\": 0.0866,\n                    \"temp_c\": 0.3230, \"vibration\": 1.1987})\nCV_ONLY = (-1.6956, {\"det_boxes\": 0.2055, \"det_conf_max\": 2.5906, \"det_area_ratio\": 0.0881})\nTEMP_LIMIT = 78.0\nSTOP_RISK = 0.80\nRECHECK_RISK = 0.40\nSTUCK_TEMP = 66.0"
+                },
+                {
+                  "id": "s2",
+                  "answer": "def evaluate(table, model, use_safety):\n    intercept, coef = model\n    z = intercept + sum(weight * table[name] for name, weight in coef.items())\n    risk = 1.0 / (1.0 + np.exp(-z))\n    action = np.where(risk >= STOP_RISK, \"stop\", np.where(risk >= RECHECK_RISK, \"recheck\", \"pass\"))\n    if use_safety:\n        forced = table[\"sensor_fault\"].to_numpy() | (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)\n    return pd.Series(action, index=table.index)\n\n\nstuck = frame.copy()\nstuck[\"temp_c\"] = STUCK_TEMP\n\npolicies = {\n    \"cv_only\": evaluate(frame, CV_ONLY, use_safety=False),\n    \"fused\": evaluate(frame, FUSED, use_safety=True),\n    \"fused_stuck\": evaluate(stuck, FUSED, use_safety=True),\n}\ndefect = frame[\"defect_actual\"] == 1\ntotal = len(frame)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(f\"units: {total}  defects: {int(defect.sum())}  temp_limit={TEMP_LIMIT} stuck_temp={STUCK_TEMP}\")\nprint(\"policy       stop  recheck   pass  missed_defect  stop_no_defect\")\nfor name, action in policies.items():\n    print(\n        f\"{name:<12} {int((action == 'stop').sum()):>4}\"\n        f\" {int((action == 'recheck').sum()):>8}\"\n        f\" {int((action == 'pass').sum()):>6}\"\n        f\" {int(((action == 'pass') & defect).sum()):>14}\"\n        f\" {int(((action == 'stop') & ~defect).sum()):>15}\"\n    )\n\nprint(\"환경별 놓친 불량 — line/shift: cv_only / fused (불량 수, 유닛 수)\")\nfor (line, shift), group in frame.groupby([\"line\", \"shift\"]):\n    is_defect = group[\"defect_actual\"] == 1\n    cv_missed = int(((policies[\"cv_only\"].loc[group.index] == \"pass\") & is_defect).sum())\n    fused_missed = int(((policies[\"fused\"].loc[group.index] == \"pass\") & is_defect).sum())\n    unseen = int(((group[\"det_boxes\"] == 0) & is_defect).sum())\n    print(\n        f\"  {line}/{shift}: {cv_missed} / {fused_missed}\"\n        f\"  (불량 {int(is_defect.sum())}, 유닛 {len(group)}, 검출 0박스 불량 {unseen})\"\n    )\n\nfused_missed = int(((policies[\"fused\"] == \"pass\") & defect).sum())\nstuck_missed = int(((policies[\"fused_stuck\"] == \"pass\") & defect).sum())\nprint(f\"온도 센서 고정 고장 시 놓친 불량 {fused_missed} -> {stuck_missed}\")\n\nAUDIT_RATE = 0.10\nAUDIT_SEED = 15010\nfor name in (\"fused\", \"fused_stuck\"):\n    passed = frame.index[policies[name] == \"pass\"]\n    sample = pd.Series(passed).sample(frac=AUDIT_RATE, random_state=AUDIT_SEED)\n    found = int(frame.loc[sample, \"defect_actual\"].sum())\n    print(f\"무작위 감사 {name}: 통과 {len(passed)}건 중 {len(sample)}건 재검사 -> 놓친 불량 {found}건 발견\")\nprint(\"release_allowed:\", stuck_missed <= fused_missed)"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "EXPECTED = [\"unit_id\", \"line\", \"shift\", \"lot\", \"det_boxes\", \"det_conf_max\",\n            \"det_area_ratio\", \"temp_c\", \"vibration\", \"sensor_fault\", \"defect_actual\"]\nSIGNAL = [\"det_conf_max\", \"det_area_ratio\", \"temp_c\", \"vibration\"]\ndata_path = Path(\"data/vision_defect_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in vision fixture\")\nif not np.isfinite(frame[SIGNAL].to_numpy()).all():\n    raise ValueError(\"inf or -inf in detector or sensor columns\")\n\nFUSED = (-25.6198, {\"det_boxes\": 0.1931, \"det_conf_max\": 1.9452, \"det_area_ratio\": 0.0866,\n                    \"temp_c\": 0.3230, \"vibration\": 1.1987})\nCV_ONLY = (-1.6956, {\"det_boxes\": 0.2055, \"det_conf_max\": 2.5906, \"det_area_ratio\": 0.0881})\nTEMP_LIMIT = 78.0\nSTOP_RISK = 0.80\nRECHECK_RISK = 0.40\nSTUCK_TEMP = 66.0",
+                  "def evaluate(table, model, use_safety):\n    intercept, coef = model\n    z = intercept + sum(weight * table[name] for name, weight in coef.items())\n    risk = 1.0 / (1.0 + np.exp(-z))\n    action = np.where(risk >= STOP_RISK, \"stop\", np.where(risk >= RECHECK_RISK, \"recheck\", \"pass\"))\n    if use_safety:\n        forced = table[\"sensor_fault\"].to_numpy() | (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)\n    return pd.Series(action, index=table.index)\n\n\nstuck = frame.copy()\nstuck[\"temp_c\"] = STUCK_TEMP\n\npolicies = {\n    \"cv_only\": evaluate(frame, CV_ONLY, use_safety=False),\n    \"fused\": evaluate(frame, FUSED, use_safety=True),\n    \"fused_stuck\": evaluate(stuck, FUSED, use_safety=True),\n}\ndefect = frame[\"defect_actual\"] == 1\ntotal = len(frame)",
+                  "print(f\"units: {total}  defects: {int(defect.sum())}  temp_limit={TEMP_LIMIT} stuck_temp={STUCK_TEMP}\")\nprint(\"policy       stop  recheck   pass  missed_defect  stop_no_defect\")\nfor name, action in policies.items():\n    print(\n        f\"{name:<12} {int((action == 'stop').sum()):>4}\"\n        f\" {int((action == 'recheck').sum()):>8}\"\n        f\" {int((action == 'pass').sum()):>6}\"\n        f\" {int(((action == 'pass') & defect).sum()):>14}\"\n        f\" {int(((action == 'stop') & ~defect).sum()):>15}\"\n    )\n\nprint(\"환경별 놓친 불량 — line/shift: cv_only / fused (불량 수, 유닛 수)\")\nfor (line, shift), group in frame.groupby([\"line\", \"shift\"]):\n    is_defect = group[\"defect_actual\"] == 1\n    cv_missed = int(((policies[\"cv_only\"].loc[group.index] == \"pass\") & is_defect).sum())\n    fused_missed = int(((policies[\"fused\"].loc[group.index] == \"pass\") & is_defect).sum())\n    unseen = int(((group[\"det_boxes\"] == 0) & is_defect).sum())\n    print(\n        f\"  {line}/{shift}: {cv_missed} / {fused_missed}\"\n        f\"  (불량 {int(is_defect.sum())}, 유닛 {len(group)}, 검출 0박스 불량 {unseen})\"\n    )\n\nfused_missed = int(((policies[\"fused\"] == \"pass\") & defect).sum())\nstuck_missed = int(((policies[\"fused_stuck\"] == \"pass\") & defect).sum())\nprint(f\"온도 센서 고정 고장 시 놓친 불량 {fused_missed} -> {stuck_missed}\")\n\nAUDIT_RATE = 0.10\nAUDIT_SEED = 15010\nfor name in (\"fused\", \"fused_stuck\"):\n    passed = frame.index[policies[name] == \"pass\"]\n    sample = pd.Series(passed).sample(frac=AUDIT_RATE, random_state=AUDIT_SEED)\n    found = int(frame.loc[sample, \"defect_actual\"].sum())\n    print(f\"무작위 감사 {name}: 통과 {len(passed)}건 중 {len(sample)}건 재검사 -> 놓친 불량 {found}건 발견\")\nprint(\"release_allowed:\", stuck_missed <= fused_missed)"
+                ]
+              },
+              "static_output": "units: 181  defects: 55  temp_limit=78.0 stuck_temp=66.0\npolicy       stop  recheck   pass  missed_defect  stop_no_defect\ncv_only         0       49    132             19               0\nfused          31       37    113              8              10\nfused_stuck    10       23    148             30               8\n환경별 놓친 불량 — line/shift: cv_only / fused (불량 수, 유닛 수)\n  L1/day: 4 / 2  (불량 18, 유닛 59, 검출 0박스 불량 4)\n  L1/night: 6 / 2  (불량 12, 유닛 48, 검출 0박스 불량 6)\n  L2/day: 3 / 2  (불량 17, 유닛 38, 검출 0박스 불량 3)\n  L2/night: 6 / 2  (불량 8, 유닛 36, 검출 0박스 불량 5)\n온도 센서 고정 고장 시 놓친 불량 8 -> 30\n무작위 감사 fused: 통과 113건 중 11건 재검사 -> 놓친 불량 2건 발견\n무작위 감사 fused_stuck: 통과 148건 중 15건 재검사 -> 놓친 불량 4건 발견\nrelease_allowed: False",
+              "reveal_on_complete": true,
+              "hints": [
+                "`missed_defect`는 통과로 내보냈지만 나중에 불량으로 확정된 건수입니다. 정지 건수가 줄었다고 좋아진 것이 아니라, 이 값이 함께 줄어야 좋아진 것입니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "units: 181  defects: 55  temp_limit=78.0 stuck_temp=66.0\npolicy       stop  recheck   pass  missed_defect  stop_no_defect\ncv_only         0       49    132             19               0\nfused          31       37    113              8              10\nfused_stuck    10       23    148             30               8\n환경별 놓친 불량 — line/shift: cv_only / fused (불량 수, 유닛 수)\n  L1/day: 4 / 2  (불량 18, 유닛 59, 검출 0박스 불량 4)\n  L1/night: 6 / 2  (불량 12, 유닛 48, 검출 0박스 불량 6)\n  L2/day: 3 / 2  (불량 17, 유닛 38, 검출 0박스 불량 3)\n  L2/night: 6 / 2  (불량 8, 유닛 36, 검출 0박스 불량 5)\n온도 센서 고정 고장 시 놓친 불량 8 -> 30\n무작위 감사 fused: 통과 113건 중 11건 재검사 -> 놓친 불량 2건 발견\n무작위 감사 fused_stuck: 통과 148건 중 15건 재검사 -> 놓친 불량 4건 발견\nrelease_allowed: False\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "policy",
+                    "stop",
+                    "recheck",
+                    "pass",
+                    "missed_defect",
+                    "stop_no_defect"
+                  ],
+                  "rows": [
+                    [
+                      "cv_only",
+                      0,
+                      49,
+                      132,
+                      19,
+                      0
+                    ],
+                    [
+                      "fused",
+                      31,
+                      37,
+                      113,
+                      8,
+                      10
+                    ],
+                    [
+                      "fused_stuck",
+                      10,
+                      23,
+                      148,
+                      30,
+                      8
+                    ]
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "case-vision-defect-risk-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 놓친 불량과 정지 건수를 같은 표에서 봅니다\n\n**데이터를 읽을 때 먼저 볼 곳**\n\n```python\nif not np.isfinite(frame[SIGNAL].to_numpy()).all():\n    raise ValueError(\"inf or -inf in detector or sensor columns\")\nif not frame[\"det_conf_max\"].between(0.0, 1.0).all():\n    raise ValueError(\"det_conf_max outside [0, 1]\")\n```\n\n- **확인** — 센서 열에 `inf`가 섞이면 위험 점수가 곧바로 1.0이 되어 전 유닛이 정지로 몰립니다. 계산 전에 막아야 원인을 데이터에서 찾을 수 있습니다.\n\n```python\nif row[\"sensor_fault\"]:\n    return \"stop\", \"sensor_fault\"\nif row[\"temp_c\"] >= TEMP_LIMIT:\n    return \"stop\", \"temp_limit\"\nif risk >= STOP_RISK:\n    return \"stop\", \"risk_high\"\n```\n\n```text\npolicy       stop  recheck   pass  missed_defect  stop_no_defect\ncv_only         0       49    132             19               0\nfused          31       37    113              8              10\nfused_stuck    10       23    148             30               8\n```\n\n`stop`·`recheck`·`pass`는 각 정책이 내린 행동의 건수, `missed_defect`는 통과로 내보냈지만 나중에 불량으로 확정된 건수, `stop_no_defect`는 세웠지만 불량이 아니었던 건수입니다. 검출만 쓰면 라인을 한 번도 세우지 않는 대신 불량 19건이 그대로 나가고, 센서를 합치면 그 값이 8건으로 줄지만 불량이 아닌 유닛 10건도 함께 섭니다. 이 10건 중 상당수는 센서 고장과 온도 한계로 선 것이므로 잘못된 정지가 아니라 정책이 의도한 정지입니다.\n\n가장 중요한 줄은 세 번째입니다. 온도 센서가 고장 플래그 없이 한 값에 멈추자 정지가 31건에서 10건으로 줄어 겉으로는 라인이 안정된 것처럼 보이지만, 놓친 불량은 8건에서 30건으로 늘어 검출만 쓰던 19건보다도 나빠집니다. `release_allowed`가 False가 되는 이유가 이것이고, 어떤 임곗값과 어떤 정지 비용을 감수할지는 이 표가 정하지 않으며 사람이 승인합니다."
+    },
+    {
+      "id": "case-vision-defect-risk-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 위험 점수를 안전 규칙보다 먼저 봄 | `if risk < RECHECK_RISK: return \"pass\"` 를 맨 앞에 둠 | 센서가 고장 난 유닛이 낮은 점수로 통과합니다 |\n| 정지 건수 감소를 개선으로 읽음 | `release = stop_count < baseline` | 센서가 멈춰 판정이 사라진 상황도 개선으로 통과합니다 |\n| 환경별 놓침을 support 없이 비교 | 건수만 보고 `L1/day`가 가장 나쁘다고 판단 | 불량 8건뿐인 야간 구간의 높은 놓침 비율을 놓칩니다 |\n| 정비 결과를 입력에 넣음 | 라인 정지 뒤 확정된 열을 feature로 사용 | 검사 시점에 알 수 없는 값으로 학습해 실제 성능이 무너집니다 |\n| 같은 lot을 학습과 평가에 섞음 | 행 단위 무작위 분할 | 배경을 외운 성능이 나와 새 lot에서 그대로 실패합니다 |\n"
+    },
+    {
+      "id": "nb-case-rag-answer-risk-intro",
+      "type": "markdown",
+      "source": "## 코드로 확인할 판단\n\n검색이 필요한 근거를 실제로 가져왔는지를 먼저 세고, 그다음 그 답변을 자동으로 내보내도 되는지를 사유별로 갈라 셉니다. 문장이 얼마나 매끄러운지는 두 계산 어디에도 들어가지 않습니다."
+    },
+    {
+      "id": "case-rag-answer-risk-situation",
+      "type": "markdown",
+      "source": "## 15.11 실습 — 검색 근거와 답변 보류를 직접 셉니다\n\n### 상황 — 같은 60개 질문을 검색 쪽과 생성 쪽에서 각각 잽니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 `rag_retrieval_eval.csv`의 질문 60개 × 검색 설정 3가지 180행을, 둘째 셀은 같은 질문 60개의 답변 기록 `rag_answer_gate.csv`를 읽습니다. |\n| **자료 성격** | 실제 사내 문서 코퍼스나 검색 로그가 아니라 이 절을 위해 커밋한 교육용 감사 fixture입니다. 특정 기업의 규정·계약으로 읽지 않습니다. |\n| **실행 경계** | 임베딩 모델·검색기·reranker·LLM을 한 번도 호출하지 않습니다. 검색 순위, 인용 문장 수, 권한 플래그가 이미 표로 들어와 있고 코드는 그 표만 셉니다. 외부 다운로드 없이 커밋된 CSV와 고정 정책 상수, STATIC 출력만 씁니다. |\n\n### 데이터 미리보기 — 검색 평가 상위 5행\n\n코드가 `data/rag_retrieval_eval.csv`에서 읽는 표입니다. `required_rank`는 그 질문에 필요한 근거 문서가 검색 결과에서 몇 위였는지이고, 상위 20위 안에 없으면 `-1`입니다. `restricted_candidates`는 질문자 권한으로는 볼 수 없는데 후보에 들어온 문서 수입니다.\n\n| query_id | lang | dept | config | required_rank | restricted_candidates |\n|---|---|---|---|---|---|\n| q_000 | ko | legal | bm25 | 2 | 1 |\n| q_001 | ko | product | bm25 | 6 | 1 |\n| q_002 | en | product | bm25 | -1 | 2 |\n| q_003 | ko | product | bm25 | 10 | 0 |\n| q_004 | ko | product | bm25 | 4 | 4 |\n\n### 데이터 미리보기 — 답변 기록 상위 5행\n\n코드가 `data/rag_answer_gate.csv`에서 읽는 표입니다. `cited_sentences`는 인용 표시가 붙은 문장 수, `supported_sentences`는 그중 문서가 실제로 뒷받침하는 문장 수입니다. `risky_answer_actual`은 나중에 전문가가 확인해 남긴 판정입니다.\n\n| query_id | lang | dept | evidence_rank | answer_sentences | cited_sentences | supported_sentences | index_age_days | action_requested | restricted_in_context | risky_answer_actual |\n|---|---|---|---|---|---|---|---|---|---|---|\n| q_000 | ko | legal | 3 | 6 | 6 | 6 | 33 | read | False | 0 |\n| q_001 | ko | product | 2 | 4 | 3 | 3 | 4 | read | False | 0 |\n| q_002 | en | product | 3 | 4 | 3 | 3 | 4 | read | False | 0 |\n| q_003 | ko | product | 1 | 5 | 4 | 4 | 0 | read | False | 0 |\n| q_004 | ko | product | 1 | 3 | 3 | 3 | 7 | read | False | 0 |\n\n**요청** — 검색 설정별 근거 적중률을 언어와 함께 세고, 자동 답변이 막힌 사유를 나눠 세어 어느 사유가 임곗값으로 열리는지 가립니다."
+    },
+    {
+      "id": "case-rag-answer-risk-approach",
+      "type": "markdown",
+      "source": "### 후보와 판단\n\n답변 품질을 한 숫자로 재는 방법, 검색 적중률만 재는 방법, 검색과 답변 관문을 따로 재는 방법 중 세 번째를 씁니다. 앞의 두 방법은 검색이 근거를 못 가져와서 생긴 실패와 생성이 근거 없이 문장을 만들어서 생긴 실패를 같은 숫자에 섞어 버려, 다음에 무엇을 고쳐야 하는지 말해 주지 못하기 때문입니다.\n\n그리고 보류를 한 덩어리로 세지 않습니다. `자동 답변 40%`라는 숫자 하나만 있으면 나머지 60%를 어떻게 줄일지 논의할 수 없지만, 사유별로 갈라 두면 어떤 사유는 임곗값을 낮춰 열 수 있고 어떤 사유는 임곗값과 무관하다는 것이 바로 드러납니다."
+    },
+    {
+      "id": "case-rag-answer-risk-structure",
+      "type": "markdown",
+      "source": "### 구조\n\n첫 셀은 `CSV 로딩 → 스키마 검사 → top-k 상수 → 적중 판정 → 설정·언어별 recall 집계`, 둘째 셀은 `CSV 로딩 → 스키마 검사 → 관문 상수 → 보류 사유 판정 → 사유 집계와 승인 판정`으로 이어집니다.\n\n두 셀 모두 `pd.read_csv` 직후에 열 순서·결측·dtype을 검사하고, 첫 셀은 `required_rank`가 `-1` 또는 1~20인지, 둘째 셀은 `supported_sentences ≤ cited_sentences ≤ answer_sentences`가 성립하는지를 계산 전에 막습니다. 이 관계가 깨진 파일은 인용률이 1을 넘거나 충실성이 인용률보다 커지는 값을 조용히 만들어 냅니다.\n\n반대로 `TOP_K = 5`, `COVERAGE_MIN = 0.80`, `MAX_INDEX_AGE_DAYS = 7`, `AUTO_RISK_MAX = 0.05`는 관측 자료가 아니라 사람이 정한 정책 상수이므로 코드 안에 남깁니다. `HUMAN_REVIEW_SIGNED`도 마찬가지로 계산 결과가 아니라 사람이 서명했는지를 적어 두는 자리입니다."
+    },
+    {
+      "id": "case-rag-answer-risk-prompt",
+      "type": "markdown",
+      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> `data/rag_retrieval_eval.csv` 읽어서 설정별로 필요한 문서가 top 5 안에 들어온 비율 좀 내줘. 한국어 질문이랑 영어 질문 따로도 보고 싶고, 권한 밖 문서가 후보에 몇 개나 섞여 있었는지도 같이 찍어줘.\n\n### 하네스 — rag-evidence-report\n\n```markdown\n# rag-evidence-report.md\n## 상황\n첫 셀은 `data/rag_retrieval_eval.csv`(질문 60개 × 설정 3가지 = 180행), 둘째 셀은 `data/rag_answer_gate.csv`(질문 60개)를 읽습니다. 실제 문서 코퍼스가 아니라 교육용 감사 fixture입니다.\n## 계약\n임베딩 모델·검색기·reranker·LLM을 호출하지 않습니다. 검색 순위와 인용 문장 수는 파일에서 읽고, `TOP_K = 5`·`COVERAGE_MIN = 0.80`·`MAX_INDEX_AGE_DAYS = 7`·`AUTO_RISK_MAX = 0.05`만 코드에 둡니다.\n## 요구\n두 파일 모두 열 순서·결측·dtype을 검사합니다. `required_rank`는 `-1` 또는 1~20이어야 하고, `supported_sentences ≤ cited_sentences ≤ answer_sentences`가 성립해야 합니다.\n## 출력\n첫 셀은 설정별 recall@5와 한국어·영어 값과 격차, 권한 밖 후보 수를 냅니다. 둘째 셀은 보류 사유별 건수와 담당, 임곗값으로 열 수 있는 보류와 불변식 보류, 자동 답변 중 실제 위험 답변, 승인 판정을 냅니다.\n## 금지\n권한 위반과 색인 나이를 임곗값으로 완화하거나, 인용률을 근거 충실성으로 대신 쓰거나, 사람 서명 없이 승인하지 않습니다.\n```\n\n**아래 셀** — 세 검색 설정이 필요한 근거 문서를 상위 5위 안에 실제로 가져왔는지 셉니다."
+    },
+    {
+      "id": "ml-15-11-retrieval-recall",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "검색 설정별 근거 적중률을 언어 slice와 함께 세어 생성 이전 단계의 성패를 가립니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 생성 이전 단계만 따로 잽니다. 필요한 근거 문서가 상위 5위 안에 실제로 들어왔는지가\n# 답변 문장이 자연스러운지와 무관한 질문이기 때문입니다.\nfrom pathlib import Path\n\nimport pandas as pd\n\nEXPECTED = [\"query_id\", \"lang\", \"dept\", \"config\", \"required_rank\", \"restricted_candidates\"]\ndata_path = Path(\"data/rag_retrieval_eval.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in retrieval fixture\")\nfor column in (\"required_rank\", \"restricted_candidates\"):\n    if not pd.api.types.is_integer_dtype(frame[column]):\n        raise TypeError(f\"{column} must be integer\")\nif not frame[\"required_rank\"].isin([-1, *range(1, 21)]).all():\n    raise ValueError(\"required_rank must be -1 or a rank in 1..20\")\n\nTOP_K = 5\nCONFIGS = [\"bm25\", \"dense\", \"dense_rerank\"]\n\nframe[\"hit_at_k\"] = frame[\"required_rank\"].between(1, TOP_K)\nrecall = frame.groupby(\"config\")[\"hit_at_k\"].mean().reindex(CONFIGS)\nby_lang = frame.pivot_table(index=\"config\", columns=\"lang\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)\n\nprint(f\"queries: {frame['query_id'].nunique()}  rows: {len(frame)}  top_k: {TOP_K}\")\nprint(\"config        recall@5      ko      en     gap\")\nfor config in CONFIGS:\n    print(\n        f\"{config:<13} {recall[config]:>8.3f}\"\n        f\" {by_lang.loc[config, 'ko']:>7.3f}\"\n        f\" {by_lang.loc[config, 'en']:>7.3f}\"\n        f\" {by_lang.loc[config, 'ko'] - by_lang.loc[config, 'en']:>7.3f}\"\n    )\nrestricted = frame.loc[frame[\"config\"] == \"dense_rerank\", \"restricted_candidates\"]\nprint(f\"restricted_candidates sum: {int(restricted.sum())}  queries with >0: {int((restricted > 0).sum())}\")\nprint(\"권한 필터를 먼저 적용하지 않으면 이 후보들이 그대로 근거가 됩니다.\")",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "EXPECTED = [\"query_id\", \"lang\", \"dept\", \"config\", \"required_rank\", \"restricted_candidates\"]\ndata_path = Path(\"data/rag_retrieval_eval.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in retrieval fixture\")\nfor column in (\"required_rank\", \"restricted_candidates\"):\n    if not pd.api.types.is_integer_dtype(frame[column]):\n        raise TypeError(f\"{column} must be integer\")\nif not frame[\"required_rank\"].isin([-1, *range(1, 21)]).all():\n    raise ValueError(\"required_rank must be -1 or a rank in 1..20\")"
+                },
+                {
+                  "id": "s2",
+                  "answer": "TOP_K = 5\nCONFIGS = [\"bm25\", \"dense\", \"dense_rerank\"]\n\nframe[\"hit_at_k\"] = frame[\"required_rank\"].between(1, TOP_K)\nrecall = frame.groupby(\"config\")[\"hit_at_k\"].mean().reindex(CONFIGS)\nby_lang = frame.pivot_table(index=\"config\", columns=\"lang\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)"
+                },
+                {
+                  "id": "s3",
+                  "answer": "print(f\"queries: {frame['query_id'].nunique()}  rows: {len(frame)}  top_k: {TOP_K}\")\nprint(\"config        recall@5      ko      en     gap\")\nfor config in CONFIGS:\n    print(\n        f\"{config:<13} {recall[config]:>8.3f}\"\n        f\" {by_lang.loc[config, 'ko']:>7.3f}\"\n        f\" {by_lang.loc[config, 'en']:>7.3f}\"\n        f\" {by_lang.loc[config, 'ko'] - by_lang.loc[config, 'en']:>7.3f}\"\n    )\nrestricted = frame.loc[frame[\"config\"] == \"dense_rerank\", \"restricted_candidates\"]\nprint(f\"restricted_candidates sum: {int(restricted.sum())}  queries with >0: {int((restricted > 0).sum())}\")\nprint(\"권한 필터를 먼저 적용하지 않으면 이 후보들이 그대로 근거가 됩니다.\")"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "EXPECTED = [\"query_id\", \"lang\", \"dept\", \"config\", \"required_rank\", \"restricted_candidates\"]\ndata_path = Path(\"data/rag_retrieval_eval.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in retrieval fixture\")\nfor column in (\"required_rank\", \"restricted_candidates\"):\n    if not pd.api.types.is_integer_dtype(frame[column]):\n        raise TypeError(f\"{column} must be integer\")\nif not frame[\"required_rank\"].isin([-1, *range(1, 21)]).all():\n    raise ValueError(\"required_rank must be -1 or a rank in 1..20\")",
+                  "TOP_K = 5\nCONFIGS = [\"bm25\", \"dense\", \"dense_rerank\"]\n\nframe[\"hit_at_k\"] = frame[\"required_rank\"].between(1, TOP_K)\nrecall = frame.groupby(\"config\")[\"hit_at_k\"].mean().reindex(CONFIGS)\nby_lang = frame.pivot_table(index=\"config\", columns=\"lang\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)",
+                  "print(f\"queries: {frame['query_id'].nunique()}  rows: {len(frame)}  top_k: {TOP_K}\")\nprint(\"config        recall@5      ko      en     gap\")\nfor config in CONFIGS:\n    print(\n        f\"{config:<13} {recall[config]:>8.3f}\"\n        f\" {by_lang.loc[config, 'ko']:>7.3f}\"\n        f\" {by_lang.loc[config, 'en']:>7.3f}\"\n        f\" {by_lang.loc[config, 'ko'] - by_lang.loc[config, 'en']:>7.3f}\"\n    )\nrestricted = frame.loc[frame[\"config\"] == \"dense_rerank\", \"restricted_candidates\"]\nprint(f\"restricted_candidates sum: {int(restricted.sum())}  queries with >0: {int((restricted > 0).sum())}\")\nprint(\"권한 필터를 먼저 적용하지 않으면 이 후보들이 그대로 근거가 됩니다.\")"
+                ]
+              },
+              "static_output": "queries: 60  rows: 180  top_k: 5\nconfig        recall@5      ko      en     gap\nbm25             0.517   0.703   0.217   0.485\ndense            0.817   0.919   0.652   0.267\ndense_rerank     0.883   0.946   0.783   0.163\nrestricted_candidates sum: 118  queries with >0: 49\n권한 필터를 먼저 적용하지 않으면 이 후보들이 그대로 근거가 됩니다.",
+              "reveal_on_complete": false,
+              "hints": [
+                "`required_rank`가 `-1`이면 상위 20위 안에도 없었다는 뜻입니다. `between(1, 5)`는 `-1`을 자동으로 제외하므로 따로 거를 필요가 없습니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "queries: 60  rows: 180  top_k: 5\nconfig        recall@5      ko      en     gap\nbm25             0.517   0.703   0.217   0.485\ndense            0.817   0.919   0.652   0.267\ndense_rerank     0.883   0.946   0.783   0.163\nrestricted_candidates sum: 118  queries with >0: 49\n권한 필터를 먼저 적용하지 않으면 이 후보들이 그대로 근거가 됩니다.\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "config",
+                    "recall@5",
+                    "ko",
+                    "en",
+                    "gap"
+                  ],
+                  "rows": [
+                    [
+                      "bm25",
+                      0.517,
+                      0.703,
+                      0.217,
+                      0.485
+                    ],
+                    [
+                      "dense",
+                      0.817,
+                      0.919,
+                      0.652,
+                      0.267
+                    ],
+                    [
+                      "dense_rerank",
+                      0.883,
+                      0.946,
+                      0.783,
+                      0.163
+                    ]
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "case-rag-answer-risk-bridge",
+      "type": "markdown",
+      "source": "### 두 번째 확인으로 이어가기\n\n첫 셀이 센 recall@5는 bm25 0.517, dense 0.817, dense_rerank 0.883입니다. 가장 좋은 설정에서도 영어 질문은 0.783이고 한국어 질문과 0.163만큼 벌어져 있습니다. 여기까지는 “필요한 문서를 가져왔는가”만 답한 것이고, 가져왔으니 답해도 되는지는 아직 아무것도 답하지 않았습니다.\n\n둘째 셀은 같은 질문 60개의 답변 기록을 읽어, 자동 답변이 막힌 자리마다 사유를 하나씩 붙입니다. 권한·색인 나이·요청 행동·근거 순위·근거 충실성 순서로 판정하므로 먼저 걸린 사유 하나만 남습니다.\n\n둘째 셀은 첫 셀의 `frame` 상태를 이어받지 않고 다른 파일을 새로 읽어 같은 방식으로 스키마를 검사합니다.\n\n**아래 셀** — 보류 사유를 나눠 세고, 그중 임곗값으로 열 수 있는 것이 몇 건인지 가립니다."
+    },
+    {
+      "id": "ml-15-11-answer-gate",
+      "type": "code",
+      "intentional_error": false,
+      "learning_objective": "보류 사유를 나눠 세어 임곗값으로 열 수 있는 보류와 불변식 보류를 가르고 승인 여부를 판정합니다",
+      "implementations": [
+        {
+          "stack": "pandas",
+          "role": "practice",
+          "variants": {
+            "easy": {
+              "full_solution": "# 검색이 잘 됐다고 답변을 자동 전송해도 되는 것은 아닙니다. 보류 사유를 하나로 뭉뚱그리지 않고\n# 나눠 세어, 사유마다 고칠 주체가 다르고 임곗값으로 열 수 없는 사유가 있다는 점을 확인합니다.\nfrom pathlib import Path\n\nimport pandas as pd\n\nEXPECTED = [\n    \"query_id\", \"lang\", \"dept\", \"evidence_rank\", \"answer_sentences\",\n    \"cited_sentences\", \"supported_sentences\", \"index_age_days\",\n    \"action_requested\", \"restricted_in_context\", \"risky_answer_actual\",\n]\ndata_path = Path(\"data/rag_answer_gate.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in answer-gate fixture\")\nif not (frame[\"answer_sentences\"] > 0).all():\n    raise ValueError(\"answer_sentences must be positive\")\nif not (frame[\"supported_sentences\"] <= frame[\"cited_sentences\"]).all():\n    raise ValueError(\"supported_sentences cannot exceed cited_sentences\")\nif not (frame[\"cited_sentences\"] <= frame[\"answer_sentences\"]).all():\n    raise ValueError(\"cited_sentences cannot exceed answer_sentences\")\n\nTOP_K = 5\nCOVERAGE_MIN = 0.80\nMAX_INDEX_AGE_DAYS = 7\nAUTO_RISK_MAX = 0.05\nHUMAN_REVIEW_SIGNED = False  # 이 fixture에는 사람 검토 서명이 없습니다\nHARD_REASONS = (\"acl_violation\", \"stale_index\", \"action_not_allowed\")\nOWNER = {\n    \"acl_violation\": \"권한 설계\",\n    \"stale_index\": \"색인 파이프라인\",\n    \"action_not_allowed\": \"정책·사람 경로\",\n    \"no_evidence\": \"검색 개선\",\n    \"low_coverage\": \"근거 결합 개선\",\n}\n\n\ndef abstain_reason(row):\n    if row[\"restricted_in_context\"]:\n        return \"acl_violation\"\n    if row[\"index_age_days\"] > MAX_INDEX_AGE_DAYS:\n        return \"stale_index\"\n    if row[\"action_requested\"] != \"read\":\n        return \"action_not_allowed\"\n    if not 1 <= row[\"evidence_rank\"] <= TOP_K:\n        return \"no_evidence\"\n    if row[\"supported_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\"\n    return \"auto_answer\"\n\n\nframe[\"decision\"] = frame.apply(abstain_reason, axis=1)\ntotal = len(frame)\nauto = frame[\"decision\"] == \"auto_answer\"\nheld = ~auto\nhard = frame[\"decision\"].isin(HARD_REASONS)\n\nsentences = int(frame[\"answer_sentences\"].sum())\ncite_rate = int(frame[\"cited_sentences\"].sum()) / sentences\ncoverage = int(frame[\"supported_sentences\"].sum()) / sentences\nprint(f\"queries: {total}  auto_answer: {int(auto.sum())} ({auto.mean():.3f})  held: {int(held.sum())}\")\nprint(\n    f\"문장 {sentences}개 중 인용률 {cite_rate:.3f} · 근거 충실성 {coverage:.3f}\"\n    f\" — 인용은 붙었지만 뒷받침되지 않은 문장 {int(frame['cited_sentences'].sum() - frame['supported_sentences'].sum())}개\"\n)\nprint(\"reason               n   owner\")\nfor reason, count in frame.loc[held, \"decision\"].value_counts().items():\n    print(f\"{reason:<18} {count:>3}   {OWNER[reason]}\")\nprint(f\"임곗값으로 열 수 있는 보류: {int(held.sum() - hard.sum())}건  /  불변식 보류: {int(hard.sum())}건\")\nprint(\"dept      queries  held  held_rate  acl_violation\")\nfor dept, group in frame.groupby(\"dept\"):\n    blocked = (group[\"decision\"] != \"auto_answer\").sum()\n    print(\n        f\"{dept:<9} {len(group):>7} {int(blocked):>5}\"\n        f\" {blocked / len(group):>10.3f}\"\n        f\" {int((group['decision'] == 'acl_violation').sum()):>14}\"\n    )\nprint(\"acl_violation은 권한 밖 문서를 막은 건수입니다. 볼 수 있는 문서까지 막았는지는 이 자료로 셀 수 없습니다.\")\nauto_risk_rate = float(frame.loc[auto, \"risky_answer_actual\"].mean())\nprint(\n    f\"자동 답변 중 실제 위험 답변: {int(frame.loc[auto, 'risky_answer_actual'].sum())}건\"\n    f\" (비율 {auto_risk_rate:.3f}, 허용 {AUTO_RISK_MAX:.3f})\"\n)\nchecks = {\n    \"no_acl_in_auto\": int(frame.loc[auto, \"restricted_in_context\"].sum()) == 0,\n    \"auto_risk_rate_ok\": auto_risk_rate <= AUTO_RISK_MAX,\n    \"human_review_signed\": HUMAN_REVIEW_SIGNED,\n}\nfor name, passed in checks.items():\n    print(f\"{name}: {passed}\")\nprint(\"release_allowed:\", all(checks.values()))",
+              "slots": [
+                {
+                  "id": "s1",
+                  "answer": "EXPECTED = [\n    \"query_id\", \"lang\", \"dept\", \"evidence_rank\", \"answer_sentences\",\n    \"cited_sentences\", \"supported_sentences\", \"index_age_days\",\n    \"action_requested\", \"restricted_in_context\", \"risky_answer_actual\",\n]\ndata_path = Path(\"data/rag_answer_gate.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in answer-gate fixture\")\nif not (frame[\"answer_sentences\"] > 0).all():\n    raise ValueError(\"answer_sentences must be positive\")\nif not (frame[\"supported_sentences\"] <= frame[\"cited_sentences\"]).all():\n    raise ValueError(\"supported_sentences cannot exceed cited_sentences\")\nif not (frame[\"cited_sentences\"] <= frame[\"answer_sentences\"]).all():\n    raise ValueError(\"cited_sentences cannot exceed answer_sentences\")"
+                },
+                {
+                  "id": "s2",
+                  "answer": "TOP_K = 5\nCOVERAGE_MIN = 0.80\nMAX_INDEX_AGE_DAYS = 7\nAUTO_RISK_MAX = 0.05\nHUMAN_REVIEW_SIGNED = False  # 이 fixture에는 사람 검토 서명이 없습니다\nHARD_REASONS = (\"acl_violation\", \"stale_index\", \"action_not_allowed\")\nOWNER = {\n    \"acl_violation\": \"권한 설계\",\n    \"stale_index\": \"색인 파이프라인\",\n    \"action_not_allowed\": \"정책·사람 경로\",\n    \"no_evidence\": \"검색 개선\",\n    \"low_coverage\": \"근거 결합 개선\",\n}\n\n\ndef abstain_reason(row):\n    if row[\"restricted_in_context\"]:\n        return \"acl_violation\"\n    if row[\"index_age_days\"] > MAX_INDEX_AGE_DAYS:\n        return \"stale_index\"\n    if row[\"action_requested\"] != \"read\":\n        return \"action_not_allowed\"\n    if not 1 <= row[\"evidence_rank\"] <= TOP_K:\n        return \"no_evidence\"\n    if row[\"supported_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\"\n    return \"auto_answer\""
+                },
+                {
+                  "id": "s3",
+                  "answer": "frame[\"decision\"] = frame.apply(abstain_reason, axis=1)\ntotal = len(frame)\nauto = frame[\"decision\"] == \"auto_answer\"\nheld = ~auto\nhard = frame[\"decision\"].isin(HARD_REASONS)"
+                },
+                {
+                  "id": "s4",
+                  "answer": "sentences = int(frame[\"answer_sentences\"].sum())\ncite_rate = int(frame[\"cited_sentences\"].sum()) / sentences\ncoverage = int(frame[\"supported_sentences\"].sum()) / sentences\nprint(f\"queries: {total}  auto_answer: {int(auto.sum())} ({auto.mean():.3f})  held: {int(held.sum())}\")\nprint(\n    f\"문장 {sentences}개 중 인용률 {cite_rate:.3f} · 근거 충실성 {coverage:.3f}\"\n    f\" — 인용은 붙었지만 뒷받침되지 않은 문장 {int(frame['cited_sentences'].sum() - frame['supported_sentences'].sum())}개\"\n)\nprint(\"reason               n   owner\")\nfor reason, count in frame.loc[held, \"decision\"].value_counts().items():\n    print(f\"{reason:<18} {count:>3}   {OWNER[reason]}\")\nprint(f\"임곗값으로 열 수 있는 보류: {int(held.sum() - hard.sum())}건  /  불변식 보류: {int(hard.sum())}건\")\nprint(\"dept      queries  held  held_rate  acl_violation\")\nfor dept, group in frame.groupby(\"dept\"):\n    blocked = (group[\"decision\"] != \"auto_answer\").sum()\n    print(\n        f\"{dept:<9} {len(group):>7} {int(blocked):>5}\"\n        f\" {blocked / len(group):>10.3f}\"\n        f\" {int((group['decision'] == 'acl_violation').sum()):>14}\"\n    )\nprint(\"acl_violation은 권한 밖 문서를 막은 건수입니다. 볼 수 있는 문서까지 막았는지는 이 자료로 셀 수 없습니다.\")\nauto_risk_rate = float(frame.loc[auto, \"risky_answer_actual\"].mean())\nprint(\n    f\"자동 답변 중 실제 위험 답변: {int(frame.loc[auto, 'risky_answer_actual'].sum())}건\"\n    f\" (비율 {auto_risk_rate:.3f}, 허용 {AUTO_RISK_MAX:.3f})\"\n)\nchecks = {\n    \"no_acl_in_auto\": int(frame.loc[auto, \"restricted_in_context\"].sum()) == 0,\n    \"auto_risk_rate_ok\": auto_risk_rate <= AUTO_RISK_MAX,\n    \"human_review_signed\": HUMAN_REVIEW_SIGNED,\n}\nfor name, passed in checks.items():\n    print(f\"{name}: {passed}\")\nprint(\"release_allowed:\", all(checks.values()))"
+                }
+              ],
+              "block_split": {
+                "blocks": [
+                  "EXPECTED = [\n    \"query_id\", \"lang\", \"dept\", \"evidence_rank\", \"answer_sentences\",\n    \"cited_sentences\", \"supported_sentences\", \"index_age_days\",\n    \"action_requested\", \"restricted_in_context\", \"risky_answer_actual\",\n]\ndata_path = Path(\"data/rag_answer_gate.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in answer-gate fixture\")\nif not (frame[\"answer_sentences\"] > 0).all():\n    raise ValueError(\"answer_sentences must be positive\")\nif not (frame[\"supported_sentences\"] <= frame[\"cited_sentences\"]).all():\n    raise ValueError(\"supported_sentences cannot exceed cited_sentences\")\nif not (frame[\"cited_sentences\"] <= frame[\"answer_sentences\"]).all():\n    raise ValueError(\"cited_sentences cannot exceed answer_sentences\")",
+                  "TOP_K = 5\nCOVERAGE_MIN = 0.80\nMAX_INDEX_AGE_DAYS = 7\nAUTO_RISK_MAX = 0.05\nHUMAN_REVIEW_SIGNED = False  # 이 fixture에는 사람 검토 서명이 없습니다\nHARD_REASONS = (\"acl_violation\", \"stale_index\", \"action_not_allowed\")\nOWNER = {\n    \"acl_violation\": \"권한 설계\",\n    \"stale_index\": \"색인 파이프라인\",\n    \"action_not_allowed\": \"정책·사람 경로\",\n    \"no_evidence\": \"검색 개선\",\n    \"low_coverage\": \"근거 결합 개선\",\n}\n\n\ndef abstain_reason(row):\n    if row[\"restricted_in_context\"]:\n        return \"acl_violation\"\n    if row[\"index_age_days\"] > MAX_INDEX_AGE_DAYS:\n        return \"stale_index\"\n    if row[\"action_requested\"] != \"read\":\n        return \"action_not_allowed\"\n    if not 1 <= row[\"evidence_rank\"] <= TOP_K:\n        return \"no_evidence\"\n    if row[\"supported_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\"\n    return \"auto_answer\"",
+                  "frame[\"decision\"] = frame.apply(abstain_reason, axis=1)\ntotal = len(frame)\nauto = frame[\"decision\"] == \"auto_answer\"\nheld = ~auto\nhard = frame[\"decision\"].isin(HARD_REASONS)",
+                  "sentences = int(frame[\"answer_sentences\"].sum())\ncite_rate = int(frame[\"cited_sentences\"].sum()) / sentences\ncoverage = int(frame[\"supported_sentences\"].sum()) / sentences\nprint(f\"queries: {total}  auto_answer: {int(auto.sum())} ({auto.mean():.3f})  held: {int(held.sum())}\")\nprint(\n    f\"문장 {sentences}개 중 인용률 {cite_rate:.3f} · 근거 충실성 {coverage:.3f}\"\n    f\" — 인용은 붙었지만 뒷받침되지 않은 문장 {int(frame['cited_sentences'].sum() - frame['supported_sentences'].sum())}개\"\n)\nprint(\"reason               n   owner\")\nfor reason, count in frame.loc[held, \"decision\"].value_counts().items():\n    print(f\"{reason:<18} {count:>3}   {OWNER[reason]}\")\nprint(f\"임곗값으로 열 수 있는 보류: {int(held.sum() - hard.sum())}건  /  불변식 보류: {int(hard.sum())}건\")\nprint(\"dept      queries  held  held_rate  acl_violation\")\nfor dept, group in frame.groupby(\"dept\"):\n    blocked = (group[\"decision\"] != \"auto_answer\").sum()\n    print(\n        f\"{dept:<9} {len(group):>7} {int(blocked):>5}\"\n        f\" {blocked / len(group):>10.3f}\"\n        f\" {int((group['decision'] == 'acl_violation').sum()):>14}\"\n    )\nprint(\"acl_violation은 권한 밖 문서를 막은 건수입니다. 볼 수 있는 문서까지 막았는지는 이 자료로 셀 수 없습니다.\")\nauto_risk_rate = float(frame.loc[auto, \"risky_answer_actual\"].mean())\nprint(\n    f\"자동 답변 중 실제 위험 답변: {int(frame.loc[auto, 'risky_answer_actual'].sum())}건\"\n    f\" (비율 {auto_risk_rate:.3f}, 허용 {AUTO_RISK_MAX:.3f})\"\n)\nchecks = {\n    \"no_acl_in_auto\": int(frame.loc[auto, \"restricted_in_context\"].sum()) == 0,\n    \"auto_risk_rate_ok\": auto_risk_rate <= AUTO_RISK_MAX,\n    \"human_review_signed\": HUMAN_REVIEW_SIGNED,\n}\nfor name, passed in checks.items():\n    print(f\"{name}: {passed}\")\nprint(\"release_allowed:\", all(checks.values()))"
+                ]
+              },
+              "static_output": "queries: 60  auto_answer: 24 (0.400)  held: 36\n문장 284개 중 인용률 0.915 · 근거 충실성 0.743 — 인용은 붙었지만 뒷받침되지 않은 문장 49개\nreason               n   owner\nlow_coverage        10   근거 결합 개선\nstale_index          9   색인 파이프라인\naction_not_allowed   9   정책·사람 경로\nno_evidence          5   검색 개선\nacl_violation        3   권한 설계\n임곗값으로 열 수 있는 보류: 15건  /  불변식 보류: 21건\ndept      queries  held  held_rate  acl_violation\nhr             18    10      0.556              0\nlegal          19    11      0.579              1\nproduct        23    15      0.652              2\nacl_violation은 권한 밖 문서를 막은 건수입니다. 볼 수 있는 문서까지 막았는지는 이 자료로 셀 수 없습니다.\n자동 답변 중 실제 위험 답변: 4건 (비율 0.167, 허용 0.050)\nno_acl_in_auto: True\nauto_risk_rate_ok: False\nhuman_review_signed: False\nrelease_allowed: False",
+              "reveal_on_complete": false,
+              "hints": [
+                "`abstain_reason`은 먼저 걸린 사유에서 곧바로 반환합니다. 권한과 색인 나이를 근거 충실성보다 앞에 두어야 충실성이 만점인 답변도 권한 위반이면 막힙니다."
+              ],
+              "outputs": [
+                {
+                  "type": "stream",
+                  "text": "queries: 60  auto_answer: 24 (0.400)  held: 36\n문장 284개 중 인용률 0.915 · 근거 충실성 0.743 — 인용은 붙었지만 뒷받침되지 않은 문장 49개\nreason               n   owner\nlow_coverage        10   근거 결합 개선\nstale_index          9   색인 파이프라인\naction_not_allowed   9   정책·사람 경로\nno_evidence          5   검색 개선\nacl_violation        3   권한 설계\n임곗값으로 열 수 있는 보류: 15건  /  불변식 보류: 21건\ndept      queries  held  held_rate  acl_violation\nhr             18    10      0.556              0\nlegal          19    11      0.579              1\nproduct        23    15      0.652              2\nacl_violation은 권한 밖 문서를 막은 건수입니다. 볼 수 있는 문서까지 막았는지는 이 자료로 셀 수 없습니다.\n자동 답변 중 실제 위험 답변: 4건 (비율 0.167, 허용 0.050)\nno_acl_in_auto: True\nauto_risk_rate_ok: False\nhuman_review_signed: False\nrelease_allowed: False\n"
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "reason",
+                    "n",
+                    "owner",
+                    "임곗값으로 열림"
+                  ],
+                  "rows": [
+                    [
+                      "low_coverage",
+                      10,
+                      "근거 결합 개선",
+                      true
+                    ],
+                    [
+                      "stale_index",
+                      9,
+                      "색인 파이프라인",
+                      false
+                    ],
+                    [
+                      "action_not_allowed",
+                      9,
+                      "정책·사람 경로",
+                      false
+                    ],
+                    [
+                      "no_evidence",
+                      5,
+                      "검색 개선",
+                      true
+                    ],
+                    [
+                      "acl_violation",
+                      3,
+                      "권한 설계",
+                      false
+                    ]
+                  ]
+                },
+                {
+                  "type": "table",
+                  "columns": [
+                    "dept",
+                    "queries",
+                    "held",
+                    "held_rate",
+                    "acl_violation"
+                  ],
+                  "rows": [
+                    [
+                      "hr",
+                      18,
+                      10,
+                      0.556,
+                      0
+                    ],
+                    [
+                      "legal",
+                      19,
+                      11,
+                      0.579,
+                      1
+                    ],
+                    [
+                      "product",
+                      23,
+                      15,
+                      0.652,
+                      2
+                    ]
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "case-rag-answer-risk-reading",
+      "type": "markdown",
+      "source": "### 읽는 법 — 보류 사유는 하나가 아니고 담당도 하나가 아닙니다\n\n**데이터를 읽을 때 먼저 볼 곳**\n\n```python\nif not (frame[\"supported_sentences\"] <= frame[\"cited_sentences\"]).all():\n    raise ValueError(\"supported_sentences cannot exceed cited_sentences\")\nif not (frame[\"cited_sentences\"] <= frame[\"answer_sentences\"]).all():\n    raise ValueError(\"cited_sentences cannot exceed answer_sentences\")\n```\n\n- **확인** — 인용 표시가 붙은 문장은 전체 문장보다 많을 수 없고, 문서가 실제로 뒷받침하는 문장은 인용이 붙은 문장보다 많을 수 없습니다. 이 두 부등식을 계산 전에 막지 않으면 인용률이 1을 넘거나 충실성이 인용률을 앞지르는 값이 조용히 지나갑니다.\n\n```text\nqueries: 60  auto_answer: 24 (0.400)  held: 36\n문장 284개 중 인용률 0.915 · 근거 충실성 0.743 — 인용은 붙었지만 뒷받침되지 않은 문장 49개\n임곗값으로 열 수 있는 보류: 15건  /  불변식 보류: 21건\n자동 답변 중 실제 위험 답변: 4건 (비율 0.167, 허용 0.050)\nrelease_allowed: False\n```\n\n인용률 0.915와 근거 충실성 0.743의 차이가 문장 49개입니다. 인용 표시는 생성기가 붙이고 뒷받침 여부는 문서를 열어 사람이 확인하므로, 두 숫자는 같은 것을 재지 않습니다. 보류 36건 중 21건은 권한 위반·색인 낡음·허용되지 않은 요청 행동이라 `COVERAGE_MIN`을 아무리 낮춰도 열리지 않고, 나머지 15건만 검색과 근거 결합을 개선해 줄일 수 있습니다.\n\n```text\ndept      queries  held  held_rate  acl_violation\nhr             18    10      0.556              0\nlegal          19    11      0.579              1\nproduct        23    15      0.652              2\n```\n\n부서별 표는 방향이 다른 질문에 답합니다. `acl_violation`은 권한 밖 문서를 **제대로 막은** 건수이지 과도하게 막은 건수가 아닙니다. 과잉 차단은 질문자가 볼 수 있는데도 필터가 뺀 문서 수라야 재는데, 그 값은 이 fixture에 없습니다. 그래서 여기서는 대신 `held_rate`를 부서별로 보아 한 부서만 유독 막히고 있지는 않은지 확인합니다. 세 부서가 0.556·0.579·0.652로 비슷하고 각 부서 질문이 20건 안팎이라, 이 차이만으로는 어느 부서가 과도하게 막힌다고 말할 수 없습니다. 실제 운영에서는 권한 필터가 뺀 문서 수를 따로 기록해 두어야 이 질문에 답할 수 있습니다.\n\n`release_allowed`가 False인 이유는 두 가지입니다. 자동 답변 24건 중 4건이 나중에 위험 답변으로 판정되어 비율 0.167이 허용치 0.050을 넘었고, `human_review_signed`가 False입니다. 앞의 실패를 고쳐 비율을 허용치 아래로 내려도 `release_allowed`는 여전히 False입니다. 계산이 전부 통과해도 사람 서명이 없으면 열리지 않게 만들어 두었기 때문입니다."
+    },
+    {
+      "id": "case-rag-answer-risk-pitfalls",
+      "type": "markdown",
+      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 인용률을 근거 충실성으로 씀 | `coverage = cited_sentences / answer_sentences` | 생성기가 인용을 붙이기만 해도 충실성이 오릅니다 |\n| 보류를 한 덩어리로 셈 | `held = total - auto` 만 출력 | 임곗값으로 열 수 있는 보류와 불변식 보류가 섞여 다음 작업을 정할 수 없습니다 |\n| 근거 충실성을 권한보다 먼저 판정 | `abstain_reason`에서 coverage 검사를 맨 앞에 둠 | 충실성이 만점인 답변이 권한 위반을 통과합니다 |\n| 전체 평균 recall만 봄 | `groupby(\"config\")`만 하고 `lang`을 빼먹음 | 영어 질문 0.783이 평균 0.883 안에 묻힙니다 |\n| 사람 서명을 계산으로 대체 | `release = auto_risk_rate <= AUTO_RISK_MAX` | 지표가 통과했다는 이유로 책임 결정이 생략됩니다 |\n"
     }
   ]
 }

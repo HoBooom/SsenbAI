@@ -121,3 +121,60 @@ save(
     "robustness_stress.csv",
     pd.DataFrame(X, columns=[f"feature_{index}" for index in range(8)]).assign(target=y),
 )
+
+save(
+    "harness_change_requests.csv",
+    pd.DataFrame(
+        {
+            "request_id": [
+                "REQ-101", "REQ-101",
+                "REQ-102", "REQ-102", "REQ-102",
+                "REQ-103", "REQ-103",
+            ],
+            "declared_scope": [
+                "features", "features",
+                "ai_system", "ai_system", "ai_system",
+                "policy", "policy",
+            ],
+            "changed_path": [
+                "features/imputation.py",
+                "contracts/data_schema.json",
+                "ai_system/prompt.md",
+                "ai_system/retrieval_snapshot.json",
+                "models/model_config.yaml",
+                "serving/routing_policy.yaml",
+                "evaluation/slices.yaml",
+            ],
+        }
+    ),
+)
+save(
+    "harness_release_manifest.csv",
+    pd.DataFrame(
+        {
+            "component": [
+                "provider_model", "prompt", "tool_schema", "corpus_snapshot",
+                "embedding_model", "vector_index", "routing_ml", "eval_cases",
+                "guardrail_policy",
+            ],
+            "champion_version": [
+                "pm-2026-04", "prompt-7", "tools-3", "corpus-2026-07-24",
+                "emb-2", "idx-114", "router-12", "cases-9", "guard-5",
+            ],
+            "candidate_version": [
+                "pm-2026-04", "prompt-8", "tools-3", "corpus-2026-07-31",
+                "emb-2", "idx-118", "router-13", "cases-9", "guard-5",
+            ],
+            "rerun_eval": [
+                "forbidden_actions", "forbidden_actions", "tool_contract",
+                "retrieval_recall", "index_parity", "index_parity",
+                "slice_guardrail", "eval_regression", "forbidden_actions",
+            ],
+            "eval_status": [
+                "not_required", "pass", "not_required", "pass",
+                "not_required", "skipped", "fail", "not_required",
+                "not_required",
+            ],
+        }
+    ),
+)

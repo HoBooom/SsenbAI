@@ -222,10 +222,13 @@ export function VisualizationFrame({ item, html }: { item: VizItem; html: string
     if (!el) return;
 
     const channel = createFrameChannel();
-    let appliedHeight = maxH;
+    // 새 문서가 첫 높이를 보고하기 전에는 폴백을 쓴다. 상한(maxH)을 그대로 쓰면 안 된다 —
+    // `max_height_px`는 **모바일 세로 스택까지 담는 천장**(최대 1360px)이라, 데스크톱에서
+    // 실제 600px대인 자산이 잠깐 화면 하나만큼 빈 상자로 떴다가 줄어든다. 늘어나는 편이
+    // 줄어드는 편보다 덜 튀므로 첫 높이는 DEFAULT_FRAME_HEIGHT로 낮춰 잡는다.
+    let appliedHeight = Math.min(maxH, DEFAULT_FRAME_HEIGHT);
 
-    // 새 문서가 첫 높이를 보고하기 전에는 선언된 폴백을 사용한다.
-    el.style.height = `${maxH}px`;
+    el.style.height = `${appliedHeight}px`;
 
     const onMessage = (event: MessageEvent<unknown>) => {
       if (event.source !== el.contentWindow || event.origin !== "null") return;
@@ -276,7 +279,7 @@ export function VisualizationFrame({ item, html }: { item: VizItem; html: string
         // 같은 이유로 width:100%를 그대로 쓰면 좌우 1px border가 부모보다 2px 넘친다.
         // 콘텐츠 폭에서 border를 빼 외곽 폭이 정확히 부모의 100%가 되게 한다.
         style={{
-          height: `${maxH}px`,
+          height: `${Math.min(maxH, DEFAULT_FRAME_HEIGHT)}px`,
           width: "calc(100% - 2px)",
           boxSizing: "content-box",
         }}

@@ -1,0 +1,231 @@
+[
+  {
+    "id": "nb-case-support-routing-llm-intro",
+    "type": "markdown",
+    "source": "## 코드로 확인할 판단\n\n같은 고객지원 문의 260건을 두고 두 가지를 직접 셉니다. 첫째, 무엇을 입력에서 빼야 설명이 유효한가. 둘째, 자동 답변이 잘못됐을 때 그것이 단계 1(분류 점수) 문제인지 단계 4(LLM 초안) 문제인지 어떻게 가려내는가."
+  },
+  {
+    "id": "case-support-routing-llm-situation",
+    "type": "markdown",
+    "source": "## 15.9 실습 — 누수를 막고 실패를 단계별로 귀속합니다\n\n### 상황 — 한 체인의 입력과 결과를 같은 파일에서 봅니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 두 셀 모두 `support_chain_cases.csv`의 문의 260건을 읽습니다. 문의마다 접수 시점 특징 5개, 모델이 낸 위험 점수, 검색된 근거 문서 수, 그리고 상담이 끝난 뒤에야 확정되는 결과 5개가 있습니다. |\n| **자료 성격** | 실제 상담 로그가 아니라 이 절을 위해 커밋한 교육용 감사 fixture입니다. 특정 고객·기업의 문의로 읽지 않습니다. 15.7이 쓰는 `routing_cases.csv`와 다른 파일이며, 두 절의 사례가 섞이지 않도록 id 열 이름과 값도 `ticket_id` / `sc_###`로 따로 씁니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·고정 정책 상수·STATIC 출력만 사용합니다. LLM 호출도 검색 색인 접근도 하지 않습니다. |\n\n### 데이터 미리보기 — 상위 5행\n\n코드가 `data/support_chain_cases.csv`에서 읽는 표입니다. 반올림하거나 열을 생략하지 않았습니다.\n\n| ticket_id | customer_id | channel | hour | subject_len | body_len | prior_tickets | ml_risk | retrieval_hits | agent_correction | reopened | needed_agent | resolution_code | escalated_reason |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| sc_000 | cust_086 | web | 15 | 22 | 308 | 2 | 0.546 | 3 | 1 | 0 | 0 | status | none |\n| sc_001 | cust_129 | web | 16 | 34 | 129 | 5 | 0.415 | 4 | 0 | 0 | 0 | howto | none |\n| sc_002 | cust_023 | email | 10 | 46 | 469 | 5 | 0.66 | 0 | 0 | 0 | 0 | info | none |\n| sc_003 | cust_024 | app | 8 | 17 | 365 | 6 | 0.154 | 3 | 0 | 0 | 0 | info | none |\n| sc_004 | cust_051 | web | 8 | 10 | 321 | 8 | 0.46 | 0 | 0 | 0 | 0 | status | none |\n\n**요청** — 접수 시점에 쓸 수 있는 열만 남기고, 그다음 경로별·채널별로 실패를 갈라 셉니다."
+  },
+  {
+    "id": "case-support-routing-llm-approach",
+    "type": "markdown",
+    "source": "### 후보와 판단\n\n입력 열을 고르는 방법은 세 가지가 있습니다. 상관계수가 높은 열을 남기는 방법, 모델 중요도가 큰 열을 남기는 방법, 그리고 각 열이 언제 만들어지는지를 적어 두고 접수 시점 이후에 생기는 열을 모두 막는 방법입니다. 앞의 두 방법은 `resolution_code`처럼 정답을 거의 그대로 담고 있는 열을 오히려 1등으로 뽑습니다. 그래서 세 번째, 시점 계약으로 거르는 방법을 씁니다.\n\n실패를 세는 방법도 마찬가지입니다. 전체 재문의율 하나만 보면 숫자가 나빠졌다는 것만 알 뿐 어디를 고쳐야 하는지는 모릅니다. 그래서 경로별로 나눠 세고, 같은 표를 채널별로 한 번 더 만들어 평균이 가린 자리를 확인합니다."
+  },
+  {
+    "id": "case-support-routing-llm-structure",
+    "type": "markdown",
+    "source": "### 구조\n\n첫 셀은 `CSV 로딩 → 스키마 검사 → 시점 계약 선언 → 요청 목록 차단 → 두 분할 비교`, 둘째 셀은 `CSV 로딩 → 스키마 검사 → 정책 상수 → choose_route → 경로별·채널별 집계`로 이어집니다.\n\n두 셀의 진입점은 모두 `data/support_chain_cases.csv`입니다. `pd.read_csv` 직후 열 순서·결측·dtype과 `ml_risk`의 유한값 여부를 검사한 다음에만 계산으로 넘어갑니다. `inf`와 `-inf`도 이 단계에서 막힙니다.\n\n반대로 임곗값 `0.70`·`0.35`와 근거 최소 1건은 관측 자료가 아니라 사람이 정한 정책 상수이므로 코드 안에 남깁니다. 시점 계약 `AT_INTAKE`·`AFTER_RESOLUTION`도 데이터가 아니라 팀이 합의한 선언이므로 같은 자리에 둡니다."
+  },
+  {
+    "id": "case-support-routing-llm-prompt",
+    "type": "markdown",
+    "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> `data/support_chain_cases.csv` 읽어서, 접수 시점에 알 수 있는 열이랑 상담 끝난 뒤에 생기는 열을 나눠줘. 내가 넘긴 feature 목록에 종료 뒤 열이 섞여 있으면 이름을 찍어주고, 같은 고객이 train이랑 test에 같이 들어가는지도 무작위 분할이랑 고객 단위 분할로 나눠서 세어줘.\n\n### 하네스 — support-chain-report\n\n```markdown\n# support-chain-report.md\n## 상황\n두 셀 모두 `data/support_chain_cases.csv`의 문의 260건을 읽습니다. 실제 상담 로그가 아니라 교육용 감사 fixture입니다.\n## 계약\n커밋된 CSV, 시점 계약 `AT_INTAKE` 5열과 `AFTER_RESOLUTION` 5열, 임곗값 `0.70`·`0.35`, 근거 최소 1건을 고정합니다.\n## 요구\n`data/support_chain_cases.csv`만 파일로 읽어 열 순서·결측·dtype·`ml_risk` 유한값을 검사합니다. 요청 목록에 섞인 종료 뒤 열은 이름과 함께 차단합니다.\n## 출력\n첫 셀은 차단된 열·사용 가능한 열과 두 분할의 겹친 고객 수를, 둘째 셀은 경로별 건수·실제 상담원 필요 건수·수정률·재문의율과 채널별 자동 처리율·재문의율을 냅니다.\n## 금지\n종료 뒤 열을 입력에 넣거나, 같은 고객을 train과 test에 함께 두거나, 전체 평균만 보고 경로·채널 표를 생략하지 않습니다.\n개인정보를 가리지 않은 문의 본문을 LLM에 넘기지 않고, 환불 확정·법률 판단·계정 잠금 해제는 어떤 점수에서도 자동 수행하지 않습니다.\n```\n\n**아래 셀** — 시점 계약으로 요청 목록을 거르고, 두 분할에서 겹친 고객 수를 셉니다."
+  },
+  {
+    "id": "ml-15-09-intake-contract",
+    "type": "code",
+    "intentional_error": false,
+    "learning_objective": "접수 시점 계약으로 미래 열을 차단하고 같은 고객이 train·test에 섞이는지 셉니다",
+    "implementations": [
+      {
+        "stack": "pandas",
+        "role": "practice",
+        "variants": {
+          "easy": {
+            "full_solution": "# 접수 시점에 알 수 있는 열과 상담이 끝난 뒤에야 생기는 열을 계약으로 갈라 둡니다.\n# 그래야 요청 목록에 미래 값이 섞여 들어와도 학습 전에 막히고, 설명이 누수를 설명하지 않습니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\n\nEXPECTED = [\n    \"ticket_id\", \"customer_id\", \"channel\", \"hour\", \"subject_len\", \"body_len\",\n    \"prior_tickets\", \"ml_risk\", \"retrieval_hits\", \"agent_correction\",\n    \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\",\n]\ndata_path = Path(\"data/support_chain_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in support chain fixture\")\nif not pd.api.types.is_float_dtype(frame[\"ml_risk\"]):\n    raise TypeError(\"ml_risk must be float\")\nif not np.isfinite(frame[\"ml_risk\"]).all():\n    raise ValueError(\"ml_risk contains non-finite values\")\n\nAT_INTAKE = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\"]\nAFTER_RESOLUTION = [\"agent_correction\", \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\"]\nREQUESTED = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\", \"resolution_code\", \"escalated_reason\"]\n\nblocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]\nprint(\"blocked (after resolution):\", \", \".join(blocked))\nprint(\"usable (at intake):\", \", \".join(usable))\n\norder = np.random.default_rng(0).permutation(len(frame))\ncut = int(len(frame) * 0.75)\nnaive_shared = set(frame.loc[order[:cut], \"customer_id\"]) & set(frame.loc[order[cut:], \"customer_id\"])\n\ngroups = sorted(frame[\"customer_id\"].unique())\ngroup_cut = int(len(groups) * 0.75)\ngrouped_train, grouped_test = set(groups[:group_cut]), set(groups[group_cut:])\nin_train = frame[\"customer_id\"].isin(grouped_train)\n\nprint(f\"cases: {len(frame)}  customers: {len(groups)}\")\nprint(f\"random split  train={cut} test={len(frame) - cut} shared_customers={len(naive_shared)}\")\nprint(f\"group split   train={int(in_train.sum())} test={int((~in_train).sum())} shared_customers={len(grouped_train & grouped_test)}\")\nprint(\"customers with 2+ cases:\", int((frame[\"customer_id\"].value_counts() > 1).sum()))",
+            "slots": [
+              {
+                "id": "s1",
+                "answer": "EXPECTED = [\n    \"ticket_id\", \"customer_id\", \"channel\", \"hour\", \"subject_len\", \"body_len\",\n    \"prior_tickets\", \"ml_risk\", \"retrieval_hits\", \"agent_correction\",\n    \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\",\n]\ndata_path = Path(\"data/support_chain_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in support chain fixture\")\nif not pd.api.types.is_float_dtype(frame[\"ml_risk\"]):\n    raise TypeError(\"ml_risk must be float\")\nif not np.isfinite(frame[\"ml_risk\"]).all():\n    raise ValueError(\"ml_risk contains non-finite values\")"
+              },
+              {
+                "id": "s2",
+                "answer": "AT_INTAKE = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\"]\nAFTER_RESOLUTION = [\"agent_correction\", \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\"]\nREQUESTED = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\", \"resolution_code\", \"escalated_reason\"]\n\nblocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]\nprint(\"blocked (after resolution):\", \", \".join(blocked))\nprint(\"usable (at intake):\", \", \".join(usable))"
+              },
+              {
+                "id": "s3",
+                "answer": "order = np.random.default_rng(0).permutation(len(frame))\ncut = int(len(frame) * 0.75)\nnaive_shared = set(frame.loc[order[:cut], \"customer_id\"]) & set(frame.loc[order[cut:], \"customer_id\"])\n\ngroups = sorted(frame[\"customer_id\"].unique())\ngroup_cut = int(len(groups) * 0.75)\ngrouped_train, grouped_test = set(groups[:group_cut]), set(groups[group_cut:])\nin_train = frame[\"customer_id\"].isin(grouped_train)\n\nprint(f\"cases: {len(frame)}  customers: {len(groups)}\")\nprint(f\"random split  train={cut} test={len(frame) - cut} shared_customers={len(naive_shared)}\")\nprint(f\"group split   train={int(in_train.sum())} test={int((~in_train).sum())} shared_customers={len(grouped_train & grouped_test)}\")\nprint(\"customers with 2+ cases:\", int((frame[\"customer_id\"].value_counts() > 1).sum()))"
+              }
+            ],
+            "block_split": {
+              "blocks": [
+                "EXPECTED = [\n    \"ticket_id\", \"customer_id\", \"channel\", \"hour\", \"subject_len\", \"body_len\",\n    \"prior_tickets\", \"ml_risk\", \"retrieval_hits\", \"agent_correction\",\n    \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\",\n]\ndata_path = Path(\"data/support_chain_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in support chain fixture\")\nif not pd.api.types.is_float_dtype(frame[\"ml_risk\"]):\n    raise TypeError(\"ml_risk must be float\")\nif not np.isfinite(frame[\"ml_risk\"]).all():\n    raise ValueError(\"ml_risk contains non-finite values\")",
+                "AT_INTAKE = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\"]\nAFTER_RESOLUTION = [\"agent_correction\", \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\"]\nREQUESTED = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\", \"resolution_code\", \"escalated_reason\"]\n\nblocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]\nprint(\"blocked (after resolution):\", \", \".join(blocked))\nprint(\"usable (at intake):\", \", \".join(usable))",
+                "order = np.random.default_rng(0).permutation(len(frame))\ncut = int(len(frame) * 0.75)\nnaive_shared = set(frame.loc[order[:cut], \"customer_id\"]) & set(frame.loc[order[cut:], \"customer_id\"])\n\ngroups = sorted(frame[\"customer_id\"].unique())\ngroup_cut = int(len(groups) * 0.75)\ngrouped_train, grouped_test = set(groups[:group_cut]), set(groups[group_cut:])\nin_train = frame[\"customer_id\"].isin(grouped_train)\n\nprint(f\"cases: {len(frame)}  customers: {len(groups)}\")\nprint(f\"random split  train={cut} test={len(frame) - cut} shared_customers={len(naive_shared)}\")\nprint(f\"group split   train={int(in_train.sum())} test={int((~in_train).sum())} shared_customers={len(grouped_train & grouped_test)}\")\nprint(\"customers with 2+ cases:\", int((frame[\"customer_id\"].value_counts() > 1).sum()))"
+              ]
+            },
+            "static_output": "blocked (after resolution): resolution_code, escalated_reason\nusable (at intake): channel, hour, subject_len, body_len, prior_tickets\ncases: 260  customers: 136\nrandom split  train=195 test=65 shared_customers=37\ngroup split   train=191 test=69 shared_customers=0\ncustomers with 2+ cases: 77",
+            "reveal_on_complete": true,
+            "hints": [
+              "`AFTER_RESOLUTION`에 들어 있는 열은 요청 목록에 있어도 통과시키지 않습니다. 같은 고객이 양쪽에 나타나는지는 `customer_id` 집합의 교집합 크기로 셉니다."
+            ],
+            "outputs": [
+              {
+                "type": "stream",
+                "text": "blocked (after resolution): resolution_code, escalated_reason\nusable (at intake): channel, hour, subject_len, body_len, prior_tickets\ncases: 260  customers: 136\nrandom split  train=195 test=65 shared_customers=37\ngroup split   train=191 test=69 shared_customers=0\ncustomers with 2+ cases: 77\n"
+              },
+              {
+                "type": "table",
+                "columns": [
+                  "분할 방식",
+                  "train",
+                  "test",
+                  "양쪽에 함께 나타난 고객"
+                ],
+                "rows": [
+                  [
+                    "무작위 분할",
+                    195,
+                    65,
+                    37
+                  ],
+                  [
+                    "고객 그룹 분할",
+                    191,
+                    69,
+                    0
+                  ]
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "case-support-routing-llm-bridge",
+    "type": "markdown",
+    "source": "### 두 번째 확인으로 이어가기\n\n첫 셀은 요청 목록 7개 중 `resolution_code`와 `escalated_reason` 2개를 차단했고, 무작위 분할에서 같은 고객이 양쪽에 함께 나타난 경우가 37명이라는 것을 셌습니다. 여기까지는 “무엇을 입력으로 써도 되는가”만 답한 것이고, 그렇게 만든 시스템이 실제로 어디서 틀리는지는 아직 모릅니다.\n\n둘째 셀은 같은 파일에 정책을 적용해 경로를 정한 뒤, 경로별로 실제 상담원이 필요했던 건수·상담원 수정률·재문의율을 나눠 셉니다. 같은 재문의라도 자동 답변에서 나온 것과 초안+검토에서 나온 것은 고쳐야 할 곳이 다르기 때문입니다. 이어서 같은 지표를 채널별로 한 번 더 만들어, 전체 평균 한 줄이 가린 자리가 있는지 봅니다.\n\n둘째 셀은 첫 셀의 `frame` 상태를 이어받지 않고 같은 CSV를 다시 읽어 같은 스키마 검사를 거칩니다.\n\n**아래 셀** — 경로별·채널별로 실패를 갈라 셉니다."
+  },
+  {
+    "id": "ml-15-09-failure-attribution",
+    "type": "code",
+    "intentional_error": false,
+    "learning_objective": "경로별·채널별로 나눠 세어 같은 나쁜 결과의 원인 단계를 구분합니다",
+    "implementations": [
+      {
+        "stack": "pandas",
+        "role": "practice",
+        "variants": {
+          "easy": {
+            "full_solution": "# 같은 나쁜 결과라도 라우팅이 틀린 것인지 초안이 부실했던 것인지 갈라 세어야 고칠 곳이 정해집니다.\n# 채널별 표를 함께 두는 이유는 평균 한 줄이 특정 채널의 실패를 가릴 수 있기 때문입니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\n\nEXPECTED = [\n    \"ticket_id\", \"customer_id\", \"channel\", \"hour\", \"subject_len\", \"body_len\",\n    \"prior_tickets\", \"ml_risk\", \"retrieval_hits\", \"agent_correction\",\n    \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\",\n]\ndata_path = Path(\"data/support_chain_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in support chain fixture\")\nif not pd.api.types.is_float_dtype(frame[\"ml_risk\"]):\n    raise TypeError(\"ml_risk must be float\")\nif not np.isfinite(frame[\"ml_risk\"]).all():\n    raise ValueError(\"ml_risk contains non-finite values\")\n\nHUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\nMIN_HITS = 1\n\n\ndef choose_route(ml_risk, retrieval_hits):\n    if retrieval_hits < MIN_HITS:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\nframe[\"route\"] = [choose_route(r, h) for r, h in zip(frame[\"ml_risk\"], frame[\"retrieval_hits\"])]\n\nprint(\"route            n  needed_agent  agent_correction  reopen_rate\")\nfor route in (\"llm_auto\", \"llm_with_review\", \"human\"):\n    part = frame.loc[frame[\"route\"] == route]\n    print(\n        f\"{route:<15} {len(part):>3} {int(part['needed_agent'].sum()):>13}\"\n        f\" {float(part['agent_correction'].mean()):>17.3f}\"\n        f\" {float(part['reopened'].mean()):>12.3f}\"\n    )\nno_evidence = int((frame[\"retrieval_hits\"] < MIN_HITS).sum())\nprint(f\"held for no evidence: {no_evidence}  (of {len(frame)} cases)\")\n\nprint(\"channel   n  auto_rate  reopen_rate\")\nfor channel in sorted(frame[\"channel\"].unique()):\n    part = frame.loc[frame[\"channel\"] == channel]\n    print(\n        f\"{channel:<8} {len(part):>3} {float((part['route'] == 'llm_auto').mean()):>10.3f}\"\n        f\" {float(part['reopened'].mean()):>12.3f}\"\n    )",
+            "slots": [
+              {
+                "id": "s1",
+                "answer": "EXPECTED = [\n    \"ticket_id\", \"customer_id\", \"channel\", \"hour\", \"subject_len\", \"body_len\",\n    \"prior_tickets\", \"ml_risk\", \"retrieval_hits\", \"agent_correction\",\n    \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\",\n]\ndata_path = Path(\"data/support_chain_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in support chain fixture\")\nif not pd.api.types.is_float_dtype(frame[\"ml_risk\"]):\n    raise TypeError(\"ml_risk must be float\")\nif not np.isfinite(frame[\"ml_risk\"]).all():\n    raise ValueError(\"ml_risk contains non-finite values\")"
+              },
+              {
+                "id": "s2",
+                "answer": "HUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\nMIN_HITS = 1\n\n\ndef choose_route(ml_risk, retrieval_hits):\n    if retrieval_hits < MIN_HITS:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\nframe[\"route\"] = [choose_route(r, h) for r, h in zip(frame[\"ml_risk\"], frame[\"retrieval_hits\"])]"
+              },
+              {
+                "id": "s3",
+                "answer": "print(\"route            n  needed_agent  agent_correction  reopen_rate\")\nfor route in (\"llm_auto\", \"llm_with_review\", \"human\"):\n    part = frame.loc[frame[\"route\"] == route]\n    print(\n        f\"{route:<15} {len(part):>3} {int(part['needed_agent'].sum()):>13}\"\n        f\" {float(part['agent_correction'].mean()):>17.3f}\"\n        f\" {float(part['reopened'].mean()):>12.3f}\"\n    )\nno_evidence = int((frame[\"retrieval_hits\"] < MIN_HITS).sum())\nprint(f\"held for no evidence: {no_evidence}  (of {len(frame)} cases)\")\n\nprint(\"channel   n  auto_rate  reopen_rate\")\nfor channel in sorted(frame[\"channel\"].unique()):\n    part = frame.loc[frame[\"channel\"] == channel]\n    print(\n        f\"{channel:<8} {len(part):>3} {float((part['route'] == 'llm_auto').mean()):>10.3f}\"\n        f\" {float(part['reopened'].mean()):>12.3f}\"\n    )"
+              }
+            ],
+            "block_split": {
+              "blocks": [
+                "EXPECTED = [\n    \"ticket_id\", \"customer_id\", \"channel\", \"hour\", \"subject_len\", \"body_len\",\n    \"prior_tickets\", \"ml_risk\", \"retrieval_hits\", \"agent_correction\",\n    \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\",\n]\ndata_path = Path(\"data/support_chain_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in support chain fixture\")\nif not pd.api.types.is_float_dtype(frame[\"ml_risk\"]):\n    raise TypeError(\"ml_risk must be float\")\nif not np.isfinite(frame[\"ml_risk\"]).all():\n    raise ValueError(\"ml_risk contains non-finite values\")",
+                "HUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\nMIN_HITS = 1\n\n\ndef choose_route(ml_risk, retrieval_hits):\n    if retrieval_hits < MIN_HITS:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\nframe[\"route\"] = [choose_route(r, h) for r, h in zip(frame[\"ml_risk\"], frame[\"retrieval_hits\"])]",
+                "print(\"route            n  needed_agent  agent_correction  reopen_rate\")\nfor route in (\"llm_auto\", \"llm_with_review\", \"human\"):\n    part = frame.loc[frame[\"route\"] == route]\n    print(\n        f\"{route:<15} {len(part):>3} {int(part['needed_agent'].sum()):>13}\"\n        f\" {float(part['agent_correction'].mean()):>17.3f}\"\n        f\" {float(part['reopened'].mean()):>12.3f}\"\n    )\nno_evidence = int((frame[\"retrieval_hits\"] < MIN_HITS).sum())\nprint(f\"held for no evidence: {no_evidence}  (of {len(frame)} cases)\")\n\nprint(\"channel   n  auto_rate  reopen_rate\")\nfor channel in sorted(frame[\"channel\"].unique()):\n    part = frame.loc[frame[\"channel\"] == channel]\n    print(\n        f\"{channel:<8} {len(part):>3} {float((part['route'] == 'llm_auto').mean()):>10.3f}\"\n        f\" {float(part['reopened'].mean()):>12.3f}\"\n    )"
+              ]
+            },
+            "static_output": "route            n  needed_agent  agent_correction  reopen_rate\nllm_auto        110            21             0.282        0.145\nllm_with_review 104            44             0.365        0.260\nhuman            46            19             0.370        0.109\nheld for no evidence: 31  (of 260 cases)\nchannel   n  auto_rate  reopen_rate\napp       70      0.400        0.271\nchat      37      0.432        0.162\nemail     60      0.383        0.117\nweb       93      0.462        0.172",
+            "reveal_on_complete": true,
+            "hints": [
+              "`needed_agent`는 상담이 끝난 뒤에 확정된 값이므로 경로를 정할 때는 쓰지 않고, 경로를 정한 뒤 결과를 평가할 때만 씁니다."
+            ],
+            "outputs": [
+              {
+                "type": "stream",
+                "text": "route            n  needed_agent  agent_correction  reopen_rate\nllm_auto        110            21             0.282        0.145\nllm_with_review 104            44             0.365        0.260\nhuman            46            19             0.370        0.109\nheld for no evidence: 31  (of 260 cases)\nchannel   n  auto_rate  reopen_rate\napp       70      0.400        0.271\nchat      37      0.432        0.162\nemail     60      0.383        0.117\nweb       93      0.462        0.172\n"
+              },
+              {
+                "type": "table",
+                "columns": [
+                  "route",
+                  "n",
+                  "needed_agent",
+                  "agent_correction",
+                  "reopen_rate"
+                ],
+                "rows": [
+                  [
+                    "llm_auto",
+                    110,
+                    21,
+                    0.282,
+                    0.145
+                  ],
+                  [
+                    "llm_with_review",
+                    104,
+                    44,
+                    0.365,
+                    0.26
+                  ],
+                  [
+                    "human",
+                    46,
+                    19,
+                    0.37,
+                    0.109
+                  ]
+                ]
+              },
+              {
+                "type": "table",
+                "columns": [
+                  "channel",
+                  "n",
+                  "auto_rate",
+                  "reopen_rate"
+                ],
+                "rows": [
+                  [
+                    "app",
+                    70,
+                    0.4,
+                    0.271
+                  ],
+                  [
+                    "chat",
+                    37,
+                    0.432,
+                    0.162
+                  ],
+                  [
+                    "email",
+                    60,
+                    0.383,
+                    0.117
+                  ],
+                  [
+                    "web",
+                    93,
+                    0.462,
+                    0.172
+                  ]
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "case-support-routing-llm-reading",
+    "type": "markdown",
+    "source": "### 읽는 법 — 같은 재문의라도 나온 자리를 봅니다\n\n**데이터를 읽을 때 먼저 볼 곳**\n\n```python\nblocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]\n```\n\n- **확인** — 열을 고르는 기준이 상관이나 중요도가 아니라 “언제 만들어지는가”입니다. 이 계약이 없으면 `resolution_code`가 성능도 설명도 1등으로 올라오고, 배포 후에는 그 열이 존재하지 않아 성능이 무너집니다.\n\n```text\nrandom split  train=195 test=65 shared_customers=37\ngroup split   train=191 test=69 shared_customers=0\n```\n\n`shared_customers`는 같은 고객의 문의가 train과 test에 나뉘어 들어간 고객 수입니다. 무작위로 나누면 37명이고 고객 단위로 나누면 0명입니다. 37명분의 성능은 모델이 문제를 푼 것이 아니라 그 고객을 기억한 결과일 수 있습니다.\n\n```text\nroute            n  needed_agent  agent_correction  reopen_rate\nllm_auto        110            21             0.282        0.145\nllm_with_review 104            44             0.365        0.260\nhuman            46            19             0.370        0.109\nheld for no evidence: 31  (of 260 cases)\n```\n\n`n`은 그 경로로 간 문의 수, `needed_agent`는 그중 나중에 상담원이 필요했다고 확정된 건수, `agent_correction`은 답변을 고쳐야 했던 비율, `reopen_rate`는 고객이 다시 문의한 비율입니다. 자동 답변 110건 중 21건은 처음부터 사람에게 갔어야 했으므로 분류 단계의 문제이고, 초안+검토 104건의 수정률 0.365는 경로가 아니라 근거와 초안 품질의 문제입니다. 근거가 0건이라 보류된 31건은 막아 준 값이 있지만 그만큼 상담원 시간을 쓴 비용이기도 합니다.\n\n```text\nchannel   n  auto_rate  reopen_rate\napp       70      0.400        0.271\nemail     60      0.383        0.117\n```\n\n채널 표의 `auto_rate`는 자동 처리율, 곧 그 채널의 문의 중 자동 답변으로 끝난 비율입니다. 전체 재문의율은 0.185인데 app은 0.271, email은 0.117입니다. 평균 한 줄만 보면 이 차이가 보이지 않습니다. 다만 chat은 문의가 37건뿐이므로 비율 차이를 그대로 결론으로 옮기지 않고 `n`을 함께 적어 둡니다. 어떤 채널을 먼저 고칠지는 이 표가 정하지 않으며, 사람이 비용과 위험을 견주어 결정합니다."
+  },
+  {
+    "id": "case-support-routing-llm-pitfalls",
+    "type": "markdown",
+    "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 중요도 상위 열을 그대로 입력에 씀 | `REQUESTED = importances.head(10).index` | `resolution_code`가 1등으로 올라오고 배포 뒤 성능이 무너집니다 |\n| 문의 단위로 무작위 분할 | `train_test_split(frame)` | 같은 고객 37명이 양쪽에 들어가 성능이 실제보다 좋게 나옵니다 |\n| 재문의율을 하나로만 집계 | `frame[\"reopened\"].mean()` | 분류 실패와 초안 부실이 한 숫자에 섞여 고칠 곳이 정해지지 않습니다 |\n| 작은 채널의 비율 차이를 그대로 결론으로 씀 | `worst = rates.idxmax()` | 문의 37건짜리 채널의 흔들림이 우선순위를 뒤집습니다 |\n| 경로를 정할 때 `needed_agent`를 씀 | `if needed_agent: return \"human\"` | 상담이 끝나야 아는 값을 접수 시점 결정에 쓰는 누수입니다 |\n"
+  }
+]

@@ -1,0 +1,112 @@
+<!-- DESIGN v3.1 · Source note: Purpose: reveal a release report one tier at a time so the learner first sees automation and cost improve, then sees missed high-risk tickets quadruple, and only then judges the release. Data: measured from data/routing_cases.csv by the 15.7 practice cells; deterministic. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>릴리스 리포트 — 자동 처리율만 보면 놓치는 것</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16.5px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:8px 10px}
+.cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">시스템 성공과 비용</div>
+<h1>릴리스 리포트 — 자동 처리율만 보면 놓치는 것</h1>
+<div class="steps" id="tabs" role="group" aria-label="릴리스 리포트 — 자동 처리율만 보면 놓치는 것 인터랙티브 시각자료"></div>
+<div class="stage"><svg viewBox="0 0 700 256" role="img" aria-label="릴리스 리포트 — 자동 처리율만 보면 놓치는 것 인터랙티브 시각자료"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">자동 처리율</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">놓친 고위험</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">승인 여부</div><div class="v" id="r2">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>var VIZ_EN_STATES=["ML and cost metrics", "system metrics too", "verdict"];(function(){
+var NOTES=["자동 처리 건수와 문의당 비용만 보면 정책 v2가 나아 보입니다.", "사람 검토와 놓친 고위험 문의를 더하면 6건이 24건으로 늘어난 것이 보입니다.", "그래서 같은 리포트에서 정책 v2는 승인되지 않습니다."];
+
+var ROWS=[
+ {k:"자동 처리 건수",a:"88",b:"153",d:"+65",tier:0,warn:false},
+ {k:"자동 처리율",a:"0.367",b:"0.637",d:"+0.270",tier:0,warn:false},
+ {k:"문의당 비용(원)",a:"814.2",b:"545.4",d:"-268.8",tier:0,warn:false},
+ {k:"사람 검토 건수",a:"57",b:"50",d:"-7",tier:1,warn:false},
+ {k:"놓친 고위험 문의",a:"6",b:"24",d:"+18",tier:1,warn:true}];
+function render(k){
+ var g='<text x="14" y="24" font-size="12" font-weight="800" fill="var(--viz-ink)">지표</text>'
+  +'<text x="330" y="24" font-size="12" font-weight="800" text-anchor="middle" fill="var(--viz-ink)">정책 v1</text>'
+  +'<text x="460" y="24" font-size="12" font-weight="800" text-anchor="middle" fill="var(--viz-ink)">정책 v2</text>'
+  +'<text x="600" y="24" font-size="12" font-weight="800" text-anchor="middle" fill="var(--viz-ink)">변화</text>'
+  +'<line x1="14" y1="32" x2="686" y2="32" stroke="var(--viz-ink)" stroke-width="1.2"/>';
+ ROWS.forEach(function(r,i){var y=56+i*30,shown=r.tier<=k;
+  var col=!shown?"var(--viz-muted)":((r.warn&&k>=1)?"var(--viz-accent)":"var(--viz-ink)");
+  var a=shown?r.a:"—",b=shown?r.b:"—",d=shown?r.d:"—";
+  g+='<text x="14" y="'+y+'" font-size="12" font-weight="'+((r.warn&&shown)?"800":"600")+'" fill="'+col+'">'+r.k+'</text>'
+   +'<text x="330" y="'+y+'" font-size="12.5" text-anchor="middle" font-variant-numeric="tabular-nums" fill="'+col+'">'+a+'</text>'
+   +'<text x="460" y="'+y+'" font-size="12.5" text-anchor="middle" font-variant-numeric="tabular-nums" font-weight="'+((r.warn&&shown)?"900":"600")+'" fill="'+col+'">'+b+'</text>'
+   +'<text x="600" y="'+y+'" font-size="12.5" text-anchor="middle" font-variant-numeric="tabular-nums" font-weight="'+((r.warn&&shown)?"900":"600")+'" fill="'+col+'">'+d+'</text>'
+   +'<line x1="14" y1="'+(y+10)+'" x2="686" y2="'+(y+10)+'" stroke="var(--viz-hairline)" stroke-width="1"/>';});
+ if(k>=2){
+  g+='<rect x="14" y="214" width="672" height="32" rx="3" fill="var(--viz-accent-soft)" stroke="var(--viz-accent)" stroke-width="1.5"/>'
+   +'<text x="26" y="235" font-size="12.5" font-weight="900" fill="var(--viz-accent)">release_allowed: 불허 — 놓친 고위험이 6건에서 24건으로 늘었습니다</text>';}
+ else{
+  var pending=(k===0)?"회색으로 남은 두 지표와 승인 여부는 아직 보지 않았습니다.":"다섯 지표를 모두 봤고 승인 여부만 아직 판단하지 않았습니다.";
+  g+='<rect x="14" y="214" width="672" height="32" rx="3" fill="none" stroke="var(--viz-hairline)" stroke-width="1.5" stroke-dasharray="5 4"/>'
+   +'<text x="26" y="235" font-size="11.5" fill="var(--viz-muted)">같은 ML 점수, 같은 문의 240건입니다. '+pending+'</text>';}
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("r0").textContent="0.367 → 0.637";
+ document.getElementById("r1").textContent=k>=1?"6 → 24":"—";
+ var v=document.getElementById("r2");
+ v.textContent=k>=2?"불허":"—";
+ v.style.color=k>=2?"var(--viz-accent)":"var(--viz-ink)";
+ document.getElementById("story").textContent=NOTES[k];
+}
+var t=document.getElementById("tabs");
+["ML·비용 지표", "시스템 지표까지", "판단"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
+ b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i);
+  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="ml-as-tool-in-ai-systems-v4-state-1-description">원인: ML·비용 지표 조건을 선택했습니다. 화면 변화: 자동 처리 건수와 문의당 비용만 보면 정책 v2가 나아 보입니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 ML·비용 지표 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="ml-as-tool-in-ai-systems-v4-state-2-description">원인: 시스템 지표까지 조건을 선택했습니다. 화면 변화: 사람 검토와 놓친 고위험 문의를 더하면 6건이 24건으로 늘어난 것이 보입니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 시스템 지표까지 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="ml-as-tool-in-ai-systems-v4-state-3-description">원인: 판단 조건을 선택했습니다. 화면 변화: 그래서 같은 리포트에서 정책 v2는 승인되지 않습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 판단 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Release report - what the auto-handling rate hides", "states_en": ["ML and cost metrics", "system metrics too", "verdict"], "learner_strings_en": ["metric", "policy v1", "policy v2", "change", "auto-handled tickets", "auto rate", "cost per ticket (KRW)", "human-reviewed tickets", "missed high-risk tickets", "release_allowed: denied - missed high-risk rose from 6 to 24", "Same ML scores, same 240 tickets. The two grey metrics and the verdict are not looked at yet.", "Same ML scores, same 240 tickets. All five metrics are in; only the verdict is still open.", "denied"]}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"auto_cases": [88, 153], "total": 240, "missed": [6, 24], "cost_per_case": [814.2, 545.4]}, "claims": [{"id": "auto-rate-policy-v2", "shown_as": "정책 v2의 자동 처리율", "js": "VIZMATH.rate(auto_cases[1], total)", "ref": "auto_cases[1]/total", "value": 0.6375, "tol": 1e-09, "in_asset": "0.637"}, {"id": "missed-high-risk-delta", "shown_as": "놓친 고위험 문의 변화", "js": "VIZMATH.diff(missed[1], missed[0])", "ref": "missed[1]-missed[0]", "value": 18, "tol": 1e-09, "in_asset": "+18"}, {"id": "release-allowed", "shown_as": "승인 여부(1 허용 · 0 불허)", "js": "VIZMATH.releaseAllowed(missed[1], missed[0])", "ref": "(1 if missed[1] <= missed[0] else 0)", "value": 0, "tol": 1e-09, "in_asset": "불허"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function rate(count,total){return count/total;}
+function diff(after,before){return after-before;}
+function releaseAllowed(missedAfter,missedBefore){return missedAfter<=missedBefore?1:0;}
+return {rate:rate,diff:diff,releaseAllowed:releaseAllowed};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "ML·비용 지표", "description_id": "ml-as-tool-in-ai-systems-v4-state-1-description", "description": "원인: ML·비용 지표 조건을 선택했습니다. 화면 변화: 자동 처리 건수와 문의당 비용만 보면 정책 v2가 나아 보입니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 ML·비용 지표 조건의 영향을 확인할 수 있습니다."}, {"label": "시스템 지표까지", "description_id": "ml-as-tool-in-ai-systems-v4-state-2-description", "description": "원인: 시스템 지표까지 조건을 선택했습니다. 화면 변화: 사람 검토와 놓친 고위험 문의를 더하면 6건이 24건으로 늘어난 것이 보입니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 시스템 지표까지 조건의 영향을 확인할 수 있습니다."}, {"label": "판단", "description_id": "ml-as-tool-in-ai-systems-v4-state-3-description", "description": "원인: 판단 조건을 선택했습니다. 화면 변화: 그래서 같은 리포트에서 정책 v2는 승인되지 않습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 판단 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"릴리스 리포트 — 자동 처리율만 보면 놓치는 것"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

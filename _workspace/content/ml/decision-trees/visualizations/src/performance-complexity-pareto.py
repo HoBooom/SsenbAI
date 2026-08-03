@@ -22,7 +22,7 @@ def render():
                    color=(ORANGE if best else PRIMARY), zorder=3)
         ax.annotate(f"{lab}\n({hint})", (nodes, score), (nodes + 1.2, score + 0.004),
                     fontsize=12, color=INK)
-    ax.set_xlabel(L("노드 수  (오른쪽으로 갈수록 심의 비용 증가)",
+    ax.set_xlabel(L("노드 수  (오른쪽으로 갈수록 검토 비용 증가)",
                     "node count  (review cost grows to the right)"), fontsize=15, color=INK)
     ax.set_ylabel(L("검증/테스트 정확도", "validation / test accuracy"), fontsize=15, color=INK)
     ax.set_xlim(0, 54)

@@ -538,13 +538,13 @@ def viz_ml_08_04_oob_plateau_budget():
 def viz_ml_08_04_depth_leaf_nodes():
     # 실측값 — 10.4 셀과 같은 fixture(make_classification n=240·8열·random_state=9)에
     # RandomForestClassifier(n_estimators=80, random_state=2)를 깊이만 바꿔 학습한 결과다.
-    # hist = 트리 0번의 잎별 표본 수(내림차순), nodes = 산림 80그루의 총 node 수.
+    # hist = 트리 0번의 잎별 표본 수(내림차순), nodes = 포레스트 80그루의 총 node 수.
     cfgs={"s1":("depth 2",[62,50,32,5],556),
           "s2":("depth 4",[40,28,19,18,18,9,6,4,2,2,2,1],1856),
           "s3":("depth 6",[32,19,15,12,9,9,8,7,4,4,3,3,3,3,3,2,2,2,2,2,1,1,1,1,1],3666)}
     for sid,(name,hist,nodes) in cfgs.items():
         f,ax=newfig(L("깊이는 정확도와 잎 안정성·비용을 맞바꿉니다", "Depth trades accuracy for leaf stability and cost"))
-        sub(ax,name+L("  (트리 0번의 잎 표본 크기; 산림 80그루 전체 node = %d)",
+        sub(ax,name+L("  (트리 0번의 잎 표본 크기; 포레스트 80그루 전체 node = %d)",
                       "  (leaf sample sizes of tree 0; total nodes over 80 trees = %d)")%nodes)
         cats=["L%d"%i for i in range(len(hist))]
         bars(ax,2.4,2.4,9.2,4.0,cats,hist,colors=[PRIMARY if v>=6 else ORANGE for v in hist],
@@ -668,7 +668,7 @@ def viz_ml_08_06_artifact_lineage():
         "threshold":"threshold","package":"패키징","serving":"서빙","monitor":"모니터링"}
     sel={"s1":2,"s2":4,"s3":7}
     for sid,idx in sel.items():
-        f,ax=newfig(L("심의 대상은 객체 하나가 아니라 연결된 artifact 계약입니다",
+        f,ax=newfig(L("승인 대상은 객체 하나가 아니라 연결된 artifact 계약입니다",
                       "Review target: a linked artifact contract, not one object"))
         sub(ax,L("단계: ", "stage: ")+L(KO[stages[idx]], stages[idx]))
         # two rows of stage boxes

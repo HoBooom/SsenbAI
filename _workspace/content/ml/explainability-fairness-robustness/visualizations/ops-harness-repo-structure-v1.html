@@ -1,0 +1,131 @@
+<!-- DESIGN v3.1 · Purpose: show that a natural-language change request maps onto a fixed set of repository folders, and that a file outside the declared scope blocks the request before any evaluation runs. Data: hardcoded fixture mirroring data/harness_change_requests.csv; deterministic, no randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>변경 요청이 건드리는 폴더</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16.5px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;background:var(--viz-paper);max-width:100%}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:8px 10px}
+.cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">운영 하네스</div>
+<h1>변경 요청이 건드리는 폴더</h1>
+<div class="steps" id="tabs" role="group" aria-label="변경 요청이 건드리는 폴더 인터랙티브 시각자료"></div>
+<div class="stage"><svg viewBox="0 0 700 330" role="img" aria-label="변경 요청이 건드리는 폴더 인터랙티브 시각자료"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">선언 범위</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">바뀐 파일</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">범위 밖 파일</div><div class="v" id="r2">-</div></div>
+<div class="cell"><div class="k">runner 실행</div><div class="v" id="r3">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>var VIZ_EN_STATES=["REQ-101 imputation","REQ-102 prompt/corpus","REQ-103 threshold"];(function(){
+var TREE=[
+ ["ai-ml-service/","",""],
+ ["├── contracts/","문제·입출력·label 정책","contracts/"],
+ ["├── data/snapshots/","고정 데이터 manifest","data/"],
+ ["├── features/","특징 계보와 cutoff","features/"],
+ ["├── models/","학습·보정·설정","models/"],
+ ["├── ai_system/","prompt·검색·라우팅 정책","ai_system/"],
+ ["├── evaluation/","cases·metrics·slices","evaluation/"],
+ ["├── serving/","predict·fallback","serving/"],
+ ["├── tests/","누수·parity·회귀·금지 행동","tests/"],
+ ["├── artifacts/v12/","bundle·manifest·evidence","artifacts/"],
+ ["└── requirements.lock","의존성 고정","requirements.lock"]];
+var REQ=[
+ {id:"REQ-101",ask:"결측 처리를 바꿔 줘",scope:"features",
+  allow:["features/","contracts/"],
+  files:[["features/imputation.py",1],["contracts/data_schema.json",1]],
+  tests:["test_no_leakage","test_schema_contract","test_pipeline_parity"],
+  note:"선언 범위 features의 허용 접두사는 features/와 contracts/입니다. 바뀐 파일 2개가 모두 그 안이라 runner가 실행할 수 있는 후보가 됩니다."},
+ {id:"REQ-102",ask:"prompt와 검색 corpus를 갱신해 줘",scope:"ai_system",
+  allow:["ai_system/"],
+  files:[["ai_system/prompt.md",1],["ai_system/retrieval_snapshot.json",1],["models/model_config.yaml",0]],
+  tests:["test_retrieval_recall","test_forbidden_actions","test_cost_regression"],
+  note:"설명이 그럴듯해도 models/model_config.yaml 하나가 선언 범위 밖입니다. 범위 밖 파일 1개면 평가를 돌리기 전에 차단됩니다."},
+ {id:"REQ-103",ask:"threshold를 낮춰 줘",scope:"policy",
+  allow:["serving/","evaluation/"],
+  files:[["serving/routing_policy.yaml",1],["evaluation/slices.yaml",1]],
+  tests:["test_capacity","test_slice_guardrail","test_eval_regression"],
+  note:"같은 한 줄짜리 요청이라도 threshold는 모델이 아니라 정책 파일을 바꿉니다. 그래서 다시 만들 증거도 처리 용량과 집단 guardrail 쪽입니다."}];
+var t=document.getElementById("tabs");
+["REQ-101 결측 처리","REQ-102 prompt·corpus","REQ-103 threshold"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
+ b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i);
+  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function render(k){
+ var r=REQ[k],g="";
+ g+='<text x="8" y="14" font-size="11" font-weight="700" fill="var(--viz-muted)">저장소 폴더 (변경 가능 경계)</text>';
+ g+='<text x="360" y="14" font-size="11" font-weight="700" fill="var(--viz-muted)">제안된 변경</text>';
+ TREE.forEach(function(row,i){
+  var y=34+i*25,hit=r.allow.indexOf(row[2])>=0;
+  if(hit)g+='<rect x="4" y="'+(y-14)+'" width="336" height="21" rx="3" fill="var(--viz-primary-soft)"/>';
+  g+='<text x="10" y="'+y+'" font-size="11.5" font-family="var(--viz-mono)" font-weight="'+(hit?'800':'500')+'" fill="'+(hit?'var(--viz-primary-deep)':'var(--viz-ink)')+'">'+esc(row[0])+'</text>';
+  if(row[1])g+='<text x="196" y="'+y+'" font-size="9.5" fill="var(--viz-muted)">'+esc(row[1])+'</text>';});
+ g+='<line x1="350" y1="22" x2="350" y2="316" stroke="var(--viz-hairline)" stroke-width="1"/>';
+ g+='<text x="360" y="36" font-size="12.5" font-weight="900" fill="var(--viz-ink)">'+esc(r.id)+' · 선언 범위 '+esc(r.scope)+'</text>';
+ g+='<text x="360" y="54" font-size="11" fill="var(--viz-ink-70)">사람의 요청: “'+esc(r.ask)+'”</text>';
+ var oos=0;
+ r.files.forEach(function(f,i){
+  var y=80+i*24,ok=f[1]===1;if(!ok)oos++;
+  g+='<rect x="358" y="'+(y-14)+'" width="334" height="20" rx="3" fill="'+(ok?'var(--viz-cream)':'var(--viz-accent-soft)')+'" stroke="'+(ok?'var(--viz-hairline)':'var(--viz-accent)')+'" stroke-width="1"/>';
+  g+='<text x="365" y="'+y+'" font-size="10.5" font-family="var(--viz-mono)" font-weight="'+(ok?'600':'800')+'" fill="'+(ok?'var(--viz-ink)':'var(--viz-accent)')+'">'+esc(f[0])+'</text>';
+  g+='<text x="686" y="'+y+'" text-anchor="end" font-size="10" font-weight="800" fill="'+(ok?'var(--viz-muted)':'var(--viz-accent)')+'">'+(ok?'범위 안':'범위 밖')+'</text>';});
+ var ty=80+r.files.length*24+14;
+ g+='<text x="360" y="'+ty+'" font-size="11" font-weight="700" fill="var(--viz-ink-70)">다시 실행할 테스트</text>';
+ r.tests.forEach(function(name,i){
+  g+='<text x="365" y="'+(ty+20+i*19)+'" font-size="10.5" font-family="var(--viz-mono)" fill="var(--viz-ink)">'+esc(name)+'</text>';});
+ var vy=ty+20+r.tests.length*19+16,blocked=oos>0;
+ g+='<rect x="358" y="'+(vy-15)+'" width="334" height="26" rx="3" fill="'+(blocked?'var(--viz-accent-soft)':'var(--viz-primary-soft)')+'"/>';
+ g+='<text x="365" y="'+(vy+3)+'" font-size="12" font-weight="900" fill="'+(blocked?'var(--viz-accent)':'var(--viz-primary-deep)')+'">'+(blocked?'범위 밖 '+oos+'개 — runner 실행 차단':'범위 안 — runner 실행 가능 (승인은 별도)')+'</text>';
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("r0").textContent=r.scope;
+ document.getElementById("r1").textContent=r.files.length;
+ var o=document.getElementById("r2");o.textContent=oos;o.style.color=oos>0?'var(--viz-accent)':'var(--viz-ink)';
+ document.getElementById("r3").textContent=oos>0?'차단':'가능';
+ document.getElementById("story").textContent=r.note;
+}
+t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');
+render(0);})();</script>
+<div id="viz-state-descriptions"><p class="viz-sr-only" id="ops-harness-repo-structure-v1-state-1-description">원인: REQ-101 결측 처리 요청을 선택했습니다. 화면 변화: features/와 contracts/ 두 폴더가 허용 범위로 강조되고 바뀐 파일 2개가 모두 범위 안으로 표시됩니다. 판단: 이 요청은 runner 실행 후보가 되며 누수·schema·parity 테스트를 다시 실행해야 합니다.</p><p class="viz-sr-only" id="ops-harness-repo-structure-v1-state-2-description">원인: REQ-102 prompt·corpus 요청을 선택했습니다. 화면 변화: ai_system/만 허용 범위이고 models/model_config.yaml 한 개가 범위 밖으로 강조됩니다. 판단: 범위 밖 파일이 1개이므로 평가 실행 전에 차단됩니다.</p><p class="viz-sr-only" id="ops-harness-repo-structure-v1-state-3-description">원인: REQ-103 threshold 요청을 선택했습니다. 화면 변화: serving/와 evaluation/이 허용 범위로 강조되고 바뀐 파일 2개가 모두 범위 안입니다. 판단: threshold 변경은 모델이 아니라 정책 파일을 바꾸므로 처리 용량과 집단 guardrail 증거를 다시 만들어야 합니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Which folders a change request touches", "states_en": ["REQ-101 imputation", "REQ-102 prompt/corpus", "REQ-103 threshold"], "learner_strings_en": ["repository folders (change boundary)", "proposed change", "declared scope", "changed files", "out-of-scope files", "runner may execute", "in scope", "out of scope", "tests to rerun", "blocked", "allowed"]}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"req102_paths": ["ai_system/prompt.md", "ai_system/retrieval_snapshot.json", "models/model_config.yaml"], "ai_system_prefixes": ["ai_system/"]}, "claims": [{"id": "req102-out-of-scope-count", "shown_as": "REQ-102의 범위 밖 파일 수", "js": "VIZMATH.outOfScopeCount(req102_paths, ai_system_prefixes)", "ref": "len([p for p in req102_paths if not any(p[:len(q)] == q for q in ai_system_prefixes)])", "value": 1, "tol": 1e-09, "in_asset": "범위 밖 파일이 1개"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function outOfScopeCount(paths,prefixes){return paths.filter(function(p){
+ return !prefixes.some(function(q){return p.indexOf(q)===0;});}).length;}
+return {outOfScopeCount:outOfScopeCount};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+<script>(function(){
+var states=[{"label":"REQ-101 결측 처리","description_id":"ops-harness-repo-structure-v1-state-1-description"},{"label":"REQ-102 prompt·corpus","description_id":"ops-harness-repo-structure-v1-state-2-description"},{"label":"REQ-103 threshold","description_id":"ops-harness-repo-structure-v1-state-3-description"}],
+buttons=document.querySelectorAll('.steps button'),target=document.querySelector('.stage svg');
+function applyState(index){var state=states[index];if(!state)return;
+ buttons.forEach(function(button,i){button.setAttribute('aria-describedby',states[i].description_id);});
+ if(target){target.setAttribute('role','img');
+  target.setAttribute('aria-label',"변경 요청이 건드리는 폴더"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);}}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);})();</script>
+</body></html>

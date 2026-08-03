@@ -1,0 +1,115 @@
+<!-- DESIGN v3.1 · Source note: Purpose: separate the columns known when a ticket arrives from the columns that only exist after the conversation closes, and show that the same customer split across train/test is the second face of the same leak. Data: measured from data/support_chain_cases.csv by the 15.9 practice cell; deterministic, no randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>접수 시점과 상담 종료 뒤를 가르는 선</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16.5px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:8px 10px}
+.cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">누수 경계</div>
+<h1>접수 시점과 상담 종료 뒤를 가르는 선</h1>
+<div class="steps" id="tabs" role="group" aria-label="접수 시점과 상담 종료 뒤를 가르는 선 인터랙티브 시각자료"></div>
+<div class="stage"><svg viewBox="0 0 700 314" role="img" aria-label="접수 시점과 상담 종료 뒤를 가르는 선 인터랙티브 시각자료"><g id="g"></g></svg></div>
+<div class="readout"><div class="cell"><div class="k">문의 수</div><div class="v" id="r0">-</div></div><div class="cell"><div class="k">고객 수</div><div class="v" id="r1">-</div></div><div class="cell"><div class="k">쓸 수 있는 접수 시점 열</div><div class="v" id="r2">-</div></div><div class="cell"><div class="k">이 상태의 판정</div><div class="v" id="r3">-</div></div></div>
+<p class="note" id="story"></p>
+<script>var VIZ_EN_STATES=["known at intake", "created after resolution", "same customer in both splits"];(function(){
+var NOTES=["접수 시점 열 5개만 파랑으로 남고, 이 다섯 값만으로 점수를 낼 수 있습니다.", "종료 뒤 열 5개가 강조되고, 그중 요청 목록에 섞여 있던 resolution_code와 escalated_reason 2개가 차단됩니다.", "무작위 분할에서 같은 고객의 문의가 train과 test에 나뉘어, 양쪽에 함께 나타난 고객이 37명입니다."];
+
+var INTAKE=[["channel","접수 채널"],["hour","접수 시각"],["subject_len","제목 길이"],["body_len","본문 길이"],["prior_tickets","과거 문의 수"]];
+var AFTER=[["agent_correction","상담원 수정"],["reopened","재문의"],["needed_agent","상담원 필요 확정"],["resolution_code","처리 코드"],["escalated_reason","이관 사유"]];
+var REQ=["resolution_code","escalated_reason"];
+function chip(x,y,w,name,ko,col,strong){
+ return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="26" rx="3" fill="'+(strong?"var(--viz-accent-soft)":"var(--viz-paper)")+'" stroke="'+col+'" stroke-width="'+(strong?2:1.1)+'"/>'
+  +'<text x="'+(x+8)+'" y="'+(y+12)+'" font-size="10.5" font-weight="800" fill="var(--viz-ink)">'+name+'</text>'
+  +'<text x="'+(x+8)+'" y="'+(y+22)+'" font-size="9.5" fill="var(--viz-muted)">'+ko+'</text>';}
+function render(k){
+ var g='<defs><marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="var(--viz-ink)"/></marker></defs>';
+ g+='<line x1="12" y1="26" x2="676" y2="26" stroke="var(--viz-ink)" stroke-width="1.4" marker-end="url(#ah)"/>';
+ [[12,"문의 접수"],[186,"상담 진행"],[360,"상담 종료"],[534,"label 확정"]].forEach(function(m){
+  g+='<line x1="'+m[0]+'" y1="22" x2="'+m[0]+'" y2="30" stroke="var(--viz-ink)" stroke-width="1.2"/>'
+   +'<text x="'+m[0]+'" y="16" font-size="10.5" font-weight="700" fill="var(--viz-muted)">'+m[1]+'</text>';});
+ g+='<text x="12" y="50" font-size="11.5" font-weight="800" fill="'+(k===0?"var(--viz-primary)":"var(--viz-muted)")+'">접수 시점에 아는 값 5개</text>';
+ g+='<text x="360" y="50" font-size="11.5" font-weight="800" fill="'+(k===1?"var(--viz-accent)":"var(--viz-muted)")+'">상담 종료 뒤 생기는 값 5개</text>';
+ INTAKE.forEach(function(c,i){g+=chip(12,58+i*30,300,c[0],c[1],k===0?"var(--viz-primary)":"var(--viz-hairline)",false);});
+ AFTER.forEach(function(c,i){
+  var flagged=(k===1)&&REQ.indexOf(c[0])>=0;
+  g+=chip(360,58+i*30,300,c[0],c[1],k===1?"var(--viz-accent)":"var(--viz-hairline)",flagged);
+  if(flagged)g+='<text x="652" y="'+(76+i*30)+'" font-size="10.5" text-anchor="end" font-weight="800" fill="var(--viz-accent)">요청 목록에 섞임 · 차단</text>';});
+ g+='<line x1="12" y1="216" x2="660" y2="216" stroke="var(--viz-hairline)" stroke-width="1"/>';
+ if(k===0){
+  g+='<text x="12" y="236" font-size="12.5" font-weight="800" fill="var(--viz-primary)">접수 시점에는 이 다섯 열만 존재합니다</text>'
+   +'<text x="12" y="258" font-size="11.5" fill="var(--viz-ink-70)">오른쪽 다섯 열은 아직 만들어지지 않았으므로, 접수 시점 예측의 입력이 될 수 없습니다.</text>'
+   +'<text x="12" y="278" font-size="11.5" fill="var(--viz-ink-70)">모델이 내는 ml_risk는 이 다섯 열에서 계산된 출력이지 관측된 열이 아닙니다.</text>';
+ }else if(k===1){
+  g+='<text x="12" y="236" font-size="12.5" font-weight="800" fill="var(--viz-accent)">요청 목록 7개 중 2개가 종료 뒤 열이라 학습 전에 차단됩니다</text>'
+   +'<text x="12" y="258" font-size="11.5" fill="var(--viz-ink-70)">resolution_code와 escalated_reason은 상담이 끝나야 생기므로 접수 시점에는 알 수 없습니다.</text>'
+   +'<text x="12" y="278" font-size="11.5" fill="var(--viz-ink-70)">이 두 열을 넣으면 성능도 국소 설명도 정답을 미리 본 결과를 설명하게 됩니다.</text>';
+ }else{
+  g+='<text x="12" y="234" font-size="12.5" font-weight="800" fill="var(--viz-accent)">같은 고객의 문의가 train과 test에 나뉘어 들어간 경우</text>'
+   +'<rect x="12" y="242" width="316" height="42" rx="3" fill="var(--viz-paper)" stroke="var(--viz-hairline)" stroke-width="1.2"/>'
+   +'<text x="22" y="258" font-size="11" font-weight="800" fill="var(--viz-ink)">train 195건</text>'
+   +'<text x="22" y="274" font-size="10.5" font-weight="800" fill="var(--viz-accent)">cust_163의 문의 2건(sc_106·sc_131)이 여기에</text>'
+   +'<rect x="344" y="242" width="316" height="42" rx="3" fill="var(--viz-paper)" stroke="var(--viz-hairline)" stroke-width="1.2"/>'
+   +'<text x="354" y="258" font-size="11" font-weight="800" fill="var(--viz-ink)">test 65건</text>'
+   +'<text x="354" y="274" font-size="10.5" font-weight="800" fill="var(--viz-accent)">cust_163의 문의 1건(sc_056)이 여기에</text>'
+   +'<text x="12" y="302" font-size="11.5" font-weight="800" fill="var(--viz-accent)">무작위 분할에서 양쪽에 함께 나타난 고객 37명 · 고객 단위로 나누면 0명</text>';
+ }
+ document.getElementById("g").innerHTML=g;
+ var R=[["260","136","5","미래 값 없음"],["260","136","5","차단 2열"],["260","136","5","겹친 고객 37명"]][k];
+ for(var i=0;i<4;i++)document.getElementById("r"+i).textContent=R[i];
+ document.getElementById("story").textContent=NOTES[k];
+}
+var t=document.getElementById("tabs");
+["접수 시점에 아는 값", "종료 뒤 생기는 값", "같은 고객 중복"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
+ b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i);
+  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="case-support-routing-llm-v1-state-1-description">원인: 접수 시점에 아는 값 상태를 선택했습니다. 화면 변화: 접수 시점 열 5개만 파랑으로 남고, 이 다섯 값만으로 점수를 낼 수 있습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 접수 시점에 아는 값 상태의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="case-support-routing-llm-v1-state-2-description">원인: 종료 뒤 생기는 값 상태를 선택했습니다. 화면 변화: 종료 뒤 열 5개가 강조되고, 그중 요청 목록에 섞여 있던 resolution_code와 escalated_reason 2개가 차단됩니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 종료 뒤 생기는 값 상태의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="case-support-routing-llm-v1-state-3-description">원인: 같은 고객 중복 상태를 선택했습니다. 화면 변화: 무작위 분할에서 같은 고객의 문의가 train과 test에 나뉘어, 양쪽에 함께 나타난 고객이 37명입니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 같은 고객 중복 상태의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "The line between intake time and after resolution", "states_en": ["known at intake", "created after resolution", "same customer in both splits"], "learner_strings_en": ["known at intake", "created after resolution", "intake channel", "intake hour", "subject length", "body length", "prior tickets", "agent correction", "reopened", "agent needed (confirmed)", "resolution code", "escalation reason", "in the requested list - blocked", "train 195 cases", "test 65 cases", "cust_163 has 2 cases here (sc_106, sc_131)", "cust_163 has 1 case here (sc_056)", "37 customers appear in both under a random split; 0 under a customer-level split"]}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"requested": ["channel", "hour", "subject_len", "body_len", "prior_tickets", "resolution_code", "escalated_reason"], "after_resolution": ["agent_correction", "reopened", "needed_agent", "resolution_code", "escalated_reason"], "at_intake": ["channel", "hour", "subject_len", "body_len", "prior_tickets"]}, "claims": [{"id": "blocked-count", "shown_as": "요청 목록에서 차단된 열 수", "js": "VIZMATH.countIn(requested, after_resolution)", "ref": "len([c for c in requested if c in after_resolution])", "value": 2, "tol": 1e-09, "in_asset": "차단 2열"}, {"id": "usable-count", "shown_as": "접수 시점에 쓸 수 있는 열 수", "js": "VIZMATH.countIn(requested, at_intake)", "ref": "len([c for c in requested if c in at_intake])", "value": 5, "tol": 1e-09, "in_asset": "접수 시점에 아는 값 5개"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function countIn(names,pool){return names.filter(function(x){return pool.indexOf(x)>=0;}).length;}
+return {countIn:countIn};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "접수 시점에 아는 값", "description_id": "case-support-routing-llm-v1-state-1-description", "description": "원인: 접수 시점에 아는 값 상태를 선택했습니다. 화면 변화: 접수 시점 열 5개만 파랑으로 남고, 이 다섯 값만으로 점수를 낼 수 있습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 접수 시점에 아는 값 상태의 영향을 확인할 수 있습니다."}, {"label": "종료 뒤 생기는 값", "description_id": "case-support-routing-llm-v1-state-2-description", "description": "원인: 종료 뒤 생기는 값 상태를 선택했습니다. 화면 변화: 종료 뒤 열 5개가 강조되고, 그중 요청 목록에 섞여 있던 resolution_code와 escalated_reason 2개가 차단됩니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 종료 뒤 생기는 값 상태의 영향을 확인할 수 있습니다."}, {"label": "같은 고객 중복", "description_id": "case-support-routing-llm-v1-state-3-description", "description": "원인: 같은 고객 중복 상태를 선택했습니다. 화면 변화: 무작위 분할에서 같은 고객의 문의가 train과 test에 나뉘어, 양쪽에 함께 나타난 고객이 37명입니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 같은 고객 중복 상태의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"접수 시점과 상담 종료 뒤를 가르는 선"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

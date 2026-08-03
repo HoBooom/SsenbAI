@@ -1,0 +1,115 @@
+<!-- DESIGN v3.1 · Source note: Purpose: show that the safety rungs are evaluated before the risk score, and let the learner see that a terminal score branch makes those rungs unreachable. Data: units 178/179/180, the stop-reason counts and the twelve safety-stop risks, all measured from data/vision_defect_cases.csv with the frozen fused-risk coefficients; deterministic, no randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>안전 규칙은 점수보다 먼저 판정합니다</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16.5px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:8px 10px}
+.cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">판정 순서</div>
+<h1>안전 규칙은 점수보다 먼저 판정합니다</h1>
+<div class="steps" id="tabs" role="group" aria-label="안전 규칙은 점수보다 먼저 판정합니다 인터랙티브 시각자료"></div>
+<div class="stage"><svg viewBox="0 0 700 306" role="img" aria-label="안전 규칙은 점수보다 먼저 판정합니다 인터랙티브 시각자료"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">유닛</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">결합 위험</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">판정 근거</div><div class="v" id="r2">-</div></div>
+<div class="cell"><div class="k">행동</div><div class="v" id="r3">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>var VIZ_EN_STATES=["sensor fault", "temperature limit", "risk score", "score branch first"];(function(){
+var NOTES=["unit_179의 결합 위험은 0.064로 통과 대역이지만 센서 고장이 먼저 판정되어 정지합니다.", "unit_180의 결합 위험은 0.761로 재검사 대역이지만 온도 79.2도가 한계 78.0도를 넘어 정지합니다.", "unit_178은 안전 규칙 두 단을 지난 뒤 결합 위험 0.927이 정지 임곗값 0.80을 넘어 정지합니다.", "점수 분기를 먼저 두면 unit_179는 셋째 단에서 통과로 판정이 끝나고, 아래 안전 두 단에는 닿지도 못합니다."];
+
+var SAFE=["센서 고장이면 정지","온도 78.0도 이상이면 정지","결합 위험 0.80 이상이면 정지","결합 위험 0.40 이상이면 재검사","그 밖에는 통과"];
+var FLIP=["결합 위험 0.80 이상이면 정지","결합 위험 0.40 이상이면 재검사","그 밖에는 통과 — 여기서 판정이 끝납니다","센서 고장이면 정지","온도 78.0도 이상이면 정지"];
+var U179=["박스 1 · 신뢰도 0.180","온도 66.0도 · 진동 0.90","센서 고장 True"];
+var STATES=[
+ {unit:"unit_179",facts:U179,risk:0.064,fired:0,reason:"센서 고장",act:"정지",c:"var(--viz-accent)",order:SAFE},
+ {unit:"unit_180",facts:["박스 0 · 신뢰도 0.000","온도 79.2도 · 진동 1.00","센서 고장 False"],risk:0.761,fired:1,reason:"온도 한계",act:"정지",c:"var(--viz-accent)",order:SAFE},
+ {unit:"unit_178",facts:["박스 2 · 신뢰도 0.640","온도 72.5도 · 진동 2.60","센서 고장 False"],risk:0.927,fired:2,reason:"위험 점수",act:"정지",c:"var(--viz-accent)",order:SAFE},
+ {unit:"unit_179",facts:U179,risk:0.064,fired:2,reason:"안전 규칙 미도달",act:"안전 규칙 미적용",c:"var(--viz-accent)",order:FLIP}];
+function label(x,y,t,size,col,weight,anchor){
+ return '<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+col+'" font-weight="'+weight+'" text-anchor="'+(anchor||"start")+'">'+t+'</text>';}
+function render(k){
+ var s=STATES[k],i;
+ var g=label(8,18,k===3?"판정 순서 — 점수 분기를 먼저 완결한 경우":"판정 순서 — 위에서 아래로",11.5,"var(--viz-muted)",700)
+  +'<rect x="8" y="30" width="200" height="106" rx="3" fill="var(--viz-cream)" stroke="var(--viz-hairline)" stroke-width="1.2"/>'
+  +label(18,50,s.unit,12.5,"var(--viz-ink)",800);
+ for(i=0;i<s.facts.length;i++) g+=label(18,70+i*20,s.facts[i],11,"var(--viz-muted)",400);
+ g+=label(18,158,"결합 위험",11,"var(--viz-muted)",700)
+  +label(18,182,s.risk.toFixed(3),19,s.c,900);
+ for(i=0;i<5;i++){
+  var y=26+i*44,fired=(i===s.fired),reached=(i<=s.fired);
+  var col=fired?"var(--viz-accent)":(reached?"var(--viz-ink)":"var(--viz-hairline)");
+  var txt=fired?"var(--viz-accent)":(reached?"var(--viz-ink)":"var(--viz-muted)");
+  g+='<rect x="228" y="'+y+'" width="464" height="36" rx="3" fill="'+(fired?"var(--viz-accent-soft)":"var(--viz-paper)")+'" stroke="'+col+'" stroke-width="'+(fired?2.5:1.2)+'"/>'
+   +label(244,y+23,(i+1)+". "+s.order[i],12.5,txt,fired?800:600);
+  if(fired) g+=label(676,y+23,"판정",11.5,"var(--viz-accent)",800,"end");
+  else if(!reached) g+=label(676,y+23,"도달 안 함",11,"var(--viz-muted)",400,"end");
+ }
+ g+=label(8,262,"유닛 181건 중 라인 정지 31건의 내역 — 첫 일치 사유 기준",11,"var(--viz-muted)",700)
+  +label(8,282,"위험 점수 19 · 센서 고장 9 · 온도 한계 3",13,"var(--viz-ink)",800)
+  +label(8,302,"안전 규칙으로 선 12건 중 11건은 점수 분기를 먼저 완결하면 정지로 이어지지 않습니다.",11.5,"var(--viz-ink-70)",400);
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("r0").textContent=s.unit;
+ document.getElementById("r1").textContent=s.risk.toFixed(3);
+ document.getElementById("r2").textContent=s.reason;
+ var v=document.getElementById("r3");v.textContent=s.act;v.style.color=s.c;
+ document.getElementById("story").textContent=NOTES[k];
+}
+var t=document.getElementById("tabs");
+["센서 고장", "온도 한계", "위험 점수", "점수 분기를 먼저 두면"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
+ b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i);
+  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="case-vision-defect-risk-v2-state-1-description">원인: 센서 고장 조건을 선택했습니다. 화면 변화: unit_179의 결합 위험은 0.064로 통과 대역이지만 센서 고장이 먼저 판정되어 정지합니다. 판단: 어느 단에서 판정이 끝나는지를 다른 상태와 비교해 확인할 수 있습니다.</p><p class="viz-sr-only" id="case-vision-defect-risk-v2-state-2-description">원인: 온도 한계 조건을 선택했습니다. 화면 변화: unit_180의 결합 위험은 0.761로 재검사 대역이지만 온도 79.2도가 한계 78.0도를 넘어 정지합니다. 판단: 어느 단에서 판정이 끝나는지를 다른 상태와 비교해 확인할 수 있습니다.</p><p class="viz-sr-only" id="case-vision-defect-risk-v2-state-3-description">원인: 위험 점수 조건을 선택했습니다. 화면 변화: unit_178은 안전 규칙 두 단을 지난 뒤 결합 위험 0.927이 정지 임곗값 0.80을 넘어 정지합니다. 판단: 어느 단에서 판정이 끝나는지를 다른 상태와 비교해 확인할 수 있습니다.</p><p class="viz-sr-only" id="case-vision-defect-risk-v2-state-4-description">원인: 점수 분기를 먼저 두면 조건을 선택했습니다. 화면 변화: 점수 분기를 먼저 두면 unit_179는 셋째 단에서 통과로 판정이 끝나고, 아래 안전 두 단에는 닿지도 못합니다. 판단: 어느 단에서 판정이 끝나는지를 다른 상태와 비교해 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Safety rules are checked before the score", "states_en": ["sensor fault", "temperature limit", "risk score", "score branch first"], "learner_strings_en": ["stop if the sensor is faulty", "stop if temperature is at or above 78.0", "stop if fused risk is at or above 0.80", "recheck if fused risk is at or above 0.40", "otherwise pass", "otherwise pass - the decision ends here", "safety rules not applied", "decided here", "not reached", "31 line stops out of 181 units, by first matching reason", "risk score 19 / sensor fault 9 / temperature limit 3", "11 of the 12 safety stops disappear when the score branch is completed first"]}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"stop_by_risk": 19, "stop_by_fault": 9, "stop_by_temp": 3, "safety_stop_risks": [0.783, 0.019, 0.018, 0.149, 0.208, 0.013, 0.969, 0.565, 0.711, 0.011, 0.064, 0.761], "u179_risk": 0.064, "recheck_threshold": 0.4, "stop_threshold": 0.8}, "claims": [{"id": "stops-total", "shown_as": "라인 정지 총 건수", "js": "VIZMATH.total(stop_by_risk, stop_by_fault, stop_by_temp)", "ref": "stop_by_risk + stop_by_fault + stop_by_temp", "value": 31, "tol": 1e-09, "in_asset": "라인 정지 31건의 내역"}, {"id": "safety-only-stops", "shown_as": "첫 일치 사유가 안전 규칙인 정지 건수", "js": "VIZMATH.total(stop_by_fault, stop_by_temp, 0)", "ref": "stop_by_fault + stop_by_temp", "value": 12, "tol": 1e-09, "in_asset": "안전 규칙으로 선 12건"}, {"id": "safety-stop-rows", "shown_as": "안전 규칙 정지 유닛 수", "js": "VIZMATH.count(safety_stop_risks)", "ref": "len(safety_stop_risks)", "value": 12, "tol": 1e-09}, {"id": "order-effect-stops", "shown_as": "점수 분기를 먼저 완결하면 사라지는 정지 건수", "js": "VIZMATH.countBelow(safety_stop_risks, stop_threshold)", "ref": "len([r for r in safety_stop_risks if r < stop_threshold])", "value": 11, "tol": 1e-09, "in_asset": "11건"}, {"id": "u179-terminal-pass", "shown_as": "unit_179가 점수 분기 마지막 단에서 통과로 끝나는지", "js": "VIZMATH.countBelow([u179_risk], recheck_threshold)", "ref": "len([r for r in [u179_risk] if r < recheck_threshold])", "value": 1, "tol": 1e-09, "in_asset": "0.064"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function total(a,b,c){return a+b+c;}
+function countBelow(xs,t){return xs.filter(function(x){return x<t;}).length;}
+function count(xs){return xs.length;}
+return {total:total,countBelow:countBelow,count:count};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "센서 고장", "description_id": "case-vision-defect-risk-v2-state-1-description", "description": "원인: 센서 고장 조건을 선택했습니다. 화면 변화: unit_179의 결합 위험은 0.064로 통과 대역이지만 센서 고장이 먼저 판정되어 정지합니다. 판단: 어느 단에서 판정이 끝나는지를 다른 상태와 비교해 확인할 수 있습니다."}, {"label": "온도 한계", "description_id": "case-vision-defect-risk-v2-state-2-description", "description": "원인: 온도 한계 조건을 선택했습니다. 화면 변화: unit_180의 결합 위험은 0.761로 재검사 대역이지만 온도 79.2도가 한계 78.0도를 넘어 정지합니다. 판단: 어느 단에서 판정이 끝나는지를 다른 상태와 비교해 확인할 수 있습니다."}, {"label": "위험 점수", "description_id": "case-vision-defect-risk-v2-state-3-description", "description": "원인: 위험 점수 조건을 선택했습니다. 화면 변화: unit_178은 안전 규칙 두 단을 지난 뒤 결합 위험 0.927이 정지 임곗값 0.80을 넘어 정지합니다. 판단: 어느 단에서 판정이 끝나는지를 다른 상태와 비교해 확인할 수 있습니다."}, {"label": "점수 분기를 먼저 두면", "description_id": "case-vision-defect-risk-v2-state-4-description", "description": "원인: 점수 분기를 먼저 두면 조건을 선택했습니다. 화면 변화: 점수 분기를 먼저 두면 unit_179는 셋째 단에서 통과로 판정이 끝나고, 아래 안전 두 단에는 닿지도 못합니다. 판단: 어느 단에서 판정이 끝나는지를 다른 상태와 비교해 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"안전 규칙은 점수보다 먼저 판정합니다"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

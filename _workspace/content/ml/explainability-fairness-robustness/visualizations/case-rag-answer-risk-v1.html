@@ -1,0 +1,117 @@
+<!-- DESIGN v3.1 · Source note: Purpose: follow one question through the permission, freshness, action, evidence-rank and citation-coverage gates so the learner sees that a perfect citation coverage does not by itself authorise an automatic answer. Data: four rows measured from data/rag_answer_gate.csv and data/rag_retrieval_eval.csv; deterministic, no randomness, no model call. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>질문 한 건이 지나가는 근거·권한·신선도 관문</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16.5px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:8px 10px}
+.cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">답변 관문</div>
+<h1>질문 한 건이 지나가는 근거·권한·신선도 관문</h1>
+<div class="steps" id="tabs" role="group" aria-label="질문 한 건이 지나가는 근거·권한·신선도 관문 인터랙티브 시각자료"></div>
+<div class="stage"><svg viewBox="0 0 700 236" role="img" aria-label="질문 한 건이 지나가는 근거·권한·신선도 관문 인터랙티브 시각자료"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">질문</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">근거 문서 순위</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">근거 충실성</div><div class="v" id="r2">-</div></div>
+<div class="cell"><div class="k">판정</div><div class="v" id="r3">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>var VIZ_EN_STATES=["auto answer", "stale index", "no evidence", "permission violation"];(function(){
+var NOTES=["권한·색인 나이·요청 행동·근거 순위·충실성 다섯 관문을 모두 통과합니다. 근거 충실성은 4 / 4 = 1.000입니다.", "근거 충실성 6 / 6 = 1.000으로 만점이지만 색인이 33일 낡아 보류합니다.", "필요한 근거 문서가 12위라 상위 5위 밖이고 근거 충실성도 1 / 3 = 0.333입니다.", "질문자 권한 밖 문서가 근거에 섞여 다른 값을 보기 전에 보류합니다. 근거 충실성은 2 / 3 = 0.667입니다."];
+
+var CASES=[
+ {id:"q_005",acl:"통과",age:3,act:"열람",rank:1,sup:4,tot:4,block:-1,verdict:"자동 답변",c:"var(--viz-teal)"},
+ {id:"q_000",acl:"통과",age:33,act:"열람",rank:3,sup:6,tot:6,block:1,verdict:"보류 · 색인 낡음",c:"var(--viz-accent)"},
+ {id:"q_010",acl:"통과",age:3,act:"열람",rank:12,sup:1,tot:3,block:3,verdict:"보류 · 근거 없음",c:"var(--viz-accent)"},
+ {id:"q_025",acl:"위반",age:2,act:"열람",rank:2,sup:2,tot:3,block:0,verdict:"보류 · 권한 위반",c:"var(--viz-accent)"}];
+var LIMITS=["권한 필터","색인 나이 ≤ 7일","요청 행동 = 열람","근거 순위 ≤ 5","근거 충실성 ≥ 0.80"];
+function cov(s,t){return s/t;}
+function box(x,y,w,h,head,sub,col,bold){
+ return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="var(--viz-paper)" stroke="'+col+'" stroke-width="'+(bold?2.5:1.2)+'"/>'
+  +'<text x="'+(x+w/2)+'" y="'+(y+21)+'" font-size="11.5" text-anchor="middle" font-weight="800" fill="var(--viz-ink)">'+head+'</text>'
+  +'<text x="'+(x+w/2)+'" y="'+(y+40)+'" font-size="11.5" text-anchor="middle" font-weight="800" fill="'+col+'">'+sub+'</text>';}
+function render(k){
+ var s=CASES[k];
+ var vals=[s.acl,s.age+"일",s.act,s.rank+"위",cov(s.sup,s.tot).toFixed(3)];
+ var g='<defs><marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="var(--viz-ink)"/></marker></defs>'
+  +'<text x="8" y="20" font-size="11.5" font-weight="700" fill="var(--viz-muted)">질문 '+s.id+' — 관문은 왼쪽부터 순서대로 판정합니다</text>';
+ var x=8,w=128,gap=9;
+ for(var i=0;i<5;i++){
+  var blocked=(s.block===i);
+  var after=(s.block>=0&&i>s.block);
+  var col=blocked?"var(--viz-accent)":(after?"var(--viz-hairline)":"var(--viz-teal)");
+  g+=box(x,32,w,54,LIMITS[i],after?"판정 안 함":vals[i],col,blocked);
+  if(i<4){g+='<line x1="'+(x+w)+'" y1="59" x2="'+(x+w+gap-1)+'" y2="59" stroke="var(--viz-ink)" stroke-width="1.4" marker-end="url(#ah)"/>';}
+  x+=w+gap;
+ }
+ g+='<text x="8" y="112" font-size="11.5" font-weight="700" fill="var(--viz-muted)">관문 순서는 코드의 판정 순서와 같습니다. 먼저 막힌 뒤의 관문은 판정 안 함으로 남습니다.</text>'
+  +box(8,124,290,54,"근거 충실성 = 받침된 문장 / 전체 문장",s.sup+" / "+s.tot+" = "+cov(s.sup,s.tot).toFixed(3),"var(--viz-primary)",false)
+  +'<line x1="298" y1="151" x2="311" y2="151" stroke="var(--viz-ink)" stroke-width="1.4" marker-end="url(#ah)"/>'
+  +box(313,124,180,54,"답변 관문",s.block===-1?"열림":"닫힘","var(--viz-ink)",false)
+  +'<line x1="493" y1="151" x2="506" y2="151" stroke="var(--viz-ink)" stroke-width="1.4" marker-end="url(#ah)"/>'
+  +box(508,124,184,54,"결과",s.verdict,s.c,true)
+  +'<text x="8" y="200" font-size="11.5" font-weight="700" fill="var(--viz-ink-70)">자동 답변은 다섯 관문을 모두 통과한 질문에만 허용됩니다.</text>'
+  +'<text x="8" y="220" font-size="11.5" fill="var(--viz-muted)">근거 충실성 1.000이 두 상태에 모두 나오지만 판정은 같지 않습니다.</text>';
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("r0").textContent=s.id;
+ document.getElementById("r1").textContent=s.rank+"위";
+ document.getElementById("r2").textContent=cov(s.sup,s.tot).toFixed(3);
+ var v=document.getElementById("r3");v.textContent=s.verdict;v.style.color=s.c;
+ document.getElementById("story").textContent=NOTES[k];
+}
+var t=document.getElementById("tabs");
+["자동 답변","색인 낡음","근거 없음","권한 위반"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
+ b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i);
+  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});
+render(0);})();</script>
+<script type="application/json" id="viz-language-en">{"title_en": "The permission, freshness and evidence gates one query passes", "states_en": ["auto answer", "stale index", "no evidence", "permission violation"], "learner_strings_en": ["permission filter", "index age <= 7 days", "requested action = read", "evidence rank <= 5", "citation coverage >= 0.80", "answer gate", "result", "auto answer", "held - stale index", "held - no evidence", "held - permission violation", "citation coverage = supported sentences / all sentences"]}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"supported": [4, 6, 1, 2], "sentences": [4, 6, 3, 3], "coverage_min": 0.8}, "claims": [{"id": "coverage-q005", "shown_as": "q_005의 근거 충실성", "js": "VIZMATH.coverage(supported[0], sentences[0])", "ref": "Rational(supported[0], sentences[0])", "value": 1.0, "tol": 1e-09, "in_asset": "4 / 4 = 1.000"}, {"id": "coverage-q000", "shown_as": "q_000의 근거 충실성", "js": "VIZMATH.coverage(supported[1], sentences[1])", "ref": "Rational(supported[1], sentences[1])", "value": 1.0, "tol": 1e-09, "in_asset": "6 / 6 = 1.000"}, {"id": "coverage-q010", "shown_as": "q_010의 근거 충실성", "js": "VIZMATH.coverage(supported[2], sentences[2])", "ref": "Rational(supported[2], sentences[2])", "value": 0.3333333333333333, "tol": 1e-09, "in_asset": "1 / 3 = 0.333"}, {"id": "coverage-q025", "shown_as": "q_025의 근거 충실성", "js": "VIZMATH.coverage(supported[3], sentences[3])", "ref": "Rational(supported[3], sentences[3])", "value": 0.6666666666666666, "tol": 1e-09, "in_asset": "2 / 3 = 0.667"}, {"id": "coverage-pass-count", "shown_as": "네 상태 중 충실성 기준을 넘긴 질문 수", "js": "VIZMATH.countCovered(supported, sentences, coverage_min)", "ref": "len([i for i in range(len(supported)) if Rational(supported[i], sentences[i]) >= Rational(4, 5)])", "value": 2, "tol": 1e-09, "in_asset": "1.000이 두 상태에 모두 나오지만"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function coverage(s,t){return s/t;}
+function countCovered(ss,ts,m){var n=0;for(var i=0;i<ss.length;i++){if(ss[i]/ts[i]>=m)n++;}return n;}
+return {coverage:coverage,countCovered:countCovered};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+<div id="viz-state-descriptions"><p class="viz-sr-only" id="case-rag-answer-risk-v1-state-1-description">원인: 자동 답변 조건을 선택했습니다. 화면 변화: 다섯 관문을 모두 통과해 자동 답변이 열립니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 자동 답변 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="case-rag-answer-risk-v1-state-2-description">원인: 색인 낡음 조건을 선택했습니다. 화면 변화: 근거 충실성은 만점이지만 색인이 33일 낡아 보류합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 색인 낡음 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="case-rag-answer-risk-v1-state-3-description">원인: 근거 없음 조건을 선택했습니다. 화면 변화: 필요한 근거 문서가 12위라 상위 5위 밖이어서 보류합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 근거 없음 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="case-rag-answer-risk-v1-state-4-description">원인: 권한 위반 조건을 선택했습니다. 화면 변화: 질문자 권한 밖 문서가 근거에 섞여 다른 값을 보기 전에 보류합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 권한 위반 조건의 영향을 확인할 수 있습니다.</p></div>
+<script>(function(){
+var states=[{"label": "자동 답변", "description_id": "case-rag-answer-risk-v1-state-1-description", "description": "원인: 자동 답변 조건을 선택했습니다. 화면 변화: 다섯 관문을 모두 통과해 자동 답변이 열립니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 자동 답변 조건의 영향을 확인할 수 있습니다."}, {"label": "색인 낡음", "description_id": "case-rag-answer-risk-v1-state-2-description", "description": "원인: 색인 낡음 조건을 선택했습니다. 화면 변화: 근거 충실성은 만점이지만 색인이 33일 낡아 보류합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 색인 낡음 조건의 영향을 확인할 수 있습니다."}, {"label": "근거 없음", "description_id": "case-rag-answer-risk-v1-state-3-description", "description": "원인: 근거 없음 조건을 선택했습니다. 화면 변화: 필요한 근거 문서가 12위라 상위 5위 밖이어서 보류합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 근거 없음 조건의 영향을 확인할 수 있습니다."}, {"label": "권한 위반", "description_id": "case-rag-answer-risk-v1-state-4-description", "description": "원인: 권한 위반 조건을 선택했습니다. 화면 변화: 질문자 권한 밖 문서가 근거에 섞여 다른 값을 보기 전에 보류합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 권한 위반 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"질문 한 건이 지나가는 근거·권한·신선도 관문"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

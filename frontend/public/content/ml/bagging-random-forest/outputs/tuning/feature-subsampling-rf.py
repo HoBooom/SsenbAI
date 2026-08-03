@@ -2,7 +2,7 @@
 """10.3 feature-subsampling-rf — `-tuning` 비교표 재현 스크립트.
 
 nb-feature-subsampling-rf-tuning 의 표에 적힌 숫자를 전부 여기서 찍습니다.
-fixture·seed·산림 설정은 ml-08-03-tree-correlation 셀과 글자 그대로 같고,
+fixture·seed·포레스트 설정은 ml-08-03-tree-correlation 셀과 글자 그대로 같고,
 바뀌는 것은 max_features 하나뿐입니다.
 실행: MPLBACKEND=Agg tools/viz/.venv/bin/python outputs/tuning/feature-subsampling-rf.py
 """
@@ -28,7 +28,7 @@ for candidate_count in (1, "sqrt", None):
     ])
     correlation = np.corrcoef(tree_probability)
     mean_correlation = correlation[np.triu_indices_from(correlation, k=1)].mean()
-    # 개별 트리 하나하나의 정확도 평균 — 셀이 찍는 산림 정확도와 다른 축입니다.
+    # 개별 트리 하나하나의 정확도 평균 — 셀이 찍는 포레스트 정확도와 다른 축입니다.
     single = np.mean([(tree.predict(X) == y).mean() for tree in forest.estimators_])
     roots = sorted({int(tree.tree_.feature[0]) for tree in forest.estimators_})
     rows.append((candidate_count, mean_correlation, single, forest.score(X, y), len(roots)))

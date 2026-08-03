@@ -150,7 +150,7 @@ SECTION_LABELS = {
     "catboost-categorical": "CatBoost 범주형 처리",
     "learning-rate-early-stopping": "학습률과 조기 종료",
     "gbdt-comparison-calibration": "GBDT 비교와 확률 보정",
-    "churn-e2e-review": "이탈 예측 E2E 심의",
+    "churn-e2e-review": "이탈 예측 종단 검토",
 }
 
 

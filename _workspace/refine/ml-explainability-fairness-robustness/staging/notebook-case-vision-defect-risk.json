@@ -1,0 +1,236 @@
+[
+  {
+    "id": "nb-case-vision-defect-risk-intro",
+    "type": "markdown",
+    "source": "## 코드로 확인할 판단\n\n검출 결과만 볼 때와 센서를 합칠 때 유닛 181건의 판정이 어떻게 갈리는지 직접 세고, 센서가 조용히 고장 나면 그 판정이 어디까지 무너지는지 확인합니다."
+  },
+  {
+    "id": "case-vision-defect-risk-situation",
+    "type": "markdown",
+    "source": "## 15.10 실습 — 검출 결과와 센서를 한 판정으로 합칩니다\n\n### 상황 — 같은 유닛에 두 가지 판정 방식을 붙여 봅니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 두 셀 모두 `vision_defect_cases.csv`의 검사 유닛 181건을 읽습니다. 유닛마다 비전 검출기가 보고한 박스 수·최대 신뢰도·결함 면적 비율, 같은 시각의 온도·진동·센서 고장 여부, 그리고 재검사와 정비 뒤에 확정된 불량 여부가 있습니다. |\n| **자료 성격** | 실제 공장 로그가 아니라 이 절을 위해 커밋한 교육용 감사 fixture입니다. 이미지 파일은 들어 있지 않고 검출기가 내놓은 숫자만 들어 있습니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·미리 적합해 고정한 모델 계수·사람이 정한 정책 상수·STATIC 출력만 사용합니다. |\n\n### 데이터 미리보기 — 검사 입력 상위 5행\n\n코드가 `data/vision_defect_cases.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| unit_id | line | shift | lot | det_boxes | det_conf_max | det_area_ratio | temp_c | vibration | sensor_fault | defect_actual |\n|---|---|---|---|---|---|---|---|---|---|---|\n| unit_000 | L2 | day | lot_a | 2 | 0.791 | 0.0559 | 75.1 | 2.1 | False | 1 |\n| unit_001 | L1 | day | lot_c | 1 | 0.669 | 0.0121 | 66.4 | 3.78 | False | 0 |\n| unit_002 | L2 | day | lot_c | 1 | 0.056 | 0.004 | 67.8 | 0.93 | False | 0 |\n| unit_003 | L1 | night | lot_a | 0 | 0.0 | 0.0 | 63.6 | 1.49 | False | 0 |\n| unit_004 | L1 | day | lot_a | 0 | 0.0 | 0.0 | 64.6 | 0.37 | False | 0 |\n\n**요청** — 안전 규칙을 점수보다 먼저 판정하는 정책을 만들고, 검출만 볼 때와 비교해 놓친 불량을 실제로 셉니다."
+  },
+  {
+    "id": "case-vision-defect-risk-approach",
+    "type": "markdown",
+    "source": "### 후보와 판단\n\n검출 신뢰도 하나에 임곗값을 두는 방법, 센서를 합친 위험 점수 하나로 모든 행동을 정하는 방법, 안전 규칙을 먼저 보고 그다음 위험 점수를 보는 방법 중 세 번째를 씁니다. 첫 번째는 카메라가 아예 보지 못한 불량을 구조적으로 놓치고, 두 번째는 센서가 고장 나 낮은 위험이 나올 때 그대로 통과시키기 때문입니다.\n\n그리고 한 정책만 재지 않습니다. 같은 181건에 검출만 쓰는 정책과 센서를 합친 정책을 나란히 적용하고, 여기에 온도 센서가 한 값에 멈춘 상황까지 더해 세 판본을 한 표에서 비교합니다. 이렇게 해야 좋아진 지표와 함께 늘어난 정지 건수, 그리고 환경별로 쏠린 놓침이 같이 보입니다."
+  },
+  {
+    "id": "case-vision-defect-risk-structure",
+    "type": "markdown",
+    "source": "### 구조\n\n첫 셀은 `CSV 로딩 → 스키마 검사 → 모델 계수·정책 상수 → 안전 규칙 우선 판정 → 행동 분포`, 둘째 셀은 `CSV 로딩 → 스키마 검사 → 두 모델 계수 → 세 판본 적용 → 환경별 놓침과 감사 표본`으로 이어집니다.\n\n두 셀의 실제 진입점은 모두 `data/vision_defect_cases.csv`입니다. `pd.read_csv` 직후 열 순서·결측·dtype을 확인하고, 검출·센서 열에 `inf`나 `-inf`가 없는지, `det_conf_max`가 0과 1 사이인지 계산 전에 막습니다.\n\n반면 결합 위험 모델의 계수 여섯 개는 이 fixture에서 미리 적합해 코드에 고정한 모델 상수이고, 온도 한계 `78.0`과 임곗값 `0.80`·`0.40`은 사람이 정한 정책 상수입니다. 둘 다 관측 자료가 아니므로 CSV가 아니라 코드에 남깁니다."
+  },
+  {
+    "id": "case-vision-defect-risk-prompt",
+    "type": "markdown",
+    "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> `data/vision_defect_cases.csv` 읽어서 박스 수·신뢰도·면적비랑 온도·진동을 같이 넣은 위험 점수를 계산해줘. 센서 고장이거나 온도가 78도 넘으면 점수랑 상관없이 무조건 정지고, 그다음에 0.80 이상 정지 / 0.40 이상 재검사 / 나머지 통과로 나눠줘. 행동별 건수랑 정지 사유별 내역, 그리고 대표 유닛 몇 개가 어디로 갔는지 한 줄씩 찍어줘.\n\n### 하네스 — vision-defect-gate\n\n```markdown\n# vision-defect-gate.md\n## 상황\n두 셀 모두 `data/vision_defect_cases.csv`의 검사 유닛 181건을 읽습니다. 실제 공장 로그가 아니라 교육용 감사 fixture이며 이미지 파일은 없습니다.\n## 계약\n커밋된 CSV, 미리 적합해 고정한 결합 위험 계수와 검출 전용 계수, 온도 한계 `78.0`, 임곗값 `0.80`·`0.40`, 감사 표본 비율 `0.10`을 고정합니다.\n## 요구\n`data/vision_defect_cases.csv`만 파일로 읽어 열 순서·결측·dtype·유한값·`det_conf_max` 범위를 검사합니다. 센서 고장과 온도 한계를 위험 점수보다 먼저 판정합니다.\n## 출력\n첫 셀은 행동별 건수·비율과 정지 사유 내역, 대표 유닛의 판정을 냅니다. 둘째 셀은 세 판본의 정지·재검사·통과·놓친 불량·불량 아닌 정지, 환경별 놓침, 감사 표본 결과와 승인 여부를 냅니다.\n## 금지\n낮은 위험 점수로 센서 고장이나 온도 한계를 덮지 않습니다. 검출 신뢰도만으로 통과를 확정하지 않습니다. 환경별 놓침 차이를 작업자 원인으로 단정하지 않습니다.\n```\n\n**아래 셀** — 안전 규칙을 먼저 판정하는 정책으로 유닛 181건의 행동을 나눕니다."
+  },
+  {
+    "id": "ml-15-10-defect-risk-gate",
+    "type": "code",
+    "intentional_error": false,
+    "learning_objective": "검출 결과와 센서를 한 위험 점수로 합치고 안전 규칙을 점수보다 먼저 판정합니다",
+    "implementations": [
+      {
+        "stack": "pandas",
+        "role": "practice",
+        "variants": {
+          "easy": {
+            "full_solution": "# 비전 검출 결과와 라인 센서를 하나의 위험 점수로 합치고, 안전 규칙을 점수보다 먼저 판정합니다.\n# 센서 고장과 온도 한계 초과는 모델이 낮은 위험을 내놓아도 즉시 정지시켜야 합니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\n\nEXPECTED = [\"unit_id\", \"line\", \"shift\", \"lot\", \"det_boxes\", \"det_conf_max\",\n            \"det_area_ratio\", \"temp_c\", \"vibration\", \"sensor_fault\", \"defect_actual\"]\nSIGNAL = [\"det_conf_max\", \"det_area_ratio\", \"temp_c\", \"vibration\"]\ndata_path = Path(\"data/vision_defect_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in vision fixture\")\nif not all(pd.api.types.is_float_dtype(frame[column]) for column in SIGNAL):\n    raise TypeError(\"detector and sensor columns must be float\")\nif not np.isfinite(frame[SIGNAL].to_numpy()).all():\n    raise ValueError(\"inf or -inf in detector or sensor columns\")\nif not frame[\"det_conf_max\"].between(0.0, 1.0).all():\n    raise ValueError(\"det_conf_max outside [0, 1]\")\n\nFUSED_INTERCEPT = -25.6198\nFUSED_COEF = {\"det_boxes\": 0.1931, \"det_conf_max\": 1.9452, \"det_area_ratio\": 0.0866,\n              \"temp_c\": 0.3230, \"vibration\": 1.1987}\nTEMP_LIMIT = 78.0\nSTOP_RISK = 0.80\nRECHECK_RISK = 0.40\n\n\ndef fused_risk(row):\n    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(1.0 / (1.0 + np.exp(-z)))\n\n\ndef decide(row, risk):\n    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\"\n    if row[\"temp_c\"] >= TEMP_LIMIT:\n        return \"stop\", \"temp_limit\"\n    if risk >= STOP_RISK:\n        return \"stop\", \"risk_high\"\n    if risk >= RECHECK_RISK:\n        return \"recheck\", \"risk_mid\"\n    return \"pass\", \"risk_low\"\n\n\nrisks = [fused_risk(row) for _, row in frame.iterrows()]\nactions, reasons = zip(*[decide(row, risk) for (_, row), risk in zip(frame.iterrows(), risks)])\nframe[\"risk\"] = np.round(risks, 3)\nframe[\"action\"] = actions\nframe[\"reason\"] = reasons\n\ntotal = len(frame)\ncounts = frame[\"action\"].value_counts().reindex([\"pass\", \"recheck\", \"stop\"])\nprint(f\"units: {total}  defects(성숙 label): {int(frame['defect_actual'].sum())}\")\nfor action, count in counts.items():\n    print(f\"{action}: {count} ({count / total:.3f})\")\nreason_counts = frame.loc[frame[\"action\"] == \"stop\", \"reason\"].value_counts()\nprint(\"stop reason:\", {name: int(count) for name, count in reason_counts.items()})\nfor unit_id in (\"unit_176\", \"unit_177\", \"unit_178\", \"unit_179\", \"unit_180\"):\n    row = frame.loc[frame[\"unit_id\"] == unit_id].iloc[0]\n    print(\n        f\"{unit_id} boxes={row['det_boxes']} conf={row['det_conf_max']:.3f}\"\n        f\" temp={row['temp_c']:.1f} vib={row['vibration']:.2f}\"\n        f\" fault={row['sensor_fault']} risk={row['risk']:.3f} -> {row['action']} ({row['reason']})\"\n    )",
+            "slots": [
+              {
+                "id": "s1",
+                "answer": "EXPECTED = [\"unit_id\", \"line\", \"shift\", \"lot\", \"det_boxes\", \"det_conf_max\",\n            \"det_area_ratio\", \"temp_c\", \"vibration\", \"sensor_fault\", \"defect_actual\"]\nSIGNAL = [\"det_conf_max\", \"det_area_ratio\", \"temp_c\", \"vibration\"]\ndata_path = Path(\"data/vision_defect_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in vision fixture\")\nif not all(pd.api.types.is_float_dtype(frame[column]) for column in SIGNAL):\n    raise TypeError(\"detector and sensor columns must be float\")\nif not np.isfinite(frame[SIGNAL].to_numpy()).all():\n    raise ValueError(\"inf or -inf in detector or sensor columns\")\nif not frame[\"det_conf_max\"].between(0.0, 1.0).all():\n    raise ValueError(\"det_conf_max outside [0, 1]\")"
+              },
+              {
+                "id": "s2",
+                "answer": "FUSED_INTERCEPT = -25.6198\nFUSED_COEF = {\"det_boxes\": 0.1931, \"det_conf_max\": 1.9452, \"det_area_ratio\": 0.0866,\n              \"temp_c\": 0.3230, \"vibration\": 1.1987}\nTEMP_LIMIT = 78.0\nSTOP_RISK = 0.80\nRECHECK_RISK = 0.40\n\n\ndef fused_risk(row):\n    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(1.0 / (1.0 + np.exp(-z)))\n\n\ndef decide(row, risk):\n    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\"\n    if row[\"temp_c\"] >= TEMP_LIMIT:\n        return \"stop\", \"temp_limit\"\n    if risk >= STOP_RISK:\n        return \"stop\", \"risk_high\"\n    if risk >= RECHECK_RISK:\n        return \"recheck\", \"risk_mid\"\n    return \"pass\", \"risk_low\"\n\n\nrisks = [fused_risk(row) for _, row in frame.iterrows()]\nactions, reasons = zip(*[decide(row, risk) for (_, row), risk in zip(frame.iterrows(), risks)])\nframe[\"risk\"] = np.round(risks, 3)\nframe[\"action\"] = actions\nframe[\"reason\"] = reasons"
+              },
+              {
+                "id": "s3",
+                "answer": "total = len(frame)\ncounts = frame[\"action\"].value_counts().reindex([\"pass\", \"recheck\", \"stop\"])\nprint(f\"units: {total}  defects(성숙 label): {int(frame['defect_actual'].sum())}\")\nfor action, count in counts.items():\n    print(f\"{action}: {count} ({count / total:.3f})\")\nreason_counts = frame.loc[frame[\"action\"] == \"stop\", \"reason\"].value_counts()\nprint(\"stop reason:\", {name: int(count) for name, count in reason_counts.items()})\nfor unit_id in (\"unit_176\", \"unit_177\", \"unit_178\", \"unit_179\", \"unit_180\"):\n    row = frame.loc[frame[\"unit_id\"] == unit_id].iloc[0]\n    print(\n        f\"{unit_id} boxes={row['det_boxes']} conf={row['det_conf_max']:.3f}\"\n        f\" temp={row['temp_c']:.1f} vib={row['vibration']:.2f}\"\n        f\" fault={row['sensor_fault']} risk={row['risk']:.3f} -> {row['action']} ({row['reason']})\"\n    )"
+              }
+            ],
+            "block_split": {
+              "blocks": [
+                "EXPECTED = [\"unit_id\", \"line\", \"shift\", \"lot\", \"det_boxes\", \"det_conf_max\",\n            \"det_area_ratio\", \"temp_c\", \"vibration\", \"sensor_fault\", \"defect_actual\"]\nSIGNAL = [\"det_conf_max\", \"det_area_ratio\", \"temp_c\", \"vibration\"]\ndata_path = Path(\"data/vision_defect_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in vision fixture\")\nif not all(pd.api.types.is_float_dtype(frame[column]) for column in SIGNAL):\n    raise TypeError(\"detector and sensor columns must be float\")\nif not np.isfinite(frame[SIGNAL].to_numpy()).all():\n    raise ValueError(\"inf or -inf in detector or sensor columns\")\nif not frame[\"det_conf_max\"].between(0.0, 1.0).all():\n    raise ValueError(\"det_conf_max outside [0, 1]\")",
+                "FUSED_INTERCEPT = -25.6198\nFUSED_COEF = {\"det_boxes\": 0.1931, \"det_conf_max\": 1.9452, \"det_area_ratio\": 0.0866,\n              \"temp_c\": 0.3230, \"vibration\": 1.1987}\nTEMP_LIMIT = 78.0\nSTOP_RISK = 0.80\nRECHECK_RISK = 0.40\n\n\ndef fused_risk(row):\n    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(1.0 / (1.0 + np.exp(-z)))\n\n\ndef decide(row, risk):\n    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\"\n    if row[\"temp_c\"] >= TEMP_LIMIT:\n        return \"stop\", \"temp_limit\"\n    if risk >= STOP_RISK:\n        return \"stop\", \"risk_high\"\n    if risk >= RECHECK_RISK:\n        return \"recheck\", \"risk_mid\"\n    return \"pass\", \"risk_low\"\n\n\nrisks = [fused_risk(row) for _, row in frame.iterrows()]\nactions, reasons = zip(*[decide(row, risk) for (_, row), risk in zip(frame.iterrows(), risks)])\nframe[\"risk\"] = np.round(risks, 3)\nframe[\"action\"] = actions\nframe[\"reason\"] = reasons",
+                "total = len(frame)\ncounts = frame[\"action\"].value_counts().reindex([\"pass\", \"recheck\", \"stop\"])\nprint(f\"units: {total}  defects(성숙 label): {int(frame['defect_actual'].sum())}\")\nfor action, count in counts.items():\n    print(f\"{action}: {count} ({count / total:.3f})\")\nreason_counts = frame.loc[frame[\"action\"] == \"stop\", \"reason\"].value_counts()\nprint(\"stop reason:\", {name: int(count) for name, count in reason_counts.items()})\nfor unit_id in (\"unit_176\", \"unit_177\", \"unit_178\", \"unit_179\", \"unit_180\"):\n    row = frame.loc[frame[\"unit_id\"] == unit_id].iloc[0]\n    print(\n        f\"{unit_id} boxes={row['det_boxes']} conf={row['det_conf_max']:.3f}\"\n        f\" temp={row['temp_c']:.1f} vib={row['vibration']:.2f}\"\n        f\" fault={row['sensor_fault']} risk={row['risk']:.3f} -> {row['action']} ({row['reason']})\"\n    )"
+              ]
+            },
+            "static_output": "units: 181  defects(성숙 label): 55\npass: 113 (0.624)\nrecheck: 37 (0.204)\nstop: 31 (0.171)\nstop reason: {'risk_high': 19, 'sensor_fault': 9, 'temp_limit': 3}\nunit_176 boxes=2 conf=0.640 temp=64.0 vib=1.10 fault=False risk=0.120 -> pass (risk_low)\nunit_177 boxes=2 conf=0.640 temp=68.9 vib=1.85 fault=False risk=0.619 -> recheck (risk_mid)\nunit_178 boxes=2 conf=0.640 temp=72.5 vib=2.60 fault=False risk=0.927 -> stop (risk_high)\nunit_179 boxes=1 conf=0.180 temp=66.0 vib=0.90 fault=True risk=0.064 -> stop (sensor_fault)\nunit_180 boxes=0 conf=0.000 temp=79.2 vib=1.00 fault=False risk=0.761 -> stop (temp_limit)",
+            "reveal_on_complete": true,
+            "hints": [
+              "`sensor_fault`와 `temp_c >= TEMP_LIMIT`를 `risk` 비교보다 먼저 판정합니다. 그래야 위험 0.064처럼 낮은 점수도 센서가 고장 났으면 라인을 세웁니다."
+            ],
+            "outputs": [
+              {
+                "type": "stream",
+                "text": "units: 181  defects(성숙 label): 55\npass: 113 (0.624)\nrecheck: 37 (0.204)\nstop: 31 (0.171)\nstop reason: {'risk_high': 19, 'sensor_fault': 9, 'temp_limit': 3}\nunit_176 boxes=2 conf=0.640 temp=64.0 vib=1.10 fault=False risk=0.120 -> pass (risk_low)\nunit_177 boxes=2 conf=0.640 temp=68.9 vib=1.85 fault=False risk=0.619 -> recheck (risk_mid)\nunit_178 boxes=2 conf=0.640 temp=72.5 vib=2.60 fault=False risk=0.927 -> stop (risk_high)\nunit_179 boxes=1 conf=0.180 temp=66.0 vib=0.90 fault=True risk=0.064 -> stop (sensor_fault)\nunit_180 boxes=0 conf=0.000 temp=79.2 vib=1.00 fault=False risk=0.761 -> stop (temp_limit)\n"
+              },
+              {
+                "type": "table",
+                "columns": [
+                  "unit_id",
+                  "det_conf_max",
+                  "temp_c",
+                  "vibration",
+                  "sensor_fault",
+                  "risk",
+                  "action"
+                ],
+                "rows": [
+                  [
+                    "unit_176",
+                    0.64,
+                    64.0,
+                    1.1,
+                    false,
+                    0.12,
+                    "pass"
+                  ],
+                  [
+                    "unit_177",
+                    0.64,
+                    68.9,
+                    1.85,
+                    false,
+                    0.619,
+                    "recheck"
+                  ],
+                  [
+                    "unit_178",
+                    0.64,
+                    72.5,
+                    2.6,
+                    false,
+                    0.927,
+                    "stop"
+                  ],
+                  [
+                    "unit_179",
+                    0.18,
+                    66.0,
+                    0.9,
+                    true,
+                    0.064,
+                    "stop"
+                  ],
+                  [
+                    "unit_180",
+                    0.0,
+                    79.2,
+                    1.0,
+                    false,
+                    0.761,
+                    "stop"
+                  ]
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "case-vision-defect-risk-bridge",
+    "type": "markdown",
+    "source": "### 두 번째 확인으로 이어가기\n\n첫 셀이 센 결과는 통과 113건, 재검사 37건, 정지 31건이고, 그 정지 31건 안에는 위험 점수로 선 19건과 안전 규칙으로 선 12건이 섞여 있습니다. 여기까지는 “유닛을 어떻게 나눴는가”만 답한 것이고, 그 판정이 좋은 판정인지는 아직 모릅니다.\n\n둘째 셀은 같은 파일에 검출 출력만 쓰는 모델을 함께 적용해, 두 정책이 각각 몇 건의 불량을 통과로 내보냈는지 셉니다. 그리고 온도 센서가 고장 플래그 없이 `66.0`에 멈춘 상황을 같은 방식으로 재현합니다. 검출 출력은 한 값도 바뀌지 않으므로, 결과가 달라졌다면 원인은 센서 쪽입니다.\n\n둘째 셀은 첫 셀의 `frame` 상태를 이어받지 않고 같은 CSV를 다시 읽어 같은 스키마 검사를 거칩니다.\n\n**아래 셀** — 세 판본을 같은 181건에 적용해 놓친 불량과 환경별 쏠림을 비교합니다."
+  },
+  {
+    "id": "ml-15-10-sensor-fusion-audit",
+    "type": "code",
+    "intentional_error": false,
+    "learning_objective": "검출 전용 정책과 센서 결합 정책, 센서 고장 상황을 같은 유닛에서 비교하고 환경별 놓침을 셉니다",
+    "implementations": [
+      {
+        "stack": "pandas",
+        "role": "practice",
+        "variants": {
+          "easy": {
+            "full_solution": "# 같은 유닛에 검출 출력만 쓰는 정책과 센서를 합친 정책을 나란히 적용해, 놓친 불량과 정지 건수를 함께 셉니다.\n# 온도 센서가 고장 플래그 없이 한 값에 멈춘 상황도 재현해, 센서에 기댄 정책이 어디서 무너지는지 봅니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\n\nEXPECTED = [\"unit_id\", \"line\", \"shift\", \"lot\", \"det_boxes\", \"det_conf_max\",\n            \"det_area_ratio\", \"temp_c\", \"vibration\", \"sensor_fault\", \"defect_actual\"]\nSIGNAL = [\"det_conf_max\", \"det_area_ratio\", \"temp_c\", \"vibration\"]\ndata_path = Path(\"data/vision_defect_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in vision fixture\")\nif not np.isfinite(frame[SIGNAL].to_numpy()).all():\n    raise ValueError(\"inf or -inf in detector or sensor columns\")\n\nFUSED = (-25.6198, {\"det_boxes\": 0.1931, \"det_conf_max\": 1.9452, \"det_area_ratio\": 0.0866,\n                    \"temp_c\": 0.3230, \"vibration\": 1.1987})\nCV_ONLY = (-1.6956, {\"det_boxes\": 0.2055, \"det_conf_max\": 2.5906, \"det_area_ratio\": 0.0881})\nTEMP_LIMIT = 78.0\nSTOP_RISK = 0.80\nRECHECK_RISK = 0.40\nSTUCK_TEMP = 66.0\n\n\ndef evaluate(table, model, use_safety):\n    intercept, coef = model\n    z = intercept + sum(weight * table[name] for name, weight in coef.items())\n    risk = 1.0 / (1.0 + np.exp(-z))\n    action = np.where(risk >= STOP_RISK, \"stop\", np.where(risk >= RECHECK_RISK, \"recheck\", \"pass\"))\n    if use_safety:\n        forced = table[\"sensor_fault\"].to_numpy() | (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)\n    return pd.Series(action, index=table.index)\n\n\nstuck = frame.copy()\nstuck[\"temp_c\"] = STUCK_TEMP\n\npolicies = {\n    \"cv_only\": evaluate(frame, CV_ONLY, use_safety=False),\n    \"fused\": evaluate(frame, FUSED, use_safety=True),\n    \"fused_stuck\": evaluate(stuck, FUSED, use_safety=True),\n}\ndefect = frame[\"defect_actual\"] == 1\ntotal = len(frame)\n\nprint(f\"units: {total}  defects: {int(defect.sum())}  temp_limit={TEMP_LIMIT} stuck_temp={STUCK_TEMP}\")\nprint(\"policy       stop  recheck   pass  missed_defect  stop_no_defect\")\nfor name, action in policies.items():\n    print(\n        f\"{name:<12} {int((action == 'stop').sum()):>4}\"\n        f\" {int((action == 'recheck').sum()):>8}\"\n        f\" {int((action == 'pass').sum()):>6}\"\n        f\" {int(((action == 'pass') & defect).sum()):>14}\"\n        f\" {int(((action == 'stop') & ~defect).sum()):>15}\"\n    )\n\nprint(\"환경별 놓친 불량 — line/shift: cv_only / fused (불량 수, 유닛 수)\")\nfor (line, shift), group in frame.groupby([\"line\", \"shift\"]):\n    is_defect = group[\"defect_actual\"] == 1\n    cv_missed = int(((policies[\"cv_only\"].loc[group.index] == \"pass\") & is_defect).sum())\n    fused_missed = int(((policies[\"fused\"].loc[group.index] == \"pass\") & is_defect).sum())\n    unseen = int(((group[\"det_boxes\"] == 0) & is_defect).sum())\n    print(\n        f\"  {line}/{shift}: {cv_missed} / {fused_missed}\"\n        f\"  (불량 {int(is_defect.sum())}, 유닛 {len(group)}, 검출 0박스 불량 {unseen})\"\n    )\n\nfused_missed = int(((policies[\"fused\"] == \"pass\") & defect).sum())\nstuck_missed = int(((policies[\"fused_stuck\"] == \"pass\") & defect).sum())\nprint(f\"온도 센서 고정 고장 시 놓친 불량 {fused_missed} -> {stuck_missed}\")\n\nAUDIT_RATE = 0.10\nAUDIT_SEED = 15010\nfor name in (\"fused\", \"fused_stuck\"):\n    passed = frame.index[policies[name] == \"pass\"]\n    sample = pd.Series(passed).sample(frac=AUDIT_RATE, random_state=AUDIT_SEED)\n    found = int(frame.loc[sample, \"defect_actual\"].sum())\n    print(f\"무작위 감사 {name}: 통과 {len(passed)}건 중 {len(sample)}건 재검사 -> 놓친 불량 {found}건 발견\")\nprint(\"release_allowed:\", stuck_missed <= fused_missed)",
+            "slots": [
+              {
+                "id": "s1",
+                "answer": "EXPECTED = [\"unit_id\", \"line\", \"shift\", \"lot\", \"det_boxes\", \"det_conf_max\",\n            \"det_area_ratio\", \"temp_c\", \"vibration\", \"sensor_fault\", \"defect_actual\"]\nSIGNAL = [\"det_conf_max\", \"det_area_ratio\", \"temp_c\", \"vibration\"]\ndata_path = Path(\"data/vision_defect_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in vision fixture\")\nif not np.isfinite(frame[SIGNAL].to_numpy()).all():\n    raise ValueError(\"inf or -inf in detector or sensor columns\")\n\nFUSED = (-25.6198, {\"det_boxes\": 0.1931, \"det_conf_max\": 1.9452, \"det_area_ratio\": 0.0866,\n                    \"temp_c\": 0.3230, \"vibration\": 1.1987})\nCV_ONLY = (-1.6956, {\"det_boxes\": 0.2055, \"det_conf_max\": 2.5906, \"det_area_ratio\": 0.0881})\nTEMP_LIMIT = 78.0\nSTOP_RISK = 0.80\nRECHECK_RISK = 0.40\nSTUCK_TEMP = 66.0"
+              },
+              {
+                "id": "s2",
+                "answer": "def evaluate(table, model, use_safety):\n    intercept, coef = model\n    z = intercept + sum(weight * table[name] for name, weight in coef.items())\n    risk = 1.0 / (1.0 + np.exp(-z))\n    action = np.where(risk >= STOP_RISK, \"stop\", np.where(risk >= RECHECK_RISK, \"recheck\", \"pass\"))\n    if use_safety:\n        forced = table[\"sensor_fault\"].to_numpy() | (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)\n    return pd.Series(action, index=table.index)\n\n\nstuck = frame.copy()\nstuck[\"temp_c\"] = STUCK_TEMP\n\npolicies = {\n    \"cv_only\": evaluate(frame, CV_ONLY, use_safety=False),\n    \"fused\": evaluate(frame, FUSED, use_safety=True),\n    \"fused_stuck\": evaluate(stuck, FUSED, use_safety=True),\n}\ndefect = frame[\"defect_actual\"] == 1\ntotal = len(frame)"
+              },
+              {
+                "id": "s3",
+                "answer": "print(f\"units: {total}  defects: {int(defect.sum())}  temp_limit={TEMP_LIMIT} stuck_temp={STUCK_TEMP}\")\nprint(\"policy       stop  recheck   pass  missed_defect  stop_no_defect\")\nfor name, action in policies.items():\n    print(\n        f\"{name:<12} {int((action == 'stop').sum()):>4}\"\n        f\" {int((action == 'recheck').sum()):>8}\"\n        f\" {int((action == 'pass').sum()):>6}\"\n        f\" {int(((action == 'pass') & defect).sum()):>14}\"\n        f\" {int(((action == 'stop') & ~defect).sum()):>15}\"\n    )\n\nprint(\"환경별 놓친 불량 — line/shift: cv_only / fused (불량 수, 유닛 수)\")\nfor (line, shift), group in frame.groupby([\"line\", \"shift\"]):\n    is_defect = group[\"defect_actual\"] == 1\n    cv_missed = int(((policies[\"cv_only\"].loc[group.index] == \"pass\") & is_defect).sum())\n    fused_missed = int(((policies[\"fused\"].loc[group.index] == \"pass\") & is_defect).sum())\n    unseen = int(((group[\"det_boxes\"] == 0) & is_defect).sum())\n    print(\n        f\"  {line}/{shift}: {cv_missed} / {fused_missed}\"\n        f\"  (불량 {int(is_defect.sum())}, 유닛 {len(group)}, 검출 0박스 불량 {unseen})\"\n    )\n\nfused_missed = int(((policies[\"fused\"] == \"pass\") & defect).sum())\nstuck_missed = int(((policies[\"fused_stuck\"] == \"pass\") & defect).sum())\nprint(f\"온도 센서 고정 고장 시 놓친 불량 {fused_missed} -> {stuck_missed}\")\n\nAUDIT_RATE = 0.10\nAUDIT_SEED = 15010\nfor name in (\"fused\", \"fused_stuck\"):\n    passed = frame.index[policies[name] == \"pass\"]\n    sample = pd.Series(passed).sample(frac=AUDIT_RATE, random_state=AUDIT_SEED)\n    found = int(frame.loc[sample, \"defect_actual\"].sum())\n    print(f\"무작위 감사 {name}: 통과 {len(passed)}건 중 {len(sample)}건 재검사 -> 놓친 불량 {found}건 발견\")\nprint(\"release_allowed:\", stuck_missed <= fused_missed)"
+              }
+            ],
+            "block_split": {
+              "blocks": [
+                "EXPECTED = [\"unit_id\", \"line\", \"shift\", \"lot\", \"det_boxes\", \"det_conf_max\",\n            \"det_area_ratio\", \"temp_c\", \"vibration\", \"sensor_fault\", \"defect_actual\"]\nSIGNAL = [\"det_conf_max\", \"det_area_ratio\", \"temp_c\", \"vibration\"]\ndata_path = Path(\"data/vision_defect_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in vision fixture\")\nif not np.isfinite(frame[SIGNAL].to_numpy()).all():\n    raise ValueError(\"inf or -inf in detector or sensor columns\")\n\nFUSED = (-25.6198, {\"det_boxes\": 0.1931, \"det_conf_max\": 1.9452, \"det_area_ratio\": 0.0866,\n                    \"temp_c\": 0.3230, \"vibration\": 1.1987})\nCV_ONLY = (-1.6956, {\"det_boxes\": 0.2055, \"det_conf_max\": 2.5906, \"det_area_ratio\": 0.0881})\nTEMP_LIMIT = 78.0\nSTOP_RISK = 0.80\nRECHECK_RISK = 0.40\nSTUCK_TEMP = 66.0",
+                "def evaluate(table, model, use_safety):\n    intercept, coef = model\n    z = intercept + sum(weight * table[name] for name, weight in coef.items())\n    risk = 1.0 / (1.0 + np.exp(-z))\n    action = np.where(risk >= STOP_RISK, \"stop\", np.where(risk >= RECHECK_RISK, \"recheck\", \"pass\"))\n    if use_safety:\n        forced = table[\"sensor_fault\"].to_numpy() | (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)\n    return pd.Series(action, index=table.index)\n\n\nstuck = frame.copy()\nstuck[\"temp_c\"] = STUCK_TEMP\n\npolicies = {\n    \"cv_only\": evaluate(frame, CV_ONLY, use_safety=False),\n    \"fused\": evaluate(frame, FUSED, use_safety=True),\n    \"fused_stuck\": evaluate(stuck, FUSED, use_safety=True),\n}\ndefect = frame[\"defect_actual\"] == 1\ntotal = len(frame)",
+                "print(f\"units: {total}  defects: {int(defect.sum())}  temp_limit={TEMP_LIMIT} stuck_temp={STUCK_TEMP}\")\nprint(\"policy       stop  recheck   pass  missed_defect  stop_no_defect\")\nfor name, action in policies.items():\n    print(\n        f\"{name:<12} {int((action == 'stop').sum()):>4}\"\n        f\" {int((action == 'recheck').sum()):>8}\"\n        f\" {int((action == 'pass').sum()):>6}\"\n        f\" {int(((action == 'pass') & defect).sum()):>14}\"\n        f\" {int(((action == 'stop') & ~defect).sum()):>15}\"\n    )\n\nprint(\"환경별 놓친 불량 — line/shift: cv_only / fused (불량 수, 유닛 수)\")\nfor (line, shift), group in frame.groupby([\"line\", \"shift\"]):\n    is_defect = group[\"defect_actual\"] == 1\n    cv_missed = int(((policies[\"cv_only\"].loc[group.index] == \"pass\") & is_defect).sum())\n    fused_missed = int(((policies[\"fused\"].loc[group.index] == \"pass\") & is_defect).sum())\n    unseen = int(((group[\"det_boxes\"] == 0) & is_defect).sum())\n    print(\n        f\"  {line}/{shift}: {cv_missed} / {fused_missed}\"\n        f\"  (불량 {int(is_defect.sum())}, 유닛 {len(group)}, 검출 0박스 불량 {unseen})\"\n    )\n\nfused_missed = int(((policies[\"fused\"] == \"pass\") & defect).sum())\nstuck_missed = int(((policies[\"fused_stuck\"] == \"pass\") & defect).sum())\nprint(f\"온도 센서 고정 고장 시 놓친 불량 {fused_missed} -> {stuck_missed}\")\n\nAUDIT_RATE = 0.10\nAUDIT_SEED = 15010\nfor name in (\"fused\", \"fused_stuck\"):\n    passed = frame.index[policies[name] == \"pass\"]\n    sample = pd.Series(passed).sample(frac=AUDIT_RATE, random_state=AUDIT_SEED)\n    found = int(frame.loc[sample, \"defect_actual\"].sum())\n    print(f\"무작위 감사 {name}: 통과 {len(passed)}건 중 {len(sample)}건 재검사 -> 놓친 불량 {found}건 발견\")\nprint(\"release_allowed:\", stuck_missed <= fused_missed)"
+              ]
+            },
+            "static_output": "units: 181  defects: 55  temp_limit=78.0 stuck_temp=66.0\npolicy       stop  recheck   pass  missed_defect  stop_no_defect\ncv_only         0       49    132             19               0\nfused          31       37    113              8              10\nfused_stuck    10       23    148             30               8\n환경별 놓친 불량 — line/shift: cv_only / fused (불량 수, 유닛 수)\n  L1/day: 4 / 2  (불량 18, 유닛 59, 검출 0박스 불량 4)\n  L1/night: 6 / 2  (불량 12, 유닛 48, 검출 0박스 불량 6)\n  L2/day: 3 / 2  (불량 17, 유닛 38, 검출 0박스 불량 3)\n  L2/night: 6 / 2  (불량 8, 유닛 36, 검출 0박스 불량 5)\n온도 센서 고정 고장 시 놓친 불량 8 -> 30\n무작위 감사 fused: 통과 113건 중 11건 재검사 -> 놓친 불량 2건 발견\n무작위 감사 fused_stuck: 통과 148건 중 15건 재검사 -> 놓친 불량 4건 발견\nrelease_allowed: False",
+            "reveal_on_complete": true,
+            "hints": [
+              "`missed_defect`는 통과로 내보냈지만 나중에 불량으로 확정된 건수입니다. 정지 건수가 줄었다고 좋아진 것이 아니라, 이 값이 함께 줄어야 좋아진 것입니다."
+            ],
+            "outputs": [
+              {
+                "type": "stream",
+                "text": "units: 181  defects: 55  temp_limit=78.0 stuck_temp=66.0\npolicy       stop  recheck   pass  missed_defect  stop_no_defect\ncv_only         0       49    132             19               0\nfused          31       37    113              8              10\nfused_stuck    10       23    148             30               8\n환경별 놓친 불량 — line/shift: cv_only / fused (불량 수, 유닛 수)\n  L1/day: 4 / 2  (불량 18, 유닛 59, 검출 0박스 불량 4)\n  L1/night: 6 / 2  (불량 12, 유닛 48, 검출 0박스 불량 6)\n  L2/day: 3 / 2  (불량 17, 유닛 38, 검출 0박스 불량 3)\n  L2/night: 6 / 2  (불량 8, 유닛 36, 검출 0박스 불량 5)\n온도 센서 고정 고장 시 놓친 불량 8 -> 30\n무작위 감사 fused: 통과 113건 중 11건 재검사 -> 놓친 불량 2건 발견\n무작위 감사 fused_stuck: 통과 148건 중 15건 재검사 -> 놓친 불량 4건 발견\nrelease_allowed: False\n"
+              },
+              {
+                "type": "table",
+                "columns": [
+                  "policy",
+                  "stop",
+                  "recheck",
+                  "pass",
+                  "missed_defect",
+                  "stop_no_defect"
+                ],
+                "rows": [
+                  [
+                    "cv_only",
+                    0,
+                    49,
+                    132,
+                    19,
+                    0
+                  ],
+                  [
+                    "fused",
+                    31,
+                    37,
+                    113,
+                    8,
+                    10
+                  ],
+                  [
+                    "fused_stuck",
+                    10,
+                    23,
+                    148,
+                    30,
+                    8
+                  ]
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "case-vision-defect-risk-reading",
+    "type": "markdown",
+    "source": "### 읽는 법 — 놓친 불량과 정지 건수를 같은 표에서 봅니다\n\n**데이터를 읽을 때 먼저 볼 곳**\n\n```python\nif not np.isfinite(frame[SIGNAL].to_numpy()).all():\n    raise ValueError(\"inf or -inf in detector or sensor columns\")\nif not frame[\"det_conf_max\"].between(0.0, 1.0).all():\n    raise ValueError(\"det_conf_max outside [0, 1]\")\n```\n\n- **확인** — 센서 열에 `inf`가 섞이면 위험 점수가 곧바로 1.0이 되어 전 유닛이 정지로 몰립니다. 계산 전에 막아야 원인을 데이터에서 찾을 수 있습니다.\n\n```python\nif row[\"sensor_fault\"]:\n    return \"stop\", \"sensor_fault\"\nif row[\"temp_c\"] >= TEMP_LIMIT:\n    return \"stop\", \"temp_limit\"\nif risk >= STOP_RISK:\n    return \"stop\", \"risk_high\"\n```\n\n```text\npolicy       stop  recheck   pass  missed_defect  stop_no_defect\ncv_only         0       49    132             19               0\nfused          31       37    113              8              10\nfused_stuck    10       23    148             30               8\n```\n\n`stop`·`recheck`·`pass`는 각 정책이 내린 행동의 건수, `missed_defect`는 통과로 내보냈지만 나중에 불량으로 확정된 건수, `stop_no_defect`는 세웠지만 불량이 아니었던 건수입니다. 검출만 쓰면 라인을 한 번도 세우지 않는 대신 불량 19건이 그대로 나가고, 센서를 합치면 그 값이 8건으로 줄지만 불량이 아닌 유닛 10건도 함께 섭니다. 이 10건 중 상당수는 센서 고장과 온도 한계로 선 것이므로 잘못된 정지가 아니라 정책이 의도한 정지입니다.\n\n가장 중요한 줄은 세 번째입니다. 온도 센서가 고장 플래그 없이 한 값에 멈추자 정지가 31건에서 10건으로 줄어 겉으로는 라인이 안정된 것처럼 보이지만, 놓친 불량은 8건에서 30건으로 늘어 검출만 쓰던 19건보다도 나빠집니다. `release_allowed`가 False가 되는 이유가 이것이고, 어떤 임곗값과 어떤 정지 비용을 감수할지는 이 표가 정하지 않으며 사람이 승인합니다."
+  },
+  {
+    "id": "case-vision-defect-risk-pitfalls",
+    "type": "markdown",
+    "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 위험 점수를 안전 규칙보다 먼저 봄 | `if risk < RECHECK_RISK: return \"pass\"` 를 맨 앞에 둠 | 센서가 고장 난 유닛이 낮은 점수로 통과합니다 |\n| 정지 건수 감소를 개선으로 읽음 | `release = stop_count < baseline` | 센서가 멈춰 판정이 사라진 상황도 개선으로 통과합니다 |\n| 환경별 놓침을 support 없이 비교 | 건수만 보고 `L1/day`가 가장 나쁘다고 판단 | 불량 8건뿐인 야간 구간의 높은 놓침 비율을 놓칩니다 |\n| 정비 결과를 입력에 넣음 | 라인 정지 뒤 확정된 열을 feature로 사용 | 검사 시점에 알 수 없는 값으로 학습해 실제 성능이 무너집니다 |\n| 같은 lot을 학습과 평가에 섞음 | 행 단위 무작위 분할 | 배경을 외운 성능이 나와 새 lot에서 그대로 실패합니다 |\n"
+  }
+]

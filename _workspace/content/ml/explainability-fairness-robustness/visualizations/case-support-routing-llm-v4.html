@@ -1,0 +1,106 @@
+<!-- DESIGN v3.1 · Source note: Purpose: show that one average reopen rate hides a channel-level gap, and that the smallest channel's gap must be read with its support. Data: measured from data/support_chain_cases.csv by the 15.9 practice cell; deterministic, no randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>평균 한 줄 뒤에 남는 채널별 차이</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16.5px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:8px 10px}
+.cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">채널 slice</div>
+<h1>평균 한 줄 뒤에 남는 채널별 차이</h1>
+<div class="steps" id="tabs" role="group" aria-label="평균 한 줄 뒤에 남는 채널별 차이 인터랙티브 시각자료"></div>
+<div class="stage"><svg viewBox="0 0 700 252" role="img" aria-label="평균 한 줄 뒤에 남는 채널별 차이 인터랙티브 시각자료"><g id="g"></g></svg></div>
+<div class="readout"><div class="cell"><div class="k">전체 재문의율</div><div class="v" id="r0">-</div></div><div class="cell"><div class="k">가장 높은 채널</div><div class="v" id="r1">-</div></div><div class="cell"><div class="k">가장 낮은 채널</div><div class="v" id="r2">-</div></div><div class="cell"><div class="k">가장 작은 support</div><div class="v" id="r3">-</div></div></div>
+<p class="note" id="story"></p>
+<script>var VIZ_EN_STATES=["overall average", "split by channel", "check the support"];(function(){
+var NOTES=["전체 260건의 자동 처리율 0.423과 재문의율 0.185 한 줄만 보이고, 재문의 48건의 분포는 아직 닫혀 있습니다.", "채널 네 줄이 열리고 app의 재문의율 0.271이 전체 평균보다 높게 표시됩니다.", "문의 37건뿐인 chat 줄의 support가 경고 색으로 표시됩니다."];
+
+var ROWS=[["app",70,0.400,0.271],["chat",37,0.432,0.162],["email",60,0.383,0.117],["web",93,0.462,0.172]];
+function render(k){
+ var g='<text x="8" y="18" font-size="11.5" font-weight="700" fill="var(--viz-muted)">문의 260건 · 자동 처리율 0.423 · 재문의율 0.185</text>';
+ g+='<rect x="8" y="28" width="652" height="34" rx="3" fill="'+(k===0?"var(--viz-primary-soft)":"var(--viz-cream)")+'" stroke="'+(k===0?"var(--viz-primary)":"var(--viz-hairline)")+'" stroke-width="'+(k===0?2:1)+'"/>'
+  +'<text x="20" y="50" font-size="12" font-weight="900" fill="var(--viz-ink)">전체 평균</text>'
+  +'<text x="300" y="50" font-size="12" text-anchor="end" font-weight="800" fill="var(--viz-ink-70)">260</text>'
+  +'<text x="450" y="50" font-size="12" text-anchor="end" font-weight="800" fill="var(--viz-ink-70)">0.423</text>'
+  +'<text x="640" y="50" font-size="12" text-anchor="end" font-weight="800" fill="var(--viz-ink-70)">0.185</text>';
+ [["채널",20,"start"],["문의 수(support)",300,"end"],["자동 처리율",450,"end"],["재문의율",640,"end"]].forEach(function(h){
+  g+='<text x="'+h[1]+'" y="82" font-size="11" text-anchor="'+h[2]+'" font-weight="800" fill="var(--viz-muted)">'+h[0]+'</text>';});
+ var vis=(k>=1)?"visible":"hidden";
+ g+='<g visibility="'+vis+'">';
+ ROWS.forEach(function(r,i){
+  var y=90+i*34, small=(k===2&&r[1]<40), hot=(k>=1&&r[3]>=0.25);
+  var col=small?"var(--viz-orange)":(hot?"var(--viz-accent)":"var(--viz-hairline)");
+  g+='<rect x="8" y="'+y+'" width="652" height="30" rx="3" fill="var(--viz-paper)" stroke="'+col+'" stroke-width="'+((small||hot)?2:1)+'"/>'
+   +'<text x="20" y="'+(y+20)+'" font-size="12" font-weight="800" fill="var(--viz-ink)">'+r[0]+'</text>'
+   +'<text x="300" y="'+(y+20)+'" font-size="12" text-anchor="end" font-weight="800" fill="'+(small?"var(--viz-orange)":"var(--viz-ink)")+'">'+r[1]+'</text>'
+   +'<text x="450" y="'+(y+20)+'" font-size="12" text-anchor="end" fill="var(--viz-ink-70)">'+r[2].toFixed(3)+'</text>'
+   +'<text x="640" y="'+(y+20)+'" font-size="12" text-anchor="end" font-weight="'+(hot?900:400)+'" fill="'+(hot?"var(--viz-accent)":"var(--viz-ink-70)")+'">'+r[3].toFixed(3)+'</text>';
+  });
+ g+='</g>';
+ if(k===0){
+  g+='<text x="20" y="112" font-size="12.5" font-weight="800" fill="var(--viz-ink-70)">아직 채널을 나누지 않았습니다</text>'
+   +'<text x="20" y="134" font-size="11.5" fill="var(--viz-ink-70)">재문의 48건이 260건 안에 어떻게 흩어져 있는지는 이 한 줄로는 보이지 않습니다.</text>'
+   +'<text x="20" y="156" font-size="11.5" fill="var(--viz-ink-70)">평균이 좋아 보여도 특정 채널에서만 나빠졌을 수 있습니다.</text>'
+   +'<text x="20" y="178" font-size="11.5" fill="var(--viz-ink-70)">채널을 나눈 뒤에는 각 줄의 문의 수(support)를 함께 봐야 합니다.</text>';}
+ var MSG=["전체 평균만 보면 재문의율은 0.185 한 줄이고, 재문의 48건이 어디에 몰렸는지는 보이지 않습니다.","app 채널의 재문의율 0.271은 전체 평균 0.185보다 높습니다.","chat은 문의 37건뿐이라 비율 차이를 크게 읽으면 안 됩니다."];
+ g+='<text x="8" y="242" font-size="12.5" font-weight="800" fill="'+(k===2?"var(--viz-orange)":(k===1?"var(--viz-accent)":"var(--viz-ink-70)"))+'">'+MSG[k]+'</text>';
+ document.getElementById("g").innerHTML=g;
+ var R=[["0.185","-","-","-"],["0.185","app 0.271","email 0.117","260"],["0.185","app 0.271","email 0.117","chat 37"]][k];
+ for(var i=0;i<4;i++)document.getElementById("r"+i).textContent=R[i];
+ document.getElementById("story").textContent=NOTES[k];
+}
+var t=document.getElementById("tabs");
+["전체 평균", "채널별로 나눠 보기", "support 확인"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
+ b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i);
+  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="case-support-routing-llm-v4-state-1-description">원인: 전체 평균 상태를 선택했습니다. 화면 변화: 전체 260건의 자동 처리율 0.423과 재문의율 0.185 한 줄만 보이고, 재문의 48건의 분포는 아직 닫혀 있습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 전체 평균 상태의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="case-support-routing-llm-v4-state-2-description">원인: 채널별로 나눠 보기 상태를 선택했습니다. 화면 변화: 채널 네 줄이 열리고 app의 재문의율 0.271이 전체 평균보다 높게 표시됩니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 채널별로 나눠 보기 상태의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="case-support-routing-llm-v4-state-3-description">원인: support 확인 상태를 선택했습니다. 화면 변화: 문의 37건뿐인 chat 줄의 support가 경고 색으로 표시됩니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 support 확인 상태의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "What a single average hides across channels", "states_en": ["overall average", "split by channel", "check the support"], "learner_strings_en": ["overall average", "channel", "cases (support)", "auto answer rate", "reopen rate", "app", "chat", "email", "web", "not split by channel yet"]}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"ns": [70, 37, 60, 93], "auto_cases": 110, "total": 260}, "claims": [{"id": "channel-total", "shown_as": "채널 네 줄의 문의 수 합", "js": "VIZMATH.total(ns)", "ref": "sum(ns)", "value": 260, "tol": 1e-09, "in_asset": "문의 260건"}, {"id": "overall-auto-rate", "shown_as": "전체 자동 처리율", "js": "VIZMATH.share(auto_cases, total)", "ref": "auto_cases / total", "value": 0.4230769230769231, "tol": 0.001, "in_asset": "자동 처리율 0.423"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function total(xs){return xs.reduce(function(a,b){return a+b;},0);}
+function share(part,whole){return part/whole;}
+return {total:total,share:share};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "전체 평균", "description_id": "case-support-routing-llm-v4-state-1-description", "description": "원인: 전체 평균 상태를 선택했습니다. 화면 변화: 전체 260건의 자동 처리율 0.423과 재문의율 0.185 한 줄만 보이고, 재문의 48건의 분포는 아직 닫혀 있습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 전체 평균 상태의 영향을 확인할 수 있습니다."}, {"label": "채널별로 나눠 보기", "description_id": "case-support-routing-llm-v4-state-2-description", "description": "원인: 채널별로 나눠 보기 상태를 선택했습니다. 화면 변화: 채널 네 줄이 열리고 app의 재문의율 0.271이 전체 평균보다 높게 표시됩니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 채널별로 나눠 보기 상태의 영향을 확인할 수 있습니다."}, {"label": "support 확인", "description_id": "case-support-routing-llm-v4-state-3-description", "description": "원인: support 확인 상태를 선택했습니다. 화면 변화: 문의 37건뿐인 chat 줄의 support가 경고 색으로 표시됩니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 support 확인 상태의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"평균 한 줄 뒤에 남는 채널별 차이"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

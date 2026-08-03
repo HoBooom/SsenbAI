@@ -1,0 +1,127 @@
+<!-- DESIGN v3.1 · Purpose: show a release as a two-column manifest diff over the whole system, so the learner sees that a changed component pulls its own evaluation and that human approval is a separate gate. Data: data/harness_release_manifest.csv (committed fixture); deterministic, no randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>출시 manifest 2열 비교</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif;
+--viz-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16.5px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;background:var(--viz-paper);max-width:100%}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:8px 10px}
+.cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2}
+.note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">운영 하네스</div>
+<h1>출시 manifest 2열 비교</h1>
+<div class="steps" id="tabs" role="group" aria-label="출시 manifest 2열 비교 인터랙티브 시각자료"></div>
+<div class="stage"><svg viewBox="0 0 700 340" role="img" aria-label="출시 manifest 2열 비교 인터랙티브 시각자료"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">구성요소</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">바뀐 줄</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">미충족 평가</div><div class="v" id="r2">-</div></div>
+<div class="cell"><div class="k">release</div><div class="v" id="r3">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>var VIZ_EN_STATES=["changed lines","evaluations to rerun","approval and verdict"];(function(){
+var ROWS=[
+ ["provider_model","pm-2026-04","pm-2026-04","forbidden_actions","not_required"],
+ ["prompt","prompt-7","prompt-8","forbidden_actions","pass"],
+ ["tool_schema","tools-3","tools-3","tool_contract","not_required"],
+ ["corpus_snapshot","corpus-2026-07-24","corpus-2026-07-31","retrieval_recall","pass"],
+ ["embedding_model","emb-2","emb-2","index_parity","not_required"],
+ ["vector_index","idx-114","idx-118","index_parity","skipped"],
+ ["routing_ml","router-12","router-13","slice_guardrail","fail"],
+ ["eval_cases","cases-9","cases-9","eval_regression","not_required"],
+ ["guardrail_policy","guard-5","guard-5","forbidden_actions","not_required"]];
+var STATE=[
+ {note:"한 번의 출시는 모델 파일 하나가 아니라 이 구성요소 목록서(manifest) 아홉 줄 전체입니다. champion(현재 운영본) v12와 candidate(후보) v13을 나란히 놓으면 prompt, corpus_snapshot, vector_index, routing_ml 네 줄만 달라졌음을 볼 수 있습니다. 나머지 다섯 줄이 그대로라는 사실도 같은 크기의 정보입니다."},
+ {note:"바뀐 줄마다 다시 실행해야 할 평가가 정해져 있습니다. prompt는 금지 행동, corpus_snapshot은 검색 recall까지 통과했지만 vector_index의 index_parity는 skipped, routing_ml의 slice_guardrail은 fail입니다. 아직 재지 않았다는 뜻의 skipped를 통과로 세면 증거 없이 출시하게 됩니다."},
+ {note:"미충족 평가 2개와 아직 비어 있는 사람 승인은 서로 상쇄되지 않는 별개의 gate입니다. 둘 중 하나만 걸려도 release는 false이고, 되돌릴 rollback 대상도 이 manifest가 가리키는 v12입니다."}];
+var t=document.getElementById("tabs");
+["바뀐 줄","다시 실행할 평가","승인과 판정"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
+ b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i);
+  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function render(k){
+ var g="",changed=0,unmet=0;
+ g+='<text x="12" y="14" font-size="11" font-weight="700" fill="var(--viz-muted)">구성요소</text>';
+ g+='<text x="188" y="14" font-size="11" font-weight="700" fill="var(--viz-muted)">champion v12</text>';
+ g+='<text x="330" y="14" font-size="11" font-weight="700" fill="var(--viz-muted)">candidate v13</text>';
+ g+='<text x="480" y="14" font-size="11" font-weight="700" fill="var(--viz-muted)">'+(k===0?'변경 여부':'다시 실행할 평가와 상태')+'</text>';
+ g+='<line x1="8" y1="22" x2="692" y2="22" stroke="var(--viz-hairline)" stroke-width="1"/>';
+ g+='<line x1="322" y1="26" x2="322" y2="268" stroke="var(--viz-hairline)" stroke-width="1"/>';
+ ROWS.forEach(function(row,i){
+  var y=44+i*25,diff=row[1]!==row[2],bad=diff&&row[4]!=="pass";
+  if(diff)changed++;
+  if(bad)unmet++;
+  var hl=(k===0&&diff)||(k>=1&&diff);
+  if(hl)g+='<rect x="8" y="'+(y-13)+'" width="684" height="20" rx="3" fill="'+((k>=1&&bad)?'var(--viz-accent-soft)':'var(--viz-primary-soft)')+'"/>';
+  var col=(k>=1&&bad)?'var(--viz-accent)':(hl?'var(--viz-primary-deep)':'var(--viz-muted)');
+  g+='<text x="12" y="'+y+'" font-size="10.5" font-family="var(--viz-mono)" font-weight="'+(hl?'800':'600')+'" fill="'+col+'">'+esc(row[0])+'</text>';
+  g+='<text x="188" y="'+y+'" font-size="10.5" font-family="var(--viz-mono)" fill="'+(hl?'var(--viz-ink-70)':'var(--viz-muted)')+'">'+esc(row[1])+'</text>';
+  g+='<text x="330" y="'+y+'" font-size="10.5" font-family="var(--viz-mono)" font-weight="'+(diff?'800':'500')+'" fill="'+col+'">'+esc(row[2])+'</text>';
+  if(k===0){
+   g+='<text x="480" y="'+y+'" font-size="10.5" font-weight="'+(diff?'800':'600')+'" fill="'+col+'">'+(diff?'바뀜':'그대로')+'</text>';}
+  else{
+   g+='<text x="480" y="'+y+'" font-size="10.5" font-family="var(--viz-mono)" fill="'+(hl?col:'var(--viz-hairline)')+'">'+esc(row[3])+'</text>';
+   g+='<text x="690" y="'+y+'" text-anchor="end" font-size="10.5" font-weight="'+(hl?'800':'600')+'" fill="'+(hl?col:'var(--viz-hairline)')+'">'+esc(diff?row[4]:'재실행 불필요')+'</text>';}});
+ var vy=292,open=(k===2);
+ g+='<rect x="8" y="278" width="684" height="54" rx="3" fill="'+(open?'var(--viz-accent-soft)':'var(--viz-cream)')+'" stroke="'+(open?'var(--viz-accent)':'var(--viz-hairline)')+'" stroke-width="1"/>';
+ if(open){
+  g+='<text x="18" y="'+vy+'" font-size="11" font-weight="800" fill="var(--viz-accent)">독립 gate</text>';
+  g+='<text x="100" y="'+vy+'" font-size="11" font-family="var(--viz-mono)" fill="var(--viz-accent)">changed_components_evaluated = False</text>';
+  g+='<text x="410" y="'+vy+'" font-size="11" font-family="var(--viz-mono)" fill="var(--viz-accent)">human_approval = False</text>';
+  g+='<text x="18" y="'+(vy+20)+'" font-size="11" font-weight="800" fill="var(--viz-accent)">판정</text>';
+  g+='<text x="100" y="'+(vy+20)+'" font-size="11" font-family="var(--viz-mono)" fill="var(--viz-accent)">release_allowed = False</text>';
+  g+='<text x="410" y="'+(vy+20)+'" font-size="11" fill="var(--viz-ink-70)">되돌릴 대상(rollback)은 champion v12입니다</text>';}
+ else{
+  g+='<text x="18" y="'+(vy+10)+'" font-size="11" font-weight="700" fill="var(--viz-muted)">독립 gate와 판정</text>';
+  g+='<text x="130" y="'+(vy+10)+'" font-size="11" fill="var(--viz-muted)">승인과 판정 상태에서 확인합니다</text>';}
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("r0").textContent=ROWS.length;
+ var c=document.getElementById("r1");c.textContent=changed;c.style.color='var(--viz-primary-deep)';
+ var u=document.getElementById("r2");u.textContent=(k===0?'-':unmet);u.style.color='var(--viz-accent)';
+ var r=document.getElementById("r3");r.textContent=(k===2?'false':'-');r.style.color='var(--viz-accent)';
+ document.getElementById("story").textContent=STATE[k].note;
+}
+t.querySelectorAll('button')[0].setAttribute('aria-pressed','true');
+render(0);})();</script>
+<div id="viz-state-descriptions"><p class="viz-sr-only" id="ops-harness-repo-structure-v4-state-1-description">원인: 바뀐 줄 상태를 선택했습니다. 화면 변화: 아홉 구성요소 중 prompt·corpus_snapshot·vector_index·routing_ml 네 줄이 바뀜으로 강조되고 나머지 다섯 줄은 그대로로 표시됩니다. 판단: 한 번의 출시가 모델 하나가 아니라 시스템 전체의 버전이라는 점과 바뀐 줄 4개를 확인할 수 있습니다.</p><p class="viz-sr-only" id="ops-harness-repo-structure-v4-state-2-description">원인: 다시 실행할 평가 상태를 선택했습니다. 화면 변화: 바뀐 네 줄에 대응 평가와 상태가 표시되고 index_parity(skipped)와 slice_guardrail(fail)이 경고 색이 됩니다. 판단: 바뀐 구성요소마다 증거가 따라붙으며 미충족 평가 2개가 남아 있음을 확인할 수 있습니다.</p><p class="viz-sr-only" id="ops-harness-repo-structure-v4-state-3-description">원인: 승인과 판정 상태를 선택했습니다. 화면 변화: 아래 gate 상자가 강조되어 changed_components_evaluated = False, human_approval = False, release_allowed = False, 되돌릴 대상이 champion v12로 표시됩니다. 판단: 증거 부족과 사람 승인 부재가 서로 상쇄되지 않는 별개의 차단 사유라는 점을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Release manifest as a two-column diff", "states_en": ["changed lines", "evaluations to rerun", "approval and verdict"], "learner_strings_en": ["component", "champion v12", "candidate v13", "changed", "unchanged", "evaluation to rerun and status", "rerun not required", "independent gates", "verdict", "rollback target is champion v12"]}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"champion": ["pm-2026-04", "prompt-7", "tools-3", "corpus-2026-07-24", "emb-2", "idx-114", "router-12", "cases-9", "guard-5"], "candidate": ["pm-2026-04", "prompt-8", "tools-3", "corpus-2026-07-31", "emb-2", "idx-118", "router-13", "cases-9", "guard-5"], "status": ["not_required", "pass", "not_required", "pass", "not_required", "skipped", "fail", "not_required", "not_required"]}, "claims": [{"id": "changed-line-count", "shown_as": "바뀐 줄 수", "js": "VIZMATH.changedCount(champion, candidate)", "ref": "len([i for i in range(len(champion)) if champion[i] != candidate[i]])", "value": 4, "tol": 1e-09, "in_asset": "바뀐 줄 4개"}, {"id": "unmet-among-changed", "shown_as": "바뀐 줄 중 미충족 평가 수", "js": "VIZMATH.unmetAmongChanged(champion, candidate, status)", "ref": "len([i for i in range(len(champion)) if champion[i] != candidate[i] and status[i] != 'pass'])", "value": 2, "tol": 1e-09, "in_asset": "미충족 평가 2개"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function changedCount(a,b){var n=0;for(var i=0;i<a.length;i++){if(a[i]!==b[i])n++;}return n;}
+function unmetAmongChanged(a,b,s){var n=0;for(var i=0;i<a.length;i++){if(a[i]!==b[i]&&s[i]!=="pass")n++;}return n;}
+return {changedCount:changedCount,unmetAmongChanged:unmetAmongChanged};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+<script>(function(){
+var states=[{"label":"바뀐 줄","description_id":"ops-harness-repo-structure-v4-state-1-description"},{"label":"다시 실행할 평가","description_id":"ops-harness-repo-structure-v4-state-2-description"},{"label":"승인과 판정","description_id":"ops-harness-repo-structure-v4-state-3-description"}],
+buttons=document.querySelectorAll('.steps button'),target=document.querySelector('.stage svg');
+function applyState(index){var state=states[index];if(!state)return;
+ buttons.forEach(function(button,i){button.setAttribute('aria-describedby',states[i].description_id);});
+ if(target){target.setAttribute('role','img');
+  target.setAttribute('aria-label',"출시 manifest 2열 비교"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);}}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);})();</script>
+</body></html>

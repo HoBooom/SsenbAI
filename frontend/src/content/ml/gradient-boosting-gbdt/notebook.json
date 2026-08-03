@@ -1228,7 +1228,7 @@
     {
       "id": "gbdt-comparison-calibration-situation",
       "type": "markdown",
-      "source": "## 11.6 실습 — 확률 신뢰도와 오류 slice를 따로 읽기\n\n전체 점수 하나로 승인하지 않고 확률의 신뢰도와 집단별 오류를 별도 fixture에서 봅니다. 두 셀의 확률은 실제 GBDT 출력이 아니라 계산 계약을 보여 주는 저자 점수입니다.\n\n| 셀 | 단위·shape | grain | 경계 |\n|---|---|---|---|\n| calibration | label·확률 각각 `(12,)`, 균등 bin 3개 | 저자 합성 사례 1개 | Brier와 reliability 계산용이며 모델 성능이 아닙니다. |\n| error slices | UCI label·Age·Complains 각각 `(24,)` + 저자 확률 `(24,)` | UCI 고객 1명 = 1행 | 실제 열과 합성 score를 구분하고 작은 support를 모집단 차이로 일반화하지 않습니다. |\n\n### 로드 파일의 상위 5행 — `data/model_review_fixture.csv`\n\n| source_row | churn | age | complains | slice_probability | calibration_row | calibration_target | calibration_probability |\n|---:|---:|---:|---:|---:|---:|---:|---:|\n| 1 | 0 | 30 | 0 | 0.20 | 1 | 0 | 0.08 |\n| 291 | 0 | 30 | 0 | 0.40 | 2 | 0 | 0.12 |\n| 576 | 0 | 30 | 0 | 0.30 | 3 | 0 | 0.25 |\n| 863 | 0 | 30 | 1 | 0.65 | 4 | 1 | 0.30 |\n| 1154 | 0 | 25 | 0 | 0.15 | 5 | 0 | 0.38 |\n\n`calibration_*` 열은 저자 보정 fixture 12행에만 값이 있고 나머지 12행은 빈 칸입니다. 코드가 이 의도된 결측 패턴을 검사합니다.\n\n**결정** — reliability 간격과 slice별 recall·FPR을 support와 함께 심의해야 합니다."
+      "source": "## 11.6 실습 — 확률 신뢰도와 오류 slice를 따로 읽기\n\n전체 점수 하나로 승인하지 않고 확률의 신뢰도와 집단별 오류를 별도 fixture에서 봅니다. 두 셀의 확률은 실제 GBDT 출력이 아니라 계산 계약을 보여 주는 저자 점수입니다.\n\n| 셀 | 단위·shape | grain | 경계 |\n|---|---|---|---|\n| calibration | label·확률 각각 `(12,)`, 균등 bin 3개 | 저자 합성 사례 1개 | Brier와 reliability 계산용이며 모델 성능이 아닙니다. |\n| error slices | UCI label·Age·Complains 각각 `(24,)` + 저자 확률 `(24,)` | UCI 고객 1명 = 1행 | 실제 열과 합성 score를 구분하고 작은 support를 모집단 차이로 일반화하지 않습니다. |\n\n### 로드 파일의 상위 5행 — `data/model_review_fixture.csv`\n\n| source_row | churn | age | complains | slice_probability | calibration_row | calibration_target | calibration_probability |\n|---:|---:|---:|---:|---:|---:|---:|---:|\n| 1 | 0 | 30 | 0 | 0.20 | 1 | 0 | 0.08 |\n| 291 | 0 | 30 | 0 | 0.40 | 2 | 0 | 0.12 |\n| 576 | 0 | 30 | 0 | 0.30 | 3 | 0 | 0.25 |\n| 863 | 0 | 30 | 1 | 0.65 | 4 | 1 | 0.30 |\n| 1154 | 0 | 25 | 0 | 0.15 | 5 | 0 | 0.38 |\n\n`calibration_*` 열은 저자 보정 fixture 12행에만 값이 있고 나머지 12행은 빈 칸입니다. 코드가 이 의도된 결측 패턴을 검사합니다.\n\n**결정** — reliability 간격과 slice별 recall·FPR을 support와 함께 검토해야 합니다."
     },
     {
       "id": "gbdt-comparison-calibration-approach",
@@ -1462,7 +1462,7 @@
     {
       "id": "churn-e2e-review-approach",
       "type": "markdown",
-      "source": "### 후보와 판단\n\n- **후보 A — 모델 파일만 저장하고 예측 왕복만 비교**: 직렬화 전후 8개 확률 일치는 빠르게 확인할 수 있습니다. 다만 feature 순서·버전·monitor·rollback 조건이 빠져 같은 파일이 운영에서 안전한지는 판단할 수 없습니다.\n- **후보 B — 왕복 검산에 manifest·요청 gate·지연 라벨 모니터를 연결**: 현재 fixture로 모든 계약을 실행하고 추가 열 거부와 PSI·label-ready 시점을 분리할 수 있습니다. 대신 산출물이 늘며, 교육용 직렬화가 production 배포 방식 전체를 대신하지는 않습니다.\n\n이번 절은 **후보 B**를 택합니다. 예측 동일성뿐 아니라 입력 스키마와 provenance, 라벨 도착 전후의 감시 근거까지 있어야 승격·롤백을 심의할 수 있기 때문입니다."
+      "source": "### 후보와 판단\n\n- **후보 A — 모델 파일만 저장하고 예측 왕복만 비교**: 직렬화 전후 8개 확률 일치는 빠르게 확인할 수 있습니다. 다만 feature 순서·버전·monitor·rollback 조건이 빠져 같은 파일이 운영에서 안전한지는 판단할 수 없습니다.\n- **후보 B — 왕복 검산에 manifest·요청 gate·지연 라벨 모니터를 연결**: 현재 fixture로 모든 계약을 실행하고 추가 열 거부와 PSI·label-ready 시점을 분리할 수 있습니다. 대신 산출물이 늘며, 교육용 직렬화가 production 배포 방식 전체를 대신하지는 않습니다.\n\n이번 절은 **후보 B**를 택합니다. 예측 동일성뿐 아니라 입력 스키마와 provenance, 라벨 도착 전후의 감시 근거까지 있어야 승격·롤백을 판단할 수 있기 때문입니다."
     },
     {
       "id": "churn-e2e-review-structure",

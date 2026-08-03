@@ -204,3 +204,18 @@ CSV 행수는 헤더를 제외한 실측입니다. SHA-256은 각각 `iranian_ch
 - UCI 출처·CC BY 4.0·3,150행·24행 층화 extract 경계와 `source_row`, 원본 결측 0·11.2 단일 `NaN` 주입을 유지합니다.
 - gain·bin 경계·threshold·하이퍼파라미터·API 요청·PSI count 같은 비데이터 정책 fixture는 셀별 사유 없이 CSV로 옮기지 않습니다.
 - 일곱 situation의 head(5), prompt/harness/structure/bridge/reading 로딩 서사, 14개 셀 ID·학습목표·실측 출력·typed output·block 정답·XGBoost 실행 경계를 함께 보존합니다.
+
+
+## 2026-08-03 개선 라운드 — 활용 절 재작성 (`ssenbai-refine`)
+
+- 마지막 활용 절 제목의 "심의"(review 기계번역)를 걷어내고 `실전 사례 — ` 접두로 통일했습니다. `curriculum.json` sub_topic·요약, 시각자료 `index.json` title/label, 실습 셀 문면까지 함께 맞췄습니다.
+- 본문을 "영어 용어 나열식 체크리스트"에서 **사례 장면 + 인과 서술**로 다시 썼습니다. `어디에 쓰이나요?/TL;DR` 훅 틀은 이 절에 한해 해제하고 상황 서술로 교체했습니다.
+- 영어 용어는 처음 나올 때 한국어로 밝히는 규칙을 적용했습니다.
+- **개선↔검증 루프에서 baseline 자체의 결함이 다수 드러났습니다** — 자세한 내역은 각 절 항목 참조.
+- 회귀 게이트를 `_workspace/refine/ml-review-sections/checks/`에 두었습니다. 다음 저작자는 편집 전후로 실행하세요.
+
+### 이 절에서 확인된 것
+- 본문이 시각자료에 없는 `created_at` 필드를 설명하고, 자산 5개의 조작부가 전부 상태 버튼인데 "노드를 선택 / 월 구간을 선택"으로 서술하고 있었습니다.
+- **"고정" 진술이 다섯 자산 중 세 곳에서 거짓**이었습니다(canary 트래픽·evidence-chain 버전·delayed-label 잠금). "고정인 것은 값이 아니라 구성"으로 통일했고, **다섯 자산 전수 대조 표를 만들어야 하나가 빠지는 사고를 막았습니다.**
+- 게이트에 분량 상한을 두면 내용 오류가 "길다"로 가려집니다. 분량을 게이트에서 빼고 보고 항목으로 옮겼습니다.
+- `checks/regress-gradient-boosting-gbdt.py`에 변조 17건과 **잡히지 않는 4계열**을 함께 기록했습니다. 게이트 PASS는 "본문이 그림과 일치한다"가 아니라 "검사된 축 중 위반이 없다"는 뜻입니다.

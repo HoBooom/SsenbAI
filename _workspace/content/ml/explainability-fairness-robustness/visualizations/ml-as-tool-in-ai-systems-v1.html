@@ -1,0 +1,122 @@
+<!-- DESIGN v3.1 · Source note: Purpose: follow one support ticket through rule check, ML risk score, policy and route, so the learner sees that the band a score falls in is not the same thing as the route taken. Data: four rows measured from data/routing_cases.csv; deterministic, no randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>문의 한 건이 지나가는 결정 경로</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16.5px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:8px 10px}
+.cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">결정 경로</div>
+<h1>문의 한 건이 지나가는 결정 경로</h1>
+<div class="steps" id="tabs" role="group" aria-label="문의 한 건이 지나가는 결정 경로 인터랙티브 시각자료"></div>
+<div class="stage"><svg viewBox="0 0 700 224" role="img" aria-label="문의 한 건이 지나가는 결정 경로 인터랙티브 시각자료"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">문의</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">ml_risk</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">규칙·근거</div><div class="v" id="r2">-</div></div>
+<div class="cell"><div class="k">경로</div><div class="v" id="r3">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>var VIZ_EN_STATES=["auto answer", "draft + review", "human handoff", "no evidence"];(function(){
+var NOTES=["위험 0.138은 검토 임곗값 0.35보다 낮아 자동 답변으로 갑니다.", "위험 0.581은 0.35 이상 0.70 미만이라 LLM 초안에 사람 승인을 붙입니다.", "위험 0.704는 사람 임곗값 0.70을 넘어 상담원에게 갑니다.", "위험 0.076이지만 검색 근거가 없어 점수와 무관하게 사람에게 갑니다."];
+
+var CASES=[
+ {id:"case_004",risk:0.138,gate:"통과",route:"자동 답변",key:"llm_auto",c:"var(--viz-teal)"},
+ {id:"case_001",risk:0.581,gate:"통과",route:"초안+검토",key:"llm_with_review",c:"var(--viz-orange)"},
+ {id:"case_021",risk:0.704,gate:"통과",route:"사람 이관",key:"human",c:"var(--viz-accent)"},
+ {id:"case_000",risk:0.076,gate:"근거 없음",route:"사람 이관",key:"human",c:"var(--viz-accent)"}];
+function xs(v){return 140+v*520}
+function box(x,w,head,sub,col,bold){
+ return '<rect x="'+x+'" y="44" width="'+w+'" height="62" rx="3" fill="var(--viz-paper)" stroke="'+col+'" stroke-width="'+(bold?2.5:1.2)+'"/>'
+  +'<text x="'+(x+w/2)+'" y="70" font-size="12" text-anchor="middle" font-weight="800" fill="var(--viz-ink)">'+head+'</text>'
+  +'<text x="'+(x+w/2)+'" y="90" font-size="11" text-anchor="middle" fill="var(--viz-muted)">'+sub+'</text>';}
+function arrow(x1,x2){return '<line x1="'+x1+'" y1="75" x2="'+x2+'" y2="75" stroke="var(--viz-ink)" stroke-width="1.5" marker-end="url(#ah)"/>';}
+function render(k){
+ var s=CASES[k];
+ var g='<defs><marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="var(--viz-ink)"/></marker></defs>'
+  +'<text x="8" y="22" font-size="11.5" font-weight="700" fill="var(--viz-muted)">정책 임곗값 — 검토 0.35 · 사람 0.70</text>'
+  +box(8,118,"문의 특징",s.id,"var(--viz-hairline)",false)
+  +arrow(126,138)
+  +box(140,118,"규칙·근거 검사",s.gate,s.gate==="통과"?"var(--viz-hairline)":"var(--viz-accent)",s.gate!=="통과")
+  +arrow(258,270)
+  +box(272,118,"ML 위험 점수",s.risk.toFixed(3),"var(--viz-primary)",false)
+  +arrow(390,402)
+  +box(404,134,"정책","0.35 · 0.70","var(--viz-hairline)",false)
+  +arrow(538,552)
+  +box(554,138,"경로",s.route,s.c,true)
+  +'<text x="8" y="154" font-size="11" font-weight="700" fill="var(--viz-muted)">위험 대역</text>'
+  +'<rect x="140" y="144" width="182" height="14" fill="var(--viz-teal)" opacity="0.16"/>'
+  +'<rect x="322" y="144" width="182" height="14" fill="var(--viz-orange)" opacity="0.18"/>'
+  +'<rect x="504" y="144" width="156" height="14" fill="var(--viz-accent)" opacity="0.16"/>'
+  +'<line x1="140" y1="158" x2="660" y2="158" stroke="var(--viz-ink)" stroke-width="1"/>';
+ [0,0.35,0.70,1].forEach(function(v){var x=xs(v);
+  g+='<line x1="'+x+'" y1="158" x2="'+x+'" y2="164" stroke="var(--viz-ink)" stroke-width="1"/>'
+   +'<text x="'+x+'" y="176" font-size="10.5" text-anchor="middle" fill="var(--viz-muted)">'+v.toFixed(2)+'</text>';});
+ var mx=xs(s.risk);
+ g+='<path d="M'+mx+',137 L'+(mx+7)+',151 L'+mx+',165 L'+(mx-7)+',151 Z" fill="'+s.c+'"/>'
+  +'<text x="'+mx+'" y="131" font-size="11.5" text-anchor="middle" font-weight="900" fill="'+s.c+'">'+s.risk.toFixed(3)+'</text>'
+  +'<text x="8" y="200" font-size="11.5" font-weight="700" fill="var(--viz-ink-70)">표시한 4건 중 자동 대역 2건 · 검토 대역 1건 · 사람 대역 1건</text>'
+  +'<text x="8" y="216" font-size="11.5" fill="var(--viz-muted)">대역은 점수만 보고 나누며, 규칙 차단과 근거 부족은 그보다 먼저 판정합니다.</text>';
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("r0").textContent=s.id;
+ document.getElementById("r1").textContent=s.risk.toFixed(3);
+ document.getElementById("r2").textContent=s.gate;
+ var v=document.getElementById("r3");v.textContent=s.route;v.style.color=s.c;
+ document.getElementById("story").textContent=NOTES[k];
+}
+var t=document.getElementById("tabs");
+["자동 답변", "초안+검토", "사람 이관", "근거 부족"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
+ b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i);
+  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="ml-as-tool-in-ai-systems-v1-state-1-description">원인: 자동 답변 조건을 선택했습니다. 화면 변화: 위험 0.138은 검토 임곗값 0.35보다 낮아 자동 답변으로 갑니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 자동 답변 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="ml-as-tool-in-ai-systems-v1-state-2-description">원인: 초안+검토 조건을 선택했습니다. 화면 변화: 위험 0.581은 0.35 이상 0.70 미만이라 LLM 초안에 사람 승인을 붙입니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 초안+검토 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="ml-as-tool-in-ai-systems-v1-state-3-description">원인: 사람 이관 조건을 선택했습니다. 화면 변화: 위험 0.704는 사람 임곗값 0.70을 넘어 상담원에게 갑니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 사람 이관 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="ml-as-tool-in-ai-systems-v1-state-4-description">원인: 근거 부족 조건을 선택했습니다. 화면 변화: 위험 0.076이지만 검색 근거가 없어 점수와 무관하게 사람에게 갑니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 근거 부족 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Decision path of a single ticket", "states_en": ["auto answer", "draft + review", "human handoff", "no evidence"], "learner_strings_en": ["ticket features", "rule / evidence check", "ML risk score", "policy", "route", "risk band", "auto answer", "draft + review", "human handoff", "passes", "no evidence", "policy thresholds - review 0.35 / human 0.70", "Of the 4 shown: 2 in the auto band, 1 in the review band, 1 in the human band", "Bands are read from the score alone; rule blocks and missing evidence are decided first."]}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"shown_risks": [0.138, 0.581, 0.704, 0.076], "review_threshold": 0.35, "human_threshold": 0.7}, "claims": [{"id": "auto-band-count", "shown_as": "표시한 4건 중 자동 대역 건수", "js": "VIZMATH.countBelow(shown_risks, review_threshold)", "ref": "len([r for r in shown_risks if r < review_threshold])", "value": 2, "tol": 1e-09, "in_asset": "자동 대역 2건"}, {"id": "review-band-count", "shown_as": "표시한 4건 중 검토 대역 건수", "js": "VIZMATH.countInBand(shown_risks, review_threshold, human_threshold)", "ref": "len([r for r in shown_risks if r >= review_threshold and r < human_threshold])", "value": 1, "tol": 1e-09, "in_asset": "검토 대역 1건"}, {"id": "human-band-count", "shown_as": "표시한 4건 중 사람 대역 건수", "js": "VIZMATH.countAtOrAbove(shown_risks, human_threshold)", "ref": "len([r for r in shown_risks if r >= human_threshold])", "value": 1, "tol": 1e-09, "in_asset": "사람 대역 1건"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function countBelow(xs,t){return xs.filter(function(x){return x<t;}).length;}
+function countInBand(xs,lo,hi){return xs.filter(function(x){return x>=lo&&x<hi;}).length;}
+function countAtOrAbove(xs,t){return xs.filter(function(x){return x>=t;}).length;}
+return {countBelow:countBelow,countInBand:countInBand,countAtOrAbove:countAtOrAbove};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "자동 답변", "description_id": "ml-as-tool-in-ai-systems-v1-state-1-description", "description": "원인: 자동 답변 조건을 선택했습니다. 화면 변화: 위험 0.138은 검토 임곗값 0.35보다 낮아 자동 답변으로 갑니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 자동 답변 조건의 영향을 확인할 수 있습니다."}, {"label": "초안+검토", "description_id": "ml-as-tool-in-ai-systems-v1-state-2-description", "description": "원인: 초안+검토 조건을 선택했습니다. 화면 변화: 위험 0.581은 0.35 이상 0.70 미만이라 LLM 초안에 사람 승인을 붙입니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 초안+검토 조건의 영향을 확인할 수 있습니다."}, {"label": "사람 이관", "description_id": "ml-as-tool-in-ai-systems-v1-state-3-description", "description": "원인: 사람 이관 조건을 선택했습니다. 화면 변화: 위험 0.704는 사람 임곗값 0.70을 넘어 상담원에게 갑니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 사람 이관 조건의 영향을 확인할 수 있습니다."}, {"label": "근거 부족", "description_id": "ml-as-tool-in-ai-systems-v1-state-4-description", "description": "원인: 근거 부족 조건을 선택했습니다. 화면 변화: 위험 0.076이지만 검색 근거가 없어 점수와 무관하게 사람에게 갑니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 근거 부족 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"문의 한 건이 지나가는 결정 경로"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

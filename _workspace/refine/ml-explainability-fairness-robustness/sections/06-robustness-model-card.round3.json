@@ -1,0 +1,92 @@
+{
+  "id": "robustness-model-card",
+  "title": "shift·robustness·model card 위험 소통",
+  "body": {
+    "katex": true,
+    "citations": [
+      "UCI-Adult",
+      "UCI-WDBC"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 두 달 잘 돌던 검사 모델이 어느 날부터 불량을 놓칩니다. 뒤져 보니 라인 조명을 바꿨고 센서 하나가 값을 비운 채 올라오고 있었습니다. 배포 전에 \"조명이 바뀌면 어떻게 되는가\"를 한 번이라도 재 봤다면 알 수 있었던 변화입니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 잡음·결측·단위·집단·시간 이동에서 성능이 얼마나 떨어지는지 재고, 그 결과를 알려진 한계·금지 용도·감시 쿼리·rollback과 묶어 배포 승인 문서로 만들 수 있게 됩니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 현실 변화와 guardrail 시험을 구분합니다\n\n운영 로그에 남은 조명 변화나 센서 결측은 그 로그에서 얼마나 자주 일어나는지 셀 수 있습니다. 반면 열 전체를 뒤섞는 극단적 변형은 실제로 일어날 일이라기보다, 그때 모델이 조용히 틀리는지 요란하게 실패하는지 보는 안전장치 시험(guardrail 시험)입니다. 두 결과를 같은 발생 가능성으로 섞어 보고하면 일어나지 않을 일에 대비하다 실제 위험을 놓칩니다. 변형 정의·seed·대상 집단을 version으로 남겨 구분합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "robustness-model-card-v1",
+        "caption": "stress를 체계적인 테스트 행렬로 정리합니다",
+        "body_md": "**[잡음]** 표준편차 2.0 잡음에서 AUC가 0.059 하락합니다.\n\n**[f7 밀기]** 행 정렬 손상에서 AUC가 0.135 하락합니다.\n\n**[단위 x10]** 아직 측정하지 않은 단위 변경을 안전으로 추정하지 않습니다.\n\n**[시간 이동]** 미측정 시간 이동도 공백으로 남겨 근거 부족을 드러냅니다.\n\n**판단** — 같은 모델이 시나리오마다 다른 실패 패턴을 보인다는 점을 관찰하세요."
+      },
+      {
+        "type": "visual",
+        "viz": "robustness-model-card-v2",
+        "caption": "무작위 흔들림과 한 방향 이동은 다릅니다",
+        "body_md": "2D 기준 점, 등방성 잡음 구름, 특징 축 방향 shift를 세 패널로 비교합니다.\n\n**[원본]** 기준 점과 decision boundary의 여유를 봅니다.\n\n**[등방성 잡음]** 평균 0의 사방 흔들림이 경계를 넘는 점을 봅니다.\n\n**[방향성 이동]** 한 방향 offset이 margin 전체를 옮기는 모습을 봅니다.\n\n**판단** — 평균 0의 잡음과 일정한 오프셋이 점수·calibration을 다르게 바꾼다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "### 평균보다 최악 slice와 증거 공백을 봅니다\n\n전체 성능이 조금 떨어진 정도라도 작은 집단이나 특정 설비에서 급락하면 배포를 멈춰야 합니다. 반대로 관측된 적 없는 조합에서 나온 하락을 실제 인구의 위험처럼 확대하면, 고칠 필요 없는 것을 고치느라 일정을 씁니다. 그리고 아직 재 보지 않은 조건은 공백으로 남깁니다. 공백을 '문제없음'으로 채우는 순간 근거가 없다는 사실 자체가 보고서에서 사라집니다."
+      },
+      {
+        "type": "visual",
+        "viz": "robustness-model-card-v3",
+        "caption": "실현 가능한 stress와 support 밖 stress를 구분합니다",
+        "body_md": "경험적 결합 support, 실현 가능한 경로, 독립 특징 손상 점을 함께 표시합니다.\n\n**[관측 범위]** radius·perimeter의 관측 상관 띠를 봅니다.\n\n**[실현 가능한 스트레스]** 상관 관계를 유지한 변화를 봅니다.\n\n**[관측 범위 밖 스트레스]** 독립 손상이 기대 빈도가 아닌 guardrail 시험임을 봅니다.\n\n**판단** — support 밖 실패는 가드레일 설계에는 유용하지만 기대 빈도가 아니라는 점을 관찰하세요."
+      },
+      {
+        "type": "visual",
+        "viz": "robustness-model-card-v4",
+        "caption": "특정 slice만 크게 하락할 수 있습니다",
+        "body_md": "slice별 baseline과 stress 지표를 잇는 기울기 차트와 support 크기를 표시합니다.\n\n**[전체]** 전체 평균 하락이 작아 보이는 기준을 봅니다.\n\n**[집단 A]** 집단 A의 전후 paired metric을 봅니다.\n\n**[작은 슬라이스]** 작은 집단의 큰 하락과 support 부족을 함께 봅니다.\n\n**판단** — 특정 slice만 크게 하락하는 경우가 있다는 점을 관찰하세요."
+      },
+      {
+        "type": "text",
+        "body_md": "### Model card는 위험 계약이자 release gate입니다\n\nModel card(모델 카드)는 모델 소개서가 아니라, 카드의 각 문장이 어떤 데이터 카드·stress 리포트·감시 쿼리·대응 절차에 연결되는지 밝히는 문서입니다. 근거가 비었거나 만료된 주장은 발행을 막는 release gate에 걸려야, 나중에 카드의 문장이 책임의 근거가 됩니다. Adult 권리 결정과 WDBC 진단·치료·안전 승인은 금지하며, 생성 도구가 evidence나 사람 서명을 대신할 수 없습니다. 이제 이 계약을 AI 시스템의 역할과 하네스로 확장합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "robustness-model-card-v5",
+        "caption": "카드의 문장은 근거와 연결되어야 합니다",
+        "body_md": "카드 섹션에서 리포트 해시·데이터 카드·모니터 쿼리·런북으로 이어지는 링크 그래프를 확인합니다.\n\n**[의도한 용도]** 용도 주장과 dataset card 근거를 연결합니다.\n\n**[강건성]** stress report hash와 최신 상태를 확인합니다.\n\n**[공정성 — 만료]** 만료된 근거는 model card 주장을 발행하지 못하게 합니다.\n\n**판단** — 근거 없는 주장과 만료된 근거가 강조된다는 점을 관찰하세요."
+      },
+      {
+        "type": "visual",
+        "viz": "robustness-model-card-v6",
+        "caption": "라이선스 재사용과 용도 승인은 별개입니다",
+        "body_md": "Adult/WDBC의 교육용 허용 레인과, 권리·임상 금지 레인, 필요한 근거 게이트를 확인합니다.\n\n**[Adult — 교육]** 역사적 한계를 밝힌 교육용 분석만 허용합니다.\n\n**[Adult — 신용 결정]** 개인 권리 결정에 교육 모델 사용을 차단합니다.\n\n**[WDBC — 교육]** 비진단 경고 아래 모델 행동 학습만 허용합니다.\n\n**[WDBC — 임상]** 외부 검증 없는 진단·치료 사용을 차단합니다.\n\n**판단** — CC BY 4.0으로 재사용할 수 있다는 사실은 고위험 권리 결정이나 임상 사용에 적합하다는 뜻이 아닙니다."
+      },
+      {
+        "type": "collapse",
+        "title": "심화 — 전체 AI 시스템 stress",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "prompt, provider model, tool schema, retrieval corpus·embedding·index, routing policy 변경도 고정 eval로 stress test합니다. 금지 행동·fallback·비용·latency·집단 오류가 악화되면 자동 재학습이나 생성 도구가 release를 대신하지 못하며, exception에는 owner·expiry가 필요합니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "<span data-color=\"primary\">**한 줄 정리**</span> — 강건성 보고서는 전체·slice 성능과 아직 재지 않은 조건을 공백으로 남기고, model card는 그 공백까지 포함해 사람이 서명하는 배포 게이트가 됩니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-robustness-model-card-intro",
+    "robustness-model-card-situation",
+    "robustness-model-card-approach",
+    "robustness-model-card-structure",
+    "robustness-model-card-prompt",
+    "ml-15-06-robustness-stress",
+    "robustness-model-card-bridge",
+    "ml-15-06-model-card-gate",
+    "robustness-model-card-reading",
+    "robustness-model-card-pitfalls"
+  ]
+}

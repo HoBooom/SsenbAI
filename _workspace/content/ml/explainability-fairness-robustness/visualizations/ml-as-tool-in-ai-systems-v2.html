@@ -1,0 +1,102 @@
+<!-- DESIGN v3.1 · Source note: Purpose: show that one and the same logistic-regression model becomes a router, scorer, ranker or gate depending on the output shape and on who consumes it, and that each role needs its own fallback. Data: hardcoded fixture, deterministic; no randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>같은 모델이 맡는 네 가지 역할</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16.5px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:8px 10px}
+.cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">역할 분리</div>
+<h1>같은 모델이 맡는 네 가지 역할</h1>
+<div class="steps" id="tabs" role="group" aria-label="같은 모델이 맡는 네 가지 역할 인터랙티브 시각자료"></div>
+<div class="stage"><svg viewBox="0 0 700 186" role="img" aria-label="같은 모델이 맡는 네 가지 역할 인터랙티브 시각자료"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">역할</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">출력 형태</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">실패 시 대체 경로</div><div class="v" id="r2">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>var VIZ_EN_STATES=["router", "scorer", "ranker", "gate"];(function(){
+var NOTES=["같은 모델이 경로 이름 하나를 내면 라우터로 쓰인 것입니다.", "같은 모델이 0에서 1 사이 확률을 내면 점수기로 쓰인 것입니다.", "같은 모델이 후보 정렬 순서를 내면 순위기로 쓰인 것입니다.", "같은 모델이 허용·보류 두 값을 내면 관문으로 쓰인 것입니다."];
+
+var ROLES=[
+ {ko:"라우터",en:"router",q:"다음 단계를 어디로 보낼까",out:"경로 이름 하나",use:"경로 분기 정책",fb:"판단 보류 후 사람 경로"},
+ {ko:"점수기",en:"scorer",q:"이 요청이 얼마나 위험한가",out:"0에서 1 사이 확률",use:"임곗값 정책",fb:"가장 보수적인 임곗값 적용"},
+ {ko:"순위기",en:"ranker",q:"어떤 후보를 먼저 볼까",out:"후보 정렬 순서",use:"상위 k개 선택기",fb:"기본 정렬 규칙으로 복귀"},
+ {ko:"관문",en:"gate",q:"다음 단계를 열어도 되는가",out:"허용·보류 두 값",use:"다음 단계 실행기",fb:"보류를 기본값으로 닫힘"}];
+function bx(x,w,head,sub,col,bold){
+ return '<rect x="'+x+'" y="46" width="'+w+'" height="64" rx="3" fill="var(--viz-paper)" stroke="'+col+'" stroke-width="'+(bold?2.5:1.2)+'"/>'
+  +'<text x="'+(x+w/2)+'" y="72" font-size="12" text-anchor="middle" font-weight="800" fill="var(--viz-ink)">'+head+'</text>'
+  +'<text x="'+(x+w/2)+'" y="93" font-size="11" text-anchor="middle" fill="var(--viz-muted)">'+sub+'</text>';}
+function ar(x1,x2){return '<line x1="'+x1+'" y1="78" x2="'+x2+'" y2="78" stroke="var(--viz-ink)" stroke-width="1.5" marker-end="url(#ah)"/>';}
+function render(k){
+ var s=ROLES[k];
+ var g='<defs><marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="var(--viz-ink)"/></marker></defs>'
+  +'<text x="8" y="24" font-size="12" font-weight="800" fill="var(--viz-primary)">'+s.ko+'('+s.en+') — '+s.q+'</text>'
+  +bx(8,166,"같은 로지스틱 회귀","모델은 바뀌지 않습니다","var(--viz-hairline)",false)
+  +ar(174,190)
+  +bx(192,180,"출력 형태",s.out,"var(--viz-primary)",true)
+  +ar(372,388)
+  +bx(390,182,"소비 주체",s.use,"var(--viz-hairline)",false)
+  +'<rect x="580" y="46" width="112" height="64" rx="3" fill="var(--viz-cream)" stroke="var(--viz-hairline)" stroke-width="1.2"/>'
+  +'<text x="636" y="72" font-size="12" text-anchor="middle" font-weight="800" fill="var(--viz-ink)">역할</text>'
+  +'<text x="636" y="93" font-size="13" text-anchor="middle" font-weight="900" fill="var(--viz-primary)">'+s.ko+'</text>'
+  +'<line x1="572" y1="78" x2="578" y2="78" stroke="var(--viz-hairline)" stroke-width="1"/>'
+  +'<rect x="8" y="126" width="684" height="30" rx="3" fill="var(--viz-accent-soft)"/>'
+  +'<text x="18" y="146" font-size="12" font-weight="800" fill="var(--viz-ink)">실패 시 대체 경로 — '+s.fb+'</text>'
+  +'<text x="8" y="176" font-size="11.5" fill="var(--viz-muted)">역할은 모델 이름이 아니라 출력이 어디에 소비되는지로 정해집니다.</text>';
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("r0").textContent=s.ko+"("+s.en+")";
+ document.getElementById("r1").textContent=s.out;
+ document.getElementById("r2").textContent=s.fb;
+ document.getElementById("story").textContent=NOTES[k];
+}
+var t=document.getElementById("tabs");
+["라우터", "점수기", "순위기", "관문"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
+ b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i);
+  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="ml-as-tool-in-ai-systems-v2-state-1-description">원인: 라우터 조건을 선택했습니다. 화면 변화: 같은 모델이 경로 이름 하나를 내면 라우터로 쓰인 것입니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 라우터 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="ml-as-tool-in-ai-systems-v2-state-2-description">원인: 점수기 조건을 선택했습니다. 화면 변화: 같은 모델이 0에서 1 사이 확률을 내면 점수기로 쓰인 것입니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 점수기 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="ml-as-tool-in-ai-systems-v2-state-3-description">원인: 순위기 조건을 선택했습니다. 화면 변화: 같은 모델이 후보 정렬 순서를 내면 순위기로 쓰인 것입니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 순위기 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="ml-as-tool-in-ai-systems-v2-state-4-description">원인: 관문 조건을 선택했습니다. 화면 변화: 같은 모델이 허용·보류 두 값을 내면 관문으로 쓰인 것입니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 관문 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Four roles one model can play", "states_en": ["router", "scorer", "ranker", "gate"], "learner_strings_en": ["the same logistic regression", "the model does not change", "output shape", "consumer", "role", "fallback when it fails", "router", "scorer", "ranker", "gate", "a single route name", "a probability between 0 and 1", "a candidate ordering", "allow or hold", "The role is set by where the output is consumed, not by the model's name."]}</script>
+<script type="application/json" id="viz-math">{"kind": "diagram", "fixture": {}, "claims": []}</script>
+
+<script>(function(){
+var states=[{"label": "라우터", "description_id": "ml-as-tool-in-ai-systems-v2-state-1-description", "description": "원인: 라우터 조건을 선택했습니다. 화면 변화: 같은 모델이 경로 이름 하나를 내면 라우터로 쓰인 것입니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 라우터 조건의 영향을 확인할 수 있습니다."}, {"label": "점수기", "description_id": "ml-as-tool-in-ai-systems-v2-state-2-description", "description": "원인: 점수기 조건을 선택했습니다. 화면 변화: 같은 모델이 0에서 1 사이 확률을 내면 점수기로 쓰인 것입니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 점수기 조건의 영향을 확인할 수 있습니다."}, {"label": "순위기", "description_id": "ml-as-tool-in-ai-systems-v2-state-3-description", "description": "원인: 순위기 조건을 선택했습니다. 화면 변화: 같은 모델이 후보 정렬 순서를 내면 순위기로 쓰인 것입니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 순위기 조건의 영향을 확인할 수 있습니다."}, {"label": "관문", "description_id": "ml-as-tool-in-ai-systems-v2-state-4-description", "description": "원인: 관문 조건을 선택했습니다. 화면 변화: 같은 모델이 허용·보류 두 값을 내면 관문으로 쓰인 것입니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 관문 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"같은 모델이 맡는 네 가지 역할"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

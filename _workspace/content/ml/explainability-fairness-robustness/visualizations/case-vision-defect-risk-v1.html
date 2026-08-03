@@ -1,0 +1,141 @@
+<!-- DESIGN v3.1 · Source note: Purpose: hold the vision detector output completely fixed across three states and change only the line sensors, so the learner sees that the same detected boxes can mean pass, recheck or stop. Data: units 176/177/178 measured from data/vision_defect_cases.csv with the frozen fused-risk coefficients; deterministic, no randomness. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>같은 검출 결과, 다른 센서</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16.5px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:8px 10px}
+.cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">신호 결합</div>
+<h1>같은 검출 결과, 다른 센서</h1>
+<div class="steps" id="tabs" role="group" aria-label="같은 검출 결과, 다른 센서 인터랙티브 시각자료"></div>
+<div class="stage"><svg viewBox="0 0 700 252" role="img" aria-label="같은 검출 결과, 다른 센서 인터랙티브 시각자료"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">유닛</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">온도 · 진동</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">결합 위험</div><div class="v" id="r2">-</div></div>
+<div class="cell"><div class="k">행동</div><div class="v" id="r3">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>var VIZ_EN_STATES=["pass", "recheck", "stop"];(function(){
+var NOTES=["온도 64.0도·진동 1.10에서 결합 위험 0.120은 재검사 임곗값 0.40보다 낮아 통과합니다.", "온도 68.9도·진동 1.85에서 결합 위험 0.619는 0.40 이상 0.80 미만이라 재검사로 갑니다.", "온도 72.5도·진동 2.60에서 결합 위험 0.927은 정지 임곗값 0.80을 넘어 라인을 세웁니다."];
+
+var UNITS=[
+ {id:"unit_176",temp:"64.0",vib:"1.10",risk:0.120,act:"통과",c:"var(--viz-teal)"},
+ {id:"unit_177",temp:"68.9",vib:"1.85",risk:0.619,act:"재검사",c:"var(--viz-orange)"},
+ {id:"unit_178",temp:"72.5",vib:"2.60",risk:0.927,act:"정지",c:"var(--viz-accent)"}];
+function xs(v){return 150+v*510}
+function frame(x,y,w,h,col,bold){
+ return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="var(--viz-paper)" stroke="'+col+'" stroke-width="'+(bold?2.5:1.2)+'"/>';}
+function label(x,y,t,size,col,weight,anchor){
+ return '<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+col+'" font-weight="'+weight+'" text-anchor="'+(anchor||"start")+'">'+t+'</text>';}
+function arrow(x1,y1,x2,y2){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="var(--viz-ink)" stroke-width="1.5" marker-end="url(#ah)"/>';}
+function render(k){
+ var s=UNITS[k];
+ var g='<defs><marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="var(--viz-ink)"/></marker></defs>'
+  +label(8,20,"세 상태에서 검출 출력은 고정 · 센서만 달라집니다",11.5,"var(--viz-muted)",700)
+  // 비전 검출 출력 — 고정
+  +frame(8,30,168,64,"var(--viz-hairline)",false)
+  +label(16,48,"비전 검출 출력 (고정)",11.5,"var(--viz-ink)",800)
+  +label(16,66,"박스 2 · 최대 신뢰도 0.640",11,"var(--viz-muted)",400)
+  +label(16,84,"결함 면적비 0.0330",11,"var(--viz-muted)",400)
+  // 라인 센서 — 상태마다 달라짐
+  +frame(8,104,168,64,"var(--viz-primary)",true)
+  +label(16,122,"라인 센서 (달라짐)",11.5,"var(--viz-primary-deep)",800)
+  +label(16,140,"온도 "+s.temp+"도",11,"var(--viz-ink)",700)
+  +label(16,158,"진동 "+s.vib,11,"var(--viz-ink)",700)
+  +arrow(176,62,208,88)+arrow(176,136,208,110)
+  // 결합 위험 점수
+  +frame(212,64,150,70,"var(--viz-primary)",false)
+  +label(287,86,"결합 위험 점수",11.5,"var(--viz-ink)",800,"middle")
+  +label(287,116,s.risk.toFixed(3),21,s.c,900,"middle")
+  +label(287,152,"검출만 볼 때 0.593",11,"var(--viz-muted)",700,"middle")
+  +label(287,168,"세 상태 모두 같은 값",10.5,"var(--viz-muted)",400,"middle")
+  +arrow(362,99,394,99)
+  // 정책
+  +frame(398,64,132,70,"var(--viz-hairline)",false)
+  +label(464,86,"위험 임곗값",11.5,"var(--viz-ink)",800,"middle")
+  +label(464,106,"재검사 0.40",11,"var(--viz-muted)",400,"middle")
+  +label(464,124,"정지 0.80",11,"var(--viz-muted)",400,"middle")
+  +arrow(530,99,562,99)
+  // 행동
+  +frame(566,64,126,70,s.c,true)
+  +label(629,90,"행동",11.5,"var(--viz-ink)",800,"middle")
+  +label(629,118,s.act,18,s.c,900,"middle")
+  // 위험 축
+  +label(8,196,"결합 위험",11,"var(--viz-muted)",700)
+  +'<rect x="150" y="186" width="204" height="14" fill="var(--viz-teal)" opacity="0.16"/>'
+  +'<rect x="354" y="186" width="204" height="14" fill="var(--viz-orange)" opacity="0.18"/>'
+  +'<rect x="558" y="186" width="102" height="14" fill="var(--viz-accent)" opacity="0.16"/>'
+  +'<line x1="150" y1="200" x2="660" y2="200" stroke="var(--viz-ink)" stroke-width="1"/>';
+ [0,0.40,0.80,1].forEach(function(v){var x=xs(v);
+  g+='<line x1="'+x+'" y1="200" x2="'+x+'" y2="206" stroke="var(--viz-ink)" stroke-width="1"/>'
+   +label(x,218,v.toFixed(2),10.5,"var(--viz-muted)",400,"middle");});
+ var mx=xs(s.risk);
+ g+='<path d="M'+mx+',179 L'+(mx+7)+',193 L'+mx+',207 L'+(mx-7)+',193 Z" fill="'+s.c+'"/>'
+  +label(mx,174,s.risk.toFixed(3),11.5,s.c,900,"middle")
+  +label(8,240,"검출 출력이 같아도 온도와 진동이 오르면 위험이 0.120에서 0.927까지 벌어집니다.",11.5,"var(--viz-ink-70)",400);
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("r0").textContent=s.id;
+ document.getElementById("r1").textContent=s.temp+"도 · "+s.vib;
+ document.getElementById("r2").textContent=s.risk.toFixed(3);
+ var v=document.getElementById("r3");v.textContent=s.act;v.style.color=s.c;
+ document.getElementById("story").textContent=NOTES[k];
+}
+var t=document.getElementById("tabs");
+["통과", "재검사", "정지"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
+ b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i);
+  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="case-vision-defect-risk-v1-state-1-description">원인: 통과 조건을 선택했습니다. 화면 변화: 온도 64.0도·진동 1.10에서 결합 위험 0.120은 재검사 임곗값 0.40보다 낮아 통과합니다. 판단: 검출 출력이 고정된 채 센서만 달라졌다는 점을 다른 상태와 비교해 확인할 수 있습니다.</p><p class="viz-sr-only" id="case-vision-defect-risk-v1-state-2-description">원인: 재검사 조건을 선택했습니다. 화면 변화: 온도 68.9도·진동 1.85에서 결합 위험 0.619는 0.40 이상 0.80 미만이라 재검사로 갑니다. 판단: 검출 출력이 고정된 채 센서만 달라졌다는 점을 다른 상태와 비교해 확인할 수 있습니다.</p><p class="viz-sr-only" id="case-vision-defect-risk-v1-state-3-description">원인: 정지 조건을 선택했습니다. 화면 변화: 온도 72.5도·진동 2.60에서 결합 위험 0.927은 정지 임곗값 0.80을 넘어 라인을 세웁니다. 판단: 검출 출력이 고정된 채 센서만 달라졌다는 점을 다른 상태와 비교해 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Same detection, different sensors", "states_en": ["pass", "recheck", "stop"], "learner_strings_en": ["vision detector output (fixed)", "line sensors (varying)", "fused risk score", "risk thresholds", "action", "pass", "recheck", "stop", "detector alone 0.593", "same value in all three states", "boxes 2 / max confidence 0.640", "defect area ratio 0.0330"]}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"intercept": -25.6198, "w_boxes": 0.1931, "w_conf": 1.9452, "w_area": 0.0866, "w_temp": 0.3230, "w_vib": 1.1987, "boxes": 2, "conf": 0.640, "area": 0.0330, "temps": [64.0, 68.9, 72.5], "vibs": [1.10, 1.85, 2.60], "recheck_threshold": 0.40, "stop_threshold": 0.80}, "claims": [{"id": "risk-pass", "shown_as": "unit_176의 결합 위험", "js": "VIZMATH.fusedRisk(intercept,w_boxes,w_conf,w_area,w_temp,w_vib,boxes,conf,area,temps[0],vibs[0])", "ref": "float(1/(1+exp(-(intercept + w_boxes*boxes + w_conf*conf + w_area*area + w_temp*temps[0] + w_vib*vibs[0]))))", "value": 0.120, "tol": 5e-4, "in_asset": "0.120"}, {"id": "risk-recheck", "shown_as": "unit_177의 결합 위험", "js": "VIZMATH.fusedRisk(intercept,w_boxes,w_conf,w_area,w_temp,w_vib,boxes,conf,area,temps[1],vibs[1])", "ref": "float(1/(1+exp(-(intercept + w_boxes*boxes + w_conf*conf + w_area*area + w_temp*temps[1] + w_vib*vibs[1]))))", "value": 0.619, "tol": 5e-4, "in_asset": "0.619"}, {"id": "risk-stop", "shown_as": "unit_178의 결합 위험", "js": "VIZMATH.fusedRisk(intercept,w_boxes,w_conf,w_area,w_temp,w_vib,boxes,conf,area,temps[2],vibs[2])", "ref": "float(1/(1+exp(-(intercept + w_boxes*boxes + w_conf*conf + w_area*area + w_temp*temps[2] + w_vib*vibs[2]))))", "value": 0.927, "tol": 5e-4, "in_asset": "0.927"}, {"id": "stop-band-count", "shown_as": "세 유닛 중 정지 대역 수", "js": "VIZMATH.countAtOrAbove([0.120,0.619,0.927], stop_threshold)", "ref": "len([r for r in [0.120,0.619,0.927] if r >= stop_threshold])", "value": 1, "tol": 1e-09, "in_asset": "정지"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function fusedRisk(b,wb,wc,wa,wt,wv,boxes,conf,area,temp,vib){
+ var z=b+wb*boxes+wc*conf+wa*area+wt*temp+wv*vib;
+ return 1/(1+Math.exp(-z));}
+function countAtOrAbove(xs,t){return xs.filter(function(x){return x>=t;}).length;}
+return {fusedRisk:fusedRisk,countAtOrAbove:countAtOrAbove};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "통과", "description_id": "case-vision-defect-risk-v1-state-1-description", "description": "원인: 통과 조건을 선택했습니다. 화면 변화: 온도 64.0도·진동 1.10에서 결합 위험 0.120은 재검사 임곗값 0.40보다 낮아 통과합니다. 판단: 검출 출력이 고정된 채 센서만 달라졌다는 점을 다른 상태와 비교해 확인할 수 있습니다."}, {"label": "재검사", "description_id": "case-vision-defect-risk-v1-state-2-description", "description": "원인: 재검사 조건을 선택했습니다. 화면 변화: 온도 68.9도·진동 1.85에서 결합 위험 0.619는 0.40 이상 0.80 미만이라 재검사로 갑니다. 판단: 검출 출력이 고정된 채 센서만 달라졌다는 점을 다른 상태와 비교해 확인할 수 있습니다."}, {"label": "정지", "description_id": "case-vision-defect-risk-v1-state-3-description", "description": "원인: 정지 조건을 선택했습니다. 화면 변화: 온도 72.5도·진동 2.60에서 결합 위험 0.927은 정지 임곗값 0.80을 넘어 라인을 세웁니다. 판단: 검출 출력이 고정된 채 센서만 달라졌다는 점을 다른 상태와 비교해 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"같은 검출 결과, 다른 센서"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

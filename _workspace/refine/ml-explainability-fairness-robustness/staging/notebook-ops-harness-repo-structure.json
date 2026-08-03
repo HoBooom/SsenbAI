@@ -1,0 +1,229 @@
+[
+  {
+    "id": "nb-ops-harness-repo-structure-intro",
+    "type": "markdown",
+    "source": "## 코드로 확인할 판단\n\n선언 범위 밖 파일이 섞인 변경 요청이 실행 전에 막히는지, 그리고 바뀐 구성요소의 증거가 비었거나 사람 승인이 없을 때 release가 실제로 false가 되는지 확인합니다."
+  },
+  {
+    "id": "ops-harness-repo-structure-situation",
+    "type": "markdown",
+    "source": "## 15.8 실습 — 저장소 규칙이 위반을 실제로 잡아내는지 확인합니다\n\n### 상황 — 자연어 요청 세 건과 출시 후보 하나를 커밋된 기록에서 읽습니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 `harness_change_requests.csv`의 변경 요청 3건·파일 7줄, 둘째 셀은 `harness_release_manifest.csv`의 시스템 구성요소 9줄입니다. 두 파일 모두 교육용 감사 fixture이며 특정 조직의 실제 저장소 기록이 아닙니다. |\n| **실행 경계** | 외부 다운로드·네트워크 없이 커밋된 CSV와 코드 안 정책 상수, STATIC 출력만 사용합니다. 범위 판정과 gate 판정은 사람 승인을 대신하지 않습니다. |\n\n### 데이터 미리보기 — 변경 요청 전체 7행\n\n코드가 `data/harness_change_requests.csv`에서 읽는 표입니다. 파일이 5행보다 작지 않으므로 전체 행을 그대로 표시합니다.\n\n| request_id | declared_scope | changed_path |\n|---|---|---|\n| REQ-101 | features | features/imputation.py |\n| REQ-101 | features | contracts/data_schema.json |\n| REQ-102 | ai_system | ai_system/prompt.md |\n| REQ-102 | ai_system | ai_system/retrieval_snapshot.json |\n| REQ-102 | ai_system | models/model_config.yaml |\n| REQ-103 | policy | serving/routing_policy.yaml |\n| REQ-103 | policy | evaluation/slices.yaml |\n\n### 데이터 미리보기 — 출시 manifest 전체 9행\n\n코드가 `data/harness_release_manifest.csv`에서 읽는 표입니다.\n\n| component | champion_version | candidate_version | rerun_eval | eval_status |\n|---|---|---|---|---|\n| provider_model | pm-2026-04 | pm-2026-04 | forbidden_actions | not_required |\n| prompt | prompt-7 | prompt-8 | forbidden_actions | pass |\n| tool_schema | tools-3 | tools-3 | tool_contract | not_required |\n| corpus_snapshot | corpus-2026-07-24 | corpus-2026-07-31 | retrieval_recall | pass |\n| embedding_model | emb-2 | emb-2 | index_parity | not_required |\n| vector_index | idx-114 | idx-118 | index_parity | skipped |\n| routing_ml | router-12 | router-13 | slice_guardrail | fail |\n| eval_cases | cases-9 | cases-9 | eval_regression | not_required |\n| guardrail_policy | guard-5 | guard-5 | forbidden_actions | not_required |\n\n**요청** — 선언 범위 밖 파일이 섞인 요청을 실행 전에 찾아내고, 바뀐 구성요소마다 증거가 실제로 통과했는지와 사람 승인 여부를 같은 판정에서 확인합니다."
+  },
+  {
+    "id": "ops-harness-repo-structure-approach",
+    "type": "markdown",
+    "source": "### 후보와 판단\n\n제안 설명을 읽고 사람이 눈으로 판단하는 방식은 요청이 늘어나면 무너집니다. 대신 허용 접두사와 필수 테스트를 정책 상수로 고정해 두고, 관측된 변경 파일만 파일에서 읽어 대조합니다. 범위 판정과 증거 판정을 한 숫자로 합치지 않고 각각 독립적으로 남깁니다."
+  },
+  {
+    "id": "ops-harness-repo-structure-structure",
+    "type": "markdown",
+    "source": "### 구조\n\n`정책 상수 → CSV 로딩·스키마 검사 → 요청별 범위 판정` 뒤 `manifest 로딩 → champion·candidate 비교 → 미충족 평가 → 독립 gate → release·해시`로 이어집니다.\n\n실제 코드 진입점은 `data/harness_change_requests.csv`와 `data/harness_release_manifest.csv`입니다. `pd.read_csv` 직후 열 순서·결측·문자열 dtype과 허용된 범위·상태 이름을 검사한 다음에만 판정으로 넘어갑니다."
+  },
+  {
+    "id": "ops-harness-repo-structure-prompt",
+    "type": "markdown",
+    "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> `data/harness_change_requests.csv`부터 읽어서 요청별로 선언 범위 밖 파일이 있는지 찍어줘. 범위별 허용 접두사랑 다시 돌릴 테스트는 코드 안 정책에 두고, 범위 밖이 하나라도 있으면 runner 실행 불가로 표시해줘. 그다음 `data/harness_release_manifest.csv`로 champion과 candidate가 다른 줄만 골라서 그 줄의 평가가 실제로 pass인지 보고, skipped는 pass로 세지 말고 사람 승인까지 별도 gate로 묶어줘.\n\n### 하네스 — ops-harness-change-gate\n\n```markdown\n# ops-harness-change-gate.md\n## 상황\n첫 셀은 `data/harness_change_requests.csv`의 변경 요청 3건·파일 7줄, 둘째 셀은 `data/harness_release_manifest.csv`의 구성요소 9줄입니다.\n## 계약\n허용 접두사·필수 테스트 목록·통과 상태 이름·사람 승인 값은 코드 안 정책 상수로 고정하고, 관측된 변경 파일과 구성요소 버전만 CSV에서 읽습니다.\n## 요구\n두 CSV 각각 파일 존재·정확한 열 순서·결측·문자열 dtype·허용된 상태값을 계산 전에 검사합니다.\n요청별 선언 범위·파일 수·범위 밖 파일·다시 실행할 테스트·runner 실행 가능 여부, 그리고 바뀐 구성요소·다시 실행할 평가·미충족 평가·failed 목록·release 여부·manifest SHA-256을 출력합니다.\n## 출력\n요청별 범위 판정 표와 구성요소별 재실행 판정 표를 함께 남깁니다.\n## 금지\n범위 밖 파일을 설명이 그럴듯하다는 이유로 통과시키거나, `skipped`·`fail`을 pass로 세거나, 사람 승인 없이 release를 여는 경로를 만들지 않습니다.\n```\n\n**아래 셀** — 요청 3건의 변경 파일이 선언한 범위 안에 있는지 판정합니다."
+  },
+  {
+    "id": "ml-15-08-change-scope-gate",
+    "type": "code",
+    "intentional_error": false,
+    "learning_objective": "선언 범위 밖 파일이 있는 변경 요청을 실행 전에 찾아냅니다",
+    "implementations": [
+      {
+        "stack": "pandas",
+        "role": "practice",
+        "variants": {
+          "easy": {
+            "full_solution": "# 제안서가 선언한 범위 밖 파일이 섞여 있는지 커밋된 요청 기록에서 직접 확인합니다.\n# 범위 안이라는 판정은 후보 자격일 뿐이며 사람 승인과 evidence를 대신하지 않습니다.\nfrom pathlib import Path\n\nimport pandas as pd\n\nSCOPE_POLICY = {\n    \"features\": {\n        \"allowed_prefixes\": (\"features/\", \"contracts/\"),\n        \"required_tests\": (\"test_no_leakage\", \"test_schema_contract\", \"test_pipeline_parity\"),\n    },\n    \"ai_system\": {\n        \"allowed_prefixes\": (\"ai_system/\",),\n        \"required_tests\": (\"test_retrieval_recall\", \"test_forbidden_actions\", \"test_cost_regression\"),\n    },\n    \"policy\": {\n        \"allowed_prefixes\": (\"serving/\", \"evaluation/\"),\n        \"required_tests\": (\"test_capacity\", \"test_slice_guardrail\", \"test_eval_regression\"),\n    },\n}\n\ndata_path = Path(\"data/harness_change_requests.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path)\nrequired_columns = [\"request_id\", \"declared_scope\", \"changed_path\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame.isna().any().any():\n    raise ValueError(\"change request CSV contains missing values\")\nif not all(frame[column].map(type).eq(str).all() for column in required_columns):\n    raise TypeError(\"all change request columns must be strings\")\nunknown_scopes = sorted(set(frame[\"declared_scope\"]) - set(SCOPE_POLICY))\nif unknown_scopes:\n    raise ValueError(f\"unknown declared scope: {unknown_scopes}\")\n\n\ndef review(request_frame):\n    scope = request_frame[\"declared_scope\"].iloc[0]\n    policy = SCOPE_POLICY[scope]\n    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if not path.startswith(policy[\"allowed_prefixes\"])\n    ]\n    return scope, out_of_scope, policy[\"required_tests\"]\n\n\nblocked = []\nfor request_id, request_frame in frame.groupby(\"request_id\", sort=True):\n    scope, out_of_scope, required_tests = review(request_frame)\n    if out_of_scope:\n        blocked.append(request_id)\n    print(\"request:\", request_id, \"scope:\", scope, \"files:\", len(request_frame))\n    print(\"  out of scope:\", out_of_scope)\n    print(\"  required tests:\", list(required_tests))\n    print(\"  runner may execute:\", not out_of_scope)\nprint(\"blocked requests:\", blocked)\nprint(\"scope check is candidacy only; evidence and human approval still required\")",
+            "slots": [
+              {
+                "id": "s1",
+                "answer": "data_path = Path(\"data/harness_change_requests.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path)\nrequired_columns = [\"request_id\", \"declared_scope\", \"changed_path\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame.isna().any().any():\n    raise ValueError(\"change request CSV contains missing values\")\nif not all(frame[column].map(type).eq(str).all() for column in required_columns):\n    raise TypeError(\"all change request columns must be strings\")\nunknown_scopes = sorted(set(frame[\"declared_scope\"]) - set(SCOPE_POLICY))\nif unknown_scopes:\n    raise ValueError(f\"unknown declared scope: {unknown_scopes}\")"
+              },
+              {
+                "id": "s2",
+                "answer": "def review(request_frame):\n    scope = request_frame[\"declared_scope\"].iloc[0]\n    policy = SCOPE_POLICY[scope]\n    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if not path.startswith(policy[\"allowed_prefixes\"])\n    ]\n    return scope, out_of_scope, policy[\"required_tests\"]"
+              },
+              {
+                "id": "s3",
+                "answer": "blocked = []\nfor request_id, request_frame in frame.groupby(\"request_id\", sort=True):\n    scope, out_of_scope, required_tests = review(request_frame)\n    if out_of_scope:\n        blocked.append(request_id)\n    print(\"request:\", request_id, \"scope:\", scope, \"files:\", len(request_frame))\n    print(\"  out of scope:\", out_of_scope)\n    print(\"  required tests:\", list(required_tests))\n    print(\"  runner may execute:\", not out_of_scope)\nprint(\"blocked requests:\", blocked)\nprint(\"scope check is candidacy only; evidence and human approval still required\")"
+              }
+            ],
+            "block_split": {
+              "blocks": [
+                "data_path = Path(\"data/harness_change_requests.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path)\nrequired_columns = [\"request_id\", \"declared_scope\", \"changed_path\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame.isna().any().any():\n    raise ValueError(\"change request CSV contains missing values\")\nif not all(frame[column].map(type).eq(str).all() for column in required_columns):\n    raise TypeError(\"all change request columns must be strings\")\nunknown_scopes = sorted(set(frame[\"declared_scope\"]) - set(SCOPE_POLICY))\nif unknown_scopes:\n    raise ValueError(f\"unknown declared scope: {unknown_scopes}\")",
+                "def review(request_frame):\n    scope = request_frame[\"declared_scope\"].iloc[0]\n    policy = SCOPE_POLICY[scope]\n    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if not path.startswith(policy[\"allowed_prefixes\"])\n    ]\n    return scope, out_of_scope, policy[\"required_tests\"]",
+                "blocked = []\nfor request_id, request_frame in frame.groupby(\"request_id\", sort=True):\n    scope, out_of_scope, required_tests = review(request_frame)\n    if out_of_scope:\n        blocked.append(request_id)\n    print(\"request:\", request_id, \"scope:\", scope, \"files:\", len(request_frame))\n    print(\"  out of scope:\", out_of_scope)\n    print(\"  required tests:\", list(required_tests))\n    print(\"  runner may execute:\", not out_of_scope)\nprint(\"blocked requests:\", blocked)\nprint(\"scope check is candidacy only; evidence and human approval still required\")"
+              ]
+            },
+            "static_output": "request: REQ-101 scope: features files: 2\n  out of scope: []\n  required tests: ['test_no_leakage', 'test_schema_contract', 'test_pipeline_parity']\n  runner may execute: True\nrequest: REQ-102 scope: ai_system files: 3\n  out of scope: ['models/model_config.yaml']\n  required tests: ['test_retrieval_recall', 'test_forbidden_actions', 'test_cost_regression']\n  runner may execute: False\nrequest: REQ-103 scope: policy files: 2\n  out of scope: []\n  required tests: ['test_capacity', 'test_slice_guardrail', 'test_eval_regression']\n  runner may execute: True\nblocked requests: ['REQ-102']\nscope check is candidacy only; evidence and human approval still required",
+            "reveal_on_complete": true,
+            "hints": [
+              "허용 접두사와 필수 테스트는 코드 안 정책에 두고 변경 파일만 CSV에서 읽습니다. 범위 밖 파일이 하나라도 있으면 runner 실행 불가로 판정합니다."
+            ],
+            "outputs": [
+              {
+                "type": "stream",
+                "text": "request: REQ-101 scope: features files: 2\n  out of scope: []\n  required tests: ['test_no_leakage', 'test_schema_contract', 'test_pipeline_parity']\n  runner may execute: True\nrequest: REQ-102 scope: ai_system files: 3\n  out of scope: ['models/model_config.yaml']\n  required tests: ['test_retrieval_recall', 'test_forbidden_actions', 'test_cost_regression']\n  runner may execute: False\nrequest: REQ-103 scope: policy files: 2\n  out of scope: []\n  required tests: ['test_capacity', 'test_slice_guardrail', 'test_eval_regression']\n  runner may execute: True\nblocked requests: ['REQ-102']\nscope check is candidacy only; evidence and human approval still required\n"
+              },
+              {
+                "type": "table",
+                "columns": [
+                  "request_id",
+                  "declared_scope",
+                  "files",
+                  "out_of_scope",
+                  "runner_may_execute"
+                ],
+                "rows": [
+                  [
+                    "REQ-101",
+                    "features",
+                    2,
+                    0,
+                    true
+                  ],
+                  [
+                    "REQ-102",
+                    "ai_system",
+                    3,
+                    1,
+                    false
+                  ],
+                  [
+                    "REQ-103",
+                    "policy",
+                    2,
+                    0,
+                    true
+                  ]
+                ],
+                "dtypes": [
+                  "object",
+                  "object",
+                  "int64",
+                  "int64",
+                  "bool"
+                ],
+                "caption": "REQ-102만 선언 범위 밖 파일 1개 때문에 실행 전에 막힙니다. 나머지 두 건은 후보 자격을 얻을 뿐 승인된 것은 아닙니다."
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "ops-harness-repo-structure-bridge",
+    "type": "markdown",
+    "source": "### 두 번째 확인으로 이어가기\n\n첫 셀은 “이 변경을 실행해도 되는가”까지만 답합니다. 범위 안이라는 판정은 후보 자격이지 출시 허가가 아니므로, 실행 뒤에 남은 증거를 다시 판정해야 합니다.\n\n두 번째 셀은 변경 요청 파일 대신 출시 후보의 구성요소 버전을 담은 `data/harness_release_manifest.csv`를 읽으므로 첫 셀의 `frame` 상태를 암묵적으로 이어받지 않습니다.\n\n**아래 셀** — 바뀐 구성요소마다 대응 평가가 통과했는지와 사람 승인 여부를 묶어 release와 해시를 계산합니다."
+  },
+  {
+    "id": "ml-15-08-release-manifest-gate",
+    "type": "code",
+    "intentional_error": false,
+    "learning_objective": "바뀐 구성요소의 증거와 사람 승인을 독립 gate로 판정합니다",
+    "implementations": [
+      {
+        "stack": "pandas",
+        "role": "practice",
+        "variants": {
+          "easy": {
+            "full_solution": "# 바뀐 구성요소마다 다시 실행해야 할 평가가 실제로 통과했는지 manifest에서 판정합니다.\n# skipped는 pass가 아니며 사람 승인이 비어 있으면 다른 gate가 통과해도 release는 false입니다.\nimport hashlib\nimport json\nfrom pathlib import Path\n\nimport pandas as pd\n\nRELEASE_POLICY = {\n    \"human_approval\": False,\n    \"passing_status\": \"pass\",\n}\n\ndata_path = Path(\"data/harness_release_manifest.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path)\nrequired_columns = [\n    \"component\", \"champion_version\", \"candidate_version\", \"rerun_eval\", \"eval_status\",\n]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame.isna().any().any():\n    raise ValueError(\"release manifest CSV contains missing values\")\nif not all(frame[column].map(type).eq(str).all() for column in required_columns):\n    raise TypeError(\"all manifest columns must be strings\")\nallowed_status = {\"pass\", \"fail\", \"skipped\", \"not_required\"}\nunknown_status = sorted(set(frame[\"eval_status\"]) - allowed_status)\nif unknown_status:\n    raise ValueError(f\"unknown eval status: {unknown_status}\")\n\nchanged = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]\nunmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status != RELEASE_POLICY[\"passing_status\"]\n]\nchecks = {\n    \"changed_components_evaluated\": not unmet,\n    \"human_approval\": RELEASE_POLICY[\"human_approval\"],\n}\ncanonical = json.dumps(\n    {\n        \"manifest\": frame.to_dict(orient=\"records\"),\n        \"changed\": changed[\"component\"].tolist(),\n        \"unmet\": unmet,\n        \"checks\": checks,\n    },\n    sort_keys=True, separators=(\",\", \":\"),\n)\nprint(\"changed components:\", changed[\"component\"].tolist())\nprint(\"evaluations to rerun:\", sorted(set(changed[\"rerun_eval\"])))\nprint(\"unmet evaluations:\", unmet)\nprint(\"checks:\", checks)\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])\nprint(\"release_allowed:\", all(checks.values()))\nprint(\"manifest sha256:\", hashlib.sha256(canonical.encode()).hexdigest())",
+            "slots": [
+              {
+                "id": "s1",
+                "answer": "data_path = Path(\"data/harness_release_manifest.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path)\nrequired_columns = [\n    \"component\", \"champion_version\", \"candidate_version\", \"rerun_eval\", \"eval_status\",\n]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame.isna().any().any():\n    raise ValueError(\"release manifest CSV contains missing values\")\nif not all(frame[column].map(type).eq(str).all() for column in required_columns):\n    raise TypeError(\"all manifest columns must be strings\")\nallowed_status = {\"pass\", \"fail\", \"skipped\", \"not_required\"}\nunknown_status = sorted(set(frame[\"eval_status\"]) - allowed_status)\nif unknown_status:\n    raise ValueError(f\"unknown eval status: {unknown_status}\")"
+              },
+              {
+                "id": "s2",
+                "answer": "changed = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]\nunmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status != RELEASE_POLICY[\"passing_status\"]\n]\nchecks = {\n    \"changed_components_evaluated\": not unmet,\n    \"human_approval\": RELEASE_POLICY[\"human_approval\"],\n}\ncanonical = json.dumps(\n    {\n        \"manifest\": frame.to_dict(orient=\"records\"),\n        \"changed\": changed[\"component\"].tolist(),\n        \"unmet\": unmet,\n        \"checks\": checks,\n    },\n    sort_keys=True, separators=(\",\", \":\"),\n)"
+              },
+              {
+                "id": "s3",
+                "answer": "print(\"changed components:\", changed[\"component\"].tolist())\nprint(\"evaluations to rerun:\", sorted(set(changed[\"rerun_eval\"])))\nprint(\"unmet evaluations:\", unmet)\nprint(\"checks:\", checks)\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])\nprint(\"release_allowed:\", all(checks.values()))\nprint(\"manifest sha256:\", hashlib.sha256(canonical.encode()).hexdigest())"
+              }
+            ],
+            "block_split": {
+              "blocks": [
+                "data_path = Path(\"data/harness_release_manifest.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path)\nrequired_columns = [\n    \"component\", \"champion_version\", \"candidate_version\", \"rerun_eval\", \"eval_status\",\n]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame.isna().any().any():\n    raise ValueError(\"release manifest CSV contains missing values\")\nif not all(frame[column].map(type).eq(str).all() for column in required_columns):\n    raise TypeError(\"all manifest columns must be strings\")\nallowed_status = {\"pass\", \"fail\", \"skipped\", \"not_required\"}\nunknown_status = sorted(set(frame[\"eval_status\"]) - allowed_status)\nif unknown_status:\n    raise ValueError(f\"unknown eval status: {unknown_status}\")",
+                "changed = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]\nunmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status != RELEASE_POLICY[\"passing_status\"]\n]\nchecks = {\n    \"changed_components_evaluated\": not unmet,\n    \"human_approval\": RELEASE_POLICY[\"human_approval\"],\n}\ncanonical = json.dumps(\n    {\n        \"manifest\": frame.to_dict(orient=\"records\"),\n        \"changed\": changed[\"component\"].tolist(),\n        \"unmet\": unmet,\n        \"checks\": checks,\n    },\n    sort_keys=True, separators=(\",\", \":\"),\n)",
+                "print(\"changed components:\", changed[\"component\"].tolist())\nprint(\"evaluations to rerun:\", sorted(set(changed[\"rerun_eval\"])))\nprint(\"unmet evaluations:\", unmet)\nprint(\"checks:\", checks)\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])\nprint(\"release_allowed:\", all(checks.values()))\nprint(\"manifest sha256:\", hashlib.sha256(canonical.encode()).hexdigest())"
+              ]
+            },
+            "static_output": "changed components: ['prompt', 'corpus_snapshot', 'vector_index', 'routing_ml']\nevaluations to rerun: ['forbidden_actions', 'index_parity', 'retrieval_recall', 'slice_guardrail']\nunmet evaluations: ['index_parity(skipped)', 'slice_guardrail(fail)']\nchecks: {'changed_components_evaluated': False, 'human_approval': False}\nfailed: ['changed_components_evaluated', 'human_approval']\nrelease_allowed: False\nmanifest sha256: 96c4c387d6f707a807b77f0e1366b501a94b2ddbaab953ac887578bb124bba6b",
+            "reveal_on_complete": true,
+            "hints": [
+              "champion과 candidate가 다른 줄만 골라 그 줄의 평가 상태가 정확히 `pass`인지 봅니다. `skipped`는 통과가 아니며 사람 승인은 별도 gate로 남깁니다."
+            ],
+            "outputs": [
+              {
+                "type": "stream",
+                "text": "changed components: ['prompt', 'corpus_snapshot', 'vector_index', 'routing_ml']\nevaluations to rerun: ['forbidden_actions', 'index_parity', 'retrieval_recall', 'slice_guardrail']\nunmet evaluations: ['index_parity(skipped)', 'slice_guardrail(fail)']\nchecks: {'changed_components_evaluated': False, 'human_approval': False}\nfailed: ['changed_components_evaluated', 'human_approval']\nrelease_allowed: False\nmanifest sha256: 96c4c387d6f707a807b77f0e1366b501a94b2ddbaab953ac887578bb124bba6b\n"
+              },
+              {
+                "type": "table",
+                "columns": [
+                  "component",
+                  "changed",
+                  "rerun_eval",
+                  "eval_status",
+                  "counts_as_pass"
+                ],
+                "rows": [
+                  [
+                    "prompt",
+                    true,
+                    "forbidden_actions",
+                    "pass",
+                    true
+                  ],
+                  [
+                    "corpus_snapshot",
+                    true,
+                    "retrieval_recall",
+                    "pass",
+                    true
+                  ],
+                  [
+                    "vector_index",
+                    true,
+                    "index_parity",
+                    "skipped",
+                    false
+                  ],
+                  [
+                    "routing_ml",
+                    true,
+                    "slice_guardrail",
+                    "fail",
+                    false
+                  ]
+                ],
+                "dtypes": [
+                  "object",
+                  "bool",
+                  "object",
+                  "object",
+                  "bool"
+                ],
+                "caption": "바뀐 구성요소 4개 중 2개의 증거가 미충족입니다. 여기에 사람 승인 False가 더해져 release는 열리지 않습니다."
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "ops-harness-repo-structure-reading",
+    "type": "markdown",
+    "source": "### 읽는 법 — 범위 판정과 증거 판정을 따로 봅니다\n\n**데이터를 읽을 때 먼저 볼 곳**\n\n```python\ndata_path = Path(\"data/harness_change_requests.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path)\n```\n\n- **확인** — 파일을 읽은 직후 열 순서·결측·dtype과 허용된 범위 이름을 검사해야, 뒤의 판정이 그럴듯해 보여도 잘못된 입력을 승인하는 일을 피할 수 있습니다.\n\n```text\nrequest: REQ-102 scope: ai_system files: 3\n  out of scope: ['models/model_config.yaml']\n  runner may execute: False\nblocked requests: ['REQ-102']\n```\n\nREQ-102는 파일 3개 중 1개가 선언 범위 밖이라 평가를 돌리기 전에 막힙니다. 범위 안이라는 판정은 후보 자격일 뿐이며 마지막 줄이 그 점을 다시 말합니다.\n\n```python\nchanged = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]\nunmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status != RELEASE_POLICY[\"passing_status\"]\n]\n```\n\n```text\nchanged components: ['prompt', 'corpus_snapshot', 'vector_index', 'routing_ml']\nunmet evaluations: ['index_parity(skipped)', 'slice_guardrail(fail)']\nfailed: ['changed_components_evaluated', 'human_approval']\nrelease_allowed: False\n```\n\n바뀐 구성요소는 4개이고 그중 2개의 평가가 미충족입니다. `skipped`가 `pass`와 다르게 세어지므로 아직 재지 않은 조건이 통과로 둔갑하지 않습니다. `failed`에 두 항목이 남았다는 것은 증거 부족과 사람 승인 부재가 서로를 상쇄하지 않는 별개의 gate라는 뜻입니다."
+  },
+  {
+    "id": "ops-harness-repo-structure-pitfalls",
+    "type": "markdown",
+    "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 범위 판정을 승인으로 오해 | `if not out_of_scope: deploy()` | 후보 자격을 배포 허가로 바꿔 사람 승인이 사라집니다 |\n| `skipped`를 통과로 셈 | `status != \"fail\"` | 아직 재지 않은 조건이 증거 있는 통과로 둔갑합니다 |\n| gate를 평균으로 합산 | `release = mean(checks.values()) > 0.5` | 치명적 실패 하나를 다른 통과가 지웁니다 |\n| 바뀐 줄만 보고 나머지를 잊음 | `frame = changed` | 그대로인 구성요소의 지난 증거가 유효한지 확인할 근거가 사라집니다 |\n| 허용 접두사를 CSV로 옮김 | `policy = pd.read_csv(...)` | 정책이 데이터처럼 조용히 바뀌어 무엇을 강제했는지 추적할 수 없습니다 |\n"
+  }
+]

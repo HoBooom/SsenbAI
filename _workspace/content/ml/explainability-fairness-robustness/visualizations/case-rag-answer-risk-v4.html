@@ -1,0 +1,131 @@
+<!-- DESIGN v3.1 · Source note: Purpose: map each component of one RAG release bundle onto the measurements it invalidates, so the learner stops treating re-evaluation as one undivided button. Data: the six measurements are the measured outputs of the two 15.11 practice cells over data/rag_retrieval_eval.csv and data/rag_answer_gate.csv; the component-to-measurement mapping is structural. Deterministic, no randomness, no model call. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>무엇이 바뀌면 어떤 측정값이 무효가 되는가</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16.5px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:8px 10px}
+.cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">버전 묶음</div>
+<h1>무엇이 바뀌면 어떤 측정값이 무효가 되는가</h1>
+<div class="steps" id="tabs" role="group" aria-label="무엇이 바뀌면 어떤 측정값이 무효가 되는가 인터랙티브 시각자료"></div>
+<div class="stage"><svg viewBox="0 0 700 322" role="img" aria-label="무엇이 바뀌면 어떤 측정값이 무효가 되는가 인터랙티브 시각자료"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">바뀐 구성요소</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">무효가 된 측정값</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">그대로 쓸 수 있는 값</div><div class="v" id="r2">-</div></div>
+<div class="cell"><div class="k">필요한 작업</div><div class="v" id="r3">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>var VIZ_EN_STATES=["corpus and permissions", "embedding model", "reranker", "prompt", "abstention policy"];(function(){
+var PARTS=[
+ {ko:"제공자 모델",tag:""},
+ {ko:"프롬프트",tag:""},
+ {ko:"도구 스키마",tag:""},
+ {ko:"문서 snapshot",tag:""},
+ {ko:"권한 snapshot",tag:"RAG 추가"},
+ {ko:"임베딩 모델",tag:""},
+ {ko:"벡터 색인",tag:""},
+ {ko:"재정렬기",tag:"RAG 추가"},
+ {ko:"라우터·위험 ML",tag:""},
+ {ko:"평가 질문 세트",tag:""},
+ {ko:"보류 정책",tag:"15.8 guardrail_policy"}];
+var MEAS=["recall@5 bm25 0.517","recall@5 dense 0.817","recall@5 dense_rerank 0.883","한국어·영어 격차 0.163","자동 답변 24 / 60","자동 답변 중 위험 4건","임곗값 보류 15건 · 불변식 21건"];
+var CASES=[
+ {label:"문서·권한 갱신",changed:[3,4,6],dead:[0,1,2,3,4,5,6],work:"자료 재수집 + 두 셀",
+  note:"문서 snapshot과 권한 snapshot이 바뀌면 벡터 색인도 다시 만들어야 하므로 세 줄이 함께 강조됩니다. 순위도 권한 판정도 다시 정해져 일곱 측정값이 모두 무효가 됩니다. 무효 7개 · 유효 0개입니다."},
+ {label:"임베딩 모델 교체",changed:[5,6],dead:[1,2,3,4,5,6],work:"자료 재수집 + 두 셀",
+  note:"임베딩을 바꾸고 벡터 색인을 다시 만들지 않으면 검색 자체가 성립하지 않습니다. 단어 일치만 쓰는 bm25 값 하나만 살아남습니다. 무효 6개 · 유효 1개입니다."},
+ {label:"reranker 교체",changed:[7],dead:[2,3,4,5,6],work:"자료 재수집 + 두 셀",
+  note:"재정렬 단계만 바뀌므로 bm25와 dense의 recall@5는 그대로지만, 답변 관문은 dense_rerank 순위를 입력으로 쓰므로 다시 셉니다. 무효 5개 · 유효 2개입니다."},
+ {label:"프롬프트 변경",changed:[1],dead:[4,5,6],work:"답변 자료 재수집 + 둘째 셀",
+  note:"검색은 한 건도 다시 하지 않아도 되지만, 생성이 만드는 문장 수와 뒷받침 문장 수가 달라지므로 답변 자료를 새로 모아 다시 셉니다. 무효 3개 · 유효 4개입니다."},
+ {label:"보류 정책 변경",changed:[10],dead:[4,5,6],work:"같은 자료로 둘째 셀만",
+  note:"근거 충실성 기준을 0.80에서 0.70으로 내리면 답변은 한 글자도 달라지지 않습니다. 무효가 되는 값은 프롬프트 변경과 같은 셋이지만, 새 자료를 모을 필요 없이 같은 표를 다시 세기만 하면 됩니다. 무효 3개 · 유효 4개입니다."}];
+function render(k){
+ var s=CASES[k];
+ var g='<text x="8" y="20" font-size="11.5" font-weight="700" fill="var(--viz-muted)">출시 묶음 열한 구성요소</text>';
+ var y=30;
+ for(var i=0;i<PARTS.length;i++){
+  var on=s.changed.indexOf(i)>=0;
+  g+='<rect x="8" y="'+y+'" width="230" height="22" rx="3" fill="'+(on?"var(--viz-accent-soft)":"var(--viz-paper)")+'" stroke="'+(on?"var(--viz-accent)":"var(--viz-hairline)")+'" stroke-width="'+(on?2:1)+'"/>'
+   +'<text x="16" y="'+(y+15)+'" font-size="11" font-weight="'+(on?"900":"600")+'" fill="'+(on?"var(--viz-accent)":"var(--viz-muted)")+'">'+PARTS[i].ko+'</text>';
+  if(PARTS[i].tag){g+='<text x="231" y="'+(y+15)+'" text-anchor="end" font-size="9" font-weight="700" fill="var(--viz-primary)">'+PARTS[i].tag+'</text>';}
+  y+=22;
+ }
+ g+='<text x="256" y="20" font-size="11.5" font-weight="700" fill="var(--viz-muted)">앞의 두 실습 셀이 실제로 잰 일곱 측정값 — 이번에 바뀐 구성요소만 왼쪽에 강조했습니다</text>';
+ y=30;
+ for(var j=0;j<MEAS.length;j++){
+  var dead=s.dead.indexOf(j)>=0;
+  var col=dead?"var(--viz-accent)":"var(--viz-teal)";
+  g+='<rect x="256" y="'+y+'" width="436" height="28" rx="3" fill="var(--viz-paper)" stroke="'+col+'" stroke-width="1.4"/>'
+   +'<text x="268" y="'+(y+18)+'" font-size="11" font-weight="700" fill="var(--viz-ink)">'+MEAS[j]+'</text>'
+   +'<text x="682" y="'+(y+18)+'" font-size="11" text-anchor="end" font-weight="900" fill="'+col+'">'+(dead?"다시 측정":"그대로 유효")+'</text>';
+  y+=31;
+ }
+ g+='<rect x="256" y="250" width="436" height="24" rx="3" fill="var(--viz-cream)" stroke="var(--viz-hairline)"/>'
+  +'<text x="268" y="266" font-size="11" font-weight="800" fill="var(--viz-ink)">무효 '+s.dead.length+'개 · 유효 '+(MEAS.length-s.dead.length)+'개 — 필요한 작업: '+s.work+'</text>'
+  +'<text x="8" y="292" font-size="11" font-weight="700" fill="var(--viz-ink-70)">열한 줄 중 아홉 줄은 15.8의 목록서 그대로이고, 권한 snapshot과 재정렬기 두 줄이 RAG에서 더 붙습니다.</text>'
+  +'<text x="8" y="312" font-size="11" fill="var(--viz-muted)">검색 쪽 값과 생성 쪽 값은 서로 다른 구성요소에 묶여 있어 한 번에 함께 무효가 되지 않습니다.</text>';
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("r0").textContent=s.changed.length+"개";
+ var e1=document.getElementById("r1");e1.textContent=s.dead.length+"개";e1.style.color="var(--viz-accent)";
+ var e2=document.getElementById("r2");e2.textContent=(MEAS.length-s.dead.length)+"개";e2.style.color="var(--viz-teal)";
+ document.getElementById("r3").textContent=s.work;
+ document.getElementById("story").textContent=s.note;
+}
+var t=document.getElementById("tabs");
+["문서·권한 갱신","임베딩 모델 교체","reranker 교체","프롬프트 변경","보류 정책 변경"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
+ b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i);
+  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});
+render(0);})();</script>
+<script type="application/json" id="viz-language-en">{"title_en": "Which measurement dies when which component changes", "states_en": ["corpus and permissions", "embedding model", "reranker", "prompt", "abstention policy"], "learner_strings_en": ["provider model", "prompt", "tool schema", "corpus snapshot", "permission snapshot", "embedding model", "vector index", "reranker", "router / risk ML", "evaluation query set", "abstention policy", "added for RAG", "re-measure", "still valid", "work needed"]}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"measurements": 7, "dead_counts": [7, 6, 5, 3, 3], "shared_with_ch8": 9, "rag_added": 2}, "claims": [{"id": "valid-after-corpus", "shown_as": "문서·권한 갱신 뒤 그대로 쓸 수 있는 측정값 수", "js": "VIZMATH.valid(measurements, dead_counts[0])", "ref": "measurements - dead_counts[0]", "value": 0, "tol": 1e-09, "in_asset": "무효 7개 · 유효 0개"}, {"id": "valid-after-embedding", "shown_as": "임베딩 교체 뒤 그대로 쓸 수 있는 측정값 수", "js": "VIZMATH.valid(measurements, dead_counts[1])", "ref": "measurements - dead_counts[1]", "value": 1, "tol": 1e-09, "in_asset": "무효 6개 · 유효 1개"}, {"id": "valid-after-reranker", "shown_as": "reranker 교체 뒤 그대로 쓸 수 있는 측정값 수", "js": "VIZMATH.valid(measurements, dead_counts[2])", "ref": "measurements - dead_counts[2]", "value": 2, "tol": 1e-09, "in_asset": "무효 5개 · 유효 2개"}, {"id": "valid-after-prompt", "shown_as": "프롬프트 변경 뒤 그대로 쓸 수 있는 측정값 수", "js": "VIZMATH.valid(measurements, dead_counts[3])", "ref": "measurements - dead_counts[3]", "value": 4, "tol": 1e-09, "in_asset": "무효 3개 · 유효 4개"}, {"id": "valid-after-abstention-policy", "shown_as": "보류 정책 변경 뒤 그대로 쓸 수 있는 측정값 수", "js": "VIZMATH.valid(measurements, dead_counts[4])", "ref": "measurements - dead_counts[4]", "value": 4, "tol": 1e-09, "in_asset": "무효 3개 · 유효 4개"}, {"id": "parts-total", "shown_as": "출시 묶음 구성요소 수", "js": "VIZMATH.total(shared_with_ch8, rag_added)", "ref": "shared_with_ch8 + rag_added", "value": 11, "tol": 1e-09, "in_asset": "출시 묶음 열한 구성요소"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function valid(total,dead){return total-dead;}
+function total(a,b){return a+b;}
+return {valid:valid,total:total};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+<div id="viz-state-descriptions"><p class="viz-sr-only" id="case-rag-answer-risk-v4-state-1-description">원인: 문서·권한 갱신 조건을 선택했습니다. 화면 변화: 문서와 권한 snapshot이 바뀌어 일곱 측정값이 모두 무효가 됩니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 문서·권한 갱신 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="case-rag-answer-risk-v4-state-2-description">원인: 임베딩 모델 교체 조건을 선택했습니다. 화면 변화: 임베딩과 벡터 색인이 바뀌어 bm25 값 하나만 남습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 임베딩 모델 교체 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="case-rag-answer-risk-v4-state-3-description">원인: reranker 교체 조건을 선택했습니다. 화면 변화: 재정렬만 바뀌어 bm25와 dense의 recall@5는 그대로입니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 reranker 교체 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="case-rag-answer-risk-v4-state-4-description">원인: 프롬프트 변경 조건을 선택했습니다. 화면 변화: 검색 값 넷은 그대로이고 생성 쪽 값 셋만 자료를 새로 모아 다시 셉니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 프롬프트 변경 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="case-rag-answer-risk-v4-state-5-description">원인: 보류 정책 변경 조건을 선택했습니다. 화면 변화: 같은 자료를 그대로 두고 둘째 셀만 다시 계산합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 보류 정책 변경 조건의 영향을 확인할 수 있습니다.</p></div>
+<script>(function(){
+var states=[{"label": "문서·권한 갱신", "description_id": "case-rag-answer-risk-v4-state-1-description", "description": "원인: 문서·권한 갱신 조건을 선택했습니다. 화면 변화: 문서와 권한 snapshot이 바뀌어 일곱 측정값이 모두 무효가 됩니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 문서·권한 갱신 조건의 영향을 확인할 수 있습니다."}, {"label": "임베딩 모델 교체", "description_id": "case-rag-answer-risk-v4-state-2-description", "description": "원인: 임베딩 모델 교체 조건을 선택했습니다. 화면 변화: 임베딩과 벡터 색인이 바뀌어 bm25 값 하나만 남습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 임베딩 모델 교체 조건의 영향을 확인할 수 있습니다."}, {"label": "reranker 교체", "description_id": "case-rag-answer-risk-v4-state-3-description", "description": "원인: reranker 교체 조건을 선택했습니다. 화면 변화: 재정렬만 바뀌어 bm25와 dense의 recall@5는 그대로입니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 reranker 교체 조건의 영향을 확인할 수 있습니다."}, {"label": "프롬프트 변경", "description_id": "case-rag-answer-risk-v4-state-4-description", "description": "원인: 프롬프트 변경 조건을 선택했습니다. 화면 변화: 검색 값 넷은 그대로이고 생성 쪽 값 셋만 자료를 새로 모아 다시 셉니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 프롬프트 변경 조건의 영향을 확인할 수 있습니다."}, {"label": "보류 정책 변경", "description_id": "case-rag-answer-risk-v4-state-5-description", "description": "원인: 보류 정책 변경 조건을 선택했습니다. 화면 변화: 같은 자료를 그대로 두고 둘째 셀만 다시 계산합니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 보류 정책 변경 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"무엇이 바뀌면 어떤 측정값이 무효가 되는가"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

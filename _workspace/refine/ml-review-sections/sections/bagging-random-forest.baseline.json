@@ -1,0 +1,310 @@
+{
+  "id": "forest-model-review",
+  "title": "포레스트 모델 심의 — 성능·지연·메모리",
+  "body": {
+    "katex": true,
+    "citations": [
+      "scikit-learn-model-persistence",
+      "uci-wdbc",
+      "uci-adult"
+    ],
+    "flow": [
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 노트북에서 가장 높은 점수를 낸 포레스트 후보를 골랐습니다. 이제 “배포해도 됩니까”라는 질문이 옵니다. 점수 하나로는 답할 수 없습니다. 이 절은 그 질문에 답하기 위해 **무엇을 묶어서 심의하는지**를 다룹니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 승인 단위에는 데이터 snapshot, schema, split, 전처리, forest 설정, threshold, 환경, 평가표, serving 계약, monitor와 rollback이 함께 들어갑니다."
+      },
+      {
+        "type": "text",
+        "body_md": "이전 절들에서 포레스트를 구성하고(bootstrap·feature subsampling), 평가하고(OOB·held-out), 진단하는(오류 상관·중요도) 방법을 배웠습니다. 이 절은 그 결과들을 **하나의 승인 서류로 묶는** 마지막 단계입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "이 절이 서는 자리는 마지막 **배포 판단**입니다."
+      },
+      {
+        "type": "collapse",
+        "title": "쉽게 풀어보기 — 배깅(bagging)·랜덤포레스트는 실제 문제 어디에 끼워 넣나요",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "이 절은 아래 네 단계 중 **4단계 배포 시 고려할 점** 전체입니다 — 앞 세 단계의 결과가 여기서 하나의 승인 서류로 모입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "**실제 사용 흐름** — 이 모델을 배운 뒤 실제 문제 어디에 끼워 넣는지 네 단계로 확인합니다.\n\n1. **어떤 상황, 어떤 문제인가** — 단일 트리가 흔들릴 때 여러 트리의 평균·투표로 안정적인 표형 기준 모델을 만들 때 씁니다.\n2. **데이터 전처리** — 행 독립성, 누수 없는 split, 범주 처리, 결측 정책, bootstrap이 깨뜨릴 수 있는 group 구조를 확인합니다.\n3. **모델 파이프라인** — bagging·random forest 후보를 OOB와 validation으로 비교하고 오류 상관·importance·slice 성능을 봅니다.\n4. **배포 시 고려할 점** — 트리 수와 모델 크기, inference latency, importance 과신, 데이터 drift 뒤 OOB 착시를 점검합니다.\n\n절 안의 시각자료와 코드 실습은 이 네 단계 중 어느 판단을 보여 주는지 연결해 읽습니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 심의 대상은 모델 객체 하나가 아니라 전체 계약입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "노트북에서 높은 점수를 얻은 estimator만 저장하면, 학습 시 열 순서·결측 처리·범주 규칙이 serving에서 달라질 수 있습니다."
+      },
+      {
+        "type": "text",
+        "body_md": "전처리와 모델을 **하나의 pipeline artifact**로 묶고, 입력 schema와 버전을 별도 manifest에 고정합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-08-06-artifact-lineage",
+        "caption": "",
+        "body_md": "아홉 단계가 두 줄로 놓입니다 — 윗줄이 원천→검증→분할→전처리→forest, 아랫줄이 threshold→패키징→서빙→모니터링이고, 줄이 바뀌는 자리(forest와 threshold 사이)에는 화살표가 없습니다. 상태 버튼으로 고를 수 있는 것은 `분할`·`forest`·`서빙` 세 단계뿐이며, 고른 단계가 주황으로 칠해지고 아래에 그 단계의 입력·출력·게이트가 한 줄로 펼쳐집니다. 맨 아래 문장이 한 단계만 바뀌어도 하류 버전이 올라가고 재검사가 필요하다는 규칙을 적어 둡니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 데이터 맥락과 사용 금지를 먼저 적습니다"
+      },
+      {
+        "type": "text",
+        "body_md": "- **WDBC** — 1993년에 공개된 유방 종괴 세침흡인 이미지 유래 특징 데이터로, UCI에서 CC BY 4.0으로 제공됩니다. 교육용 이진 분류에는 유용하지만 실제 의료 진단·치료 결정을 승인하는 증거가 아닙니다.\n- **Adult** — 1994년 Census 추출물로 48,842행과 14개 특징을 가진 CC BY 4.0 자료이며 결측값이 있습니다. 2026년 소득·고용 구조를 대표하지 않습니다."
+      },
+      {
+        "type": "collapse",
+        "title": "쉽게 풀어보기 — WDBC·Adult는 라이선스가 허용하는데 왜 쓰면 안 되나요",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "라이선스는 **저작권상 재사용해도 되는가**만 답합니다. “이 데이터로 만든 모델이 그 판단에 쓰일 만큼 대표성이 있는가”는 전혀 다른 질문이고, 라이선스는 그 질문에 답하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "WDBC에는 임상 대표성, 측정 장비 변화, 외부기관 검증, 규제 검토가 빠져 있습니다. Adult에는 민감 속성과 역사적 불평등이 포함될 수 있습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "그래서 채용·대출·복지 같은 개인 권리 판단에는 교육 모델을 배포하지 않습니다."
+          }
+        ]
+      },
+      {
+        "type": "visual",
+        "viz": "ml-08-06-dataset-cards",
+        "caption": "",
+        "body_md": "연도·타깃·행·결측·허용·금지 여섯 줄짜리 카드이고 `금지` 줄만 주황으로 강조됩니다. `WDBC` 상태는 1993년·569행·결측 없음에 금지가 “임상 진단 / 치료”, `Adult` 상태는 1994년 인구조사 추출·48842행·결측 있음에 금지가 “채용 / 대출 / 복지 결정”입니다. 두 카드 모두 CC BY 4.0인데 금지 줄이 따로 적혀 있다는 것이 이 자료의 요점입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 평가표는 평균과 실패 slice를 함께 보여 줍니다"
+      },
+      {
+        "type": "text",
+        "body_md": "분류 심의에는 primary metric, confusion matrix, calibration, threshold별 비용, seed 반복 범위를 둡니다. label imbalance가 크면 accuracy만으로 승인하지 않습니다. group·time split과 **entity overlap 0 증거**도 평가표의 일부입니다."
+      },
+      {
+        "type": "collapse",
+        "title": "쉽게 풀어보기 — 전체 점수가 좋은데 왜 slice별 오류를 따로 보나요",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "전체 점수가 좋아도 특정 기관·장비·연령대·결측 패턴에서 오류가 커질 수 있습니다. 그 집단이 전체의 3%라면, 그 안에서 크게 틀려도 전체 평균은 거의 움직이지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "각 slice의 support가 작다면 점수를 숨기지 말고 불확실 구간과 “판단 보류”를 표시합니다. 고위험 slice는 수동 검토나 적용 제외 정책으로 연결합니다."
+          }
+        ]
+      },
+      {
+        "type": "visual",
+        "viz": "ml-08-06-review-dashboard",
+        "caption": "",
+        "body_md": "한 화면에 세 가지가 함께 있습니다 — 왼쪽 confusion 행렬, 가운데 신뢰도(reliability) 곡선(모델 곡선과 회색 이상 대각선), 오른쪽 slice s0·s1·s2 정확도 막대입니다. 상태 버튼이 바꾸는 것은 threshold 하나뿐이라, 0.50에서 0.70으로 옮기면 confusion이 FN 6·FP 8에서 FN 11·FP 2로 이동합니다. slice 막대는 0.90·0.86·0.74로 두 상태에서 그대로이고 s2만 주황인 채 남습니다 — threshold를 조이는 것으로는 이 slice가 나아지지 않는다는 뜻입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### 지연은 tree 수와 방문 node의 누적입니다"
+      },
+      {
+        "type": "text",
+        "body_md": "Random Forest 추론은 여러 tree를 지나 결과를 평균합니다. 대체로 tree 수가 많고 경로가 깊을수록 비교 연산과 메모리 접근이 늘지만, **실제 latency는 CPU·배치 크기·runtime·동시성에 따라 달라집니다.**"
+      },
+      {
+        "type": "text",
+        "body_md": "그래서 구조 수치만으로 밀리초를 꾸며 내지 않습니다."
+      },
+      {
+        "type": "collapse",
+        "title": "쉽게 풀어보기 — 포레스트 추론 지연(latency)은 구체적으로 무엇을 어떻게 재나요",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "- **온라인 단건 요청** — p50뿐 아니라 p95·p99와 cold start를 측정합니다.\n- **batch 추론** — rows/s와 peak memory를 측정합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "측정은 목표 배포 환경의 **고정 fixture·고정 thread·warm-up 규칙**으로 반복합니다. 조건이 다르면 같은 모델도 다른 숫자가 나오기 때문입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "평균 점수가 근소하면 작은 포레스트가 더 나은 제품 선택일 수 있습니다."
+          }
+        ]
+      },
+      {
+        "type": "visual",
+        "viz": "ml-08-06-accuracy-latency-pareto",
+        "caption": "",
+        "body_md": "가로축이 실측 p95 지연(ms), 세로축이 held-out 정확도인 산점도이고 후보 A·B·C·D 네 점이 놓입니다 — A는 12ms에 0.844, D는 70ms에 0.867입니다. 세로 점선 `예산`이 상태 버튼으로 40ms와 80ms 자리로 옮겨지고, 예산 안쪽 점은 파랗게 바깥쪽 점은 주황으로 바뀝니다. 40ms 예산에서는 가장 정확한 D가 떨어져 나가고 C까지만 남는다는 점을 확인합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 메모리는 총 node와 자료형·직렬화에 좌우됩니다"
+      },
+      {
+        "type": "text",
+        "body_md": "tree마다 threshold, feature index, child pointer, leaf value를 저장하므로 **총 node 수**는 artifact와 resident memory의 유용한 proxy입니다. 하지만 실제 byte는 library version·dtype·압축·loader에 따라 달라지므로, 파일 크기와 process RSS를 목표 환경에서 직접 측정합니다."
+      },
+      {
+        "type": "collapse",
+        "title": "쉽게 풀어보기 — 총 node 수를 줄인 뒤에 왜 다시 검증해야 하나요",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "깊이 제한, `min_samples_leaf`, tree 수 감소로 node를 줄일 수 있습니다. 그런데 사라지는 node는 대개 **표본이 적은 잎**입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "그 잎이 담당하던 희귀 사례가 갈 곳을 잃으면 특정 집단의 오류가 늘어날 수 있습니다. 전체 점수는 거의 그대로인데 소수 집단만 나빠지는 형태로 나타납니다."
+          },
+          {
+            "type": "text",
+            "body_md": "그래서 모델을 줄인 뒤에는 전체·slice metric과 calibration을 다시 검증합니다."
+          }
+        ]
+      },
+      {
+        "type": "visual",
+        "viz": "ml-08-06-tree-memory-blocks",
+        "caption": "",
+        "body_md": "위쪽 다섯 칸이 node 하나가 저장하는 항목(threshold·특징 idx·left·right·잎 값)이고, 그 아래 줄에 트리 수와 전체 node 수, 그리고 `파일+RSS: 실측` 칸이 나란히 놓입니다. 상태 버튼은 포레스트 크기 둘을 오갑니다 — `작은 forest`는 트리 30개에 node 660, `큰 forest`는 트리 120개에 node 5838입니다. 트리가 4배인데 node는 8배가 넘는다는 점, 그리고 실제 바이트 자리가 계산이 아니라 “실측”으로 비워져 있다는 점을 확인합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "### serving 계약은 입력 오류를 예측 전에 차단합니다"
+      },
+      {
+        "type": "text",
+        "body_md": "열 이름·순서·dtype·단위·범주 집합·결측 정책·최대 batch를 schema로 검증합니다. 누락 열을 0으로 조용히 채우거나 새 범주를 임의 정수로 바꾸면 **학습 의미가 깨집니다.** 실패는 명시적 오류나 검토 큐로 보내고 입력을 원본과 함께 추적합니다."
+      },
+      {
+        "type": "visual",
+        "viz": "ml-08-06-request-schema-gate",
+        "caption": "",
+        "body_md": "`요청` → `검증기` → 마지막 칸으로 이어지는 한 줄 흐름입니다. `정상 요청` 상태에서만 마지막 칸이 `forest`가 되고 판정이 `PASS -> forest`, 경로가 `predict_proba`입니다. 나머지 세 상태에서는 마지막 칸이 `오류+큐`로 바뀌고 판정이 각각 `REJECT E101`(f3 없음)·`REJECT E102`(학습에 없던 범주 'zz')·`REJECT E103`(키가 m이 아니라 cm)이며 경로는 모두 `검토 큐`입니다. 잘못된 요청이 forest 칸까지 가지 않는다는 점을 확인합니다."
+      },
+      {
+        "type": "text",
+        "body_md": "### 배포는 shadow·canary·rollback 순서로 좁혀 갑니다"
+      },
+      {
+        "type": "text",
+        "body_md": "1. **shadow** — 실제 트래픽을 복제해 응답 분포와 자원 사용을 비교합니다. 결과는 사용자에게 나가지 않습니다.\n2. **canary** — 작은 비율의 실제 요청에만 적용하고 오류율을 봅니다.\n3. **rollback** — 승인된 이전 artifact와 전환 조건을 **배포 전에** 준비합니다.\n\noffline 통과 직후 전 트래픽을 바꾸지 않습니다."
+      },
+      {
+        "type": "collapse",
+        "title": "쉽게 풀어보기 — threshold나 입력 데이터가 바뀌면 왜 다시 심의하나요",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "forest가 그대로여도 threshold를 옮기면 positive rate가 바뀝니다. 더 많이 잡으면 놓치는 사례는 줄고 잘못 잡는 사례는 늘어나며, 그 비용은 집단마다 다르게 나타납니다."
+          },
+          {
+            "type": "text",
+            "body_md": "그래서 threshold는 모델 artifact와 함께 versioning하고 별도 변경 심의를 거칩니다. 예측 확률, 최종 판정, model version, schema version을 감사 가능한 형태로 남깁니다."
+          },
+          {
+            "type": "text",
+            "body_md": "alert는 owner, 임계값, 최소 지속 시간, 대응 절차와 연결합니다. 연결되지 않은 alert는 곧 무시됩니다."
+          },
+          {
+            "type": "text",
+            "body_md": "- **입력 문제면** pipeline을 고칩니다.\n- **label 정의 변화면** annotation 계약을 갱신합니다.\n- **실제 concept drift면** 새 시간 split으로 재학습·재심의합니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "### 모니터링은 label 전후를 나눕니다"
+      },
+      {
+        "type": "text",
+        "body_md": "- **정답이 오기 전** — schema 오류, 결측률, 범주 출현, 특징·확률 분포, latency, memory, abstain rate를 봅니다.\n- **label이 도착한 뒤** — 전체·slice metric, calibration, confusion cost를 계산합니다.\n- **주의** — 단순 분포 이동은 성능 저하의 증거가 아니므로 재학습을 자동 실행하지 않습니다."
+      },
+      {
+        "type": "collapse",
+        "title": "쉽게 풀어보기 — thread·직렬화·버전은 왜 심의 항목인가요",
+        "default_open": false,
+        "blocks": [
+          {
+            "type": "text",
+            "body_md": "`n_jobs=1`은 교육 artifact의 재현성과 자원 예측을 단순화합니다. thread 수가 달라지면 실행 시간뿐 아니라 자원 경합도 달라지기 때문입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "운영에서 병렬화를 켠다면 worker 수와 BLAS thread까지 예산화하고 부하 시험을 다시 수행합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "직렬화 파일은 신뢰한 경로에서만 로드하고 library version 호환성을 잠급니다. 모델 파일은 데이터가 아니라 **실행되는 코드에 가깝기** 때문입니다."
+          },
+          {
+            "type": "text",
+            "body_md": "발행 게이트는 artifact hash, dependency lock, seed, thread, exact stdout, warning 0, schema fixture, benchmark trace를 검증합니다."
+          },
+          {
+            "type": "text",
+            "body_md": "model card에 자동 채워진 값과 reviewer 판단을 분리하고, **사람 승인 없이는** `approved`나 `published`로 전환하지 않습니다."
+          },
+          {
+            "type": "text",
+            "body_md": "변경 시 영향받은 gate만 재실행하되 최종 E2E smoke는 항상 수행합니다."
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "body_md": "<br>\n\n---\n\n<br>"
+      },
+      {
+        "type": "text",
+        "body_md": "> <span data-color=\"emphasis\">**한 줄 정리**</span> — 포레스트 모델 승인은 예측 점수뿐 아니라 데이터 적합성·slice 위험·실측 지연·실측 메모리·schema·배포·모니터링·rollback을 하나의 재현 가능한 증거 묶음으로 심의하는 일입니다."
+      },
+      {
+        "type": "text",
+        "body_md": "이것으로 배깅(bagging)과 랜덤포레스트 장을 마칩니다. 여기서 만든 포레스트는 이후 **부스팅 계열**과 비교할 때 표형 데이터의 든든한 기준 모델이 됩니다."
+      }
+    ]
+  },
+  "binds_cells": [
+    "nb-forest-model-review-intro",
+    "nb-forest-model-review-approach",
+    "nb-forest-model-review-structure",
+    "nb-forest-model-review-prompt",
+    "ml-08-06-capacity-review",
+    "nb-forest-model-review-bridge",
+    "ml-08-06-serving-contract",
+    "nb-forest-model-review-reading",
+    "nb-forest-model-review-pitfalls"
+  ]
+}

@@ -21,7 +21,7 @@
           },
           {
             "type": "text",
-            "body_md": "고객 네 명의 이탈 위험을 한 번에 맞히려 했는데 두 명은 계속 낮게, 두 명은 계속 높게 예측했다고 생각해 봅니다. 배깅은 서로 독립적인 트리의 평균으로 흔들림을 줄이지만, boosting은 바로 그 **남은 실수**를 다음 트리의 학습 신호로 넘깁니다. 그래서 각 트리는 독립된 최종 답이 아니라 현재 예측을 고치는 짧은 메시지입니다.\n\n이 차이를 먼저 잡아야 뒤에서 배우는 gain, leaf 확장, 조기 정지가 한 흐름으로 이어집니다. GBDT가 표 데이터의 비선형 관계와 특징 상호작용을 잘 포착하더라도, 순차 학습 비용과 많은 트리의 서빙 지연까지 함께 심의해야 한다는 점도 출발점에서 기억합니다."
+            "body_md": "고객 네 명의 이탈 위험을 한 번에 맞히려 했는데 두 명은 계속 낮게, 두 명은 계속 높게 예측했다고 생각해 봅니다. 배깅은 서로 독립적인 트리의 평균으로 흔들림을 줄이지만, boosting은 바로 그 **남은 실수**를 다음 트리의 학습 신호로 넘깁니다. 그래서 각 트리는 독립된 최종 답이 아니라 현재 예측을 고치는 짧은 메시지입니다.\n\n이 차이를 먼저 잡아야 뒤에서 배우는 gain, leaf 확장, 조기 정지가 한 흐름으로 이어집니다. GBDT가 표 데이터의 비선형 관계와 특징 상호작용을 잘 포착하더라도, 순차 학습 비용과 많은 트리의 서빙 지연까지 함께 따져야 한다는 점도 출발점에서 기억합니다."
           },
           {
             "type": "visual",
@@ -115,7 +115,7 @@
             "blocks": [
               {
                 "type": "text",
-                "body_md": "이 장의 목적은 GBDT 계열의 이름을 외우는 것이 아니라 **학습 신호부터 운영 증거까지 하나의 판단 사슬**로 연결하는 것입니다. ① 잔차와 gradient로 수정 원리를 잡고, ② XGBoost의 gain·정규화·결측 경로를 계산한 뒤, ③ LightGBM의 leaf-wise·histogram과 ④ CatBoost의 ordered statistic으로 서로 다른 설계를 비교합니다. 이어서 ⑤ 학습률·조기 정지로 선택 규칙을 세우고, ⑥ calibration·오류 slice로 모델 이름 밖의 품질을 심의하며, ⑦ artifact·monitoring·rollback으로 서비스를 닫습니다."
+                "body_md": "이 장의 목적은 GBDT 계열의 이름을 외우는 것이 아니라 **학습 신호부터 운영 증거까지 하나의 판단 사슬**로 연결하는 것입니다. ① 잔차와 gradient로 수정 원리를 잡고, ② XGBoost의 gain·정규화·결측 경로를 계산한 뒤, ③ LightGBM의 leaf-wise·histogram과 ④ CatBoost의 ordered statistic으로 서로 다른 설계를 비교합니다. 이어서 ⑤ 학습률·조기 정지로 선택 규칙을 세우고, ⑥ calibration·오류 slice로 모델 이름 밖의 품질을 점검하며, ⑦ artifact·monitoring·rollback으로 서비스를 닫습니다."
               },
               {
                 "type": "text",
@@ -167,7 +167,7 @@
           },
           {
             "type": "text",
-            "body_md": "훈련표에서 고객 두세 명만 정확히 맞히는 새 가지가 생겼다고 생각해 봅니다. 훈련 손실은 줄지만 그 규칙이 다음 달 고객에게도 반복된다는 보장은 없습니다. XGBoost는 자식 leaf 점수에서 부모 점수와 새 분할 비용 $\\gamma$를 빼서, **복잡도 값을 치르고도 남는 순이득**이 양수인지 묻습니다. 앞 절에서 배운 수정 방향을 이제 어떤 가지에 담을지 심의하는 단계입니다."
+            "body_md": "훈련표에서 고객 두세 명만 정확히 맞히는 새 가지가 생겼다고 생각해 봅니다. 훈련 손실은 줄지만 그 규칙이 다음 달 고객에게도 반복된다는 보장은 없습니다. XGBoost는 자식 leaf 점수에서 부모 점수와 새 분할 비용 $\\gamma$를 빼서, **복잡도 값을 치르고도 남는 순이득**이 양수인지 묻습니다. 앞 절에서 배운 수정 방향을 이제 어떤 가지에 담을지 판단하는 단계입니다."
           },
           {
             "type": "visual",
@@ -501,7 +501,7 @@
             "blocks": [
               {
                 "type": "text",
-                "body_md": "순열은 seed와 함께 보존하고, 시간 데이터라면 무작위 순열이 미래 정보를 과거로 옮기지 않는지 먼저 심의합니다. 이 절의 접두사 계산은 ordered statistic의 동기를 보여 주는 fixture이며 CatBoost 전체 CTR·ordered boosting 구현이나 성능 결과가 아닙니다. 실제 비교 전에는 mapping hash, unknown rate, category cardinality, 조합 support와 라이브러리 버전을 기록합니다."
+                "body_md": "순열은 seed와 함께 보존하고, 시간 데이터라면 무작위 순열이 미래 정보를 과거로 옮기지 않는지 먼저 확인합니다. 이 절의 접두사 계산은 ordered statistic의 동기를 보여 주는 fixture이며 CatBoost 전체 CTR·ordered boosting 구현이나 성능 결과가 아닙니다. 실제 비교 전에는 mapping hash, unknown rate, category cardinality, 조합 support와 라이브러리 버전을 기록합니다."
               },
               {
                 "type": "text",
@@ -627,7 +627,7 @@
             "blocks": [
               {
                 "type": "text",
-                "body_md": "교차검증을 쓸 때도 각 fold 안에서 전처리·early stopping을 독립적으로 수행하고 best iteration의 분포를 기록합니다. 최종 재학습에서 어느 iteration을 사용할지 정하는 규칙은 test를 보기 전에 고정합니다. UCI Iranian Churn은 처음 9개월 특징과 12개월 말 라벨 사이에 10~12개월 planning gap이 있으므로, 무작위 split이 아니라 실제 점수화 시점과 cohort 중복 가능성을 먼저 심의합니다."
+                "body_md": "교차검증을 쓸 때도 각 fold 안에서 전처리·early stopping을 독립적으로 수행하고 best iteration의 분포를 기록합니다. 최종 재학습에서 어느 iteration을 사용할지 정하는 규칙은 test를 보기 전에 고정합니다. UCI Iranian Churn은 처음 9개월 특징과 12개월 말 라벨 사이에 10~12개월 planning gap이 있으므로, 무작위 split이 아니라 실제 점수화 시점과 cohort 중복 가능성을 먼저 확인합니다."
               },
               {
                 "type": "text",
@@ -671,7 +671,7 @@
           },
           {
             "type": "text",
-            "body_md": "### 이름이 아니라 공통 심의 표로 비교합니다"
+            "body_md": "### 이름이 아니라 공통 검토 표로 비교합니다"
           },
           {
             "type": "text",
@@ -680,8 +680,8 @@
           {
             "type": "visual",
             "viz": "ml-09-06-common-review-grid",
-            "body_md": "이 그림은 설계 차이와 실험 조건 차이를 분리해 이해시킵니다. 세 후보와 다섯 심의 축(data·metric·compute·artifact·risk), 통과 증거 위치를 고정한 채 심의 축을 선택하면 후보별 공식 계약·실측 필드·반려 사유가 바뀝니다. 특정 라이브러리의 장점은 공통 split·budget 안에서 실측되어야 비교 증거가 된다는 점을 관찰하세요.",
-            "caption": "세 후보 × 다섯 심의 축 격자"
+            "body_md": "이 그림은 설계 차이와 실험 조건 차이를 분리해 이해시킵니다. 세 후보와 다섯 검토 축(data·metric·compute·artifact·risk), 통과 증거 위치를 고정한 채 검토 축을 선택하면 후보별 공식 계약·실측 필드·반려 사유가 바뀝니다. 특정 라이브러리의 장점은 공통 split·budget 안에서 실측되어야 비교 증거가 된다는 점을 관찰하세요.",
+            "caption": "세 후보 × 다섯 검토 축 격자"
           },
           {
             "type": "text",
@@ -741,7 +741,7 @@
           },
           {
             "type": "collapse",
-            "title": "가중치·calibrator·민감 속성 심의",
+            "title": "가중치 변경이 보정·임곗값에 미치는 영향과 민감 속성 검토",
             "blocks": [
               {
                 "type": "text",
@@ -760,7 +760,7 @@
           },
           {
             "type": "text",
-            "body_md": "오른쪽에서는 12개 확률을 세 reliability bin으로 묶어 평균 예측·관측률·Brier를 표와 그래프로 읽습니다. 이어서 UCI 실제 age·complains 열과 저자 fixture score를 분리한 채 네 slice의 support·recall·FPR을 계산합니다.\n\n> **한 줄 정리** — 모델 비교는 최고 점수 한 칸이 아니라 공통 조건, 확률 신뢰도, 행동 threshold, 집단별 오류를 함께 통과하는 심의입니다."
+            "body_md": "오른쪽에서는 12개 확률을 세 reliability bin으로 묶어 평균 예측·관측률·Brier를 표와 그래프로 읽습니다. 이어서 UCI 실제 age·complains 열과 저자 fixture score를 분리한 채 네 slice의 support·recall·FPR을 계산합니다.\n\n> **한 줄 정리** — 모델 비교는 최고 점수 한 칸이 아니라 공통 조건, 확률 신뢰도, 행동 threshold, 집단별 오류를 함께 통과하는 검토입니다."
           }
         ]
       },
@@ -779,95 +779,95 @@
     },
     {
       "id": "churn-e2e-review",
-      "title": "이탈 예측 종단 심의 — artifact에서 serving까지",
+      "title": "실전 사례 — 이탈 예측을 학습부터 서빙까지 잇기",
       "body": {
         "katex": true,
         "flow": [
           {
             "type": "text",
-            "body_md": "> <span data-color=\"emphasis\">**어디에 쓰이나요?**</span> — 노트북에서 잘 나오던 이탈 확률을 실제 서비스로 옮기며 입력 열, 모델 버전, threshold, 감시와 rollback을 빠짐없이 묶을 때 씁니다.\n>\n> <span data-color=\"emphasis\">**TL;DR**</span> — 재현 가능한 배포물은 모델 파일 하나가 아니라 데이터 시점부터 승인 증거까지 이어진 bundle이며, 승격과 롤백도 같은 단위로 수행합니다."
+            "body_md": "> <span data-color=\"emphasis\">**이런 상황입니다**</span> — 통신사 리텐션 팀이 다음 달에 연락할 고객을 고르려 합니다. 노트북에서 뽑은 이탈 확률은 쓸 만했고, 이제 이 모델을 매일 아침 점수를 내는 서비스로 옮겨야 합니다.\n>\n> 손에 있는 것은 학습이 끝난 모델 파일 하나와 그것을 만든 노트북뿐입니다. 서비스의 확률이 노트북과 조금이라도 달라지면 엉뚱한 고객에게 혜택이 나가고 정말 떠날 고객은 목록에서 빠지는데, 무엇이 달라졌는지 되짚을 수 없다면 되돌릴 수도 없습니다."
           },
           {
             "type": "text",
-            "body_md": "### 재현 가능한 서비스는 증거 사슬입니다"
+            "body_md": "### 모델 파일 하나로는 같은 결정을 재현할 수 없습니다"
           },
           {
             "type": "text",
-            "body_md": "노트북의 모델 파일만 서버에 복사했는데 확률이 달라졌다고 생각해 봅니다. 원인은 feature 순서, mapping, framework version, calibrator나 threshold 중 하나일 수 있습니다. 원천 snapshot, 관측·라벨 창, 제외 열, dtype, 모델, 응답 schema와 승인 증거가 함께 있어야 같은 서비스를 재현할 수 있습니다. 모델 bytes만 같다는 사실은 의사결정까지 같다는 보장이 아닙니다."
+            "body_md": "모델 파일만 서버에 복사했는데 같은 고객의 확률이 노트북과 다르게 나왔다고 해 봅니다. 원인 후보는 특징 열의 순서, 라이브러리 버전, 확률을 실제 비율에 맞게 다듬는 보정기(calibrator), 연락 여부를 가르는 임곗값(threshold) 정도입니다. 그런데 모델 파일만 봐서는 이 가운데 무엇인지 가릴 수 없습니다. 파일에 그 이력이 없기 때문입니다.\n\n그래서 배포 단위를 파일 하나가 아니라, 아래 일곱 구성요소에 함께 버전을 매긴 **배포 묶음(bundle)** 으로 잡습니다. 모델 bytes만 같다는 사실은 의사결정까지 같다는 보장이 아닙니다."
           },
           {
             "type": "visual",
             "viz": "ml-09-07-evidence-chain",
-            "body_md": "이 그림은 model artifact 하나와 재현 가능한 서비스 bundle의 차이를 이해시킵니다. 일곱 노드(data snapshot→…→approval)와 각 version·hash·owner·created_at 필드를 고정한 채 노드를 선택하면 입력·출력·검증 증거·롤백 대상이 바뀝니다. threshold나 feature 순서만 달라도 같은 model bytes가 다른 의사결정을 낸다는 점을 관찰하세요.",
+            "body_md": "이 그림은 모델 파일 하나와 배포 묶음의 차이를 보여 줍니다. 데이터·특징·모델+보정기·임곗값·서빙 스키마·monitoring·승인 일곱 노드의 구성과 담당자(`o:`), 여섯 해시(`sha:`)는 세 상태에서 모두 같습니다. `모델 파일`·`전체 bundle`·`임곗값 변경` 세 상태 버튼은 연결선의 강조와 버전 표기를 바꿉니다. `임곗값 변경`에서 모델 해시 `sha:9f3a`는 그대로인 채 임곗값 노드만 `v3`에서 `v3->v4`로 오르고 `t=0.50`이 `t .50>.35`로 바뀐다는 점을 관찰하세요.",
             "caption": "모델 파일 하나 대 재현 가능한 bundle"
           },
           {
             "type": "text",
-            "body_md": "### 점수화 시점에 알 수 있는 값만 허용합니다"
+            "body_md": "### 점수를 내는 순간에 알고 있는 값만 씁니다"
           },
           {
             "type": "text",
-            "body_md": "증거 사슬의 첫 고리는 시간입니다. Iranian Churn 특징은 처음 9개월 집계이고 다음 3개월은 planning gap이며 라벨은 12개월 말입니다. 점수화 순간에는 `Churn`과 미래 결과를 입력할 수 없습니다. 익명 ID, 정의가 불명확한 `Status`, `Age`와 중복되는 `Age Group` 동시 투입도 보류합니다. 이 경계가 무너지면 뒤의 성능과 배포 검증도 의미를 잃습니다."
+            "body_md": "묶음의 첫 고리는 시간입니다. 학습은 점수화 시점에 서비스가 쥐고 있는 값만 써야 하고, 연락한 캠페인이 효과를 낼 시간도 필요하므로, 관측이 끝난 지점과 라벨 사이에 계획 간격(planning gap)을 둡니다. Iranian Churn 특징은 처음 9개월 집계이고 다음 3개월은 planning gap이며 라벨은 12개월 말입니다.\n\n점수화 순간에는 이탈 라벨과 12개월 말에야 알 수 있는 결과를 쓸 수 없고, 익명 ID, 정의가 불명확한 `Status`, `Age`와 중복되는 `Age Group`도 보류합니다. 서비스에는 그 값이 없거나 다른 의미로 채워져 있어 노트북에서만 잘 맞는 모델이 되기 때문입니다."
           },
           {
             "type": "visual",
             "viz": "ml-09-07-observation-gap",
-            "body_md": "이 그림은 관측 가능 특징과 아직 알 수 없는 라벨을 시간축에서 분리해 이해시킵니다. UCI의 9개월 입력, 3개월 간격, 12개월 말 이탈 정의를 고정한 채 월 구간을 선택하면 허용 특징·금지 특징·가능한 업무 행동이 바뀝니다. 점수화 순간에는 `Churn`과 미래의 결과를 입력으로 사용할 수 없다는 점을 관찰하세요.",
-            "caption": "month 1-9 관측 · 10-12 gap · month 12 label"
+            "body_md": "이 그림은 점수화 시점에 쓸 수 있는 특징과 아직 알 수 없는 라벨을 시간축에서 가릅니다. 1~9개월 관측·10~12개월 계획 간격·12개월 라벨 시간표는 고정이고, `관측`·`계획 간격`·`라벨` 버튼으로 어느 시점에 서서 판단하는지를 바꿉니다. `관측` 상태에서 허용 입력은 네 열(`call_failure`·`complains`·`subscription_length`·`seconds_of_use`)뿐이고, 금지 입력에 이탈 라벨·`Status`·연령·`anonymous_id`가 놓인다는 점을 관찰하세요. `계획 간격`·`라벨`에서는 허용칸이 `승인된 1-9 특징`과 `이탈 관측 -> 훈련(train) / eval 만`으로 바뀝니다.",
+            "caption": "1~9개월 관측 · 10~12개월 계획 간격 · 12개월 라벨"
           },
           {
             "type": "text",
-            "body_md": "### manifest와 checksum을 함께 검증합니다"
+            "body_md": "### 모델 바이트와 명세를 함께 검증합니다"
           },
           {
             "type": "text",
-            "body_md": "입력 경계를 고정한 뒤 모델 bytes와 사람이 읽을 수 있는 manifest를 연결합니다. XGBoost 장기 model IO는 JSON·UBJ를 사용하고 framework version, objective, feature order, best iteration, calibrator·threshold version과 checksum을 남깁니다. manifest와 model checksum이 다르면 확률을 비교하기 전에 배포를 거부합니다. 실습의 pickle 왕복은 교육용 동등성 검사이지 장기 생산 형식 권고가 아닙니다."
+            "body_md": "입력 경계를 정했다면 다음은 서비스가 그 경계를 지키게 만드는 일입니다. 모델 파일 옆에 사람이 읽을 수 있는 구성 명세(manifest)를 두고, 내용이 바뀌지 않았음을 보증하는 지문(checksum)으로 둘을 묶습니다.\n\nmanifest와 model checksum이 다르면 확률을 비교하기 전에 배포를 거부합니다. 지문이 어긋났다는 것은 명세가 설명하는 모델과 실제로 올라간 모델이 다른 물건이라는 뜻이고, 그 확률은 무엇을 재는 값인지 알 수 없기 때문입니다. 장기 보관 형식은 XGBoost의 JSON·UBJ를 쓰며, 실습의 pickle 왕복은 교육용 동등성 검사이지 장기 생산 형식 권고가 아닙니다."
           },
           {
             "type": "visual",
             "viz": "ml-09-07-manifest-checksum",
-            "body_md": "이 그림은 모델 바이트와 사람이 읽을 수 있는 운영 계약이 함께 버전되어야 함을 이해시킵니다. checksum, framework version, feature order, objective, best iteration, threshold 필드를 고정한 채 artifact version을 선택하면 호환 schema·canary 출력·rollback 대상이 바뀝니다. manifest와 checksum이 맞지 않으면 점수 비교 전에 배포를 거부한다는 점을 관찰하세요.",
-            "caption": "model checksum ↔ manifest ↔ calibrator·threshold·schema version"
+            "body_md": "이 그림은 모델 바이트와 운영 계약이 같은 버전이어야 하는 이유를 보여 줍니다. `manifest.json`의 `xgboost==2.0.3`·feature_order·`임곗값(threshold): 0.50` 필드는 고정이고, `일치`·`불일치` 버튼으로 model checksum이 명세와 맞는 경우와 어긋난 경우를 바꿉니다. `불일치`에서는 구성요소를 불러오기 전에 `deploy: 정지`·`canary: 차단`으로 막힌다는 점을 관찰하세요.",
+            "caption": "모델 checksum ↔ manifest ↔ 보정기(calibrator)·임곗값(threshold)·스키마(schema) 버전"
           },
           {
             "type": "text",
-            "body_md": "### 라벨 전과 라벨 후 모니터링을 나눕니다"
+            "body_md": "### 라벨 전과 라벨 후의 감시를 나눕니다"
           },
           {
             "type": "text",
-            "body_md": "배포 뒤에는 라벨이 오는 시점을 기다려야 하는 지표와 바로 볼 수 있는 지표를 나눕니다. 즉시 schema 오류, 결측·unknown, feature·score 분포, latency와 action rate를 감시할 수 있습니다. PSI 변화는 조사 신호이지 recall 하락의 증거가 아닙니다. 12개월 말 라벨이 성숙한 뒤 같은 cohort의 PR-AUC·Brier·calibration·slice 오류를 계산합니다."
+            "body_md": "배포 다음 날 알 수 있는 것과 12개월이 지나야 알 수 있는 것은 다릅니다. 요청 형식과 응답 속도, 점수 분포가 학습 때와 얼마나 이동했는지(분포 이동 지표 PSI)는 라벨 없이 그날 볼 수 있습니다.\n\n반면 이 고객이 정말 떠났는지는 12개월 말에야 확정되고, 떠날 고객을 얼마나 놓치지 않았는지(재현율, recall)도 그때까지 계산할 수 없습니다. 그래서 PSI 변화는 조사 신호이지 recall 하락의 증거가 아닙니다. 분포는 새 캠페인이나 상류 로그 변경으로도 움직이며, 어느 쪽도 모델이 덜 맞힌다는 뜻은 아닙니다. 라벨이 성숙한 뒤에야 같은 시점에 점수를 받은 고객 묶음(cohort)에서 성능을 계산할 수 있습니다."
           },
           {
             "type": "visual",
             "viz": "ml-09-07-delayed-label-dashboard",
-            "body_md": "이 그림은 운영 즉시 가능한 검증과 12개월 말 이후 가능한 성능 평가를 구분해 이해시킵니다. schema·latency·feature/score drift와 PR-AUC·calibration·slice 두 지표군을 고정한 채 cohort와 maturity 상태를 선택하면 활성 지표·결측 사유·비교 기준이 바뀝니다. 라벨 미성숙 구간에서 PSI가 변해도 recall 저하라고 선언할 수 없다는 점을 관찰하세요.",
-            "caption": "pre-label 운영 패널 대 label-ready 평가 패널"
+            "body_md": "이 그림은 배포 직후 가능한 검증과 라벨 성숙 후 평가를 가릅니다. 라벨 전 패널의 `스키마(schema) 위반: 0`·`p95 지연(latency): 이내 한도(budget)`·`점수 drift PSI: 0.2282`는 두 상태에서 같고, `라벨 전`·`라벨 준비` 버튼은 `PR-AUC`·`보정 곡선`·`슬라이스(slice) 오류` 세 지표의 잠금만 바꿉니다. `라벨 전`의 `[잠김]`이 `라벨 준비`에서 `[사용 가능]`으로 열리는 것을 관찰하세요.",
+            "caption": "라벨 도착 전 운영 패널 대 라벨 준비 후 평가 패널"
           },
           {
             "type": "text",
-            "body_md": "### 승격과 롤백은 같은 bundle 단위입니다"
+            "body_md": "### 올리는 단위와 되돌리는 단위를 같게 둡니다"
           },
           {
             "type": "text",
-            "body_md": "새 bundle은 shadow와 제한 canary를 거치며 schema·latency·score·정책 action을 확인합니다. 라벨이 아직 없다면 운영 안정성만 판단하며 성능 승격은 보류합니다. 문제가 생기면 model 하나가 아니라 호환되는 transformer·calibrator·threshold·schema·policy 전체를 이전 bundle로 되돌립니다."
+            "body_md": "마지막 질문은 언제 올리고 어떻게 되돌리느냐입니다. 새 묶음은 곧바로 전체 트래픽을 받지 않고, 요청을 흘려보내되 결과는 쓰지 않는 shadow를 거쳐 트래픽 5%만 받는 canary로 넘어갑니다. 여기서 보는 것은 스키마·지연·점수처럼 라벨 없이 확인되는 것뿐입니다. 라벨이 아직 없다면 운영 안정성만 판단하며 성능 승격은 보류합니다.\n\n되돌릴 때도 같은 단위를 씁니다. 임곗값만 옛 값으로 되돌리면 새 전처리기(transformer)가 만든 특징 위에서 옛 임곗값이 돌고, 연락 여부를 정하는 행동 정책(policy)도 어긋난 조합이 남습니다. 그래서 문제가 생기면 model 하나가 아니라 호환되는 transformer·calibrator·threshold·schema·policy 전체를 이전 bundle로 되돌립니다."
           },
           {
             "type": "visual",
             "viz": "ml-09-07-canary-rollback",
-            "body_md": "이 그림은 승격·롤백이 상호 호환되는 전체 bundle 단위임을 이해시킵니다. 네 단계(champion→shadow→canary→promote), schema·latency·score·label-ready gate, 전체 bundle version을 고정한 채 단계를 선택하면 필요한 증거·트래픽 비중·중단·롤백 조건이 바뀝니다. canary의 label이 아직 없으면 운영 안정성 통과와 성능 승격을 같은 판정으로 합치지 않는다는 점을 관찰하세요.",
-            "caption": "champion → shadow → canary → promote, 그리고 rollback"
+            "body_md": "이 그림은 승격과 롤백이 같은 묶음 단위여야 하는 이유를 보여 줍니다. champion(지금 운영 중인 bundle v11)·shadow·canary·`승격` 네 단계 상자와 스키마·지연·점수·라벨 준비 네 게이트의 구성은 고정이고, `승격`·`롤백` 버튼으로 각 상자의 트래픽과 게이트 판정을 바꿉니다. `롤백`에서 점수 게이트가 `실패`로 뒤집히면서 canary 트래픽이 `5%`에서 `0%`로, `승격` 상자가 `100%`에서 `트래픽 -`로 회수되는 장면을 관찰하세요. 되돌림은 판정만이 아니라 트래픽까지 이전 bundle로 돌리는 일입니다. `승격`에서도 라벨 준비 게이트는 `대기`로 남습니다.",
+            "caption": "champion → shadow → canary → 승격, 그리고 롤백"
           },
           {
             "type": "collapse",
-            "title": "서빙 실패·경보·사람 심의",
+            "title": "서빙 실패를 막는 차단 조건과 사람이 승인해야 할 변경",
             "blocks": [
               {
                 "type": "text",
-                "body_md": "서빙 실패는 schema mismatch, 비유한 숫자, unknown category 급증, latency 초과, checksum 불일치처럼 즉시 판정 가능한 조건부터 차단합니다. 경보에는 owner·severity·확인 창·rollback 조건을 붙이고, PSI 같은 drift 신호는 자동 성능 판정 대신 조사 queue를 엽니다. threshold나 행동 정책 변경, 민감 slice 악화, 라벨 후 성능 승격은 사람이 근거를 검토하고 승인 기록을 남깁니다."
+                "body_md": "즉시 판정할 수 있는 실패는 확률을 계산하기 전에 막습니다. 계약에 없는 열, 숫자가 아닌 값, 처음 보는 category가 갑자기 늘어난 요청, 지연 한도를 넘긴 호출, checksum 불일치가 그 대상입니다. 이런 요청을 통과시키면 서비스는 오류 대신 그럴듯한 확률을 내놓고, 잘못된 연락이 며칠 쌓인 뒤에야 발견됩니다. 경보에는 담당자·심각도·확인 창·롤백 조건을 붙여 알림을 받은 사람이 무엇을 되돌릴지 알게 하고, PSI 같은 drift 신호는 자동 성능 판정 대신 조사 queue를 엽니다."
               },
               {
                 "type": "text",
-                "body_md": "계약 밖 추가 열이나 결측을 조용히 0으로 채우지 않고 명시적으로 거부합니다. timeout에 임의 확률 0을 반환하지 않습니다. 경보는 upstream schema, 계절성, 정책, 버전 혼합, 로깅을 조사한 뒤 재학습 판단으로 이어집니다. 연령·요금제 slice와 고객 조치의 피해 가능성은 데이터·모델·서비스 owner가 함께 검토하며, 확률을 고객 의도에 대한 인과 사실로 표현하지 않습니다."
+                "body_md": "반대로 사람이 근거를 보고 판단해야 하는 변경도 있습니다. 결측을 조용히 0으로 채우거나 timeout에 확률 0을 반환하면 서비스는 멈추지 않지만 그 고객은 조용히 대상에서 빠지므로, 자동 처리 대신 명시적 거부로 남깁니다. 임곗값과 행동 정책 변경, 특정 연령·요금제 집단에서만 나빠진 오류, 라벨이 성숙한 뒤의 성능 승격은 데이터·모델·서비스 담당자가 함께 검토하고 승인 기록을 남깁니다. 확률은 고객이 왜 떠나는지에 대한 인과 사실이 아니므로 고객의 의도에 대한 단정으로 표현하지 않습니다."
               }
             ],
             "default_open": false
@@ -878,7 +878,7 @@
           },
           {
             "type": "text",
-            "body_md": "오른쪽에서는 UCI 실제 24행으로 학습한 교육 모델을 직렬화 전후에 비교해 8개 확률이 정확히 같은지 표와 그래프로 확인합니다. 이어서 `Status`가 추가된 요청을 거부하고, 라벨 전 score 분포·PSI와 라벨 준비 시점을 분리합니다.\n\n> **한 줄 정리** — 배포 승인은 같은 입력이 같은 bundle에서 같은 행동을 만들고, 문제가 생겼을 때 호환되는 전체 상태로 돌아갈 수 있다는 증거입니다."
+            "body_md": "오른쪽 실습은 UCI 실제 24행으로 학습한 교육용 모델을 직렬화 전후로 비교해 8개 확률이 같은지 봅니다. 이어서 `status` 열이 하나 더 붙은 요청을 거부하고, 라벨 전 점수 분포·PSI와 라벨 준비 시점을 가릅니다.\n\n> **한 줄 정리** — 배포 승인은 같은 입력이 같은 bundle에서 같은 행동을 만들고, 문제가 생겼을 때 호환되는 전체 상태로 돌아갈 수 있다는 증거입니다."
           }
         ]
       },

@@ -1,0 +1,113 @@
+<!-- DESIGN v3.1 · Source note: Purpose: hold one measured risk score fixed at 0.525 and swap only the policy thresholds, so the learner sees that score drift and action change are separate events that need separate version records. Data: case_006 of data/routing_cases.csv; deterministic. -->
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/><title>점수는 그대로, 정책만 바뀔 때</title><style>
+:root{--viz-ink:#37352f;--viz-ink-70:rgba(55,53,47,.7);--viz-muted:#787774;--viz-hairline:#E9E9E7;
+--viz-paper:#fff;--viz-cream:#F7F6F3;--viz-accent:#EB5757;--viz-accent-soft:rgba(235,87,87,.12);
+--viz-primary:#2a6fdb;--viz-primary-deep:#1c4fa0;--viz-primary-soft:#e3ecfb;--viz-orange:#e07b16;
+--viz-orange-soft:#f8e8d4;--viz-magenta:#c2408e;--viz-teal:#2a9d8f;--viz-yellow:#f2b705;
+--viz-purple:#7a4fd0;--viz-green:#1f9d76;
+--viz-font:'Inter','Pretendard',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--viz-paper);color:var(--viz-ink);
+font-family:var(--viz-font);padding:14px 14px 18px;-webkit-font-smoothing:antialiased}
+.kicker{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--viz-accent);margin:0 0 3px}
+h1{font-size:16.5px;font-weight:900;margin:0 0 9px;letter-spacing:-.01em}
+.steps{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:12.5px;font-weight:700;padding:7px 13px;cursor:pointer;
+background:var(--viz-paper);color:var(--viz-ink);border:1px solid var(--viz-ink);border-radius:3px;transition:all .18s}
+.steps button:hover,.steps button[aria-pressed="true"]{background:var(--viz-ink);color:var(--viz-paper)}
+.stage{border:1px solid var(--viz-hairline);border-radius:4px;padding:10px;background:var(--viz-paper)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{background:var(--viz-cream);border:1px solid var(--viz-hairline);border-radius:4px;padding:8px 10px}
+.cell .k{font-size:11px;font-weight:700;color:var(--viz-ink-70);margin-bottom:3px}
+.cell .v{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.note{margin-top:9px;font-size:12.5px;line-height:1.5;color:var(--viz-ink-70)}
+
+.stage{max-width:100%}.stage>svg{display:block;width:100%;max-width:100%;height:auto;min-width:0}.stage>table{width:100%;max-width:100%;table-layout:fixed}.stage th,.stage td{overflow-wrap:anywhere;word-break:keep-all}
+@media(max-width:560px){body{padding:10px}.stage{padding:6px}.stage>table{min-width:0!important;font-size:clamp(9px,2.65vw,11px)}.stage>table th,.stage>table td{padding:4px 3px;line-height:1.3}.readout{grid-template-columns:1fr!important}.steps{gap:6px}.steps button{padding:6px 9px;font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.viz-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}</style></head><body>
+<div class="kicker">점수와 행동 분리</div>
+<h1>점수는 그대로, 정책만 바뀔 때</h1>
+<div class="steps" id="tabs" role="group" aria-label="점수는 그대로, 정책만 바뀔 때 인터랙티브 시각자료"></div>
+<div class="stage"><svg viewBox="0 0 700 216" role="img" aria-label="점수는 그대로, 정책만 바뀔 때 인터랙티브 시각자료"><g id="g"></g></svg></div>
+<div class="readout">
+<div class="cell"><div class="k">ml_risk</div><div class="v" id="r0">-</div></div>
+<div class="cell"><div class="k">정책 버전</div><div class="v" id="r1">-</div></div>
+<div class="cell"><div class="k">경로</div><div class="v" id="r2">-</div></div>
+</div>
+<p class="note" id="story"></p>
+<script>var VIZ_EN_STATES=["no policy", "policy v1", "policy v2"];(function(){
+var NOTES=["점수 0.525만 있을 때는 아직 어떤 행동도 정해지지 않습니다.", "정책 v1의 검토 0.35 · 사람 0.70에서 0.525는 초안+검토로 갑니다.", "정책 v2의 검토 0.55 · 사람 0.80에서 같은 0.525가 자동 답변으로 바뀝니다."];
+
+var RISK=0.525;
+var POL=[
+ {name:"정책 없음",rev:-1,hum:-1,route:"행동 없음",c:"var(--viz-muted)",th:"정책이 붙기 전에는 행동이 없습니다"},
+ {name:"정책 v1",rev:0.35,hum:0.70,route:"초안+검토",c:"var(--viz-orange)",th:"검토 0.35 · 사람 0.70"},
+ {name:"정책 v2",rev:0.55,hum:0.80,route:"자동 답변",c:"var(--viz-teal)",th:"검토 0.55 · 사람 0.80"}];
+function xs(v){return 150+v*510}
+function render(k){
+ var s=POL[k];
+ var g='<defs><marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="var(--viz-ink)"/></marker></defs>'
+  +'<rect x="8" y="34" width="188" height="62" rx="3" fill="var(--viz-cream)" stroke="var(--viz-hairline)" stroke-width="1.2"/>'
+  +'<text x="102" y="58" font-size="12" text-anchor="middle" font-weight="800" fill="var(--viz-ink)">case_006 · ml_risk 0.525</text>'
+  +'<text x="102" y="79" font-size="11" text-anchor="middle" fill="var(--viz-muted)">실제 고위험 문의(label 1)</text>'
+  +'<line x1="196" y1="65" x2="234" y2="65" stroke="var(--viz-ink)" stroke-width="1.5" marker-end="url(#ah)"/>'
+  +'<rect x="240" y="34" width="212" height="62" rx="3" fill="var(--viz-paper)" stroke="var(--viz-ink)" stroke-width="2.5"/>'
+  +'<text x="346" y="58" font-size="12" text-anchor="middle" font-weight="800" fill="var(--viz-ink)">'+s.name+'</text>'
+  +'<text x="346" y="79" font-size="11" text-anchor="middle" fill="var(--viz-muted)">'+s.th+'</text>'
+  +'<line x1="452" y1="65" x2="490" y2="65" stroke="var(--viz-ink)" stroke-width="1.5" marker-end="url(#ah)"/>'
+  +'<rect x="496" y="30" width="196" height="70" rx="3" fill="var(--viz-paper)" stroke="'+s.c+'" stroke-width="2.5"/>'
+  +'<text x="594" y="70" font-size="16" text-anchor="middle" font-weight="900" fill="'+s.c+'">'+s.route+'</text>'
+  +'<text x="8" y="154" font-size="11" font-weight="700" fill="var(--viz-muted)">점수 축</text>'
+  +'<line x1="150" y1="150" x2="660" y2="150" stroke="var(--viz-ink)" stroke-width="1"/>';
+ [0,0.5,1].forEach(function(v){var x=xs(v);
+  g+='<line x1="'+x+'" y1="150" x2="'+x+'" y2="156" stroke="var(--viz-ink)" stroke-width="1"/>'
+   +'<text x="'+x+'" y="168" font-size="10.5" text-anchor="middle" fill="var(--viz-muted)">'+v.toFixed(2)+'</text>';});
+ if(s.rev>=0){
+  [[s.rev,"검토"],[s.hum,"사람"]].forEach(function(p){var x=xs(p[0]);
+   g+='<line x1="'+x+'" y1="130" x2="'+x+'" y2="158" stroke="var(--viz-ink-70)" stroke-width="1.5" stroke-dasharray="4 3"/>'
+    +'<text x="'+x+'" y="124" font-size="11" text-anchor="middle" font-weight="700" fill="var(--viz-ink-70)">'+p[1]+' '+p[0].toFixed(2)+'</text>';});}
+ var mx=xs(RISK);
+ g+='<path d="M'+mx+',138 L'+(mx+7)+',150 L'+mx+',162 L'+(mx-7)+',150 Z" fill="var(--viz-primary)"/>'
+  +'<text x="'+mx+'" y="184" font-size="11.5" text-anchor="middle" font-weight="900" fill="var(--viz-primary)">0.525</text>'
+  +'<text x="8" y="206" font-size="11.5" fill="var(--viz-muted)">모델 버전은 고정하고 정책 버전만 바꿉니다. 점수는 세 상태에서 모두 0.525로 같습니다.</text>';
+ document.getElementById("g").innerHTML=g;
+ document.getElementById("r0").textContent="0.525";
+ document.getElementById("r1").textContent=s.name;
+ var v=document.getElementById("r2");v.textContent=s.route;v.style.color=s.c;
+ document.getElementById("story").textContent=NOTES[k];
+}
+var t=document.getElementById("tabs");
+["정책 없음", "정책 v1", "정책 v2"].forEach(function(l,i){
+ var b=document.createElement('button');b.textContent=l;b.setAttribute("data-en",VIZ_EN_STATES[i]||"");
+ b.setAttribute('aria-pressed',i===0?'true':'false');
+ b.onclick=function(){render(i);
+  t.querySelectorAll('button').forEach(function(x,xi){x.setAttribute('aria-pressed',xi===i?'true':'false')})};
+ t.appendChild(b)});
+render(0);})();</script><div id="viz-state-descriptions"><p class="viz-sr-only" id="ml-as-tool-in-ai-systems-v3-state-1-description">원인: 정책 없음 조건을 선택했습니다. 화면 변화: 점수 0.525만 있을 때는 아직 어떤 행동도 정해지지 않습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 정책 없음 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="ml-as-tool-in-ai-systems-v3-state-2-description">원인: 정책 v1 조건을 선택했습니다. 화면 변화: 정책 v1의 검토 0.35 · 사람 0.70에서 0.525는 초안+검토로 갑니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 정책 v1 조건의 영향을 확인할 수 있습니다.</p><p class="viz-sr-only" id="ml-as-tool-in-ai-systems-v3-state-3-description">원인: 정책 v2 조건을 선택했습니다. 화면 변화: 정책 v2의 검토 0.55 · 사람 0.80에서 같은 0.525가 자동 답변으로 바뀝니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 정책 v2 조건의 영향을 확인할 수 있습니다.</p></div>
+<script type="application/json" id="viz-language-en">{"title_en": "Same score, different policy", "states_en": ["no policy", "policy v1", "policy v2"], "learner_strings_en": ["no policy", "policy v1", "policy v2", "no action", "auto answer", "draft + review", "score axis", "actually high-risk ticket (label 1)", "review", "human", "The model version is fixed; only the policy version changes. The score stays 0.525 in all three states."]}</script>
+<script type="application/json" id="viz-math">{"kind": "numeric", "fixture": {"risk": 0.525, "v1_review": 0.35, "v1_human": 0.7, "v2_review": 0.55, "v2_human": 0.8}, "claims": [{"id": "route-under-policy-v1", "shown_as": "정책 v1에서의 경로(0 자동 · 1 검토 · 2 사람)", "js": "VIZMATH.routeIndex(risk, v1_review, v1_human)", "ref": "(0 if risk < v1_review else (1 if risk < v1_human else 2))", "value": 1, "tol": 1e-09, "in_asset": "초안+검토"}, {"id": "route-under-policy-v2", "shown_as": "정책 v2에서의 경로(0 자동 · 1 검토 · 2 사람)", "js": "VIZMATH.routeIndex(risk, v2_review, v2_human)", "ref": "(0 if risk < v2_review else (1 if risk < v2_human else 2))", "value": 0, "tol": 1e-09, "in_asset": "자동 답변"}]}</script>
+<script id="viz-math-js">var VIZMATH=(function(){
+function routeIndex(risk,review,human){if(risk<review)return 0;if(risk<human)return 1;return 2;}
+return {routeIndex:routeIndex};
+})();
+if(typeof module!=="undefined")module.exports=VIZMATH;</script>
+
+<script>(function(){
+var states=[{"label": "정책 없음", "description_id": "ml-as-tool-in-ai-systems-v3-state-1-description", "description": "원인: 정책 없음 조건을 선택했습니다. 화면 변화: 점수 0.525만 있을 때는 아직 어떤 행동도 정해지지 않습니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 정책 없음 조건의 영향을 확인할 수 있습니다."}, {"label": "정책 v1", "description_id": "ml-as-tool-in-ai-systems-v3-state-2-description", "description": "원인: 정책 v1 조건을 선택했습니다. 화면 변화: 정책 v1의 검토 0.35 · 사람 0.70에서 0.525는 초안+검토로 갑니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 정책 v1 조건의 영향을 확인할 수 있습니다."}, {"label": "정책 v2", "description_id": "ml-as-tool-in-ai-systems-v3-state-3-description", "description": "원인: 정책 v2 조건을 선택했습니다. 화면 변화: 정책 v2의 검토 0.55 · 사람 0.80에서 같은 0.525가 자동 답변으로 바뀝니다. 판단: 표시된 수치와 강조 요소를 다른 상태와 비교해 정책 v2 조건의 영향을 확인할 수 있습니다."}],buttons=document.querySelectorAll('.steps button'),stage=document.querySelector('.stage'),target=document.querySelector('.stage svg')||stage;
+function applyState(index){
+ var state=states[index];if(!state)return;
+ buttons.forEach(function(button,buttonIndex){
+  button.setAttribute('aria-describedby',states[buttonIndex].description_id);
+ });
+ if(target){
+  target.setAttribute('role','img');
+  target.setAttribute('aria-label',"점수는 그대로, 정책만 바뀔 때"+' — '+state.label);
+  target.setAttribute('aria-describedby',state.description_id);
+ }
+}
+buttons.forEach(function(button,index){button.addEventListener('click',function(){applyState(index);});});
+applyState(0);
+})();</script>
+</body></html>

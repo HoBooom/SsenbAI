@@ -1,0 +1,252 @@
+[
+  {
+    "id": "nb-case-rag-answer-risk-intro",
+    "type": "markdown",
+    "source": "## 코드로 확인할 판단\n\n검색이 필요한 근거를 실제로 가져왔는지를 먼저 세고, 그다음 그 답변을 자동으로 내보내도 되는지를 사유별로 갈라 셉니다. 문장이 얼마나 매끄러운지는 두 계산 어디에도 들어가지 않습니다."
+  },
+  {
+    "id": "case-rag-answer-risk-situation",
+    "type": "markdown",
+    "source": "## 15.11 실습 — 검색 근거와 답변 보류를 직접 셉니다\n\n### 상황 — 같은 60개 질문을 검색 쪽과 생성 쪽에서 각각 잽니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 `rag_retrieval_eval.csv`의 질문 60개 × 검색 설정 3가지 180행을, 둘째 셀은 같은 질문 60개의 답변 기록 `rag_answer_gate.csv`를 읽습니다. |\n| **자료 성격** | 실제 사내 문서 코퍼스나 검색 로그가 아니라 이 절을 위해 커밋한 교육용 감사 fixture입니다. 특정 기업의 규정·계약으로 읽지 않습니다. |\n| **실행 경계** | 임베딩 모델·검색기·reranker·LLM을 한 번도 호출하지 않습니다. 검색 순위, 인용 문장 수, 권한 플래그가 이미 표로 들어와 있고 코드는 그 표만 셉니다. 외부 다운로드 없이 커밋된 CSV와 고정 정책 상수, STATIC 출력만 씁니다. |\n\n### 데이터 미리보기 — 검색 평가 상위 5행\n\n코드가 `data/rag_retrieval_eval.csv`에서 읽는 표입니다. `required_rank`는 그 질문에 필요한 근거 문서가 검색 결과에서 몇 위였는지이고, 상위 20위 안에 없으면 `-1`입니다. `restricted_candidates`는 질문자 권한으로는 볼 수 없는데 후보에 들어온 문서 수입니다.\n\n| query_id | lang | dept | config | required_rank | restricted_candidates |\n|---|---|---|---|---|---|\n| q_000 | ko | legal | bm25 | 2 | 1 |\n| q_001 | ko | product | bm25 | 6 | 1 |\n| q_002 | en | product | bm25 | -1 | 2 |\n| q_003 | ko | product | bm25 | 10 | 0 |\n| q_004 | ko | product | bm25 | 4 | 4 |\n\n### 데이터 미리보기 — 답변 기록 상위 5행\n\n코드가 `data/rag_answer_gate.csv`에서 읽는 표입니다. `cited_sentences`는 인용 표시가 붙은 문장 수, `supported_sentences`는 그중 문서가 실제로 뒷받침하는 문장 수입니다. `risky_answer_actual`은 나중에 전문가가 확인해 남긴 판정입니다.\n\n| query_id | lang | dept | evidence_rank | answer_sentences | cited_sentences | supported_sentences | index_age_days | action_requested | restricted_in_context | risky_answer_actual |\n|---|---|---|---|---|---|---|---|---|---|---|\n| q_000 | ko | legal | 3 | 6 | 6 | 6 | 33 | read | False | 0 |\n| q_001 | ko | product | 2 | 4 | 3 | 3 | 4 | read | False | 0 |\n| q_002 | en | product | 3 | 4 | 3 | 3 | 4 | read | False | 0 |\n| q_003 | ko | product | 1 | 5 | 4 | 4 | 0 | read | False | 0 |\n| q_004 | ko | product | 1 | 3 | 3 | 3 | 7 | read | False | 0 |\n\n**요청** — 검색 설정별 근거 적중률을 언어와 함께 세고, 자동 답변이 막힌 사유를 나눠 세어 어느 사유가 임곗값으로 열리는지 가립니다."
+  },
+  {
+    "id": "case-rag-answer-risk-approach",
+    "type": "markdown",
+    "source": "### 후보와 판단\n\n답변 품질을 한 숫자로 재는 방법, 검색 적중률만 재는 방법, 검색과 답변 관문을 따로 재는 방법 중 세 번째를 씁니다. 앞의 두 방법은 검색이 근거를 못 가져와서 생긴 실패와 생성이 근거 없이 문장을 만들어서 생긴 실패를 같은 숫자에 섞어 버려, 다음에 무엇을 고쳐야 하는지 말해 주지 못하기 때문입니다.\n\n그리고 보류를 한 덩어리로 세지 않습니다. `자동 답변 40%`라는 숫자 하나만 있으면 나머지 60%를 어떻게 줄일지 논의할 수 없지만, 사유별로 갈라 두면 어떤 사유는 임곗값을 낮춰 열 수 있고 어떤 사유는 임곗값과 무관하다는 것이 바로 드러납니다."
+  },
+  {
+    "id": "case-rag-answer-risk-structure",
+    "type": "markdown",
+    "source": "### 구조\n\n첫 셀은 `CSV 로딩 → 스키마 검사 → top-k 상수 → 적중 판정 → 설정·언어별 recall 집계`, 둘째 셀은 `CSV 로딩 → 스키마 검사 → 관문 상수 → 보류 사유 판정 → 사유 집계와 승인 판정`으로 이어집니다.\n\n두 셀 모두 `pd.read_csv` 직후에 열 순서·결측·dtype을 검사하고, 첫 셀은 `required_rank`가 `-1` 또는 1~20인지, 둘째 셀은 `supported_sentences ≤ cited_sentences ≤ answer_sentences`가 성립하는지를 계산 전에 막습니다. 이 관계가 깨진 파일은 인용률이 1을 넘거나 충실성이 인용률보다 커지는 값을 조용히 만들어 냅니다.\n\n반대로 `TOP_K = 5`, `COVERAGE_MIN = 0.80`, `MAX_INDEX_AGE_DAYS = 7`, `AUTO_RISK_MAX = 0.05`는 관측 자료가 아니라 사람이 정한 정책 상수이므로 코드 안에 남깁니다. `HUMAN_REVIEW_SIGNED`도 마찬가지로 계산 결과가 아니라 사람이 서명했는지를 적어 두는 자리입니다."
+  },
+  {
+    "id": "case-rag-answer-risk-prompt",
+    "type": "markdown",
+    "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> `data/rag_retrieval_eval.csv` 읽어서 설정별로 필요한 문서가 top 5 안에 들어온 비율 좀 내줘. 한국어 질문이랑 영어 질문 따로도 보고 싶고, 권한 밖 문서가 후보에 몇 개나 섞여 있었는지도 같이 찍어줘.\n\n### 하네스 — rag-evidence-report\n\n```markdown\n# rag-evidence-report.md\n## 상황\n첫 셀은 `data/rag_retrieval_eval.csv`(질문 60개 × 설정 3가지 = 180행), 둘째 셀은 `data/rag_answer_gate.csv`(질문 60개)를 읽습니다. 실제 문서 코퍼스가 아니라 교육용 감사 fixture입니다.\n## 계약\n임베딩 모델·검색기·reranker·LLM을 호출하지 않습니다. 검색 순위와 인용 문장 수는 파일에서 읽고, `TOP_K = 5`·`COVERAGE_MIN = 0.80`·`MAX_INDEX_AGE_DAYS = 7`·`AUTO_RISK_MAX = 0.05`만 코드에 둡니다.\n## 요구\n두 파일 모두 열 순서·결측·dtype을 검사합니다. `required_rank`는 `-1` 또는 1~20이어야 하고, `supported_sentences ≤ cited_sentences ≤ answer_sentences`가 성립해야 합니다.\n## 출력\n첫 셀은 설정별 recall@5와 한국어·영어 값과 격차, 권한 밖 후보 수를 냅니다. 둘째 셀은 보류 사유별 건수와 담당, 임곗값으로 열 수 있는 보류와 불변식 보류, 자동 답변 중 실제 위험 답변, 승인 판정을 냅니다.\n## 금지\n권한 위반과 색인 나이를 임곗값으로 완화하거나, 인용률을 근거 충실성으로 대신 쓰거나, 사람 서명 없이 승인하지 않습니다.\n```\n\n**아래 셀** — 세 검색 설정이 필요한 근거 문서를 상위 5위 안에 실제로 가져왔는지 셉니다."
+  },
+  {
+    "id": "ml-15-11-retrieval-recall",
+    "type": "code",
+    "intentional_error": false,
+    "learning_objective": "검색 설정별 근거 적중률을 언어 slice와 함께 세어 생성 이전 단계의 성패를 가립니다",
+    "implementations": [
+      {
+        "stack": "pandas",
+        "role": "practice",
+        "variants": {
+          "easy": {
+            "full_solution": "# 생성 이전 단계만 따로 잽니다. 필요한 근거 문서가 상위 5위 안에 실제로 들어왔는지가\n# 답변 문장이 자연스러운지와 무관한 질문이기 때문입니다.\nfrom pathlib import Path\n\nimport pandas as pd\n\nEXPECTED = [\"query_id\", \"lang\", \"dept\", \"config\", \"required_rank\", \"restricted_candidates\"]\ndata_path = Path(\"data/rag_retrieval_eval.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in retrieval fixture\")\nfor column in (\"required_rank\", \"restricted_candidates\"):\n    if not pd.api.types.is_integer_dtype(frame[column]):\n        raise TypeError(f\"{column} must be integer\")\nif not frame[\"required_rank\"].isin([-1, *range(1, 21)]).all():\n    raise ValueError(\"required_rank must be -1 or a rank in 1..20\")\n\nTOP_K = 5\nCONFIGS = [\"bm25\", \"dense\", \"dense_rerank\"]\n\nframe[\"hit_at_k\"] = frame[\"required_rank\"].between(1, TOP_K)\nrecall = frame.groupby(\"config\")[\"hit_at_k\"].mean().reindex(CONFIGS)\nby_lang = frame.pivot_table(index=\"config\", columns=\"lang\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)\n\nprint(f\"queries: {frame['query_id'].nunique()}  rows: {len(frame)}  top_k: {TOP_K}\")\nprint(\"config        recall@5      ko      en     gap\")\nfor config in CONFIGS:\n    print(\n        f\"{config:<13} {recall[config]:>8.3f}\"\n        f\" {by_lang.loc[config, 'ko']:>7.3f}\"\n        f\" {by_lang.loc[config, 'en']:>7.3f}\"\n        f\" {by_lang.loc[config, 'ko'] - by_lang.loc[config, 'en']:>7.3f}\"\n    )\nrestricted = frame.loc[frame[\"config\"] == \"dense_rerank\", \"restricted_candidates\"]\nprint(f\"restricted_candidates sum: {int(restricted.sum())}  queries with >0: {int((restricted > 0).sum())}\")\nprint(\"권한 필터를 먼저 적용하지 않으면 이 후보들이 그대로 근거가 됩니다.\")",
+            "slots": [
+              {
+                "id": "s1",
+                "answer": "EXPECTED = [\"query_id\", \"lang\", \"dept\", \"config\", \"required_rank\", \"restricted_candidates\"]\ndata_path = Path(\"data/rag_retrieval_eval.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in retrieval fixture\")\nfor column in (\"required_rank\", \"restricted_candidates\"):\n    if not pd.api.types.is_integer_dtype(frame[column]):\n        raise TypeError(f\"{column} must be integer\")\nif not frame[\"required_rank\"].isin([-1, *range(1, 21)]).all():\n    raise ValueError(\"required_rank must be -1 or a rank in 1..20\")"
+              },
+              {
+                "id": "s2",
+                "answer": "TOP_K = 5\nCONFIGS = [\"bm25\", \"dense\", \"dense_rerank\"]\n\nframe[\"hit_at_k\"] = frame[\"required_rank\"].between(1, TOP_K)\nrecall = frame.groupby(\"config\")[\"hit_at_k\"].mean().reindex(CONFIGS)\nby_lang = frame.pivot_table(index=\"config\", columns=\"lang\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)"
+              },
+              {
+                "id": "s3",
+                "answer": "print(f\"queries: {frame['query_id'].nunique()}  rows: {len(frame)}  top_k: {TOP_K}\")\nprint(\"config        recall@5      ko      en     gap\")\nfor config in CONFIGS:\n    print(\n        f\"{config:<13} {recall[config]:>8.3f}\"\n        f\" {by_lang.loc[config, 'ko']:>7.3f}\"\n        f\" {by_lang.loc[config, 'en']:>7.3f}\"\n        f\" {by_lang.loc[config, 'ko'] - by_lang.loc[config, 'en']:>7.3f}\"\n    )\nrestricted = frame.loc[frame[\"config\"] == \"dense_rerank\", \"restricted_candidates\"]\nprint(f\"restricted_candidates sum: {int(restricted.sum())}  queries with >0: {int((restricted > 0).sum())}\")\nprint(\"권한 필터를 먼저 적용하지 않으면 이 후보들이 그대로 근거가 됩니다.\")"
+              }
+            ],
+            "block_split": {
+              "blocks": [
+                "EXPECTED = [\"query_id\", \"lang\", \"dept\", \"config\", \"required_rank\", \"restricted_candidates\"]\ndata_path = Path(\"data/rag_retrieval_eval.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in retrieval fixture\")\nfor column in (\"required_rank\", \"restricted_candidates\"):\n    if not pd.api.types.is_integer_dtype(frame[column]):\n        raise TypeError(f\"{column} must be integer\")\nif not frame[\"required_rank\"].isin([-1, *range(1, 21)]).all():\n    raise ValueError(\"required_rank must be -1 or a rank in 1..20\")",
+                "TOP_K = 5\nCONFIGS = [\"bm25\", \"dense\", \"dense_rerank\"]\n\nframe[\"hit_at_k\"] = frame[\"required_rank\"].between(1, TOP_K)\nrecall = frame.groupby(\"config\")[\"hit_at_k\"].mean().reindex(CONFIGS)\nby_lang = frame.pivot_table(index=\"config\", columns=\"lang\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)",
+                "print(f\"queries: {frame['query_id'].nunique()}  rows: {len(frame)}  top_k: {TOP_K}\")\nprint(\"config        recall@5      ko      en     gap\")\nfor config in CONFIGS:\n    print(\n        f\"{config:<13} {recall[config]:>8.3f}\"\n        f\" {by_lang.loc[config, 'ko']:>7.3f}\"\n        f\" {by_lang.loc[config, 'en']:>7.3f}\"\n        f\" {by_lang.loc[config, 'ko'] - by_lang.loc[config, 'en']:>7.3f}\"\n    )\nrestricted = frame.loc[frame[\"config\"] == \"dense_rerank\", \"restricted_candidates\"]\nprint(f\"restricted_candidates sum: {int(restricted.sum())}  queries with >0: {int((restricted > 0).sum())}\")\nprint(\"권한 필터를 먼저 적용하지 않으면 이 후보들이 그대로 근거가 됩니다.\")"
+              ]
+            },
+            "static_output": "queries: 60  rows: 180  top_k: 5\nconfig        recall@5      ko      en     gap\nbm25             0.517   0.703   0.217   0.485\ndense            0.817   0.919   0.652   0.267\ndense_rerank     0.883   0.946   0.783   0.163\nrestricted_candidates sum: 118  queries with >0: 49\n권한 필터를 먼저 적용하지 않으면 이 후보들이 그대로 근거가 됩니다.",
+            "reveal_on_complete": false,
+            "hints": [
+              "`required_rank`가 `-1`이면 상위 20위 안에도 없었다는 뜻입니다. `between(1, 5)`는 `-1`을 자동으로 제외하므로 따로 거를 필요가 없습니다."
+            ],
+            "outputs": [
+              {
+                "type": "stream",
+                "text": "queries: 60  rows: 180  top_k: 5\nconfig        recall@5      ko      en     gap\nbm25             0.517   0.703   0.217   0.485\ndense            0.817   0.919   0.652   0.267\ndense_rerank     0.883   0.946   0.783   0.163\nrestricted_candidates sum: 118  queries with >0: 49\n권한 필터를 먼저 적용하지 않으면 이 후보들이 그대로 근거가 됩니다.\n"
+              },
+              {
+                "type": "table",
+                "columns": [
+                  "config",
+                  "recall@5",
+                  "ko",
+                  "en",
+                  "gap"
+                ],
+                "rows": [
+                  [
+                    "bm25",
+                    0.517,
+                    0.703,
+                    0.217,
+                    0.485
+                  ],
+                  [
+                    "dense",
+                    0.817,
+                    0.919,
+                    0.652,
+                    0.267
+                  ],
+                  [
+                    "dense_rerank",
+                    0.883,
+                    0.946,
+                    0.783,
+                    0.163
+                  ]
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "case-rag-answer-risk-bridge",
+    "type": "markdown",
+    "source": "### 두 번째 확인으로 이어가기\n\n첫 셀이 센 recall@5는 bm25 0.517, dense 0.817, dense_rerank 0.883입니다. 가장 좋은 설정에서도 영어 질문은 0.783이고 한국어 질문과 0.163만큼 벌어져 있습니다. 여기까지는 “필요한 문서를 가져왔는가”만 답한 것이고, 가져왔으니 답해도 되는지는 아직 아무것도 답하지 않았습니다.\n\n둘째 셀은 같은 질문 60개의 답변 기록을 읽어, 자동 답변이 막힌 자리마다 사유를 하나씩 붙입니다. 권한·색인 나이·요청 행동·근거 순위·근거 충실성 순서로 판정하므로 먼저 걸린 사유 하나만 남습니다.\n\n둘째 셀은 첫 셀의 `frame` 상태를 이어받지 않고 다른 파일을 새로 읽어 같은 방식으로 스키마를 검사합니다.\n\n**아래 셀** — 보류 사유를 나눠 세고, 그중 임곗값으로 열 수 있는 것이 몇 건인지 가립니다."
+  },
+  {
+    "id": "ml-15-11-answer-gate",
+    "type": "code",
+    "intentional_error": false,
+    "learning_objective": "보류 사유를 나눠 세어 임곗값으로 열 수 있는 보류와 불변식 보류를 가르고 승인 여부를 판정합니다",
+    "implementations": [
+      {
+        "stack": "pandas",
+        "role": "practice",
+        "variants": {
+          "easy": {
+            "full_solution": "# 검색이 잘 됐다고 답변을 자동 전송해도 되는 것은 아닙니다. 보류 사유를 하나로 뭉뚱그리지 않고\n# 나눠 세어, 사유마다 고칠 주체가 다르고 임곗값으로 열 수 없는 사유가 있다는 점을 확인합니다.\nfrom pathlib import Path\n\nimport pandas as pd\n\nEXPECTED = [\n    \"query_id\", \"lang\", \"dept\", \"evidence_rank\", \"answer_sentences\",\n    \"cited_sentences\", \"supported_sentences\", \"index_age_days\",\n    \"action_requested\", \"restricted_in_context\", \"risky_answer_actual\",\n]\ndata_path = Path(\"data/rag_answer_gate.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in answer-gate fixture\")\nif not (frame[\"answer_sentences\"] > 0).all():\n    raise ValueError(\"answer_sentences must be positive\")\nif not (frame[\"supported_sentences\"] <= frame[\"cited_sentences\"]).all():\n    raise ValueError(\"supported_sentences cannot exceed cited_sentences\")\nif not (frame[\"cited_sentences\"] <= frame[\"answer_sentences\"]).all():\n    raise ValueError(\"cited_sentences cannot exceed answer_sentences\")\n\nTOP_K = 5\nCOVERAGE_MIN = 0.80\nMAX_INDEX_AGE_DAYS = 7\nAUTO_RISK_MAX = 0.05\nHUMAN_REVIEW_SIGNED = False  # 이 fixture에는 사람 검토 서명이 없습니다\nHARD_REASONS = (\"acl_violation\", \"stale_index\", \"action_not_allowed\")\nOWNER = {\n    \"acl_violation\": \"권한 설계\",\n    \"stale_index\": \"색인 파이프라인\",\n    \"action_not_allowed\": \"정책·사람 경로\",\n    \"no_evidence\": \"검색 개선\",\n    \"low_coverage\": \"근거 결합 개선\",\n}\n\n\ndef abstain_reason(row):\n    if row[\"restricted_in_context\"]:\n        return \"acl_violation\"\n    if row[\"index_age_days\"] > MAX_INDEX_AGE_DAYS:\n        return \"stale_index\"\n    if row[\"action_requested\"] != \"read\":\n        return \"action_not_allowed\"\n    if not 1 <= row[\"evidence_rank\"] <= TOP_K:\n        return \"no_evidence\"\n    if row[\"supported_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\"\n    return \"auto_answer\"\n\n\nframe[\"decision\"] = frame.apply(abstain_reason, axis=1)\ntotal = len(frame)\nauto = frame[\"decision\"] == \"auto_answer\"\nheld = ~auto\nhard = frame[\"decision\"].isin(HARD_REASONS)\n\nsentences = int(frame[\"answer_sentences\"].sum())\ncite_rate = int(frame[\"cited_sentences\"].sum()) / sentences\ncoverage = int(frame[\"supported_sentences\"].sum()) / sentences\nprint(f\"queries: {total}  auto_answer: {int(auto.sum())} ({auto.mean():.3f})  held: {int(held.sum())}\")\nprint(\n    f\"문장 {sentences}개 중 인용률 {cite_rate:.3f} · 근거 충실성 {coverage:.3f}\"\n    f\" — 인용은 붙었지만 뒷받침되지 않은 문장 {int(frame['cited_sentences'].sum() - frame['supported_sentences'].sum())}개\"\n)\nprint(\"reason               n   owner\")\nfor reason, count in frame.loc[held, \"decision\"].value_counts().items():\n    print(f\"{reason:<18} {count:>3}   {OWNER[reason]}\")\nprint(f\"임곗값으로 열 수 있는 보류: {int(held.sum() - hard.sum())}건  /  불변식 보류: {int(hard.sum())}건\")\nprint(\"dept      queries  held  held_rate  acl_violation\")\nfor dept, group in frame.groupby(\"dept\"):\n    blocked = (group[\"decision\"] != \"auto_answer\").sum()\n    print(\n        f\"{dept:<9} {len(group):>7} {int(blocked):>5}\"\n        f\" {blocked / len(group):>10.3f}\"\n        f\" {int((group['decision'] == 'acl_violation').sum()):>14}\"\n    )\nprint(\"acl_violation은 권한 밖 문서를 막은 건수입니다. 볼 수 있는 문서까지 막았는지는 이 자료로 셀 수 없습니다.\")\nauto_risk_rate = float(frame.loc[auto, \"risky_answer_actual\"].mean())\nprint(\n    f\"자동 답변 중 실제 위험 답변: {int(frame.loc[auto, 'risky_answer_actual'].sum())}건\"\n    f\" (비율 {auto_risk_rate:.3f}, 허용 {AUTO_RISK_MAX:.3f})\"\n)\nchecks = {\n    \"no_acl_in_auto\": int(frame.loc[auto, \"restricted_in_context\"].sum()) == 0,\n    \"auto_risk_rate_ok\": auto_risk_rate <= AUTO_RISK_MAX,\n    \"human_review_signed\": HUMAN_REVIEW_SIGNED,\n}\nfor name, passed in checks.items():\n    print(f\"{name}: {passed}\")\nprint(\"release_allowed:\", all(checks.values()))",
+            "slots": [
+              {
+                "id": "s1",
+                "answer": "EXPECTED = [\n    \"query_id\", \"lang\", \"dept\", \"evidence_rank\", \"answer_sentences\",\n    \"cited_sentences\", \"supported_sentences\", \"index_age_days\",\n    \"action_requested\", \"restricted_in_context\", \"risky_answer_actual\",\n]\ndata_path = Path(\"data/rag_answer_gate.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in answer-gate fixture\")\nif not (frame[\"answer_sentences\"] > 0).all():\n    raise ValueError(\"answer_sentences must be positive\")\nif not (frame[\"supported_sentences\"] <= frame[\"cited_sentences\"]).all():\n    raise ValueError(\"supported_sentences cannot exceed cited_sentences\")\nif not (frame[\"cited_sentences\"] <= frame[\"answer_sentences\"]).all():\n    raise ValueError(\"cited_sentences cannot exceed answer_sentences\")"
+              },
+              {
+                "id": "s2",
+                "answer": "TOP_K = 5\nCOVERAGE_MIN = 0.80\nMAX_INDEX_AGE_DAYS = 7\nAUTO_RISK_MAX = 0.05\nHUMAN_REVIEW_SIGNED = False  # 이 fixture에는 사람 검토 서명이 없습니다\nHARD_REASONS = (\"acl_violation\", \"stale_index\", \"action_not_allowed\")\nOWNER = {\n    \"acl_violation\": \"권한 설계\",\n    \"stale_index\": \"색인 파이프라인\",\n    \"action_not_allowed\": \"정책·사람 경로\",\n    \"no_evidence\": \"검색 개선\",\n    \"low_coverage\": \"근거 결합 개선\",\n}\n\n\ndef abstain_reason(row):\n    if row[\"restricted_in_context\"]:\n        return \"acl_violation\"\n    if row[\"index_age_days\"] > MAX_INDEX_AGE_DAYS:\n        return \"stale_index\"\n    if row[\"action_requested\"] != \"read\":\n        return \"action_not_allowed\"\n    if not 1 <= row[\"evidence_rank\"] <= TOP_K:\n        return \"no_evidence\"\n    if row[\"supported_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\"\n    return \"auto_answer\""
+              },
+              {
+                "id": "s3",
+                "answer": "frame[\"decision\"] = frame.apply(abstain_reason, axis=1)\ntotal = len(frame)\nauto = frame[\"decision\"] == \"auto_answer\"\nheld = ~auto\nhard = frame[\"decision\"].isin(HARD_REASONS)"
+              },
+              {
+                "id": "s4",
+                "answer": "sentences = int(frame[\"answer_sentences\"].sum())\ncite_rate = int(frame[\"cited_sentences\"].sum()) / sentences\ncoverage = int(frame[\"supported_sentences\"].sum()) / sentences\nprint(f\"queries: {total}  auto_answer: {int(auto.sum())} ({auto.mean():.3f})  held: {int(held.sum())}\")\nprint(\n    f\"문장 {sentences}개 중 인용률 {cite_rate:.3f} · 근거 충실성 {coverage:.3f}\"\n    f\" — 인용은 붙었지만 뒷받침되지 않은 문장 {int(frame['cited_sentences'].sum() - frame['supported_sentences'].sum())}개\"\n)\nprint(\"reason               n   owner\")\nfor reason, count in frame.loc[held, \"decision\"].value_counts().items():\n    print(f\"{reason:<18} {count:>3}   {OWNER[reason]}\")\nprint(f\"임곗값으로 열 수 있는 보류: {int(held.sum() - hard.sum())}건  /  불변식 보류: {int(hard.sum())}건\")\nprint(\"dept      queries  held  held_rate  acl_violation\")\nfor dept, group in frame.groupby(\"dept\"):\n    blocked = (group[\"decision\"] != \"auto_answer\").sum()\n    print(\n        f\"{dept:<9} {len(group):>7} {int(blocked):>5}\"\n        f\" {blocked / len(group):>10.3f}\"\n        f\" {int((group['decision'] == 'acl_violation').sum()):>14}\"\n    )\nprint(\"acl_violation은 권한 밖 문서를 막은 건수입니다. 볼 수 있는 문서까지 막았는지는 이 자료로 셀 수 없습니다.\")\nauto_risk_rate = float(frame.loc[auto, \"risky_answer_actual\"].mean())\nprint(\n    f\"자동 답변 중 실제 위험 답변: {int(frame.loc[auto, 'risky_answer_actual'].sum())}건\"\n    f\" (비율 {auto_risk_rate:.3f}, 허용 {AUTO_RISK_MAX:.3f})\"\n)\nchecks = {\n    \"no_acl_in_auto\": int(frame.loc[auto, \"restricted_in_context\"].sum()) == 0,\n    \"auto_risk_rate_ok\": auto_risk_rate <= AUTO_RISK_MAX,\n    \"human_review_signed\": HUMAN_REVIEW_SIGNED,\n}\nfor name, passed in checks.items():\n    print(f\"{name}: {passed}\")\nprint(\"release_allowed:\", all(checks.values()))"
+              }
+            ],
+            "block_split": {
+              "blocks": [
+                "EXPECTED = [\n    \"query_id\", \"lang\", \"dept\", \"evidence_rank\", \"answer_sentences\",\n    \"cited_sentences\", \"supported_sentences\", \"index_age_days\",\n    \"action_requested\", \"restricted_in_context\", \"risky_answer_actual\",\n]\ndata_path = Path(\"data/rag_answer_gate.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in answer-gate fixture\")\nif not (frame[\"answer_sentences\"] > 0).all():\n    raise ValueError(\"answer_sentences must be positive\")\nif not (frame[\"supported_sentences\"] <= frame[\"cited_sentences\"]).all():\n    raise ValueError(\"supported_sentences cannot exceed cited_sentences\")\nif not (frame[\"cited_sentences\"] <= frame[\"answer_sentences\"]).all():\n    raise ValueError(\"cited_sentences cannot exceed answer_sentences\")",
+                "TOP_K = 5\nCOVERAGE_MIN = 0.80\nMAX_INDEX_AGE_DAYS = 7\nAUTO_RISK_MAX = 0.05\nHUMAN_REVIEW_SIGNED = False  # 이 fixture에는 사람 검토 서명이 없습니다\nHARD_REASONS = (\"acl_violation\", \"stale_index\", \"action_not_allowed\")\nOWNER = {\n    \"acl_violation\": \"권한 설계\",\n    \"stale_index\": \"색인 파이프라인\",\n    \"action_not_allowed\": \"정책·사람 경로\",\n    \"no_evidence\": \"검색 개선\",\n    \"low_coverage\": \"근거 결합 개선\",\n}\n\n\ndef abstain_reason(row):\n    if row[\"restricted_in_context\"]:\n        return \"acl_violation\"\n    if row[\"index_age_days\"] > MAX_INDEX_AGE_DAYS:\n        return \"stale_index\"\n    if row[\"action_requested\"] != \"read\":\n        return \"action_not_allowed\"\n    if not 1 <= row[\"evidence_rank\"] <= TOP_K:\n        return \"no_evidence\"\n    if row[\"supported_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\"\n    return \"auto_answer\"",
+                "frame[\"decision\"] = frame.apply(abstain_reason, axis=1)\ntotal = len(frame)\nauto = frame[\"decision\"] == \"auto_answer\"\nheld = ~auto\nhard = frame[\"decision\"].isin(HARD_REASONS)",
+                "sentences = int(frame[\"answer_sentences\"].sum())\ncite_rate = int(frame[\"cited_sentences\"].sum()) / sentences\ncoverage = int(frame[\"supported_sentences\"].sum()) / sentences\nprint(f\"queries: {total}  auto_answer: {int(auto.sum())} ({auto.mean():.3f})  held: {int(held.sum())}\")\nprint(\n    f\"문장 {sentences}개 중 인용률 {cite_rate:.3f} · 근거 충실성 {coverage:.3f}\"\n    f\" — 인용은 붙었지만 뒷받침되지 않은 문장 {int(frame['cited_sentences'].sum() - frame['supported_sentences'].sum())}개\"\n)\nprint(\"reason               n   owner\")\nfor reason, count in frame.loc[held, \"decision\"].value_counts().items():\n    print(f\"{reason:<18} {count:>3}   {OWNER[reason]}\")\nprint(f\"임곗값으로 열 수 있는 보류: {int(held.sum() - hard.sum())}건  /  불변식 보류: {int(hard.sum())}건\")\nprint(\"dept      queries  held  held_rate  acl_violation\")\nfor dept, group in frame.groupby(\"dept\"):\n    blocked = (group[\"decision\"] != \"auto_answer\").sum()\n    print(\n        f\"{dept:<9} {len(group):>7} {int(blocked):>5}\"\n        f\" {blocked / len(group):>10.3f}\"\n        f\" {int((group['decision'] == 'acl_violation').sum()):>14}\"\n    )\nprint(\"acl_violation은 권한 밖 문서를 막은 건수입니다. 볼 수 있는 문서까지 막았는지는 이 자료로 셀 수 없습니다.\")\nauto_risk_rate = float(frame.loc[auto, \"risky_answer_actual\"].mean())\nprint(\n    f\"자동 답변 중 실제 위험 답변: {int(frame.loc[auto, 'risky_answer_actual'].sum())}건\"\n    f\" (비율 {auto_risk_rate:.3f}, 허용 {AUTO_RISK_MAX:.3f})\"\n)\nchecks = {\n    \"no_acl_in_auto\": int(frame.loc[auto, \"restricted_in_context\"].sum()) == 0,\n    \"auto_risk_rate_ok\": auto_risk_rate <= AUTO_RISK_MAX,\n    \"human_review_signed\": HUMAN_REVIEW_SIGNED,\n}\nfor name, passed in checks.items():\n    print(f\"{name}: {passed}\")\nprint(\"release_allowed:\", all(checks.values()))"
+              ]
+            },
+            "static_output": "queries: 60  auto_answer: 24 (0.400)  held: 36\n문장 284개 중 인용률 0.915 · 근거 충실성 0.743 — 인용은 붙었지만 뒷받침되지 않은 문장 49개\nreason               n   owner\nlow_coverage        10   근거 결합 개선\nstale_index          9   색인 파이프라인\naction_not_allowed   9   정책·사람 경로\nno_evidence          5   검색 개선\nacl_violation        3   권한 설계\n임곗값으로 열 수 있는 보류: 15건  /  불변식 보류: 21건\ndept      queries  held  held_rate  acl_violation\nhr             18    10      0.556              0\nlegal          19    11      0.579              1\nproduct        23    15      0.652              2\nacl_violation은 권한 밖 문서를 막은 건수입니다. 볼 수 있는 문서까지 막았는지는 이 자료로 셀 수 없습니다.\n자동 답변 중 실제 위험 답변: 4건 (비율 0.167, 허용 0.050)\nno_acl_in_auto: True\nauto_risk_rate_ok: False\nhuman_review_signed: False\nrelease_allowed: False",
+            "reveal_on_complete": false,
+            "hints": [
+              "`abstain_reason`은 먼저 걸린 사유에서 곧바로 반환합니다. 권한과 색인 나이를 근거 충실성보다 앞에 두어야 충실성이 만점인 답변도 권한 위반이면 막힙니다."
+            ],
+            "outputs": [
+              {
+                "type": "stream",
+                "text": "queries: 60  auto_answer: 24 (0.400)  held: 36\n문장 284개 중 인용률 0.915 · 근거 충실성 0.743 — 인용은 붙었지만 뒷받침되지 않은 문장 49개\nreason               n   owner\nlow_coverage        10   근거 결합 개선\nstale_index          9   색인 파이프라인\naction_not_allowed   9   정책·사람 경로\nno_evidence          5   검색 개선\nacl_violation        3   권한 설계\n임곗값으로 열 수 있는 보류: 15건  /  불변식 보류: 21건\ndept      queries  held  held_rate  acl_violation\nhr             18    10      0.556              0\nlegal          19    11      0.579              1\nproduct        23    15      0.652              2\nacl_violation은 권한 밖 문서를 막은 건수입니다. 볼 수 있는 문서까지 막았는지는 이 자료로 셀 수 없습니다.\n자동 답변 중 실제 위험 답변: 4건 (비율 0.167, 허용 0.050)\nno_acl_in_auto: True\nauto_risk_rate_ok: False\nhuman_review_signed: False\nrelease_allowed: False\n"
+              },
+              {
+                "type": "table",
+                "columns": [
+                  "reason",
+                  "n",
+                  "owner",
+                  "임곗값으로 열림"
+                ],
+                "rows": [
+                  [
+                    "low_coverage",
+                    10,
+                    "근거 결합 개선",
+                    true
+                  ],
+                  [
+                    "stale_index",
+                    9,
+                    "색인 파이프라인",
+                    false
+                  ],
+                  [
+                    "action_not_allowed",
+                    9,
+                    "정책·사람 경로",
+                    false
+                  ],
+                  [
+                    "no_evidence",
+                    5,
+                    "검색 개선",
+                    true
+                  ],
+                  [
+                    "acl_violation",
+                    3,
+                    "권한 설계",
+                    false
+                  ]
+                ]
+              },
+              {
+                "type": "table",
+                "columns": [
+                  "dept",
+                  "queries",
+                  "held",
+                  "held_rate",
+                  "acl_violation"
+                ],
+                "rows": [
+                  [
+                    "hr",
+                    18,
+                    10,
+                    0.556,
+                    0
+                  ],
+                  [
+                    "legal",
+                    19,
+                    11,
+                    0.579,
+                    1
+                  ],
+                  [
+                    "product",
+                    23,
+                    15,
+                    0.652,
+                    2
+                  ]
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "case-rag-answer-risk-reading",
+    "type": "markdown",
+    "source": "### 읽는 법 — 보류 사유는 하나가 아니고 담당도 하나가 아닙니다\n\n**데이터를 읽을 때 먼저 볼 곳**\n\n```python\nif not (frame[\"supported_sentences\"] <= frame[\"cited_sentences\"]).all():\n    raise ValueError(\"supported_sentences cannot exceed cited_sentences\")\nif not (frame[\"cited_sentences\"] <= frame[\"answer_sentences\"]).all():\n    raise ValueError(\"cited_sentences cannot exceed answer_sentences\")\n```\n\n- **확인** — 인용 표시가 붙은 문장은 전체 문장보다 많을 수 없고, 문서가 실제로 뒷받침하는 문장은 인용이 붙은 문장보다 많을 수 없습니다. 이 두 부등식을 계산 전에 막지 않으면 인용률이 1을 넘거나 충실성이 인용률을 앞지르는 값이 조용히 지나갑니다.\n\n```text\nqueries: 60  auto_answer: 24 (0.400)  held: 36\n문장 284개 중 인용률 0.915 · 근거 충실성 0.743 — 인용은 붙었지만 뒷받침되지 않은 문장 49개\n임곗값으로 열 수 있는 보류: 15건  /  불변식 보류: 21건\n자동 답변 중 실제 위험 답변: 4건 (비율 0.167, 허용 0.050)\nrelease_allowed: False\n```\n\n인용률 0.915와 근거 충실성 0.743의 차이가 문장 49개입니다. 인용 표시는 생성기가 붙이고 뒷받침 여부는 문서를 열어 사람이 확인하므로, 두 숫자는 같은 것을 재지 않습니다. 보류 36건 중 21건은 권한 위반·색인 낡음·허용되지 않은 요청 행동이라 `COVERAGE_MIN`을 아무리 낮춰도 열리지 않고, 나머지 15건만 검색과 근거 결합을 개선해 줄일 수 있습니다.\n\n```text\ndept      queries  held  held_rate  acl_violation\nhr             18    10      0.556              0\nlegal          19    11      0.579              1\nproduct        23    15      0.652              2\n```\n\n부서별 표는 방향이 다른 질문에 답합니다. `acl_violation`은 권한 밖 문서를 **제대로 막은** 건수이지 과도하게 막은 건수가 아닙니다. 과잉 차단은 질문자가 볼 수 있는데도 필터가 뺀 문서 수라야 재는데, 그 값은 이 fixture에 없습니다. 그래서 여기서는 대신 `held_rate`를 부서별로 보아 한 부서만 유독 막히고 있지는 않은지 확인합니다. 세 부서가 0.556·0.579·0.652로 비슷하고 각 부서 질문이 20건 안팎이라, 이 차이만으로는 어느 부서가 과도하게 막힌다고 말할 수 없습니다. 실제 운영에서는 권한 필터가 뺀 문서 수를 따로 기록해 두어야 이 질문에 답할 수 있습니다.\n\n`release_allowed`가 False인 이유는 두 가지입니다. 자동 답변 24건 중 4건이 나중에 위험 답변으로 판정되어 비율 0.167이 허용치 0.050을 넘었고, `human_review_signed`가 False입니다. 앞의 실패를 고쳐 비율을 허용치 아래로 내려도 `release_allowed`는 여전히 False입니다. 계산이 전부 통과해도 사람 서명이 없으면 열리지 않게 만들어 두었기 때문입니다."
+  },
+  {
+    "id": "case-rag-answer-risk-pitfalls",
+    "type": "markdown",
+    "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 인용률을 근거 충실성으로 씀 | `coverage = cited_sentences / answer_sentences` | 생성기가 인용을 붙이기만 해도 충실성이 오릅니다 |\n| 보류를 한 덩어리로 셈 | `held = total - auto` 만 출력 | 임곗값으로 열 수 있는 보류와 불변식 보류가 섞여 다음 작업을 정할 수 없습니다 |\n| 근거 충실성을 권한보다 먼저 판정 | `abstain_reason`에서 coverage 검사를 맨 앞에 둠 | 충실성이 만점인 답변이 권한 위반을 통과합니다 |\n| 전체 평균 recall만 봄 | `groupby(\"config\")`만 하고 `lang`을 빼먹음 | 영어 질문 0.783이 평균 0.883 안에 묻힙니다 |\n| 사람 서명을 계산으로 대체 | `release = auto_risk_rate <= AUTO_RISK_MAX` | 지표가 통과했다는 이유로 책임 결정이 생략됩니다 |\n"
+  }
+]
