@@ -14,6 +14,8 @@ from app.domains.curriculum.schemas import (
     NewsDoc,
     NotebookEditRequest,
 )
+from app.domains.diagnostics import service as diagnostics_service
+from app.domains.diagnostics.schemas import LessonQuizOut
 from app.domains.users.models import User
 from app.shared.errors import ApiError
 
@@ -108,6 +110,18 @@ async def get_visualization_asset(
     csp = service.viz_csp(lesson, viz_id)
     headers = {"Content-Security-Policy": csp} if csp else {}
     return HTMLResponse(content=html, headers=headers)
+
+
+@router.get("/lessons/{lesson_key}/quiz", response_model=LessonQuizOut)
+async def get_lesson_quiz(lesson_key: str, db: DbSession, user: OptionalUser):
+    """섹션 점검 문제(F-QUIZ-001) — 발행된 문항만 섹션별로 묶어 반환.
+
+    가시성 가드는 레슨과 동일하고, 그 위에 문항 자체도 `published`만 나간다.
+    문항이 없으면 빈 `sections`다 — 404가 아니다. "아직 안 만든 섹션"은 오류가
+    아니라 정상 상태이고, 프론트는 이걸 버튼 미표시로 읽는다(계약 §5).
+    """
+    lesson = await service.get_visible_lesson(db, lesson_key, user)
+    return await diagnostics_service.lesson_quiz(db, lesson.lesson_id)
 
 
 # --- 코드 미니 사전(2026-07-09) — 전역 사전 오버라이드 ---------------------------

@@ -608,37 +608,84 @@ ASSESSMENT_USAGES = {"diagnostic", "lesson_quiz"}
 ASSESSMENT_ITEM_TYPES = {
     "math_model_link", "code_reading", "data_eval_judgment",
     "ai_code_verification", "next_prompt_choice", "pipeline_judgment",
+    "concept_check",
 }
 ASSESSMENT_DIFFICULTIES = {"easy", "medium", "hard"}
-ASSESSMENT_ANSWER_FORMATS = {"single_choice", "multi_choice", "block_placement"}
+ASSESSMENT_ANSWER_FORMATS = {
+    "single_choice", "multi_choice", "block_placement", "true_false"
+}
 ASSESSMENT_STATUSES = {"draft", "in_review", "approved", "published"}
+CHOICE_FORMATS = {"single_choice", "true_false"}
 
 
 def discover_assessment_banks() -> list[dict[str, Any]]:
-    """`_workspace/content/assessments/*.json`(assessment.v1) 스캔.
+    """assessment.v1 문서 스캔 — 진단 뱅크 + 레슨 퀴즈 **두 경로 모두**.
 
-    뱅크 파일은 병렬 저작 중일 수 있다 — 디렉토리/파일 부재는 경고 후 스킵(에러 금지).
+    - 진단 뱅크: `_workspace/content/assessments/*.json` (레슨 독립)
+    - 레슨 퀴즈: `_workspace/content/{track}/{slug}/assessment.json` (content-schema §10)
+
+    둘 다 병렬 저작 중일 수 있다 — 부재는 경고 후 스킵(에러 금지).
     """
+    banks: list[dict[str, Any]] = []
+
     d = CONTENT_DIR / "assessments"
     if not d.is_dir():
         print("seed: _workspace/content/assessments/ 없음 — 진단 뱅크 시드 스킵(저작 진행 중)")
-        return []
-    banks: list[dict[str, Any]] = []
-    for path in sorted(d.glob("*.json")):
+    else:
+        for path in sorted(d.glob("*.json")):
+            doc = _load(path)
+            if doc.get("schema_version") != "assessment.v1":
+                print(f"seed: assessments/{path.name} — schema_version != assessment.v1, 스킵")
+                continue
+            banks.append(doc)
+
+    quiz_files = sorted(CONTENT_DIR.glob("*/*/assessment.json"))
+    for path in quiz_files:
         doc = _load(path)
+        rel = f"{path.parent.parent.name}/{path.parent.name}"
         if doc.get("schema_version") != "assessment.v1":
-            print(f"seed: assessments/{path.name} — schema_version != assessment.v1, 스킵")
+            print(f"seed: {rel}/assessment.json — schema_version != assessment.v1, 스킵")
             continue
         banks.append(doc)
+    if quiz_files:
+        print(f"seed: 레슨 퀴즈 파일 {len(quiz_files)}건 발견")
+
     if not banks:
-        print("seed: assessments/에 assessment.v1 파일 없음 — 진단 뱅크 시드 스킵")
+        print("seed: assessment.v1 파일 없음 — 문항 시드 스킵")
     return banks
 
 
+def lesson_binding_index() -> dict[str, dict[str, set[str]]]:
+    """레슨별 바인딩 사전 — `{lesson_id: {"sections": {...}, "viz": {...}}}`.
+
+    G20(bound_section 실존)·G22(viz_ref 실존) 검증의 근거. lesson.json의 `lesson_id`가
+    정본 키이고, 없으면 `{track}.{slug}` 관례로 유도한다.
+    """
+    index: dict[str, dict[str, set[str]]] = {}
+    for lesson_path in sorted(CONTENT_DIR.glob("*/*/lesson.json")):
+        d = lesson_path.parent
+        lesson = _load(lesson_path)
+        lesson_id = lesson.get("lesson_id") or f"{d.parent.name}.{d.name}"
+        concept = _load_optional(d / "concept.json") or {}
+        viz = _load_optional(d / "visualizations" / "index.json") or {}
+        index[lesson_id] = {
+            "sections": {s.get("id") for s in concept.get("sections", []) if s.get("id")},
+            "viz": {v.get("id") for v in viz.get("items", []) if v.get("id")},
+        }
+    return index
+
+
 def validate_assessment_items(
-    items: list[dict[str, Any]], existing_lesson_ids: set[str]
+    items: list[dict[str, Any]],
+    existing_lesson_ids: set[str],
+    bindings: dict[str, dict[str, set[str]]] | None = None,
 ) -> None:
-    """게이트 라이트 단언(content-schema §10 게이트 17~19 발췌) — 위반 시 명확한 에러로 중단."""
+    """게이트 라이트 단언(content-schema §10 게이트 17~19 + 계약 G20~G22).
+
+    위반 시 명확한 에러로 중단한다. `bindings`(레슨별 섹션·시각자료 id)는 레슨 퀴즈
+    게이트에만 쓰이며, 미지정이면 해당 게이트를 건너뛴다(진단 뱅크 전용 호출 경로).
+    """
+    bindings = bindings or {}
     seen_ids: set[str] = set()
     for item in items:
         key = item.get("id") or "<no-id>"
@@ -669,17 +716,42 @@ def validate_assessment_items(
             fail("stem_md 비어있음 (게이트 17)")
 
         options = item.get("options") or []
-        if item["answer_format"] == "single_choice":
+        fmt = item["answer_format"]
+        if fmt in CHOICE_FORMATS:
             corrects = [o for o in options if o.get("correct") is True]
             if len(corrects) != 1:
-                fail(f"single_choice 정답이 {len(corrects)}개 — 정확히 1개 필수 (게이트 18)")
+                fail(f"{fmt} 정답이 {len(corrects)}개 — 정확히 1개 필수 (게이트 18)")
             for o in options:
                 if not o.get("correct") and not (o.get("explanation_md") or "").strip():
                     fail(f"오답 옵션 '{o.get('id')}'에 explanation_md 누락 (게이트 18)")
+        if fmt == "true_false":
+            # OX는 O/X 2버튼으로 렌더된다 — 선택지 개수·id가 곧 렌더 계약이다 (G21).
+            if [o.get("id") for o in options] != ["o", "x"]:
+                fail(f"true_false는 options가 id 'o','x' 두 개여야 함: {[o.get('id') for o in options]} (G21)")
 
         binds = item.get("binds_lesson")
         if binds and binds not in existing_lesson_ids:
             fail(f"binds_lesson 미실존 레슨: {binds} (게이트 19)")
+
+        if "lesson_quiz" in usage:
+            section = item.get("bound_section")
+            if not binds:
+                fail("lesson_quiz는 binds_lesson 필수 (G20)")
+            if not section:
+                fail("lesson_quiz는 bound_section 필수 (게이트 19 · G20)")
+            known = bindings.get(binds)
+            if known is not None and section not in known["sections"]:
+                fail(
+                    f"bound_section '{section}'이 {binds}의 concept.json sections에 없음 (G20)"
+                )
+
+        viz_ref = item.get("viz_ref")
+        if viz_ref:
+            if not binds:
+                fail("viz_ref를 쓰려면 binds_lesson이 있어야 함 (G22)")
+            known = bindings.get(binds)
+            if known is not None and viz_ref not in known["viz"]:
+                fail(f"viz_ref '{viz_ref}'가 {binds}의 visualizations/index.json에 없음 (G22)")
 
 
 async def seed_assessments(db: AsyncSession, banks: list[dict[str, Any]] | None = None) -> None:
@@ -697,7 +769,7 @@ async def seed_assessments(db: AsyncSession, banks: list[dict[str, Any]] | None 
 
     all_items = [item for bank in banks for item in bank.get("items", [])]
     existing_lesson_ids = set((await db.scalars(select(Lesson.lesson_id))).all())
-    validate_assessment_items(all_items, existing_lesson_ids)
+    validate_assessment_items(all_items, existing_lesson_ids, lesson_binding_index())
 
     fixture_keys = {item["id"] for item in all_items}
     for item in all_items:
@@ -708,12 +780,15 @@ async def seed_assessments(db: AsyncSession, banks: list[dict[str, Any]] | None 
             concept_tags=item["concept_tags"],
             gap_tag=item.get("gap_tag"),  # 뱅크 문안(부재 시 채점이 concept_tags[0] 폴백)
             binds_lesson=item.get("binds_lesson"),
+            bound_section=item.get("bound_section"),
             stem_md=item["stem_md"],
             stimulus=item.get("stimulus"),
             answer_format=item["answer_format"],
             options=item.get("options"),
             block_placement=item.get("block_placement"),
             explanation_md=item.get("explanation_md"),
+            hint_md=item.get("hint_md"),
+            viz_ref=item.get("viz_ref"),
             status=item.get("status", "draft"),
             content_version=item.get("content_version", 1),
         )

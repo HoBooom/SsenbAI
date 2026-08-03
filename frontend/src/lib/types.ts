@@ -789,7 +789,24 @@ export type DiagnosticItemType =
   | "data_eval_judgment"     // 데이터·평가 판단
   | "ai_code_verification"   // AI 코드 검증
   | "next_prompt_choice"     // 다음 프롬프트 선택
-  | "pipeline_judgment";     // 실무 파이프라인 판단
+  | "pipeline_judgment"      // 실무 파이프라인 판단
+  | "concept_check";         // 개념 이해 확인 (F-QUIZ-001 — 섹션 점검 문제)
+
+/** 진단 6유형(결과 페이지 areas 고정 순서). concept_check는 레슨 퀴즈 전용이라 제외한다. */
+export const DIAGNOSTIC_AREA_TYPES: DiagnosticItemType[] = [
+  "math_model_link",
+  "code_reading",
+  "data_eval_judgment",
+  "ai_code_verification",
+  "next_prompt_choice",
+  "pipeline_judgment",
+];
+
+export type AnswerFormat =
+  | "single_choice"
+  | "multi_choice"
+  | "block_placement"
+  | "true_false";           // OX — options는 id "o"/"x" 두 개 고정
 
 export interface DiagnosisItem {                // 세션 시작 응답 문항(리댁션됨)
   id: string;                                   // diagnostic_items.id(UUID) — DiagnosisAnswer.item_id로 회신
@@ -856,13 +873,49 @@ export interface AdminDiagnosticItem {
   concept_tags: string[];
   gap_tag: string | null;
   binds_lesson: string | null;
+  bound_section: string | null;                 // lesson_quiz — concept.json sections[].id
   stem_md: string;                              // markdown+KaTeX $..$
   stimulus: { code: string; language: string; intentional_error?: boolean } | null;
-  answer_format: "single_choice";
+  answer_format: AnswerFormat;
   options: { id: string; body_md: string; correct: boolean; explanation_md: string }[];
   explanation_md: string;                       // 종합 해설
+  hint_md: string | null;                       // 있을 때만 모달에 힌트 버튼
+  viz_ref: string | null;                       // 섹션 시각자료 재사용(viz.v1 items[].id)
   content_version: number;
   updated_at: string;
+}
+
+/* ---------- 섹션 점검 문제(레슨 퀴즈) — F-QUIZ-001
+   계약: _workspace/contracts/decision-section-quiz.md §5.
+   진단과 달리 리댁션하지 않는다 — "문항마다 즉시 정답 공개"가 확정 사양이라
+   클라이언트가 결정론으로 그대로 판정한다(제출 왕복 없음). */
+
+export interface QuizOption {
+  id: string;
+  body_md: string;
+  correct: boolean;
+  explanation_md: string | null;                // 오답은 필수(시드 게이트 18), 정답은 근거
+}
+
+export interface QuizItem {
+  item_key: string;
+  item_type: DiagnosticItemType;
+  difficulty: Difficulty;
+  answer_format: AnswerFormat;
+  concept_tags: string[];
+  stem_md: string;
+  stimulus: { code: string; language: string; intentional_error?: boolean } | null;
+  options: QuizOption[];
+  explanation_md: string | null;                // 종합 해설
+  hint_md: string | null;
+  viz_ref: string | null;
+}
+
+/** GET /lessons/{id}/quiz — 발행분만. 문항 없는 섹션은 키 자체가 없다. */
+export interface LessonQuiz {
+  schema_version: "lesson-quiz.v1";
+  lesson_id: string;
+  sections: Record<string, QuizItem[]>;
 }
 
 export type FunnelEventType =                   // POST /events — 명세 §9 퍼널 지표 8종

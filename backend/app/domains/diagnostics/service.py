@@ -353,28 +353,47 @@ def _bank_file_path() -> Path:
     return Path(get_settings().content_dir) / "assessments" / _DUAL_WRITE_BANK_FILENAME
 
 
-def _dual_write_item_status(item_key: str, status: str) -> None:
-    """뱅크 파일의 해당 id status 동기 갱신(원자적 재작성, 최소 diff).
+def _source_file_for_item(item_key: str) -> tuple[Path, dict[str, Any]] | None:
+    """문항이 실려 있는 저작 파일과 그 문서를 찾는다.
 
-    json.load는 삽입 순서를 보존하고 뱅크 파일은 dumps(indent=2, ensure_ascii=False)
+    문항은 두 경로에 산다 — 진단 뱅크(`assessments/*.json`)와 레슨 퀴즈
+    (`{track}/{slug}/assessment.json`, F-QUIZ-001 계약 §3). 진단 뱅크를 먼저 보고,
+    없으면 레슨 퀴즈 파일을 훑는다. 어느 쪽에도 없으면 None(저작 진행 중일 수 있다).
+    """
+    content_dir = Path(get_settings().content_dir)
+    candidates = [_bank_file_path(), *sorted(content_dir.glob("*/*/assessment.json"))]
+    for path in candidates:
+        if not path.is_file():
+            continue
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        if any(
+            isinstance(i, dict) and i.get("id") == item_key for i in doc.get("items", [])
+        ):
+            return path, doc
+    return None
+
+
+def _dual_write_item_status(item_key: str, status: str) -> None:
+    """저작 파일의 해당 id status 동기 갱신(원자적 재작성, 최소 diff).
+
+    json.load는 삽입 순서를 보존하고 저작 파일은 dumps(indent=2, ensure_ascii=False)
     직렬화와 바이트 왕복이 확인돼(2026-07-13 실측) status 값 한 줄만 diff가 난다.
     파일/항목 부재는 경고 후 스킵 — 저작 진행 중(draft-parts) 문항일 수 있다.
     """
-    path = _bank_file_path()
-    if not path.is_file():
-        logger.warning("diag dual-write 스킵: %s 없음 (item=%s)", path, item_key)
+    found = _source_file_for_item(item_key)
+    if found is None:
+        logger.warning(
+            "diag dual-write 스킵: 저작 파일에서 항목을 찾지 못함 (item=%s — 병렬 저작분일 수 있음)",
+            item_key,
+        )
         return
-    doc = json.loads(path.read_text(encoding="utf-8"))
+    path, doc = found
     target = next(
         (i for i in doc.get("items", []) if isinstance(i, dict) and i.get("id") == item_key),
         None,
     )
-    if target is None:
-        logger.warning(
-            "diag dual-write 스킵: %s에 항목 없음 (item=%s — 병렬 저작분일 수 있음)",
-            path.name,
-            item_key,
-        )
+    if target is None:  # _source_file_for_item이 보장하지만 방어적으로 둔다
+        logger.warning("diag dual-write 스킵: %s에 항목 없음 (item=%s)", path.name, item_key)
         return
     target["status"] = status
     payload = json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
@@ -403,11 +422,14 @@ def _admin_item_out(item: DiagnosticItem) -> dict[str, Any]:
         "concept_tags": item.concept_tags,
         "gap_tag": item.gap_tag,
         "binds_lesson": item.binds_lesson,
+        "bound_section": item.bound_section,
         "stem_md": item.stem_md,
         "stimulus": item.stimulus,
         "answer_format": item.answer_format,
         "options": item.options or [],
         "explanation_md": item.explanation_md,
+        "hint_md": item.hint_md,
+        "viz_ref": item.viz_ref,
         "content_version": item.content_version,
         "updated_at": item.updated_at.isoformat().replace("+00:00", "Z"),
     }
@@ -422,17 +444,64 @@ async def admin_list_items(
     status: str | None = None,
     item_type: str | None = None,
     q: str | None = None,
+    usage: str | None = None,
+    binds_lesson: str | None = None,
 ) -> dict[str, Any]:
-    """GET /admin/diagnostics/items — 상태 무관 전체(검수 큐), item_key 오름차순."""
+    """GET /admin/diagnostics/items — 상태 무관 전체(검수 큐), item_key 오름차순.
+
+    진단 뱅크와 레슨 퀴즈가 같은 큐를 쓴다(F-QUIZ-001 계약 §5) — `usage`로 갈라 본다.
+    """
     stmt = select(DiagnosticItem).order_by(DiagnosticItem.item_key)
     if status is not None:
         stmt = stmt.where(DiagnosticItem.status == status)
     if item_type is not None:
         stmt = stmt.where(DiagnosticItem.item_type == item_type)
+    if usage is not None:
+        stmt = stmt.where(DiagnosticItem.usage.contains([usage]))
+    if binds_lesson is not None:
+        stmt = stmt.where(DiagnosticItem.binds_lesson == binds_lesson)
     if q:
         stmt = stmt.where(DiagnosticItem.stem_md.ilike(f"%{_escape_like(q)}%", escape="\\"))
     items = (await db.scalars(stmt)).all()
     return {"items": [_admin_item_out(i) for i in items]}
+
+
+# ---- 레슨 퀴즈 (F-QUIZ-001 — 계약 §5) ----
+
+async def lesson_quiz(db: AsyncSession, lesson_id: str) -> dict[str, Any]:
+    """GET /lessons/{lesson_id}/quiz — 발행된 섹션 문항을 섹션별로 묶어 돌려준다.
+
+    `published`만 나간다 — 검수 통과분만 학습자에게 보인다는 것이 확정 사양이다.
+    문항이 없으면 빈 `sections`(404 아님) — 프론트는 이걸 "버튼 미표시"로 읽는다.
+    """
+    stmt = (
+        select(DiagnosticItem)
+        .where(
+            DiagnosticItem.binds_lesson == lesson_id,
+            DiagnosticItem.status == "published",
+            DiagnosticItem.usage.contains(["lesson_quiz"]),
+            DiagnosticItem.bound_section.is_not(None),
+        )
+        .order_by(DiagnosticItem.item_key)
+    )
+    sections: dict[str, list[dict[str, Any]]] = {}
+    for item in (await db.scalars(stmt)).all():
+        sections.setdefault(item.bound_section, []).append(
+            {
+                "item_key": item.item_key,
+                "item_type": item.item_type,
+                "difficulty": item.difficulty,
+                "answer_format": item.answer_format,
+                "concept_tags": item.concept_tags,
+                "stem_md": item.stem_md,
+                "stimulus": item.stimulus,
+                "options": item.options or [],
+                "explanation_md": item.explanation_md,
+                "hint_md": item.hint_md,
+                "viz_ref": item.viz_ref,
+            }
+        )
+    return {"schema_version": "lesson-quiz.v1", "lesson_id": lesson_id, "sections": sections}
 
 
 async def admin_update_item_status(

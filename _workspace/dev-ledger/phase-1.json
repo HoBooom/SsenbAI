@@ -443,33 +443,85 @@
       "priority": 15,
       "phase": "P1",
       "area": "learner-notebook",
-      "title": "레슨 퀴즈(섹션 말미 판단 문제) 렌더 + North Star 이벤트",
-      "user_visible_behavior": "섹션 학습을 마치면 하단 내비 앞에 판단 문제 1개(선택형/블록 배치형)가 나오고, 풀면 오답별 해설을 본 뒤 다음 섹션으로 진행한다.",
-      "status": "not_started",
+      "title": "섹션 점검 문제 — 팝업 퀴즈 렌더 + 검수 콘솔 노출",
+      "user_visible_behavior": "섹션 하단 '문제 풀기' 버튼을 누르면 팝업이 뜨고, 문항을 하나씩 풀며 고를 때마다 즉시 정오와 해설(정답 근거 + 고른 오답이 왜 틀렸는지)을 본다. X를 누르면 포기 확인을 거친다. 검수자는 관리 콘솔 '진단 문항' 탭에서 용도=섹션 점검 문제로 걸러 같은 큐에서 검수한다.",
+      "status": "passing",
       "depends_on": [
         "F-DIAG-001"
       ],
       "layers": {
-        "backend": {
-          "status": "not_started",
-          "scope": "레슨 assessment.json 서빙(GET /lessons/{id} 응답 편입 또는 별도 엔드포인트)·풀이 기록·판단 문제 완료 이벤트(North Star 집계용).",
+        "data": {
+          "status": "passing",
+          "scope": "diagnostic_items에 bound_section·hint_md·viz_ref 추가, item_type에 concept_check·answer_format에 true_false 확장, lesson_quiz 바인딩 check 제약 + (binds_lesson, bound_section) 인덱스.",
           "verification": [
-            "[ ] 1. bound_section 정합 서빙",
-            "[ ] 2. 완료 이벤트 적재(주간 판단 학습 완료자 집계 가능)"
+            "✅ [2026-08-03] 1. 마이그레이션 0022 적용 및 스키마 실측",
+            "✅ [2026-08-03] 2. lesson_quiz 바인딩 제약이 DB에 실재"
           ],
-          "evidence": []
+          "evidence": [
+            "backend/alembic/versions/0022_lesson_quiz_binding.py",
+            "alembic upgrade head → 'Running upgrade 0021 -> 0022' · alembic current = 0022 (head)",
+            "psql 실측: col bound_section/hint_md/viz_ref 존재, ck_diagnostic_items_lesson_quiz_binding = CHECK ((NOT (usage @> '[\"lesson_quiz\"]'::jsonb)) OR (bound_section IS NOT NULL))"
+          ]
+        },
+        "backend": {
+          "status": "passing",
+          "scope": "레슨별 assessment.json 스캔·적재(게이트 G20~G22), GET /lessons/{id}/quiz(발행분만 섹션별), GET /admin/diagnostics/items에 usage·binds_lesson 필터 + bound_section 노출, 상태 전이 dual-write를 레슨 퀴즈 파일까지 확장.",
+          "verification": [
+            "✅ [2026-08-03] 1. bound_section 정합 서빙",
+            "✅ [2026-08-03] 2. 발행분만 학습자에게 노출(draft 차단)",
+            "✅ [2026-08-03] 3. 저작 게이트 negative test"
+          ],
+          "evidence": [
+            "backend/scripts/seed.py(discover_assessment_banks·lesson_binding_index·validate_assessment_items), backend/app/domains/diagnostics/{models,schemas,service}.py, backend/app/domains/curriculum/router.py",
+            "seed.py → 'seed: 레슨 퀴즈 파일 1건 발견' · 'diagnostic items=33 (banks=2, pruned=0)' · roundtrip deep-diff=0",
+            "service.lesson_quiz 직접 호출: draft → sections {} / published(임시) → low-rank-approximation 3문항, 이후 rollback으로 draft 복원",
+            "게이트 negative test 7/7 차단(G17 item_type, G18 정답 유일·오답 해설, G20 섹션 미실존·bound_section 누락, G21 true_false id, G22 viz_ref 미실존)",
+            "pytest tests -k 'diagnos or curriculum or seed' → 55 passed"
+          ]
         },
         "frontend": {
-          "status": "not_started",
-          "scope": "SectionView 말미 퀴즈 블록(선택지·블록 배치 재사용)·정답/오답별 해설 렌더·완료 후 다음 CTA 활성. 결정론 즉시 판정.",
+          "status": "passing",
+          "scope": "SectionQuizModal(1/N·A~D·OX·즉시 채점·오답 이유+정답 근거·힌트·포기 확인), SectionView 하단 '문제 풀기' 버튼(발행 문항 있을 때만), lib/api.getLessonQuiz(api/mock 동일 필터), 관리 콘솔 용도 필터 + 바인딩 열.",
           "verification": [
-            "[ ] 1. 풀이→해설→다음 진행 e2e",
-            "[ ] 2. 오답 선택 시 해당 오답 해설 표시"
+            "✅ [2026-08-03] 1. 풀이→해설→다음 진행 e2e",
+            "✅ [2026-08-03] 2. 오답 선택 시 해당 오답 해설 표시",
+            "✅ [2026-08-03] 3. X → 포기 확인 다이얼로그",
+            "✅ [2026-08-03] 4. 관리 콘솔에서 레슨 퀴즈 열람·필터",
+            "✅ [2026-08-04] 5. 선택지 상자 안 해설 렌더(정답 초록·오답 빨강)"
           ],
-          "evidence": []
+          "evidence": [
+            "frontend/src/components/lesson/SectionQuizModal.tsx, SectionView.tsx, src/lib/{api,types}.ts, src/components/admin/DiagItemsPanel.tsx, scripts/sync-assessment-assets.py",
+            "브라우저 실측(3120 mock, 7.5절): '문제 풀기' 버튼 1건 → 모달 1/3 · KaTeX 렌더 · 오답 C 선택 시 '아쉽습니다' + '고르신 답이 아쉬운 이유' + '정답 B' + 종합 해설 동시 노출",
+            "선택지 배경 실측: 정답 rgb(221,237,234) / 고른 오답 rgb(251,228,228)",
+            "X 클릭 → '문제 풀기를 포기하시겠습니까? 지금까지 푼 1문항의 결과는 저장되지 않습니다' 확인 다이얼로그",
+            "/admin '진단 문항' 탭: 용도 필터=섹션 점검 문제 → quiz-…-5-001~003 3건, 바인딩 열 low-rank-approximation 표시",
+            "npx tsc --noEmit PASS · npm run build PASS",
+            "시각자료 렌더 수정(2026-08-04): SectionQuizModal이 viz_ref 자산을 문두에 렌더 + VisualizationFrame 채널을 인스턴스 고정으로 변경(이펙트 재실행 시 높이 보고가 버려져 iframe이 480px 폴백에 멈추던 전역 버그) — 모달 iframe 480px→563px 수렴 실측",
+            "선택지별 해설을 각 선택지 상자 안으로 이동(중복 목록 제거) — 테두리·배경은 wrapper가 갖고 버튼은 투명 클릭 영역. 상자 내부 구분선 없음(border-top 0px 실측)",
+            "해설 색: globals.css `.quiz-reason-correct/.quiz-reason-wrong` 자손 선택자 — `.concept-prose`가 자기 color를 갖고 있어 유틸리티로는 덮이지 않음. 실측 정답 rgb(15,123,108)·오답 rgb(224,62,62)",
+            "검수 콘솔 문항 시각자료 렌더 + api 모드용 getAdminLessonViz(authFetch) — 미발행 레슨 404 회피"
+          ]
         }
       },
-      "notes": "assessment.v1 usage=lesson_quiz. North Star Metric(주간 판단 학습 완료자 수)의 제품 측 전제."
+      "notes": "assessment.v1 usage=lesson_quiz. 계약 정본: _workspace/contracts/decision-section-quiz.md. 원래 scope(섹션당 1문항 인라인)를 사용자 확정 사양(섹션당 2~5문항 팝업 + admin 노출)으로 2026-08-03 갱신. depends_on F-DIAG-001은 미완이나 문항 테이블·검수 콘솔이 이미 있어 독립 진행(사용자 직접 지시). 남은 것: North Star(주간 판단 학습 완료자) 이벤트 적재는 이번 범위 밖.",
+      "content": {
+        "status": "passing",
+        "scope": "수학 for 인공지능 11장 67개 절 점검 문제 저작 — 절당 3문항(개념 이해 + AI 연결 + OX), 시각자료 연계.",
+        "verification": [
+          "✅ [2026-08-04] 1. 67개 절 전수 저작 — 2문항 미만 절 0건",
+          "✅ [2026-08-04] 2. 시드 게이트 통과(G17~G22)",
+          "✅ [2026-08-04] 3. 사용자 일괄 승인 — 201문항 published"
+        ],
+        "evidence": [
+          "_workspace/content/math/*/assessment.json (11개 파일, 201문항)",
+          "구성: single_choice 160 / true_false 41 · concept_check 124 / math_model_link 56 / code_reading 7 / data_eval_judgment 13 / ai_code_verification 1",
+          "시각자료 연계 158문항(viz_ref) — G22가 실존 검증",
+          "seed.py → 'diagnostic items=231 (banks=12, pruned=0)' · roundtrip deep-diff=0",
+          "저작 기준(사용자 확정 2026-08-03): 손계산 필요 문항 금지 · 해당 절 본문만으로 근거 가능 · 얕게 다룬 소재는 OX로 하향",
+          "시각자료 참조 제거(사용자 판단 2026-08-04): viz_ref 158→0건, 그림 참조 문면 58문항→0건. 좌표·수치·조건을 문두에 직접 기술",
+          "일괄 승인: 저작 파일·DB 모두 published 201/201 (psql 실측), 프룬 0건"
+        ]
+      }
     },
     {
       "id": "F-REFVIEW-001",

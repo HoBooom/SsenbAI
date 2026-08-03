@@ -12,6 +12,9 @@ export const TYPE_STYLE: Record<DiagnosticItemType, { bg: string; fg: string; la
   next_prompt_choice: { bg: "#FAEBDD", fg: "#D9730D", label: "다음 프롬프트 선택" },
   data_eval_judgment: { bg: "#FBF3DB", fg: "#DFAB01", label: "데이터·평가 판단" },
   pipeline_judgment: { bg: "#DDEDEA", fg: "#0F7B6C", label: "실무 파이프라인 판단" },
+  // 레슨 퀴즈 전용(F-QUIZ-001) — 진단 6영역에는 들어가지 않지만 검수 콘솔이 같은
+  // 큐에서 렌더하므로 칩이 필요하다.
+  concept_check: { bg: "#EBECED", fg: "#64645F", label: "개념 이해 확인" },
 };
 
 export function TypeChip({

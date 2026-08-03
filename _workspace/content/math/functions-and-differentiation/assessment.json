@@ -1,0 +1,874 @@
+{
+  "schema_version": "assessment.v1",
+  "items": [
+    {
+      "id": "quiz-math-functions-and-differentiation-1-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "math.function",
+        "math.activation"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "bound_section": "model-is-a-function",
+      "stem_md": "층 사이에 활성화 함수를 넣지 않고 선형층만 깊게 쌓으면 어떻게 될까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "층 수만큼 표현력이 늘어 더 복잡한 경계를 만듭니다.",
+          "correct": false,
+          "explanation_md": "깊이가 표현력을 주는 것이 아닙니다. 활성화가 없으면 아무리 쌓아도 결국 직선 하나와 같은 함수가 되어, 층을 늘린 만큼의 이득이 사라집니다."
+        },
+        {
+          "id": "b",
+          "body_md": "아무리 깊게 쌓아도 직선 하나로 붕괴합니다.",
+          "correct": true,
+          "explanation_md": "선형 변환을 여러 번 이어 붙여도 전체는 여전히 하나의 선형 변환입니다. 그래서 층 사이의 활성화 함수가 \"곡선을 만들 수 있게 하는\" 필수 부품이 됩니다."
+        },
+        {
+          "id": "c",
+          "body_md": "학습은 되지만 계산 속도가 느려집니다.",
+          "correct": false,
+          "explanation_md": "속도 문제가 아니라 **표현할 수 있는 함수의 종류**가 제한되는 문제입니다. 곡선으로 나뉘어야 할 데이터를 직선 하나로만 나누게 됩니다."
+        },
+        {
+          "id": "d",
+          "body_md": "출력이 확률 분포가 되지 않습니다.",
+          "correct": false,
+          "explanation_md": "확률 분포로 만드는 것은 출력층의 softmax가 하는 별개의 일입니다. 활성화가 없을 때 생기는 문제는 모델 전체가 선형으로 붕괴한다는 점입니다."
+        }
+      ],
+      "explanation_md": "모델은 하나의 큰 함수이고 층은 그 함수를 조립하는 부품입니다. 활성화 함수는 그 조립이 직선을 넘어서게 해 주는 자리에 있습니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-math-functions-and-differentiation-1-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "math_model_link",
+      "difficulty": "medium",
+      "concept_tags": [
+        "math.activation"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "bound_section": "model-is-a-function",
+      "stem_md": "서로 배타적인 후보 여러 개 중 하나를 고르는 출력층에 적합한 함수는 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "sigmoid — 모든 입력을 0~1로 눌러 담기 때문입니다.",
+          "correct": false,
+          "explanation_md": "sigmoid는 \"스팸인가 아닌가\"처럼 **예/아니오 확률 하나**가 필요할 때 맞습니다. 후보가 여럿이면 각 값이 0~1이어도 서로 배타적이라는 관계가 반영되지 않습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "softmax — 점수를 합이 1인 확률 분포로 바꾸기 때문입니다.",
+          "correct": true,
+          "explanation_md": "배타적 후보들 사이에서 확률을 나눠 가지려면 합이 1이어야 합니다. 챗봇의 다음 토큰 예측이 대표적인 softmax 사용 장면입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "ReLU — 계산이 단순하고 gradient 전달에 유리하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "ReLU의 장점은 **은닉층**에서의 이야기입니다. 출력을 확률로 만들어 주지 않으므로 후보 중 하나를 고르는 출력층에는 맞지 않습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "GELU — 현대 모델이 널리 사용하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "널리 쓰인다는 것은 은닉층 활성화로서의 이야기이고, 그 자체가 출력층 선택의 근거가 되지는 않습니다. 출력층은 '어떤 형태의 답이 필요한가'로 고릅니다."
+        }
+      ],
+      "explanation_md": "은닉층과 출력층은 고르는 기준이 다릅니다 — 은닉층은 gradient가 잘 흐르는가, 출력층은 필요한 답의 형태(확률 하나인가, 확률 분포인가)입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-math-functions-and-differentiation-1-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "math.activation"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "bound_section": "model-is-a-function",
+      "stem_md": "ReLU는 모든 은닉층의 유일한 기본값이므로, 은닉층 활성화는 ReLU로 외워 두면 됩니다.",
+      "answer_format": "true_false",
+      "options": [
+        {
+          "id": "o",
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "본문이 직접 경계를 그은 부분입니다. ReLU가 유리한 이유는 분명하지만, 현대 모델은 과제와 구조에 따라 GELU·SiLU 같은 다른 활성화도 널리 사용합니다."
+        },
+        {
+          "id": "x",
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "맞습니다. ReLU는 계산이 단순하고 양수 구간의 기울기가 1이라 깊은 합성에서 유리하지만, 유일한 기본값으로 외울 대상은 아닙니다."
+        }
+      ],
+      "explanation_md": "활성화 선택은 규칙이 아니라 판단입니다. 다만 sigmoid를 은닉층에 반복해 쌓으면 양 끝의 평평한 구간 때문에 gradient가 작아진다는 것은 분명한 근거입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-math-functions-and-differentiation-2-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "math.derivative"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "bound_section": "derivative-and-tangent",
+      "stem_md": "미분계수를 함수의 그래프 위에서 읽으면 무엇에 해당할까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "곡선 위 두 점을 잇는 직선(할선)의 기울기",
+          "correct": false,
+          "explanation_md": "그것은 **평균** 변화율입니다. 두 점을 점점 가까이 붙여 한 점에 닿게 만든 극한이 미분계수입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "그 지점에서 곡선에 닿는 접선의 기울기",
+          "correct": true,
+          "explanation_md": "할선의 두 점을 붙여 가면 곡선에 살짝 닿는 직선이 되고, 그 기울기가 미분계수입니다. 그래서 위치마다 미분계수가 달라집니다."
+        },
+        {
+          "id": "c",
+          "body_md": "그 지점에서의 함수값",
+          "correct": false,
+          "explanation_md": "함수값은 '지금 어디 있는가'이고, 미분은 '조금 밀면 얼마나 변하는가'입니다. 같은 높이에서도 기울기는 얼마든지 다를 수 있습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "곡선이 $x$축과 만나는 지점",
+          "correct": false,
+          "explanation_md": "그것은 함수의 근(root)이고 미분과는 다른 개념입니다. 미분은 위치가 아니라 변화의 비율을 말합니다."
+        }
+      ],
+      "explanation_md": "\"조금 밀었을 때 얼마나 변하는가\"가 미분이고, 그래프에서는 그 지점의 접선 기울기입니다. 기울어져 있다면 아직 내려갈 방향이 남아 있다는 뜻입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-math-functions-and-differentiation-2-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "math_model_link",
+      "difficulty": "medium",
+      "concept_tags": [
+        "math.derivative"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "bound_section": "derivative-and-tangent",
+      "stem_md": "손실 곡면 위 어떤 지점에서 접선이 뚜렷하게 기울어져 있다면, 학습 관점에서 이것은 무엇을 뜻할까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "아직 손실을 줄일 방향이 남아 있다는 뜻입니다.",
+          "correct": true,
+          "explanation_md": "기울어져 있다는 것은 조금만 움직여도 값이 달라진다는 뜻입니다. 딥러닝은 손실을 줄이는 방향으로 파라미터를 조금씩 바꾸는 과정이므로, 기울기가 그 방향을 알려 줍니다."
+        },
+        {
+          "id": "b",
+          "body_md": "그 지점이 최저점이라는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "반대입니다. 최저점 근처에서는 접선이 평평해집니다 — 기울어져 있다는 것은 아직 최저점이 아니라는 신호입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "모델이 이미 학습을 마쳤다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "움직일 방향이 뚜렷하게 남아 있는 상태입니다. 학습을 멈출 근거가 되기는 어렵습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "손실 함수가 잘못 설계됐다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "기울기가 있다는 것은 정상적인 상태이며 설계 결함의 신호가 아닙니다. 오히려 기울기가 사라져 버리는 쪽이 학습을 어렵게 만듭니다."
+        }
+      ],
+      "explanation_md": "미분이 학습의 출발점인 이유가 이것입니다 — 어느 쪽으로 얼마나 움직일지를 접선의 기울기가 알려 줍니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-math-functions-and-differentiation-2-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "math.derivative"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "bound_section": "derivative-and-tangent",
+      "stem_md": "한 함수의 미분계수는 함수마다 하나로 정해지므로, 어느 지점에서 재든 같은 값이 나옵니다.",
+      "answer_format": "true_false",
+      "options": [
+        {
+          "id": "o",
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "$f(x)=x^2-1$에서 $x=-1.5$의 기울기는 $-3$, $x=+1.5$의 기울기는 $+3$입니다. 위치가 달라지면 접선의 기울기도 달라집니다."
+        },
+        {
+          "id": "x",
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "맞습니다. 미분은 **위치마다 다른** 접선의 기울기입니다. 그래서 학습 중에도 파라미터가 움직일 때마다 gradient를 다시 계산합니다."
+        }
+      ],
+      "explanation_md": "미분계수가 위치마다 다르기 때문에 학습이 '한 번 계산하고 끝'이 아니라 반복이 됩니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-math-functions-and-differentiation-3-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "math.chain-rule"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "bound_section": "composite-functions-and-chain-rule",
+      "stem_md": "합성함수 $y = f(g(x))$에서 입력을 $1$만큼 흔들었더니 중간값 $u$가 $2$만큼, 최종 출력 $y$가 $6$만큼 변했습니다. 연쇄법칙이 말하는 규칙은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "각 구간의 민감도를 모두 더합니다.",
+          "correct": false,
+          "explanation_md": "더하면 $3+2=5$가 되어 실제 값 6과 맞지 않습니다. 변화가 구간을 지날 때마다 **배율이 겹쳐 곱해지기** 때문에 곱셈입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "출력까지 이어지는 모든 구간의 민감도를 곱합니다.",
+          "correct": true,
+          "explanation_md": "$\\frac{dy}{dx}=\\frac{dy}{du}\\times\\frac{du}{dx}=3\\times2=6$입니다. 흔들림이 구간을 지날 때마다 그 구간의 배율만큼 커지므로, 전체 민감도는 배율들의 곱입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "가장 큰 민감도 하나만 취합니다.",
+          "correct": false,
+          "explanation_md": "가장 큰 값 3만 쓰면 6이 나오지 않습니다. 모든 구간이 전달에 관여하므로 어느 하나도 빠뜨릴 수 없습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "마지막 구간의 민감도만 취합니다.",
+          "correct": false,
+          "explanation_md": "마지막 구간만 보면 앞 구간에서 이미 2배가 된 사실이 사라집니다. 릴레이의 앞 주자를 빼고 기록을 셀 수 없는 것과 같습니다."
+        }
+      ],
+      "explanation_md": "합성함수의 미분은 새로운 공식이 아니라 각 단계의 민감도를 차례로 곱한 값입니다. `loss.backward()`가 하는 일이 정확히 이 곱셈 릴레이입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-math-functions-and-differentiation-3-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "math_model_link",
+      "difficulty": "medium",
+      "concept_tags": [
+        "math.chain-rule"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "bound_section": "composite-functions-and-chain-rule",
+      "stem_md": "MLP를 \"하나의 큰 합성함수\"로 읽을 수 있는 근거는 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "선형층·활성화·출력 함수가 모두 입력을 받아 출력을 내는 함수이고, 앞의 출력이 뒤의 입력이 되기 때문입니다.",
+          "correct": true,
+          "explanation_md": "합성함수의 정의가 그대로 적용됩니다. MLP의 선형층·활성화·softmax를 각각 $f_1, f_2, f_3, f_4$라는 함수로 바꿔 적을 수 있는 이유입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "모든 층이 같은 함수를 사용하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "층마다 하는 일이 다릅니다 — 선형층, ReLU, softmax는 서로 다른 함수입니다. 합성의 조건은 같은 함수인 것이 아니라 **이어 붙는** 것입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "층의 개수가 정해져 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "개수와는 무관합니다. 둘이든 수백이든 앞의 출력이 뒤의 입력이 되면 합성함수입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "각 층이 서로 독립적으로 계산되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "정반대입니다. 층은 독립이 아니라 **줄줄이 이어져** 있고, 그 이어짐이 바로 합성입니다."
+        }
+      ],
+      "explanation_md": "층이 합성함수이므로 층이 수백 개인 모델의 gradient도 같은 규칙 하나로 구할 수 있습니다. 연쇄법칙이 없으면 \"학습\"이라는 것 자체가 성립하지 않습니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-math-functions-and-differentiation-3-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "math.chain-rule"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "bound_section": "composite-functions-and-chain-rule",
+      "stem_md": "층이 깊어질수록 각 구간의 민감도가 대부분 1보다 작다면, 전체 민감도는 어떻게 될까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "구간 수만큼 커집니다.",
+          "correct": false,
+          "explanation_md": "1보다 작은 수를 계속 곱하면 커질 수 없습니다. 커지는 것은 각 구간의 배율이 1보다 클 때의 이야기입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "곱이 거듭되며 점점 작아집니다.",
+          "correct": true,
+          "explanation_md": "전체 민감도는 구간 배율의 곱이므로, 1보다 작은 값이 여러 번 곱해지면 빠르게 줄어듭니다. sigmoid를 은닉층에 반복해 쌓을 때 gradient가 작아지는 현상이 이 구조에서 나옵니다."
+        },
+        {
+          "id": "c",
+          "body_md": "구간 수와 무관하게 일정합니다.",
+          "correct": false,
+          "explanation_md": "구간마다 배율이 곱해지므로 깊이가 전체 값에 직접 영향을 줍니다. 이것이 깊은 신경망에서 gradient 문제를 다루는 이유입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "1보다 작은 값들이 서로 상쇄되어 1이 됩니다.",
+          "correct": false,
+          "explanation_md": "곱셈에는 그런 상쇄가 없습니다. $0.5 \\times 0.5$는 1로 돌아오지 않고 더 작아집니다."
+        }
+      ],
+      "explanation_md": "연쇄법칙이 곱셈이라는 사실은 학습이 가능하다는 근거이면서 동시에 깊이가 만들어 내는 문제의 근거이기도 합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-math-functions-and-differentiation-4-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "math.partial-derivative"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "bound_section": "partial-derivatives-and-gradient",
+      "stem_md": "편미분 기호 $\\partial$가 뜻하는 동작을 옳게 설명한 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "다른 변수를 고정해 곡면을 곡선으로 줄인 뒤, 그 곡선의 기울기를 잽니다.",
+          "correct": true,
+          "explanation_md": "$y=1.0$으로 고정하면 절단 평면이 곡면을 잘라 곡선 하나만 남고, 그 곡선 위에서는 1변수 미분으로 기울기를 구할 수 있습니다. 이것이 $\\partial f/\\partial x$입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "모든 변수를 동시에 움직여 평균 기울기를 잽니다.",
+          "correct": false,
+          "explanation_md": "동시에 움직이면 어느 변수 때문에 변했는지 구분할 수 없습니다. 편미분은 질문을 나눠 **한 번에 한 방향씩** 묻는 도구입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "곡면 전체의 최저점을 찾습니다.",
+          "correct": false,
+          "explanation_md": "최저점을 찾는 것은 최적화의 목표이고, 편미분은 그 과정에서 쓰는 국소 정보입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "곡면을 평평하게 만든 뒤 기울기를 0으로 만듭니다.",
+          "correct": false,
+          "explanation_md": "곡면을 바꾸지 않습니다. 자르는 것은 **보는 방식**이고 함수 자체는 그대로입니다."
+        }
+      ],
+      "explanation_md": "움직일 수 있는 방향이 여러 개일 때는 \"기울기가 얼마인가\"를 한 번에 물을 수 없습니다. 그래서 방향을 하나씩 고정해 묻고, 그 답들을 나중에 모읍니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-math-functions-and-differentiation-4-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "math.gradient"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "bound_section": "partial-derivatives-and-gradient",
+      "stem_md": "손실을 줄이려 할 때 gradient $\\nabla f$를 어떻게 쓸까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "$\\nabla f$ 방향으로 움직입니다.",
+          "correct": false,
+          "explanation_md": "$\\nabla f$는 **가장 가파른 오르막**을 가리킵니다. 그 방향으로 가면 손실이 오히려 커집니다."
+        },
+        {
+          "id": "b",
+          "body_md": "$-\\nabla f$ 방향으로 움직입니다.",
+          "correct": true,
+          "explanation_md": "가장 빨리 올라가는 방향의 정반대가 가장 빨리 내려가는 방향입니다. 모든 딥러닝 학습이 이 방향으로 파라미터를 조금씩 옮기며 진행됩니다."
+        },
+        {
+          "id": "c",
+          "body_md": "$\\nabla f$에 수직인 방향으로 움직입니다.",
+          "correct": false,
+          "explanation_md": "수직 방향은 등고선을 따라가는 방향이라 값이 거의 변하지 않습니다. 줄이려는 목적에는 맞지 않습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "$\\nabla f$의 가장 큰 성분 하나만 골라 그 축으로 움직입니다.",
+          "correct": false,
+          "explanation_md": "성분 하나만 쓰면 다른 방향의 정보를 버리게 됩니다. gradient는 편미분들을 **모아** 하나의 방향을 만든 것이라, 통째로 써야 그 방향이 됩니다."
+        }
+      ],
+      "explanation_md": "편미분은 방향별 숫자이고 gradient는 \"그래서 어느 쪽으로\"에 답하는 화살표입니다. 경사 하강법·Adam 같은 옵티마이저가 전부 이 화살표 위에서 돕니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-math-functions-and-differentiation-4-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "math.gradient"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "bound_section": "partial-derivatives-and-gradient",
+      "stem_md": "gradient는 편미분들을 하나의 벡터로 묶은 것이므로, 편미분과 달리 방향 정보를 갖습니다.",
+      "answer_format": "true_false",
+      "options": [
+        {
+          "id": "o",
+          "body_md": "참",
+          "correct": true,
+          "explanation_md": "맞습니다. 편미분 하나하나는 \"그 축으로 얼마나 변하는가\"라는 숫자이고, 그것들을 묶으면 \"어느 쪽으로 움직일까\"에 답하는 화살표가 됩니다."
+        },
+        {
+          "id": "x",
+          "body_md": "거짓",
+          "correct": false,
+          "explanation_md": "편미분은 방향별 기울기 값이고, gradient는 그 값들을 성분으로 갖는 벡터입니다. 벡터가 되면서 방향이라는 새로운 정보가 생깁니다."
+        }
+      ],
+      "explanation_md": "숫자 여러 개를 모아 벡터로 만들면 크기뿐 아니라 방향이 생깁니다. 학습에서 정말 필요한 것이 그 방향입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-math-functions-and-differentiation-5-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "math.jacobian"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "bound_section": "jacobian-and-hessian",
+      "stem_md": "Jacobian 표에서 **행**과 **열**은 각각 무엇을 뜻할까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "행 = 출력, 열 = 입력",
+          "correct": true,
+          "explanation_md": "$J_{ij}=\\partial y_i / \\partial x_j$이므로 행 $i$는 출력 $y_i$, 열 $j$는 입력 $x_j$입니다. 출력 하나를 고정하고 입력들을 훑으면 한 행이 채워지고, 그 행은 $y_i$의 gradient처럼 보입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "행 = 입력, 열 = 출력",
+          "correct": false,
+          "explanation_md": "뒤집혔습니다. 표를 읽는 질문이 \"$y_i$가 $x_j$에 얼마나 반응합니까?\"이므로, 한 행을 훑으면 출력 하나에 대한 모든 입력의 영향이 모입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "행 = 층, 열 = 파라미터",
+          "correct": false,
+          "explanation_md": "Jacobian은 한 함수의 입출력 민감도 표이지 층·파라미터의 목록이 아닙니다. 층이 여럿이면 각 층의 Jacobian을 **곱해서** 잇습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "행 = 1차 미분, 열 = 2차 미분",
+          "correct": false,
+          "explanation_md": "2차 미분을 담는 표는 Hessian이고 Jacobian과 별개입니다. Jacobian의 두 축은 모두 1차 미분의 주소입니다."
+        }
+      ],
+      "explanation_md": "출력이 하나뿐이면 행이 하나인 Jacobian이 되고, 그것이 앞 절의 gradient와 같은 역할을 합니다. gradient는 Jacobian의 특별한 경우인 셈입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-math-functions-and-differentiation-5-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "math_model_link",
+      "difficulty": "medium",
+      "concept_tags": [
+        "math.jacobian",
+        "math.chain-rule"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "bound_section": "jacobian-and-hessian",
+      "stem_md": "함수가 이어질 때 Jacobian **행렬곱**이 자연스럽게 나오는 이유는 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "작은 변화가 $dx \\to dz \\to dy$로 흐르면서 각 구간의 민감도 표가 이어 붙기 때문입니다.",
+          "correct": true,
+          "explanation_md": "연쇄법칙이 벡터로 확장된 모습입니다. 스칼라에서 배율을 곱했듯, 벡터에서는 민감도 표를 곱합니다 — 그래서 역전파가 여러 층의 Jacobian을 순서대로 곱합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "Jacobian이 정방행렬이라 곱셈이 항상 가능하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "Jacobian은 $m \\times n$이라 정방행렬이 아닐 수 있습니다. 곱셈이 성립하는 이유는 중간 단계의 차원이 서로 **맞물리기** 때문입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "행렬곱이 덧셈보다 계산이 빠르기 때문입니다.",
+          "correct": false,
+          "explanation_md": "속도 때문에 고른 연산이 아닙니다. 변화가 단계를 지나며 전달되는 구조 자체가 곱셈으로 표현됩니다."
+        },
+        {
+          "id": "d",
+          "body_md": "각 층이 서로 독립이라 결과를 곱해도 되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "층은 독립이 아니라 이어져 있습니다. 이어져 있기 때문에 곱으로 연결되는 것입니다."
+        }
+      ],
+      "explanation_md": "1변수의 연쇄법칙이 \"배율의 곱\"이었다면, 다변수의 연쇄법칙은 \"민감도 표의 곱\"입니다. 구조는 같고 담는 그릇만 커졌습니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-math-functions-and-differentiation-5-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "math_model_link",
+      "difficulty": "easy",
+      "concept_tags": [
+        "math.hessian"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "bound_section": "jacobian-and-hessian",
+      "stem_md": "대형 모델에서도 Hessian을 통째로 만들어 곡률을 직접 계산합니다.",
+      "answer_format": "true_false",
+      "options": [
+        {
+          "id": "o",
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "본문이 명시한 제약입니다. Hessian은 gradient를 다시 미분한 표라 파라미터 수의 제곱만큼 커지므로, 대형 모델에서는 **너무 커서 통째로 만들지 않습니다**."
+        },
+        {
+          "id": "x",
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "맞습니다. 그래서 실무에서는 Hessian을 직접 만들지 않고, 학습률 조정이나 곡률 근사 옵티마이저처럼 곡률의 성질만 빌려 쓰는 방식이 쓰입니다."
+        }
+      ],
+      "explanation_md": "Hessian은 손실 지형의 굽음을 말해 주는 유용한 정보이지만, 크기 때문에 있는 그대로 쓰기 어렵습니다. 개념은 알되 계산은 우회하는 대표적인 사례입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-math-functions-and-differentiation-6-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "math.gradient-check"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "bound_section": "gradient-check",
+      "stem_md": "gradient check의 목적으로 옳은 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "미분을 더 빠르게 구하는 기술입니다.",
+          "correct": false,
+          "explanation_md": "오히려 느립니다. 입력을 하나씩 밀어 보며 함수값을 여러 번 계산하므로, 속도로는 역전파를 이길 수 없습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "손으로 구현한 미분이 맞는지 대조하는 검산 절차입니다.",
+          "correct": true,
+          "explanation_md": "느린 대신 backward 코드와 **완전히 독립적**이라, 에러 없이 학습만 망가뜨리는 조용한 실수를 잡아냅니다. 그래서 학습 방법이 아니라 안전장치입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "학습률을 자동으로 정해 주는 기법입니다.",
+          "correct": false,
+          "explanation_md": "학습률과는 무관합니다. gradient check는 값이 맞는지만 보고, 그 값을 얼마나 크게 쓸지는 다루지 않습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "모델의 성능을 평가하는 지표입니다.",
+          "correct": false,
+          "explanation_md": "성능이 아니라 **구현의 정확성**을 봅니다. gradient가 맞아도 모델 성능은 별개의 문제입니다."
+        }
+      ],
+      "explanation_md": "미분 공식이 맞아도 코드로 옮기며 부호 하나, 축 하나가 틀릴 수 있습니다. 이런 실수는 문법 오류를 내지 않으므로 따로 검산해야 합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-math-functions-and-differentiation-6-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "math.gradient-check",
+        "math.floating-point"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "bound_section": "gradient-check",
+      "stem_md": "수치 미분의 오차가 미는 폭 $h$에 대해 **U자** 모양을 그리는 이유로 가장 적절한 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "hint_md": "$h$가 클 때 생기는 오차와, $h$를 아주 작게 만들 때 생기는 오차는 서로 다른 종류입니다.",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "$h$가 크면 근사 자체가 거칠고, $h$가 너무 작으면 반올림 오차가 커지기 때문입니다.",
+          "correct": true,
+          "explanation_md": "두 종류의 오차가 반대 방향으로 움직입니다. 그래서 $h$를 줄이면 처음에는 좋아지다가 어느 지점부터 다시 나빠지고, 그 사이에 가장 좋은 구간이 생깁니다."
+        },
+        {
+          "id": "b",
+          "body_md": "$h$가 작을수록 항상 정확해지므로 오차가 단조 감소하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "그러면 U자가 아니라 계속 내려가는 곡선이어야 합니다. 아주 작은 $h$에서는 가까운 두 함수값의 차이가 반올림 오차에 묻혀 오히려 나빠집니다."
+        },
+        {
+          "id": "c",
+          "body_md": "함수가 볼록해서 오차도 볼록해지기 때문입니다.",
+          "correct": false,
+          "explanation_md": "함수의 모양과는 무관합니다. U자는 서로 다른 두 오차원이 겹쳐 생기는 결과입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "할선이 접선보다 항상 가파르기 때문입니다.",
+          "correct": false,
+          "explanation_md": "방향의 문제가 아니라 크기의 문제입니다. 그리고 할선이 항상 더 가파르지도 않습니다 — 함수의 굽은 방향에 따라 달라집니다."
+        }
+      ],
+      "explanation_md": "앞 장에서 본 부동소수점의 성질이 여기서 다시 등장합니다. 가까운 두 값을 빼면 유효숫자가 줄어들기 때문에, 무한히 작게 밀 수는 없습니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-math-functions-and-differentiation-6-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "ai_code_verification",
+      "difficulty": "medium",
+      "concept_tags": [
+        "math.gradient-check"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "bound_section": "gradient-check",
+      "stem_md": "$f(x,y)=x^2y$의 편미분을 코드로 옮기며 $2xy$ 대신 $xy$를 썼습니다. 이 실수가 위험한 이유는 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "프로그램이 그대로 실행되어 에러 없이 학습만 잘못된 방향으로 진행되기 때문입니다.",
+          "correct": true,
+          "explanation_md": "본문이 \"조용한 오류\"라고 부른 상황입니다. 문법 오류가 없으니 실행은 되고, 다만 모델이 나쁜 방향으로 움직이거나 손실이 거의 줄지 않을 뿐입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "실행 중에 `nan`이 발생해 학습이 즉시 멈추기 때문입니다.",
+          "correct": false,
+          "explanation_md": "즉시 멈춰 준다면 오히려 발견하기 쉽습니다. 문제는 멈추지 않고 계속 돈다는 데 있습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "shape 불일치로 행렬곱이 실패하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "계수만 틀렸을 뿐 모양은 그대로라 shape 검사에 걸리지 않습니다. 그래서 shape 검사만으로는 못 잡습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "자동미분이 이 오류를 자동으로 고쳐 주기 때문입니다.",
+          "correct": false,
+          "explanation_md": "직접 만든 backward 코드는 자동미분이 대신 검사해 주지 않습니다. 그래서 커스텀 레이어·손실 함수는 gradient check로 따로 확인합니다."
+        }
+      ],
+      "explanation_md": "실무에서는 복잡한 모델 전체보다 작은 함수 하나를 떼어 내 먼저 검산합니다. 틀린 자리를 좁혀 두어야 대조가 의미를 갖기 때문입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-math-functions-and-differentiation-7-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "math.backpropagation",
+        "math.chain-rule"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "bound_section": "ai-link-backpropagation",
+      "stem_md": "역전파에서 **뒤로 흐르는 것**은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "각 층이 계산한 값 자체",
+          "correct": false,
+          "explanation_md": "값은 순전파에서 왼쪽에서 오른쪽으로 흐릅니다. 역방향으로 흐르는 것은 값이 아닙니다 — 값의 흐름과 gradient의 흐름이 서로 반대 방향인 이유입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "손실의 민감도 — 그 중간값이 변하면 손실이 얼마나 변하는가",
+          "correct": true,
+          "explanation_md": "역전파는 손실에서 출발해 계산 그래프를 거꾸로 훑으며 민감도를 나눠 내려보냅니다. 값의 흐름과 gradient의 흐름이 서로 반대라는 것이 역전파를 읽는 첫 열쇠입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "정답 라벨 $y$",
+          "correct": false,
+          "explanation_md": "정답은 손실을 계산할 때 한 번 쓰이고 끝입니다. 층을 거슬러 전달되지 않습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "업데이트된 파라미터 값",
+          "correct": false,
+          "explanation_md": "파라미터 업데이트는 gradient를 모두 구한 **뒤** optimizer가 하는 별도 단계입니다."
+        }
+      ],
+      "explanation_md": "역전파는 새로운 마법이 아니라 연쇄법칙의 반복 적용입니다 — \"뒤에서 온 민감도 × 내 단계의 국소 미분\"을 곱해 나갑니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-math-functions-and-differentiation-7-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "math_model_link",
+      "difficulty": "medium",
+      "concept_tags": [
+        "math.backpropagation"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "bound_section": "ai-link-backpropagation",
+      "stem_md": "파라미터가 수백만 개인 모델에서도 역전파가 실용적인 이유는 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "한 번의 역방향 통과로 **모든** 파라미터의 gradient가 함께 구해지기 때문입니다.",
+          "correct": true,
+          "explanation_md": "파라미터마다 따로 계산하지 않습니다. 순전파에서 저장해 둔 중간값을 재사용하며 한 번 거슬러 내려가는 동안 모든 gradient가 동시에 완성됩니다."
+        },
+        {
+          "id": "b",
+          "body_md": "파라미터를 하나씩 조금씩 바꿔 손실 변화를 재기 때문입니다.",
+          "correct": false,
+          "explanation_md": "그 방식이 수치 미분이고, 파라미터 수만큼 순전파를 반복해야 해서 대형 모델에는 쓸 수 없습니다. 검산용으로만 씁니다."
+        },
+        {
+          "id": "c",
+          "body_md": "gradient를 근사하지 않고 무작위로 추정하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "역전파는 근사가 아니라 연쇄법칙에 따른 정확한 계산입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "층마다 독립적으로 계산해 병렬화할 수 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "층은 이어져 있어 순서를 지켜야 합니다. 효율의 근거는 병렬성이 아니라 중간값 재사용입니다."
+        }
+      ],
+      "explanation_md": "이미지 분류·추천·음성 인식·LLM이 모두 \"예측 → 손실 → 역전파 → 업데이트\"를 반복하며 만들어집니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-math-functions-and-differentiation-7-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "math.backpropagation"
+      ],
+      "binds_lesson": "math.functions-and-differentiation",
+      "bound_section": "ai-link-backpropagation",
+      "stem_md": "역전파는 파라미터를 직접 업데이트하는 단계입니다.",
+      "answer_format": "true_false",
+      "options": [
+        {
+          "id": "o",
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "역전파는 gradient를 **구하는** 단계입니다. 그 값을 받아 파라미터를 옮기는 일은 다음 박자인 update가 합니다."
+        },
+        {
+          "id": "x",
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "맞습니다. 학습 루프는 predict → loss → backward → update 네 박자이고, 역전파는 세 번째 자리입니다. 두 단계를 섞으면 코드에서 `loss.backward()`와 `optimizer.step()`이 왜 따로인지 설명할 수 없습니다."
+        }
+      ],
+      "explanation_md": "gradient를 구하는 일과 그 방향으로 움직이는 일은 별개의 책임입니다 — 4장의 학습 루프에서 다시 만나는 구분입니다.",
+      "status": "published",
+      "content_version": 1
+    }
+  ]
+}

@@ -10,18 +10,26 @@
  * 데이터: GET /admin/diagnostics/items (필터 서버사이드, q 디바운스 300ms) —
  *         요약 카운트는 무필터 전체 목록(allItems)에서 계산하고, 상태 전이 성공 시
  *         PUT 응답으로 items/allItems를 로컬 패치해 목록·카운트를 즉시 반영한다.
- * mock:  읽기 전용(diag-core-v1 뱅크 사상) — 전이 버튼 비활성 + "API 모드에서 사용 가능".
+ * mock:  읽기 전용(diag-core-v1 뱅크 + 레슨 assessment.json 사상) — 전이 버튼 비활성.
+ *        레슨 퀴즈는 status 무관 전체를 넘긴다(검수 큐는 draft를 봐야 한다).
  */
 import { useEffect, useRef, useState } from "react";
 import { MarkdownKatex } from "@/components/concept/MarkdownKatex";
+import { VisualizationFrame } from "@/components/concept/VisualizationFrame";
 import { TYPE_STYLE, TypeChip } from "@/components/diagnosis/chips";
-import { ApiError, getAdminDiagItems, putAdminDiagItemStatus } from "@/lib/api";
+import {
+  ApiError,
+  getAdminDiagItems,
+  getAdminLessonViz,
+  putAdminDiagItemStatus,
+} from "@/lib/api";
 import { DATA_SOURCE } from "@/lib/config";
 import type {
   AdminDiagnosticItem,
   ContentStatus,
   DiagnosticItemType,
   Difficulty,
+  VizBundle,
 } from "@/lib/types";
 
 const IS_API = DATA_SOURCE === "api";
@@ -78,7 +86,10 @@ const TRANSITIONS: Record<
   ],
 };
 
-const GRID_COLS = "minmax(200px, 1.3fr) 132px 72px minmax(110px, 0.9fr) 72px 84px";
+// 레슨 퀴즈가 같은 큐에 들어오면서 "어느 절 문항인가"가 목록에서 가장 먼저 필요한
+// 정보가 됐다(F-QUIZ-001) — gap_tag 뒤에 바인딩 열을 둔다.
+const GRID_COLS =
+  "minmax(180px, 1.2fr) 132px 72px minmax(96px, 0.8fr) minmax(120px, 1fr) 72px 84px";
 
 function fmtDate(iso: string): string {
   const d = new Date(iso);
@@ -181,6 +192,79 @@ function TransitionBar({
   );
 }
 
+/* ══════════════════ 문항 시각자료 (F-QUIZ-001) ══════════════════ */
+
+/** 레슨별 viz 번들 캐시 — 같은 레슨의 문항을 연달아 열어도 다시 받지 않는다. */
+const vizCache = new Map<string, Promise<VizBundle | null>>();
+
+function loadViz(lessonId: string): Promise<VizBundle | null> {
+  let p = vizCache.get(lessonId);
+  if (!p) {
+    p = getAdminLessonViz(lessonId).catch(() => null);
+    vizCache.set(lessonId, p);
+  }
+  return p;
+}
+
+/**
+ * 문항이 참조하는 시각자료를 검수 화면에도 띄운다.
+ *
+ * "그림에서 …"로 묻는 문항은 그림 없이는 검수 자체가 불가능하다 — 학습자가 보는 것과
+ * 같은 자산을 같은 렌더러로 보여 줘야 판단이 성립한다. 자산은 문항이 아니라 **레슨**에
+ * 붙어 있으므로 `binds_lesson`으로 번들을 받아 `viz_ref`를 찾는다.
+ */
+function ItemViz({ lessonId, vizId }: { lessonId: string; vizId: string }) {
+  const [viz, setViz] = useState<VizBundle | null>(null);
+  const [state, setState] = useState<"loading" | "ready" | "missing">("loading");
+
+  useEffect(() => {
+    let alive = true;
+    setState("loading");
+    void loadViz(lessonId).then((b) => {
+      if (!alive) return;
+      const has = !!b?.index.items.find((v) => v.id === vizId) && !!b?.assets[vizId];
+      setViz(b);
+      setState(has ? "ready" : "missing");
+    });
+    return () => {
+      alive = false;
+    };
+  }, [lessonId, vizId]);
+
+  const vizItem = viz?.index.items.find((v) => v.id === vizId);
+  const html = viz?.assets[vizId];
+
+  return (
+    <div>
+      <div className="flex items-center" style={{ gap: 8, marginBottom: 6 }}>
+        <FieldLabel>문항 시각자료</FieldLabel>
+        <span className="font-mono text-[12px]" style={{ color: "#0B6E99", marginBottom: 6 }}>
+          {vizId}
+        </span>
+      </div>
+      {state === "loading" && (
+        <div className="text-[13px]" style={{ color: "#9B9A97" }}>
+          불러오는 중…
+        </div>
+      )}
+      {state === "missing" && (
+        <div
+          className="text-[13px]"
+          style={{ background: "#FBE4E4", border: "1px solid #F2B8B5", borderRadius: 4, color: "#E03E3E", padding: "10px 12px" }}
+        >
+          시각자료를 찾지 못했습니다 — {lessonId}의 visualizations에 <code>{vizId}</code>가 없거나
+          HTML 자산이 아닙니다(frames 타입은 이 화면에서 렌더하지 않습니다).
+        </div>
+      )}
+      {state === "ready" && vizItem && html && (
+        <div style={{ background: "#FFFFFF", border: "1px solid #E9E9E7", borderRadius: 4, padding: "8px 12px 2px" }}>
+          <VisualizationFrame item={vizItem} html={html} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ItemDetail({
   item,
   pendingTo,
@@ -212,6 +296,11 @@ function ItemDetail({
           <MarkdownKatex body={item.stem_md} inheritSize />
         </div>
       </div>
+
+      {/* 문항 시각자료(viz_ref) — 그림을 보고 판단하는 문항은 검수에서도 그림이 필요하다 */}
+      {item.viz_ref && item.binds_lesson && (
+        <ItemViz lessonId={item.binds_lesson} vizId={item.viz_ref} />
+      )}
 
       {/* 제시 코드(stimulus) */}
       {item.stimulus && (
@@ -331,6 +420,14 @@ function ItemDetail({
               {item.binds_lesson ?? "—"}
             </span>
           </span>
+          {item.bound_section ? (
+            <span className="text-[12px]" style={{ color: "#9B9A97" }}>
+              · bound_section{" "}
+              <span className="font-mono" style={{ color: "#0B6E99" }}>
+                {item.bound_section}
+              </span>
+            </span>
+          ) : null}
           <span className="text-[12px]" style={{ color: "#9B9A97" }}>
             · content_version {item.content_version}
           </span>
@@ -385,6 +482,13 @@ function ItemRow({
       <div className="truncate text-[13px]" style={{ ...cell, color: "#787774" }}>
         {item.gap_tag ?? "—"}
       </div>
+      <div
+        className="truncate font-mono text-[12px]"
+        style={{ ...cell, color: item.bound_section ? "#0B6E99" : "#C4C3C0" }}
+        title={item.bound_section ?? undefined}
+      >
+        {item.bound_section ?? "—"}
+      </div>
       <div style={cell}>
         <ToneChip tone={STATUS_META[item.status].tone}>{STATUS_META[item.status].label}</ToneChip>
       </div>
@@ -406,6 +510,8 @@ export function DiagItemsPanel() {
 
   const [status, setStatus] = useState<"" | ContentStatus>("");
   const [itemType, setItemType] = useState<"" | DiagnosticItemType>("");
+  // 진단 뱅크와 레슨 퀴즈가 한 큐를 공유한다(F-QUIZ-001 계약 §5).
+  const [usage, setUsage] = useState<"" | "diagnostic" | "lesson_quiz">("");
   const [qInput, setQInput] = useState("");
   const [q, setQ] = useState("");
 
@@ -445,6 +551,7 @@ export function DiagItemsPanel() {
     getAdminDiagItems({
       status: status || undefined,
       item_type: itemType || undefined,
+      usage: usage || undefined,
       q: q || undefined,
     })
       .then((list) => {
@@ -459,7 +566,7 @@ export function DiagItemsPanel() {
     return () => {
       alive = false;
     };
-  }, [status, itemType, q]);
+  }, [status, itemType, usage, q]);
 
   const toggleRow = (key: string) => {
     setTransitionErr(null);
@@ -512,7 +619,7 @@ export function DiagItemsPanel() {
           <p className="text-[14px]" style={{ color: "#9B9A97", lineHeight: 1.5, marginBottom: 18 }}>
             행을 클릭해 문항 상세와 상태 전이를 확인하세요. 발행은 사람 검수 100% 통과 후에만
             가능합니다.
-            {!IS_API && " — mock 모드: 읽기 전용(diag-core-v1 뱅크)"}
+            {!IS_API && " — mock 모드: 읽기 전용(diag-core-v1 뱅크 + 레슨 점검 문제)"}
           </p>
 
           {/* 요약 스트립: 상태 4 + 전체 + 유형 커버리지 6 */}
@@ -585,6 +692,16 @@ export function DiagItemsPanel() {
                 </option>
               ))}
             </select>
+            <select
+              aria-label="용도 필터"
+              value={usage}
+              onChange={(e) => setUsage(e.target.value as "" | "diagnostic" | "lesson_quiz")}
+              style={SELECT_STYLE}
+            >
+              <option value="">전체 용도</option>
+              <option value="diagnostic">진단 뱅크</option>
+              <option value="lesson_quiz">섹션 점검 문제</option>
+            </select>
             <input
               type="search"
               aria-label="문항 검색"
@@ -613,7 +730,7 @@ export function DiagItemsPanel() {
               padding: "10px 20px",
             }}
           >
-            {["item_key", "유형", "난이도", "gap_tag", "상태", "수정일"].map((h) => (
+            {["item_key", "유형", "난이도", "gap_tag", "바인딩", "상태", "수정일"].map((h) => (
               <div
                 key={h}
                 className="text-[11px] font-semibold uppercase"

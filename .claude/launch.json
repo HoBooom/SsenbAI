@@ -34,6 +34,54 @@
         "NEXT_DIST_DIR": ".next-mock-3120"
       },
       "port": 3120
+    },
+    {
+      "name": "frontend-mock-review",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "cwd": "frontend",
+      "env": {
+        "NEXT_PUBLIC_DATA_SOURCE": "mock",
+        "NEXT_DIST_DIR": ".next-mock-review"
+      },
+      "autoPort": true
+    },
+    {
+      "name": "backend-api",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "app.main:app",
+        "--port",
+        "8002"
+      ],
+      "cwd": "backend",
+      "port": 8002,
+      "env": {
+        "SSENBAI_CORS_ORIGINS": "[\"http://localhost:3000\",\"http://localhost:3100\",\"http://localhost:3120\",\"http://localhost:3130\"]"
+      }
+    },
+    {
+      "name": "frontend-api-3130",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3130"
+      ],
+      "cwd": "frontend",
+      "env": {
+        "NEXT_PUBLIC_DATA_SOURCE": "api",
+        "NEXT_PUBLIC_API_BASE_URL": "http://localhost:8002",
+        "NEXT_DIST_DIR": ".next-api-3130"
+      },
+      "port": 3130
     }
   ]
 }

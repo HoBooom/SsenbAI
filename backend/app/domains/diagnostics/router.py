@@ -17,12 +17,14 @@ from app.domains.diagnostics.schemas import (
     AdminItemListOut,
     AdminStatusUpdateIn,
     AdminStatusUpdateOut,
+    AssessmentUsage,
     ClaimIn,
     DiagnosisResultOut,
     DiagnosisSessionOut,
     DiagnosticItemType,
     FunnelEventIn,
     ItemStatus,
+    LessonQuizOut,
     StartSessionIn,
     SubmitAnswersIn,
 )
@@ -108,9 +110,16 @@ async def admin_list_items(
     status: ItemStatus | None = None,
     item_type: DiagnosticItemType | None = None,
     q: str | None = None,
+    usage: AssessmentUsage | None = None,
+    binds_lesson: str | None = None,
 ):
-    """검수 큐 목록 — 상태 무관 전체, correct·해설 포함(관리자 뷰), item_key 오름차순."""
-    return await service.admin_list_items(db, status=status, item_type=item_type, q=q)
+    """검수 큐 목록 — 상태 무관 전체, correct·해설 포함(관리자 뷰), item_key 오름차순.
+
+    진단 뱅크와 레슨 퀴즈가 한 큐를 공유한다 — `usage`로 갈라 본다(F-QUIZ-001 계약 §5).
+    """
+    return await service.admin_list_items(
+        db, status=status, item_type=item_type, q=q, usage=usage, binds_lesson=binds_lesson
+    )
 
 
 @admin_router.put("/items/{item_key}/status", response_model=AdminStatusUpdateOut)
