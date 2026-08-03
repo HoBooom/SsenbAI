@@ -79,7 +79,11 @@ function baseCsp(origin: string): string {
  * 조용히 죽는다). 그래서 srcDoc은 **prop이 아니라 마운트 후 ref로 주입**한다 — 아래
  * `VisualizationFrame` 주석 참조.
  */
-function autoHeightBridge(channel: string, parentOrigin: string): string {
+function autoHeightBridge(
+  channel: string,
+  parentOrigin: string,
+  maxHeight: number,
+): string {
   const serializedChannel = JSON.stringify(channel);
   const serializedParentOrigin = JSON.stringify(parentOrigin);
 
@@ -88,15 +92,27 @@ function autoHeightBridge(channel: string, parentOrigin: string): string {
     `"use strict";` +
     `var channel=${serializedChannel};` +
     `var parentOrigin=${serializedParentOrigin};` +
+    `var maxHeight=${JSON.stringify(maxHeight)};` +
     `var frame=0,lastHeight=-1,resizeObserver=null,mutationObserver=null,stopped=false;` +
     `function measure(){` +
     `frame=0;` +
     `var body=document.body;if(!body)return;` +
+    // Measure the asset at its authored size, then uniformly scale the whole composition.
+    // A transform preserves the asset's proportions and interactive hit targets without
+    // changing layout dimensions, so ResizeObserver does not oscillate between two sizes.
+    `body.style.transform="none";` +
     // documentElement.scrollHeight intentionally is not a candidate: it includes the current
     // viewport and would prevent a tall fallback iframe from ever shrinking (contract §5.4).
     `var rect=body.getBoundingClientRect();` +
     `var bottom=rect.bottom+(window.scrollY||window.pageYOffset||0);` +
-    `var height=Math.ceil(Math.max(body.scrollHeight,bottom)+1);` +
+    `var right=rect.right+(window.scrollX||window.pageXOffset||0);` +
+    `var naturalHeight=Math.ceil(Math.max(body.scrollHeight,bottom)+1);` +
+    `var naturalWidth=Math.ceil(Math.max(body.scrollWidth,right));` +
+    `var viewportWidth=Math.max(1,document.documentElement.clientWidth);` +
+    `var scale=Math.min(1,viewportWidth/naturalWidth,maxHeight/naturalHeight);` +
+    `if(!Number.isFinite(scale)||scale<=0)scale=1;` +
+    `body.style.transform="scale("+scale+")";` +
+    `var height=Math.ceil(naturalHeight*scale);` +
     `if(!Number.isFinite(height)||height<=0||height===lastHeight)return;` +
     `lastHeight=height;` +
     `parent.postMessage({scope:"${VIZ_FRAME_SCOPE}",version:${VIZ_FRAME_VERSION},` +
@@ -113,7 +129,9 @@ function autoHeightBridge(channel: string, parentOrigin: string): string {
     `if(typeof MutationObserver==="function") {` +
     `mutationObserver=new MutationObserver(schedule);` +
     `mutationObserver.observe(document.body,{subtree:true,childList:true,characterData:true,` +
-    `attributes:true,attributeFilter:["class","style","hidden"]});` +
+    // Inline geometry changes are covered by ResizeObserver. Excluding `style` also keeps
+    // this bridge's own body transform from scheduling an endless re-measure loop.
+    `attributes:true,attributeFilter:["class","hidden"]});` +
     `}` +
     `window.addEventListener("resize",schedule);` +
     `if(document.fonts){` +
@@ -140,7 +158,7 @@ function autoHeightBridge(channel: string, parentOrigin: string): string {
   );
 }
 
-function injectedHead(channel: string): string {
+function injectedHead(channel: string, maxHeight: number): string {
   if (typeof window === "undefined") return "";
 
   const origin = window.location.origin;
@@ -165,8 +183,11 @@ function injectedHead(channel: string): string {
     // 자산 `:root`(0,1,0)를 이기는 특이성(0,2,0) — 계약 §4.4. 폰트 토큰만 덮어쓴다.
     `:root:root{--viz-font:${VIZ_FONT_STACK};` +
     `--font-ui:${VIZ_FONT_STACK};--font-sans:${VIZ_FONT_STACK};}` +
+    // The bridge scales an oversized composition as one canvas. Hide the untransformed
+    // layout overflow so the iframe never adds nested scrollbars or clips only one axis.
+    `html{overflow:hidden;}body{transform-origin:top left;}` +
     `</style>` +
-    autoHeightBridge(channel, origin)
+    autoHeightBridge(channel, origin, maxHeight)
   );
 }
 
@@ -256,7 +277,7 @@ export function VisualizationFrame({ item, html }: { item: VizItem; html: string
 
     // 이전 srcDoc의 지연 메시지를 받지 않도록 listener와 channel을 먼저 준비한다.
     window.addEventListener("message", onMessage);
-    const next = injectIntoHead(html, injectedHead(channel));
+    const next = injectIntoHead(html, injectedHead(channel, maxH));
     if (el.srcdoc !== next) el.srcdoc = next;
 
     return () => {

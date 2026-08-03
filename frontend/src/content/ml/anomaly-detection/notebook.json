@@ -205,7 +205,7 @@
     {
       "id": "nb-defining-anomalies-pitfalls",
       "type": "markdown",
-      "source": "### 자주 하는 실수 — 정의가 코드에서 사라지는 지점을 찾습니다\n\n| 실수 | 코드·출력의 징후 | 운영 영향 |\n|---|---|---|\n| mode를 버립니다 | `torque > 70` 하나만 남습니다 | B 정상값은 넘치고 A 위험값은 늦게 잡힙니다 |\n| 미등록 mode를 통과시킵니다 | `map(limits)`의 결측 검사가 없습니다 | 새 설비 사건이 조용히 큐에서 사라집니다 |\n| 결과 target을 넣습니다 | `machine_failure`가 `X`에 보입니다 | 서빙 시점에 없는 정보로 회고 성능만 높아집니다 |\n| score를 확률로 표시합니다 | UI가 `fault 90%`로 바뀝니다 | 조사 순위를 자동 정지 근거로 오해하게 됩니다 |"
+      "source": "### 자주 하는 실수 — 정의가 코드에서 사라지는 지점을 찾습니다\n\n| 실수 | 코드·출력의 징후 | 운영 영향 |\n|---|---|---|\n| mode를 버립니다 | `torque > 70` 하나만 남습니다 | B 정상값은 넘치고 A 위험값은 늦게 잡힙니다 |\n| 미등록 mode를 통과시킵니다 | `map(limits)`의 결측 검사가 없습니다 | 새 설비 사건이 조용히 큐에서 사라집니다 |\n| 결과 target을 넣습니다 | `machine_failure`가 `X`에 보입니다 | 서빙 시점에 없는 정보로 회고 성능만 높아집니다 |\n| score를 확률로 표시합니다 | UI가 `fault 90%`로 바뀝니다 | 조사 순위를 자동 정지 근거로 오해하게 됩니다 |\n\n### 문제 해결 결론 — 이상을 맥락과 행동으로 정의합니다\n\n- **데이터와 모델** — 설비별 torque 상한과 mode별 z-score를 가진 교육용 센서 fixture를 사용했습니다.\n- **결과와 의미** — 행 4는 전역 z-score -0.272로 경계 안이지만 맥락 z-score 1.998로 경계 밖입니다. 행 9는 전역 1.612와 맥락 1.998이 모두 경계 1.5를 넘습니다.\n- **처음 문제에 대한 답** — 맥락 기준은 전역 기준이 놓친 행 4를 추가로 찾고, 두 기준이 모두 잡은 행 9도 유지한다는 증분 효과를 확인했습니다.\n- **실제 적용에 더 필요한 것** — owner가 승인한 정상창·episode·feature cutoff·ticket 절차가 필요합니다.\n- **한계** — 이 출력은 정의의 효과이지 실제 고장 확률이나 현장 임계값의 타당성 증거가 아닙니다.\n"
     },
     {
       "id": "nb-isolation-forest-situation",
@@ -423,7 +423,7 @@
     {
       "id": "nb-isolation-forest-pitfalls",
       "type": "markdown",
-      "source": "### 자주 하는 실수 — score 방향과 모델 경계를 분리합니다\n\n| 실수 | 코드·출력의 징후 | 운영 영향 |\n|---|---|---|\n| score 방향을 뒤집습니다 | 가장 큰 decision을 첫 후보로 고릅니다 | 정상 중심이 조사 큐 상단을 차지합니다 |\n| node 수를 path로 부릅니다 | `sum(axis=1)`에서 1을 빼지 않습니다 | 모든 edge 깊이가 하나씩 커집니다 |\n| contamination을 고장률로 둡니다 | 정책 문서에 `fault_rate=0.125`가 적힙니다 | 모델 offset과 현장 사실이 뒤섞입니다 |\n| 진단 모델을 배포 artifact로 바꿉니다 | seed 2·tree 5가 운영 버전에 섞입니다 | 재현 근거와 실제 큐가 다른 모델을 가리킵니다 |"
+      "source": "### 자주 하는 실수 — score 방향과 모델 경계를 분리합니다\n\n| 실수 | 코드·출력의 징후 | 운영 영향 |\n|---|---|---|\n| score 방향을 뒤집습니다 | 가장 큰 decision을 첫 후보로 고릅니다 | 정상 중심이 조사 큐 상단을 차지합니다 |\n| node 수를 path로 부릅니다 | `sum(axis=1)`에서 1을 빼지 않습니다 | 모든 edge 깊이가 하나씩 커집니다 |\n| contamination을 고장률로 둡니다 | 정책 문서에 `fault_rate=0.125`가 적힙니다 | 모델 offset과 현장 사실이 뒤섞입니다 |\n| 진단 모델을 배포 artifact로 바꿉니다 | seed 2·tree 5가 운영 버전에 섞입니다 | 재현 근거와 실제 큐가 다른 모델을 가리킵니다 |\n\n### 문제 해결 결론 — 짧은 isolation path로 후보를 만듭니다\n\n- **데이터와 모델** — 중심·경계·외곽 점을 여러 isolation tree와 IsolationForest에 통과시켰습니다.\n- **결과와 의미** — 중심과 경계의 평균 깊이는 3.0, 외곽은 1.0이며 forest는 외곽만 `-1`로 분류했습니다.\n- **처음 문제에 대한 답** — 외따로 떨어진 점을 적은 무작위 질문으로 우선 조사할 수 있습니다.\n- **실제 적용에 더 필요한 것** — 대표 정상창, 반복 안정성, 업무 threshold와 alert budget이 필요합니다.\n- **한계** — path와 score는 원인·고장 확률이 아니며 지역 밀도·시간 맥락을 자동으로 설명하지 않습니다.\n"
     },
     {
       "id": "nb-lof-ocsvm-density-situation",
@@ -630,7 +630,7 @@
     {
       "id": "nb-lof-ocsvm-density-pitfalls",
       "type": "markdown",
-      "source": "### 자주 하는 실수 — mode·scale·score 단위를 확인합니다\n\n| 실수 | 코드·출력의 징후 | 운영 영향 |\n|---|---|---|\n| 기본 LOF로 새 점을 봅니다 | `has predict: False`인데 서빙을 연결합니다 | 재학습 없이 새 사건을 점수화할 수 없습니다 |\n| train 행에 novelty score를 재사용합니다 | 탐색 결과와 서빙 결과를 한 표로 합칩니다 | 같은 이름 아래 다른 계약이 섞입니다 |\n| scaling을 빼먹습니다 | OCSVM 앞에 `StandardScaler()`가 없습니다 | 큰 단위 특징이 RBF 거리를 지배합니다 |\n| 두 score를 직접 평균냅니다 | LOF와 OCSVM 값을 그대로 더합니다 | 방향·offset·단위가 다른 값을 확률처럼 오해합니다 |"
+      "source": "### 자주 하는 실수 — mode·scale·score 단위를 확인합니다\n\n| 실수 | 코드·출력의 징후 | 운영 영향 |\n|---|---|---|\n| 기본 LOF로 새 점을 봅니다 | `has predict: False`인데 서빙을 연결합니다 | 재학습 없이 새 사건을 점수화할 수 없습니다 |\n| train 행에 novelty score를 재사용합니다 | 탐색 결과와 서빙 결과를 한 표로 합칩니다 | 같은 이름 아래 다른 계약이 섞입니다 |\n| scaling을 빼먹습니다 | OCSVM 앞에 `StandardScaler()`가 없습니다 | 큰 단위 특징이 RBF 거리를 지배합니다 |\n| 두 score를 직접 평균냅니다 | LOF와 OCSVM 값을 그대로 더합니다 | 방향·offset·단위가 다른 값을 확률처럼 오해합니다 |\n\n### 문제 해결 결론 — 지역 밀도와 정상 경계를 용도에 맞게 고릅니다\n\n- **데이터와 모델** — 교육용 점구름에서 LOF novelty와 scaled One-Class SVM을 같은 probe에 적용했습니다.\n- **결과와 의미** — 두 모델 모두 세 번째 probe를 이상으로 보지만 score 크기는 LOF -2.739, OCSVM -1.506으로 서로 다른 척도입니다.\n- **처음 문제에 대한 답** — 주변보다 성긴 점과 정상 경계 밖 점을 두 관점으로 비교할 수 있습니다.\n- **실제 적용에 더 필요한 것** — scale·k·`nu`·`gamma`, score 방향 adapter와 새 요청 평가 계약이 필요합니다.\n- **한계** — 모델 간 score를 직접 비교하거나 `-1`을 실제 고장으로 해석할 수 없습니다.\n"
     },
     {
       "id": "nb-contamination-alert-threshold-situation",
@@ -823,7 +823,7 @@
     {
       "id": "nb-contamination-alert-threshold-pitfalls",
       "type": "markdown",
-      "source": "### 자주 하는 실수 — detector와 policy의 숫자를 섞지 않습니다\n\n| 실수 | 코드·출력의 징후 | 운영 영향 |\n|---|---|---|\n| contamination을 queue 용량으로 씁니다 | 재학습해야 하루 ticket 수가 바뀝니다 | 운영 조정을 모델 변경으로 오인합니다 |\n| 방향을 기록하지 않습니다 | `argsort(score)`와 `argsort(-score)`가 혼재합니다 | 정상 행이 먼저 검토됩니다 |\n| alert만 평가합니다 | queue 밖 표본의 label이 없습니다 | precision은 높아 보여도 놓친 사건을 모릅니다 |\n| threshold만 저장합니다 | model version 없는 `0.65`만 남습니다 | 재학습 뒤 같은 숫자의 의미를 복원할 수 없습니다 |"
+      "source": "### 자주 하는 실수 — detector와 policy의 숫자를 섞지 않습니다\n\n| 실수 | 코드·출력의 징후 | 운영 영향 |\n|---|---|---|\n| contamination을 queue 용량으로 씁니다 | 재학습해야 하루 ticket 수가 바뀝니다 | 운영 조정을 모델 변경으로 오인합니다 |\n| 방향을 기록하지 않습니다 | `argsort(score)`와 `argsort(-score)`가 혼재합니다 | 정상 행이 먼저 검토됩니다 |\n| alert만 평가합니다 | queue 밖 표본의 label이 없습니다 | precision은 높아 보여도 놓친 사건을 모릅니다 |\n| threshold만 저장합니다 | model version 없는 `0.65`만 남습니다 | 재학습 뒤 같은 숫자의 의미를 복원할 수 없습니다 |\n\n### 문제 해결 결론 — score를 검토 용량에 맞는 alert로 바꿉니다\n\n- **데이터와 모델** — 모델 score·offset 관계를 검산하고 정렬된 교육용 사건을 alert budget별로 잘랐습니다.\n- **결과와 의미** — offset 관계 오차는 0이고, budget 2/4/6에서 precision은 1.000/0.750/0.500으로 내려갑니다.\n- **처음 문제에 대한 답** — 더 많이 잡는 선택이 더 많은 오경보를 만든다는 비용을 수치로 볼 수 있습니다.\n- **실제 적용에 더 필요한 것** — episode 병합, 시간·설비별 용량, 성숙 label과 rollback 가능한 threshold 버전이 필요합니다.\n- **한계** — contamination·score·threshold 어느 것도 실제 이상 확률과 같지 않습니다.\n"
     },
     {
       "id": "nb-evaluation-scarce-labels-situation",
@@ -1012,7 +1012,7 @@
     {
       "id": "nb-evaluation-scarce-labels-pitfalls",
       "type": "markdown",
-      "source": "### 자주 하는 실수 — 관측 편향과 시간 누수를 함께 찾습니다\n\n| 실수 | 코드·출력의 징후 | 운영 영향 |\n|---|---|---|\n| alert만 label합니다 | top-k 밖의 표본이 모두 미지입니다 | 놓친 fault를 세지 못해 recall이 과장됩니다 |\n| label을 먼저 봅니다 | k나 threshold가 회고 결과 뒤 바뀝니다 | 같은 window에 과적합된 평가가 됩니다 |\n| 미성숙 사건을 음성으로 둡니다 | pending을 0으로 채웁니다 | precision 분모가 오염됩니다 |\n| 합성 fixture를 현장 KPI로 씁니다 | 1.000을 성능 약속으로 인용합니다 | 절차 검산값이 운영 보장으로 바뀝니다 |"
+      "source": "### 자주 하는 실수 — 관측 편향과 시간 누수를 함께 찾습니다\n\n| 실수 | 코드·출력의 징후 | 운영 영향 |\n|---|---|---|\n| alert만 label합니다 | top-k 밖의 표본이 모두 미지입니다 | 놓친 fault를 세지 못해 recall이 과장됩니다 |\n| label을 먼저 봅니다 | k나 threshold가 회고 결과 뒤 바뀝니다 | 같은 window에 과적합된 평가가 됩니다 |\n| 미성숙 사건을 음성으로 둡니다 | pending을 0으로 채웁니다 | precision 분모가 오염됩니다 |\n| 합성 fixture를 현장 KPI로 씁니다 | 1.000을 성능 약속으로 인용합니다 | 절차 검산값이 운영 보장으로 바뀝니다 |\n\n### 문제 해결 결론 — 희귀 사건을 시간과 예산 안에서 평가합니다\n\n- **데이터와 모델** — score가 있는 교육용 사건을 미래 window에 잠그고 상위 $k$개를 검토했습니다.\n- **결과와 의미** — $k=3$은 precision 1.000·recall 0.750, $k=5$는 0.800·1.000이며 시간 평가의 top10은 fault 10건을 모두 포함했습니다.\n- **처음 문제에 대한 답** — 제한된 조사량에서 얼마나 유효한 사건을 잡고 놓치는지 설명할 수 있습니다.\n- **실제 적용에 더 필요한 것** — pending/mature label 분리, episode·lead time·slice와 기준선 비교가 필요합니다.\n- **한계** — 확인된 소수 label과 proxy만으로 장기 성능이나 실제 피해 감소를 보장할 수 없습니다.\n"
     },
     {
       "id": "nb-sensor-anomaly-ops-review-situation",
@@ -1205,7 +1205,7 @@
     {
       "id": "nb-sensor-anomaly-ops-review-pitfalls",
       "type": "markdown",
-      "source": "### 자주 하는 실수 — 자동화가 사람 심의 경계를 넘지 않게 합니다\n\n| 실수 | 코드·출력의 징후 | 운영 영향 |\n|---|---|---|\n| 처리 시각으로 묶습니다 | 재실행할 때 episode ID가 달라집니다 | 같은 사건이 새 ticket으로 중복됩니다 |\n| pending을 0으로 둡니다 | 미성숙 두 건이 precision 분모에 들어갑니다 | 품질이 실제보다 낮거나 높게 왜곡됩니다 |\n| drift를 곧바로 retraining합니다 | 원인 분해 전에 새 model version이 생깁니다 | 정책·입력 문제를 모델이 흡수합니다 |\n| score로 자동 정지합니다 | 사람 승인 없이 actuator가 연결됩니다 | 조사 우선순위가 고위험 조치로 비약합니다 |"
+      "source": "### 자주 하는 실수 — 자동화가 사람 심의 경계를 넘지 않게 합니다\n\n| 실수 | 코드·출력의 징후 | 운영 영향 |\n|---|---|---|\n| 처리 시각으로 묶습니다 | 재실행할 때 episode ID가 달라집니다 | 같은 사건이 새 ticket으로 중복됩니다 |\n| pending을 0으로 둡니다 | 미성숙 두 건이 precision 분모에 들어갑니다 | 품질이 실제보다 낮거나 높게 왜곡됩니다 |\n| drift를 곧바로 retraining합니다 | 원인 분해 전에 새 model version이 생깁니다 | 정책·입력 문제를 모델이 흡수합니다 |\n| score로 자동 정지합니다 | 사람 승인 없이 actuator가 연결됩니다 | 조사 우선순위가 고위험 조치로 비약합니다 |\n\n### 문제 해결 결론 — 센서 hit를 운영 가능한 ticket과 feedback으로 닫습니다\n\n- **데이터와 모델** — 교육용 시계열 score에 threshold와 cooldown을 적용하고, review log로 alert rate와 성숙 precision을 계산했습니다.\n- **결과와 의미** — raw hit `[0,1,5,6,13]`은 ticket `[0,5,13]`으로 줄었고, 성숙 review 3건의 precision은 0.667이며 label 2건은 pending입니다.\n- **처음 문제에 대한 답** — 반복 경보를 줄이면서 조사 결과가 다시 평가로 돌아오는 경로를 만들었습니다.\n- **실제 적용에 더 필요한 것** — 센서 교정·owner·SLA·fallback·보안·rollback과 안전 심의가 필요합니다.\n- **한계** — 이 fixture와 precision은 실제 공장 성능이나 자동 정지 승인을 증명하지 않습니다.\n"
     }
   ]
 }
