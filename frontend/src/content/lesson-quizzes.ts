@@ -8467,7 +8467,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "야간 관제팀이 \"지난 30일 torque 값 가운데 가장 드문 상위 1%를 이상으로 본다\"는 규칙 하나로 조사 큐를 만들었습니다. 이 규칙이 놓치고 있는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -8513,7 +8513,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "한 설비가 3분 동안 흔들리며 임계선을 여덟 번 넘었고, 시스템은 초과점마다 조사 티켓을 한 장씩 발행해 여덟 장을 큐에 쌓았습니다. 담당자는 사흘 만에 알림을 꺼 버렸습니다. 정의 단계에서 무엇이 빠져 있었을까요?",
       "usage": [
         "lesson_quiz"
@@ -8546,7 +8546,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "고장 기록이 남아 있지 않은 기간은 확인된 정상 구간이므로, 이상탐지의 기준 학습창으로 그대로 쓸 수 있습니다.",
       "usage": [
         "lesson_quiz"
@@ -8589,7 +8589,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-anomaly-detection-1-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "설비 A는 저부하라 정상 torque 상한이 55, B는 고부하라 90입니다. 전역 임계선 하나 대신 설비별 상한을 각 행에 붙여 조사 후보를 고르는 코드입니다. 빈칸에 알맞은 블록을 놓아 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -8633,7 +8633,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-anomaly-detection-1-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 값이 전역 기준과 모드별 기준에서 어떻게 다르게 읽히는지 비교하는 코드입니다. `values`는 전체 측정값 배열이고 `groups`는 각 행의 운전 모드입니다. 빈칸에 알맞은 블록을 놓아 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -8678,7 +8678,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "전역 상한 `torque > 70` 하나로 조사 큐를 만들고 있습니다. 고부하 설비 B의 정상 운전값이 매일 30건씩 큐에 올라오고, 저부하 설비 A의 이상은 며칠 뒤 정비 기록에서야 확인됩니다. 두 설비의 평소 torque 분포가 크게 다르다는 것은 이미 표로 확인했습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -8722,7 +8722,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "격리 트리는 노드마다 특징 하나와 기준값 하나를 **무작위로** 골라 자릅니다. 분류에 쓰는 결정트리처럼 \"가장 잘 나누는 질문\"을 찾지 않는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -8768,7 +8768,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이상 점수 $s(x)=2^{-\\mathbb{E}[h(x)]/c(n)}$에서 평균 경로 길이 $\\mathbb{E}[h(x)]$를 그대로 쓰지 않고 $c(n)$으로 나누는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -8800,7 +8800,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "신호를 담은 특징이 2개인 데이터에 잡음 특징 100개를 더해도, 트리 수를 충분히 늘리면 상위 목록은 잡음이 없을 때와 거의 같게 유지됩니다.",
       "usage": [
         "lesson_quiz"
@@ -8844,7 +8844,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-anomaly-detection-2-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "학습한 Isolation Forest에서 조사 후보 행의 위치를 뽑는 코드입니다. scikit-learn은 `decision_function`이 0보다 작을 때 `predict`가 `-1`을 돌려줍니다. 빈칸에 알맞은 블록을 놓아 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -8889,7 +8889,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-anomaly-detection-2-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "각 probe가 트리별로 몇 번의 분할을 거쳐 혼자 남는지 직접 세는 코드입니다. `decision_path`는 그 점이 **방문한 노드**를 표시하고 뿌리의 깊이는 0으로 셉니다. `depth_matrix`는 행이 트리, 열이 probe입니다. 빈칸에 알맞은 블록을 놓아 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -8933,7 +8933,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "센서 특징 40개로 Isolation Forest를 학습해 매일 상위 20건을 조사 큐에 올립니다. 그런데 시드를 바꿀 때마다 상위 20건의 절반이 갈립니다. 트리 수를 100개에서 500개로 늘려도 두 시드 사이의 겹침은 0.5 근처에서 더 오르지 않았습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -8978,7 +8978,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "결제 데이터에 한 달 5~20회를 쓰는 일반 고객과 300~500회를 쓰는 사업자 고객이 섞여 있습니다. 월 100회 고객과 월 450회 고객을 두고 LOF가 전역 거리 기준과 다르게 판단하는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -9023,7 +9023,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "지난 분기 데이터에서 이상한 행을 찾으려고 `LocalOutlierFactor(n_neighbors=20)`를 만들어 `fit_predict`로 후보를 뽑았습니다. 같은 객체를 서빙에 붙여 새로 들어온 요청을 점수화하려 하자 `predict`가 없다는 오류가 났습니다. 이 상황을 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -9055,7 +9055,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "One-Class SVM에서 $\\nu=0.05$로 두었다면 이 데이터의 실제 이상 비율이 5%라는 뜻입니다.",
       "usage": [
         "lesson_quiz"
@@ -9098,7 +9098,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-anomaly-detection-3-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "가진 데이터 안에서 이상한 행을 찾는 LOF 코드입니다. 이 셀의 목적은 학습 표본 내부 탐색이며 새 점 판정 경로는 쓰지 않습니다. 빈칸에 알맞은 블록을 놓아 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -9144,7 +9144,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-anomaly-detection-3-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "정상 기준 데이터 `X_train`으로 두 탐지기를 학습해 새로 들어온 세 점 `probes`를 판정하는 코드입니다. 두 특징은 회전 속도(1500 근처)와 토크(40 근처)라 단위가 크게 다릅니다. 빈칸에 알맞은 블록을 놓아 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -9190,7 +9190,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "novelty LOF와 표준화한 One-Class SVM을 함께 붙였습니다. 화면은 두 점수의 평균을 \"통합 이상도\"로 삼아 정렬합니다. 어떤 행에서 LOF는 −2.739, OCSVM은 −1.506이었고 두 모델 모두 그 행을 `-1`로 판정했습니다. 그런데 통합 정렬의 상위 목록이 두 모델 각각의 상위 목록과 크게 다릅니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -9234,7 +9234,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "Isolation Forest의 `contamination`을 0.01에서 0.05로 바꿔 다시 학습했습니다. 점수를 만드는 데이터와 특징은 그대로입니다. 무엇이 달라질까요?",
       "usage": [
         "lesson_quiz"
@@ -9279,7 +9279,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "하루 카드 거래 10만 건 가운데 실제 사기는 100건입니다. 기준 0.70은 경보 1,000건에 사기 90건(정밀도 9.0%·재현율 90%), 기준 0.90은 경보 150건에 사기 70건(정밀도 46.7%·재현율 70%)입니다. 조사팀은 하루 200건까지 볼 수 있습니다. 이 표를 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -9311,7 +9311,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "경보를 켜는 기준과 끄는 기준을 같은 값으로 두면, 점수가 경계 근처에서 오르내릴 때 알림이 반복해서 켜졌다 꺼지는 것을 막을 수 있습니다.",
       "usage": [
         "lesson_quiz"
@@ -9355,7 +9355,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-anomaly-detection-4-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "scikit-learn의 `decision_function`이 `score_samples`에서 `offset_`을 뺀 값인지 검산하고, 모델이 이상 쪽으로 분류한 행 수를 세는 코드입니다. 빈칸에 알맞은 블록을 놓아 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -9399,7 +9399,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-anomaly-detection-4-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "점수가 클수록 이상에 가깝다고 기록된 회고 데이터에서, 하루 검토 예산 2·4·6건일 때의 컷오프 점수와 정밀도를 비교하는 코드입니다. 빈칸에 알맞은 블록을 놓아 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -9444,7 +9444,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "야간 알림이 하루 8건에서 27건으로 늘었습니다. 지난주에 세 가지가 함께 있었습니다 — 모델을 재학습하며 `contamination`을 0.01에서 0.02로 올렸고, 운영 경보 기준을 0.75에서 0.65로 내렸으며, 새 설비 3대가 수집에 붙었습니다. 팀은 \"모델이 이상해졌으니 되돌리자\"고 말합니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -9488,7 +9488,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "10만 건 가운데 실제 이상이 100건인 데이터에서, 모든 건을 정상이라고 답하는 모델의 정확도는 99.9%입니다. 이 사실이 말해 주는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -9533,7 +9533,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "지난달 경보 200건 가운데 40건만 조사가 끝났고 그중 30건이 이상으로 확정됐습니다. 남은 160건은 아직 아무도 열어 보지 않았습니다. 평가 스크립트가 이 160건을 정상으로 채워 정밀도를 계산하면 어떤 일이 벌어질까요?",
       "usage": [
         "lesson_quiz"
@@ -9565,7 +9565,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "4건을 검토해 3건이 이상이었을 때와 400건을 검토해 300건이 이상이었을 때는 정밀도가 모두 0.75이므로 같은 강도의 증거입니다.",
       "usage": [
         "lesson_quiz"
@@ -9608,7 +9608,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-anomaly-detection-5-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "검토 예산 $k$건 안에서 정밀도와 재현율을 함께 세는 코드입니다. `y_fault`는 잠긴 회고 구간에서 열어 둔 정답 배열입니다. 빈칸에 알맞은 블록을 놓아 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -9653,7 +9653,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-anomaly-detection-5-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "과거 정상 구간으로 학습하고 미래 구간을 회고 평가하는 코드입니다. `X_past_normal`은 승인된 과거 정상 구간, `X_future`는 그 뒤의 미래 구간이고 `y_future`는 성숙한 정답입니다. 빈칸에 알맞은 블록을 놓아 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -9698,7 +9698,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "석 달째 점수 상위 20건만 검토하고 있습니다. 정밀도는 0.85 근처에서 안정적인데 재현율은 큐 밖 라벨이 없어 계산조차 못 하고 있습니다. 이번 달 현장에서 \"알림 없이 지나간 고장\" 2건이 정비 기록으로 보고됐습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -9743,7 +9743,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "센서 수집 파이프라인에 베어링 온도 값이 빠진 요청이 들어옵니다. 담당자가 \"모델이 죽지 않게 결측을 0으로 채우고 점수를 계산하자\"고 제안합니다. 이 제안의 문제는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -9788,7 +9788,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "야간 알림이 하루 8건에서 14건으로 늘었습니다. 이번 배포에는 새 탐지기 버전과 새 경보 정책이 한 덩어리로 함께 들어갔습니다. 팀이 원인을 가리려면 무엇이 먼저 필요할까요?",
       "usage": [
         "lesson_quiz"
@@ -9820,7 +9820,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "데이터 수집이 끊기거나 모델 서비스가 죽어 점수를 만들 수 없을 때, 화면에는 \"정상\"으로 표시해 두는 편이 담당자의 혼란을 줄입니다.",
       "usage": [
         "lesson_quiz"
@@ -9864,7 +9864,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-anomaly-detection-6-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "임계선을 넘은 시점을 재알림 억제 시간으로 묶어 조사 티켓을 발행하는 코드입니다. 재처리해도 같은 에피소드 경계가 나와야 합니다. 빈칸에 알맞은 블록을 놓아 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -9908,7 +9908,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-anomaly-detection-6-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "라벨이 익기 전에도 볼 수 있는 지표와 라벨이 성숙해야 확정되는 지표를 나눠 출력하는 코드입니다. `alerts`의 `mature` 열은 정답이 성숙했는지를 나타내고 미성숙 행의 `fault`는 비어 있습니다. 빈칸에 알맞은 블록을 놓아 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -9953,7 +9953,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "월간 검토 보고에 성숙 라벨 3건 기준 정밀도 0.667, 판정 대기 2건이 적혀 있고 최근 2주 구간의 정밀도 칸은 비어 있습니다. 라벨은 정비가 끝나야 붙고 성숙까지 대략 30일이 걸립니다. 팀은 \"최근 구간 성적이 비었으니 성능이 떨어진 것이다, 지금 재학습하자\"고 말합니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -10001,7 +10001,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "학습표 한 장에서 트리 여러 그루를 만들려고 행을 다시 뽑습니다. 이때 **뽑은 행을 도로 넣고 다시 뽑는(복원추출)** 방식을 쓰는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -10033,7 +10033,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "OOB(out-of-bag) 행은 학습 전에 검증용으로 골라 둔 행이 아니라, 복원추출을 $n$번 하는 동안 우연히 한 번도 뽑히지 않아 남은 행입니다.",
       "usage": [
         "lesson_quiz"
@@ -10078,7 +10078,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "한 환자당 검사 행이 여러 개 있는 표가 있습니다. 이 표 전체에 곧바로 행 단위 부트스트랩을 적용해 산림을 학습했더니 평가 점수가 매우 높게 나왔습니다. 무엇이 문제이고 어디를 고쳐야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -10128,7 +10128,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-bagging-random-forest-1-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "6행짜리 학습표에서 트리 한 그루가 볼 부트스트랩 표본을 만들고, 그 트리의 OOB 행을 찾는 코드입니다. 빈칸에 알맞은 블록을 놓아 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -10178,7 +10178,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-bagging-random-forest-1-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "seed만 다른 트리 세 그루의 OOB 집합이 서로 다르다는 것을 확인하고, 행마다 자기를 학습에 쓰지 않은 트리가 몇 개인지 세는 코드입니다. 빈칸을 채워 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -10223,7 +10223,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "한 환자당 검사 행이 2~5개씩 있는 표에서 랜덤포레스트를 학습했습니다. 무작위 행 분할 기준 held-out 정확도는 0.96인데, 다른 병원에서 받은 신규 환자 데이터에서는 0.71입니다. `random_state`를 여러 값으로 바꿔도 두 숫자는 거의 그대로입니다. 다음에 AI에게 던질 가장 좋은 요청은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -10268,7 +10268,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "트리 300그루를 평균한 산림이 있습니다. 그런데 300그루 모두가 예측 시점에는 존재하지 않는 누수 열 하나를 보고 학습했습니다. 이 상황에서 평균은 어떤 일을 할까요?",
       "usage": [
         "lesson_quiz"
@@ -10314,7 +10314,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "트리 $T$개를 평균했을 때의 분산은 $\\operatorname{Var}(\\bar{e})=\\sigma^{2}\\dfrac{1+(T-1)\\rho}{T}$로 씁니다. 여기서 $\\rho$는 트리 쌍의 오차 상관입니다. 이 식이 말하는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -10346,7 +10346,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "배깅은 선형회귀처럼 데이터가 조금 바뀌어도 결과가 안정적인 모델에도 결정트리와 비슷한 크기의 이득을 줍니다.",
       "usage": [
         "lesson_quiz"
@@ -10396,7 +10396,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-bagging-random-forest-2-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "평균의 분산 공식에서 트리 수로 내릴 수 있는 구간과 상관이 만드는 바닥을 표로 확인하는 코드입니다. 빈칸을 채워 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -10446,7 +10446,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-bagging-random-forest-2-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "트리 4그루가 요청 세 건에 준 클래스 1 확률에서, 다수결과 확률 평균이 각각 무엇을 남기는지 비교하는 코드입니다. 빈칸을 채워 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -10491,7 +10491,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "트리 수를 50 → 200 → 800으로 늘렸더니 held-out AUC가 0.812 → 0.815 → 0.815로 멈췄고, 학습 시간은 16배가 되었습니다. 트리 쌍의 오차 상관 평균을 재 보니 0.86입니다. 다음에 AI에게 던질 가장 좋은 요청은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -10536,7 +10536,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "랜덤포레스트는 부트스트랩으로 행을 흔든 위에 **분기 노드마다 전체 특징 중 일부만 후보로** 보여 줍니다. 이 두 번째 무작위성을 넣는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -10580,7 +10580,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "특징이 30개인 데이터에 `max_features=5`를 주었습니다. 이 설정이 실제로 하는 일은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -10612,7 +10612,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`max_features`를 작게 줄일수록 트리 다양성이 커지므로 산림 성능은 항상 좋아집니다.",
       "usage": [
         "lesson_quiz"
@@ -10657,7 +10657,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-bagging-random-forest-3-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "후보 열 제한이 트리들의 루트 분기를 흩어 놓는지, 트리 6그루의 루트 열을 세어 확인하는 코드입니다. 빈칸을 채워 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -10707,7 +10707,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-bagging-random-forest-3-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "후보 수를 바꿔 가며 트리 예측 상관이 어떻게 움직이는지 재는 코드입니다. 빈칸을 채워 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -10752,7 +10752,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "열이 200개인 희소한 표에서 `max_features=\"sqrt\"`(노드마다 14개)로 산림을 학습했습니다. held-out F1이 0.48로 단일 결정트리의 0.55보다 낮고, 트리 쌍의 오차 상관은 0.19로 이미 매우 낮습니다. 다음에 AI에게 던질 가장 좋은 요청은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -10797,7 +10797,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "OOB 평가는 무엇을 대신해 주고 무엇을 대신하지 못할까요?",
       "usage": [
         "lesson_quiz"
@@ -10842,7 +10842,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`n_estimators`와 `max_depth`는 서로 다른 일을 합니다. 이 둘의 역할과 조정 순서로 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -10874,7 +10874,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`oob_score`를 쓰려면 `bootstrap=True`가 켜져 있어야 합니다.",
       "usage": [
         "lesson_quiz"
@@ -10923,7 +10923,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-bagging-random-forest-4-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "OOB 점수를 켜서 학습 점수와 나란히 보고, OOB 예측이 행마다 다른 트리 집합의 평균이라는 것을 앞 네 행에서 확인하는 코드입니다. 빈칸을 채워 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -10974,7 +10974,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-bagging-random-forest-4-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "트리 수와 깊이 후보를 OOB 점수와 총 node 비용을 같은 줄에 놓고 비교하는 코드입니다. 빈칸을 채워 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -11019,7 +11019,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "OOB 정확도로 하이퍼파라미터 후보 60개를 비교해 최고값 0.912인 설정을 골랐습니다. 그런데 손대지 않은 holdout에서 재 보니 0.865입니다. `random_state`를 바꿔 다시 돌리면 OOB 상위 후보들의 순위가 매번 뒤집힙니다. 다음에 AI에게 던질 가장 좋은 요청은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -11063,7 +11063,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "앙상블의 다양성을 진단할 때 트리들의 **예측 상관**이 아니라 **오류 상관**을 보는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -11108,7 +11108,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`feature_importances_`(MDI)에서 고객 ID 비슷한 열이 상위에 올라왔습니다. 이 현상의 구조적 원인과 확인 방법으로 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -11140,7 +11140,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "permutation importance가 높은 특징은 그 특징이 결과의 원인이라는 뜻입니다.",
       "usage": [
         "lesson_quiz"
@@ -11189,7 +11189,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-bagging-random-forest-5-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "타깃과 아무 관계가 없지만 값이 전부 다른 카나리아 열을 넣고, MDI가 그 열에도 값을 주는지 확인하는 코드입니다. 빈칸을 채워 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -11234,7 +11234,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-bagging-random-forest-5-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 모델을 held-out permutation으로 다시 재어 MDI와 갈리는 열을 반복 변동과 함께 읽는 코드입니다. 앞선 셀에서 `forest`·`names`·`X_test`·`y_test`가 이미 준비되어 있습니다. 빈칸을 채워 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -11279,7 +11279,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`최근 3개월 거래 횟수`와 `최근 3개월 활동 일수`는 상관이 0.95입니다. held-out permutation에서 두 열의 AUC 감소는 각각 0.004와 0.003으로 둘 다 최하위권입니다. 그런데 두 열을 함께 빼고 재학습하면 AUC가 0.81에서 0.72로 떨어집니다. 다음에 AI에게 던질 가장 좋은 요청은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -11324,7 +11324,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "후보 산림의 총 node 수는 compact 736, large 6,290으로 셌습니다. 심의 표의 `latency_p95_ms` 칸을 어떻게 채워야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -11369,7 +11369,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "서빙 파이프라인에서 schema 검증기를 **모델 호출보다 앞에** 두고, 열 이름·순서·dtype·단위·결측 중 하나라도 어긋나면 거절합니다. 특히 열 순서를 검사하는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -11402,7 +11402,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "데이터가 공개돼 있고 라이선스가 열려 있다면, 그 데이터로 만든 모델을 실제 진단에 사용해도 됩니다.",
       "usage": [
         "lesson_quiz"
@@ -11452,7 +11452,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-bagging-random-forest-6-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "후보 산림 둘의 정확도와 구조 비용을 같은 표에 놓고, 재지 않은 항목은 비워 두는 심의 코드입니다. 빈칸을 채워 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -11474,7 +11474,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    if np.isnan(values).any():\n        raise ValueError(\"E104 missing_or_nonfinite\")",
           "    values = np.asarray(request[\"values\"], dtype=\"float64\")"
         ],
-        "full_solution": "import numpy as np\n\nrequired_names = [str(name) for name in dataset.feature_names[:6]]\nrequired_dtype = \"float64\"\nrequired_unit_system = \"WDBC_native\"\nforest_calls = 0\n\n\ndef validate_request(request: dict[str, object]) -> np.ndarray:\n    if request[\"feature_names\"] != required_names:\n        raise ValueError(\"E101 feature_names\")\n    values = np.asarray(request[\"values\"])\n    if str(values.dtype) != required_dtype:\n        raise ValueError(\"E102 dtype\")\n    if request[\"unit_system\"] != required_unit_system:\n        raise ValueError(\"E103 unit_system\")\n    if not np.isfinite(values).all():\n        raise ValueError(\"E104 missing_or_nonfinite\")\n    return values\n\n\ndef predict_validated(request: dict[str, object]) -> np.ndarray:\n    global forest_calls\n    values = validate_request(request)\n    forest_calls += 1\n    return forest.predict_proba(values)[:, 1]",
+        "full_solution": "import numpy as np\n\n# 서빙 입력 계약 — 열 이름·순서·dtype·단위 기준값\nrequired_names = [str(name) for name in dataset.feature_names[:6]]\nrequired_dtype = \"float64\"\nrequired_unit_system = \"WDBC_native\"\nforest_calls = 0\n\n\n# 계약 위반은 E1xx 코드로 즉시 거절\ndef validate_request(request: dict[str, object]) -> np.ndarray:\n    if request[\"feature_names\"] != required_names:\n        raise ValueError(\"E101 feature_names\")\n    values = np.asarray(request[\"values\"])\n    if str(values.dtype) != required_dtype:\n        raise ValueError(\"E102 dtype\")\n    if request[\"unit_system\"] != required_unit_system:\n        raise ValueError(\"E103 unit_system\")\n    if not np.isfinite(values).all():\n        raise ValueError(\"E104 missing_or_nonfinite\")\n    return values\n\n\n# 서빙 진입점 — forest 호출 횟수를 함께 기록\ndef predict_validated(request: dict[str, object]) -> np.ndarray:\n    global forest_calls\n    values = validate_request(request)\n    forest_calls += 1\n    return forest.predict_proba(values)[:, 1]",
         "slots": [
           {
             "answer": "    if request[\"feature_names\"] != required_names:\n        raise ValueError(\"E101 feature_names\")",
@@ -11501,7 +11501,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-bagging-random-forest-6-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "입력 이름·순서·dtype·단위·결측을 검증한 요청만 forest 호출로 보내는 서빙 게이트입니다. 앞선 셀에서 `dataset`과 학습된 `forest`가 준비되어 있습니다. 빈칸을 채워 보십시오.",
       "usage": [
         "lesson_quiz"
@@ -11546,7 +11546,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 holdout에서 compact는 정확도 0.930·총 node 736, large는 0.936·총 node 6,290이 나왔습니다. 팀에서는 점수가 높은 large를 배포하자고 합니다. 목표 환경의 p95 지연 예산은 40ms인데 아직 아무도 지연을 재지 않았습니다. 다음에 AI에게 던질 가장 좋은 요청은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -11593,7 +11593,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 고객 테이블 하나를 두고 마케팅 팀은 구매 성향으로, 물류 팀은 배송 지역으로, 고객지원 팀은 문의 유형으로 묶어 달라고 요청했습니다. 세 요청 가운데 어느 것이 맞은 묶음인지를 “정확도가 가장 높은 것”으로 답할 수 없는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -11639,7 +11639,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "고객 데이터를 표준화해 군집을 만들었더니 평균 실루엣 계수가 후보 가운데 가장 높게 나왔습니다. 이 사실 하나가 보증해 주는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -11672,7 +11672,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 데이터를 두 번 돌렸더니 군집 번호 배열이 서로 달랐습니다. 이것만으로 두 실행이 서로 다른 분할을 냈다고 판정할 수 있습니다.",
       "usage": [
         "lesson_quiz"
@@ -11722,7 +11722,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-clustering-1-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "Palmer 펭귄 12행에서 네 수치 열만 학습에 넣고, 종 이름은 군집을 만든 뒤 감사에만 쓰는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -11771,7 +11771,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-clustering-1-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 9개 점에 초기화 시드만 바꿔 두 번 K-means를 돌린 뒤, 번호가 아니라 분할이 같은지를 비교하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -11816,7 +11816,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "표준화한 펭귄 12행에 K-means($k=3$)를 돌려 군집 크기 $[4, 4, 4]$, 실루엣 $0.4892$를 얻었습니다. 학습에 넣지 않은 종 이름과 사후 비교한 ARI는 $1.0$이었습니다. 팀은 “정답과 완전히 일치했으니 이 방식을 전체 데이터에 적용해 대상 목록을 뽑자”고 합니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -11860,7 +11860,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "K-means의 갱신 단계는 각 군집에 배정된 점들의 산술평균으로 중심을 옮깁니다. 하필 평균인 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -11906,7 +11906,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "초승달처럼 길게 휜 두 집합이 나란히 놓인 데이터에 $k=2$로 K-means를 돌렸더니 목적함수 $J$가 아주 낮게 나왔습니다. 이 낮은 $J$를 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -11938,7 +11938,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "K-means에서 `random_state`를 고정하면 초기값이 결과에 미치는 영향이 줄어 더 정확한 분할을 얻습니다.",
       "usage": [
         "lesson_quiz"
@@ -11986,7 +11986,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-clustering-2-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "여섯 점에서 K-means 한 반복을 거리 → 할당 → 평균 → inertia 순서로 직접 계산하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -12036,7 +12036,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-clustering-2-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 12행·같은 $k$·같은 시드에서 스케일만 바꿔 분할이 얼마나 갈리는지 재는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -12081,7 +12081,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "펭귄 12행에서 $k=3$·시드·`n_init`을 모두 고정한 채 스케일만 바꿔 두 번 돌렸습니다. 원단위에서는 군집 크기가 $[2, 2, 8]$, 표준화 뒤에는 $[4, 4, 4]$였고 두 분할의 ARI는 $0.3678$이었습니다. 팀은 “$[4, 4, 4]$가 더 고르니 표준화 쪽이 맞다”고 합니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -12125,7 +12125,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "GMM으로 회원을 세 성분으로 나눴더니 한 회원의 책임도가 `(A: 0.01, B: 0.53, C: 0.46)`으로 나왔습니다. 이 세 숫자를 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -12171,7 +12171,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "GMM 결과에서 한 관측의 최대 책임도가 $0.99$인데, 같은 관측의 혼합 밀도 $p(x)$는 학습 데이터 대부분보다 훨씬 낮았습니다. 이 조합을 어떻게 해석해야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -12203,7 +12203,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "GMM의 `covariance_type`은 표현할 수 있는 모양이 넓은 쪽이 항상 유리하므로, 데이터 양과 관계없이 `full`을 고르는 것이 안전합니다.",
       "usage": [
         "lesson_quiz"
@@ -12253,7 +12253,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-clustering-3-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "일곱 개 점에서 EM 한 바퀴를 직접 계산하는 코드입니다. 밀도에 비중을 곱하고, 행 합으로 나누고, 그 몫으로 평균을 다시 구합니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -12301,7 +12301,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-clustering-3-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "겹치는 60행에 GMM을 적합한 뒤 수렴 여부·하드 배정 개수·애매한 행 수를 서로 다른 판단값으로 출력하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -12346,7 +12346,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "겹치는 60행에 GMM(성분 2개)을 적합해 `converged True`, 성분 비중 $[0.691, 0.309]$, 하드 배정 개수 $[41, 19]$를 얻었습니다. 최대 책임도가 $0.8$ 미만인 행은 14개였고 최대 책임도의 최솟값은 $0.516$이었습니다. 팀은 하드 배정대로 두 캠페인에 나눠 발송하자고 합니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -12390,7 +12390,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "DBSCAN 결과에서 두 행이 `-1`로 나왔습니다. 이 `-1`을 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -12435,7 +12435,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "호수 주변은 아주 빽빽하고 산책로는 상대적으로 성긴 위치 데이터에 DBSCAN을 씁니다. 하나의 $\\varepsilon$으로 두 영역을 함께 다룰 때 생기는 일은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -12481,7 +12481,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "GMM의 책임도와 HDBSCAN의 멤버십 강도는 이름이 모두 확률처럼 들립니다. 두 출력의 차이로 옳은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -12529,7 +12529,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-clustering-4-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "12개 점에 고정된 반경과 최소 이웃 수로 DBSCAN을 돌려 핵심점과 잡음을 따로 출력하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -12578,7 +12578,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-clustering-4-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "밀도가 서로 다른 63행에 HDBSCAN을 적용해 선택된 군집의 멤버십 강도와 잡음의 강도를 섞지 않고 계산하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -12623,7 +12623,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "12개 점에 DBSCAN(`eps=0.25`, `min_samples=3`)을 돌려 군집 2개와 `-1` 두 개를 얻었습니다. 팀은 “노이즈 두 행을 지우고 다시 돌리면 결과가 깔끔해진다”고 합니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -12667,7 +12667,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "$k$·$\\varepsilon$·초기값·클러스터 안정성 가운데 성격이 다른 하나와 그 이유로 옳은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -12713,7 +12713,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 90행 데이터에서 네 시드의 쌍별 ARI 최솟값은 $0.869$였고, 20%를 뺀 부분표본과 원본을 비교한 예측 ARI는 $1.000$이었습니다. 이 두 숫자를 하나로 평균 내지 않고 따로 두는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -12746,7 +12746,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "군집 수 $k$를 늘리면 WCSS(군집 내 제곱합)가 줄어들므로, 후보 가운데 WCSS가 가장 작은 $k$를 고르면 됩니다.",
       "usage": [
         "lesson_quiz"
@@ -12795,7 +12795,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-clustering-5-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "초기화 시드 네 값과 80% 부분표본을 각각 따로 흔들어 두 종류의 안정성을 재는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -12845,7 +12845,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-clustering-5-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "$\\varepsilon$ 세 후보의 군집 크기·잡음 수·인접 ARI를 같은 형식으로 재되 자동 선택은 하지 않는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -12890,7 +12890,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "표준화한 두 특징에 K-means를 돌려 $k=4$에서 평균 실루엣이 가장 높았습니다. 그런데 시드를 바꿔 50회 반복하니 일부 실행에서 배정이 크게 달랐고, 데이터의 80%를 반복 추출해 돌렸더니 세 군집은 일관됐지만 네 번째 군집이 자주 둘로 갈렸습니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -12935,7 +12935,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "Online Retail II 원자료 $1{,}067{,}371$행에서 취소 송장 $19{,}494$행, 수량 $0$ 이하 $22{,}950$행, 가격 $0$ 이하 $6{,}207$행, 고객 ID 결측 $243{,}007$행을 세었습니다. 네 수의 합은 $291{,}658$행인데 실제로 빠지는 행은 $261{,}822$행입니다. 차이가 나는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -12981,7 +12981,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "RFM 군집 결과에서 매출이 가장 높은 군집에 `VIP`라는 이름을 붙이려고 합니다. 이 절이 이 방식을 막는 이유로 옳은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -13027,7 +13027,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 표준화 RFM 위에 K-means·GMM·HDBSCAN을 각각 돌렸더니 서로 다른 결과가 나왔습니다. 세 모델이 서로 무엇을 가정하는지로 옳은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -13077,7 +13077,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-clustering-6-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "실제 거래 14행에서 결함 네 종을 독립적으로 세고, 남은 유효 행으로 고객 단위 RFM을 만드는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -13126,7 +13126,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-clustering-6-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "RFM 15행에 변환·군집·중립 ID 등록·정책 점검을 한 계약으로 이어 붙인 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -13171,7 +13171,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "중립 프로필 세 개를 등록하고 프로필마다 메시지를 지정해 `policy_complete=True`까지 확인했습니다. 그런데 마지막 출력은 `production_approval=False`이고 `holdout_required=True`입니다. 팀은 “정책 필드가 다 찼으니 다음 주에 바로 발송하자”고 합니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -13218,7 +13218,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "주문 기록 표를 열었더니 `CustomerID` 값 `C1`이 열 번 나타났습니다. 이 사실만으로 중복 적재라고 판정할 수 있습니까?",
       "usage": [
         "lesson_quiz"
@@ -13263,7 +13263,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 주문이 두 번 적재되는 사고가 반복되자, 팀이 모든 행에 새 UUID를 부여해 `row_id`로 삼았습니다. 이 조치는 중복 문제에 어떤 영향을 줍니까?",
       "usage": [
         "lesson_quiz"
@@ -13309,7 +13309,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "고객 등급표는 한 행이 `고객 × 월`이고 8월 등급은 8월 31일에 확정됩니다. 8월 3일 거래 행에 이 표를 `CustomerID`만으로 조인해 `등급` 특징을 만들었습니다. 무엇이 문제입니까?",
       "usage": [
         "lesson_quiz"
@@ -13353,7 +13353,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-data-contract-eda-1-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "거래선 표를 송장 grain으로 올리는 코드입니다. 금액을 만드는 자리와 grain을 바꾸는 자리에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -13397,7 +13397,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-data-contract-eda-1-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "송장 표에 고객 표를 붙이는 코드입니다. 기대 카디널리티를 선언하는 자리와 조인 뒤 불변식을 찍는 자리에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -13441,7 +13441,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "AI가 만들어 준 코드로 송장 표(3행)에 고객 표를 붙였더니 결과가 7행이 되었습니다. 오류 메시지는 없었고 매출 합계도 원래보다 커졌습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -13485,7 +13485,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`전체 고객 중 구매 전환율`을 구했더니 98%가 나왔습니다. 고객 표에 거래 표를 붙인 뒤 구매 여부를 세는 코드였고 실행 오류는 없었습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -13529,7 +13529,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 표를 쓰는 두 팀이 금액 열을 한쪽은 원 단위로, 다른 쪽은 센트 단위로 읽었습니다. schema에는 `amount: float64`라고 적혀 있었습니다. 이 사고를 막으려면 schema에 무엇이 더 있어야 합니까?",
       "usage": [
         "lesson_quiz"
@@ -13575,7 +13575,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`active_user`의 정의가 `최근 30일 로그인`에서 `최근 7일 결제`로 바뀌었습니다. 열 이름도 boolean 타입도 그대로입니다. 이 변화의 성격과 대처로 옳은 것은 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -13607,7 +13607,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`income` 열의 단위를 원에서 천 원으로 바꾸기로 했습니다. 열 이름과 dtype은 그대로 두고 계약의 patch 버전만 올려 변경 사실을 알리는 것으로 충분합니다.",
       "usage": [
         "lesson_quiz"
@@ -13651,7 +13651,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "요금 열이 `object`로 읽혀 평균이 나오지 않습니다. 값을 보니 대부분 숫자인데 `?`와 공백이 몇 건 섞여 있었습니다. 여기서 dtype이 뜻하는 바로 옳은 것은 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -13697,7 +13697,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "숫자 변환이 실패해 파이프라인이 멈추자 `pd.to_numeric(errors=\"coerce\")`를 붙여 끝까지 돌게 했습니다. 이 조치로 무엇을 잃습니까?",
       "usage": [
         "lesson_quiz"
@@ -13741,7 +13741,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "결측률이 5%로 같은 두 열이 있습니다. 하나는 센서가 무작위로 값을 놓친 열이고, 다른 하나는 값이 생기긴 하지만 아직 적재되지 않아 비는 열입니다. 두 번째 열의 위험은 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -13780,7 +13780,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-data-contract-eda-3-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "결측 표식을 정규화하고 변환 전 기준선을 세는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -13819,7 +13819,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-data-contract-eda-3-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "변환 후 결측에서 원래 결측을 빼 파싱 실패만 남기는 보고표입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -13864,7 +13864,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이번 달 파일을 읽었더니 오류는 없었는데 `fare_amount`의 결측률이 지난달 0%에서 24%로 뛰었습니다. 코드에는 `errors=\"coerce\"`가 붙어 있습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -13908,7 +13908,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 파일을 두 번 적재한 것이 확실한데 `drop_duplicates()`가 한 행도 지우지 않았습니다. 표에는 `loaded_at`과 `source_file` 열이 있습니다. 원인으로 옳은 것은 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -13954,7 +13954,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 운행 ID가 두 번 들어왔고 두 행의 요금이 다릅니다. `drop_duplicates(subset=[\"trip_id\"])`로 첫 행만 남겼습니다. 이 처리의 문제는 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -13998,7 +13998,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "새 월 파일에서 `amount`의 중앙값이 하루 만에 약 1,000분의 1이 되었습니다. dtype 검사와 열 목록 비교는 모두 통과했습니다. 이 상황에 대한 판단으로 옳은 것은 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -14037,7 +14037,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-data-contract-eda-4-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "정확 중복만 자동으로 제거하되 지운 건수를 먼저 세는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -14076,7 +14076,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-data-contract-eda-4-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 키 안에서 값이 갈리는 키 충돌을 찾아 목록으로 남기는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -14121,7 +14121,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "평소 0.2%이던 정확 중복률이 어제 배치부터 18%로 뛰었습니다. 같은 기간 `order_id`의 dtype이 정수에서 문자열로 바뀐 것도 확인했습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -14165,7 +14165,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "시간당 대여 수를 평균 한 숫자로 보고했더니 \"새벽 3시에도 그만큼 빌려 갑니까\"라는 질문이 돌아왔습니다. 이 상황에 대한 설명으로 옳은 것은 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -14210,7 +14210,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "IQR 규칙으로 대여 수 상위 몇 건이 극단값으로 표시되었습니다. 이 결과를 어떻게 다뤄야 합니까?",
       "usage": [
         "lesson_quiz"
@@ -14254,7 +14254,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "대여 수가 0인 시간대에는 실제 수요가 없던 시간, 서비스가 중단된 시간, 센서가 기록하지 않은 시간이 섞여 있습니다. 이 셋을 모두 숫자 0으로 두고 학습하면 무엇이 일어납니까?",
       "usage": [
         "lesson_quiz"
@@ -14298,7 +14298,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-data-contract-eda-5-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "값 대부분이 5 이하이고 한 건만 144인 표본을 요약하는 코드입니다. 중심 하나가 아니라 사다리로 보도록 빈칸을 채우세요.",
       "usage": [
         "lesson_quiz"
@@ -14342,7 +14342,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-data-contract-eda-5-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "범주 빈도를 세고 희귀 범주를 이름과 건수로 찾는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -14386,7 +14386,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "시간당 대여 수 표본에서 한 건만 144이고 나머지는 21 이하입니다. AI가 \"이상치이므로 제거하겠습니다\"라며 코드를 제안했습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -14430,7 +14430,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "학습 데이터의 날씨 범주는 `clear`·`mist`·`rain`·`storm` 네 개였는데 운영 로그에 `hail`이 나타나기 시작했습니다. 인코더가 이 값을 만나면 예측이 그 자리에서 실패합니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -14474,7 +14474,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "모델을 세 번 바꿔도 성능이 거의 움직이지 않아 정답을 열어 보니, 같은 메시지 묶음을 두 사람에게 따로 라벨링시켰을 때 답이 갈렸습니다. 이 상황의 해석으로 옳은 것은 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -14519,7 +14519,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`환불` label의 판정 기준을 쓰는 중입니다. 두 문장 가운데 어느 쪽이 guideline에 적합하며 그 이유는 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -14563,7 +14563,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "라벨링 화면에 편의를 위해 `이 사용자가 나중에 신고당했는지` 여부를 함께 표시했더니 작업자 간 합의율이 크게 올랐습니다. 이 조치의 문제는 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -14607,7 +14607,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "두 작업자의 합의율이 92%라는 보고를 받았습니다. 이 데이터는 `정상` 클래스가 90%를 차지합니다. 이 숫자를 어떻게 읽어야 합니까?",
       "usage": [
         "lesson_quiz"
@@ -14652,7 +14652,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "두 작업자의 합의율이 95%인데, 전문가가 만든 기준 데이터(gold standard) 대비 정확도는 두 사람 모두 70%였습니다. 무엇을 고쳐야 합니까?",
       "usage": [
         "lesson_quiz"
@@ -14696,7 +14696,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "전체 label 오류율이 두 데이터셋 모두 3%입니다. 한쪽은 오류가 여러 클래스에 흩어져 있고, 다른 쪽은 특정 출처의 메시지에서만 반복됩니다. 두 번째가 더 위험한 이유는 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -14741,7 +14741,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-data-contract-eda-7-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "검수자 3명의 label에서 학습용 다수 label과 재심 대상을 함께 남기는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -14785,7 +14785,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-data-contract-eda-7-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "label 버전 사이의 변경 행과 클래스 전이를 추적하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -14829,7 +14829,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "guideline 개정 후 재심으로 label을 v2로 갱신했습니다. 같은 코드로 학습한 모델의 F1이 0.71에서 0.78로 올랐습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -14873,7 +14873,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "1994년 인구조사에서 추출한 공개 데이터셋이 있습니다. 라이선스가 붙어 있고 이름 열도 없으며 교육용으로 널리 쓰였습니다. 이 데이터로 사내 대출 심사 시범 모델을 만들자는 제안이 나왔습니다. 어떻게 판단해야 합니까?",
       "usage": [
         "lesson_quiz"
@@ -14918,7 +14918,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "고객 표에서 이름과 이메일을 임의의 ID로 바꾸고 `익명화 완료`라고 기록했습니다. 이 기록의 문제는 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -14962,7 +14962,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`race`와 `sex` 열을 제거하고 모델을 다시 학습했더니 성능과 집단별 거절률이 거의 그대로였습니다. 이 결과를 어떻게 읽어야 합니까?",
       "usage": [
         "lesson_quiz"
@@ -15001,7 +15001,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-data-contract-eda-8-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "열 대장에 성격(class)을 적어 두고 정책(zone)을 매핑하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -15040,7 +15040,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-data-contract-eda-8-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "특징 후보로 넘길 수 있는 열만 따로 뽑는 코드입니다. 나머지는 기본이 `금지`라는 점을 지켜 빈칸을 채우세요.",
       "usage": [
         "lesson_quiz"
@@ -15084,7 +15084,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "운동 앱은 `운동 거리 계산과 경로 시각화`를 목적으로 위치를 수집한다고 알렸습니다. 사업팀이 그 위치 이력으로 사용자의 병원 방문을 추정해 제휴 보험사에 제공하는 기능을 검토하자고 합니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -15128,7 +15128,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "전체 정확도 91%인 모델을 배포한 뒤 특정 지역 신청자에게 반려가 몰린다는 문의가 들어왔습니다. 지표를 다시 열어도 전체 숫자는 그대로 91%입니다. 이 상황의 설명으로 옳은 것은 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -15173,7 +15173,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`추가 학습 지원이 필요한 학생`을 찾는 모델과 `부정행위 의심 사례`를 찾는 모델이 있습니다. 두 모델에서 집단별로 우선 볼 지표가 다른 이유는 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -15217,7 +15217,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "교차 집단으로 나눈 감사표에서 어떤 셀의 인원이 4명이고 오류율이 0%로 나왔습니다. 이 셀을 보고서에 어떻게 적어야 합니까?",
       "usage": [
         "lesson_quiz"
@@ -15256,7 +15256,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-data-contract-eda-9-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "집단별 선택률과 TPR을 계산하는 코드입니다. TPR의 분모가 무엇인지 지켜 빈칸을 채우세요.",
       "usage": [
         "lesson_quiz"
@@ -15295,7 +15295,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-data-contract-eda-9-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "집단별 지표를 표로 담는 코드입니다. 비율만 담지 않고 분모를 같은 행에 두도록 빈칸을 채우세요.",
       "usage": [
         "lesson_quiz"
@@ -15340,7 +15340,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "감사표에서 Group-A의 선택률 0.50, Group-B의 선택률 0.25가 나왔습니다. 두 집단의 TPR은 모두 0.50이고 각 집단의 인원은 4명(실제 양성 2명)입니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -15384,7 +15384,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "검색으로 찾은 데이터를 크롤링해 내려받았고 API도 정상 응답했습니다. 팀에서 \"막히는 게 없으니 써도 된다\"는 결론이 나왔습니다. 이 결론의 문제는 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -15416,7 +15416,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "상업 이용이 허용된 데이터셋 A와 비상업 전용 데이터셋 B를 합쳐 하나의 학습표를 만들었습니다. 이 학습표는 A의 조건을 따르므로 상업 서비스에 쓸 수 있습니다.",
       "usage": [
         "lesson_quiz"
@@ -15462,7 +15462,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "라이선스는 상업 사용을 허용하는데, dataset card에는 특정 집단에서 심각한 편향이 관찰되었다는 경고가 적혀 있습니다. 이 데이터를 상업 서비스에 쓸지 어떻게 판단해야 합니까?",
       "usage": [
         "lesson_quiz"
@@ -15506,7 +15506,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "6개월 전과 같은 URL로 파일을 다시 받았습니다. 이름도 크기도 비슷한데 학습 결과가 달라졌습니다. 무엇이 필요했습니까?",
       "usage": [
         "lesson_quiz"
@@ -15551,7 +15551,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "데이터셋 파일을 `dataset_2026-08-03.csv`처럼 날짜로 이름 붙여 관리하고 있습니다. 이 방식의 문제는 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -15596,7 +15596,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "원본 데이터의 해시가 지난달과 같고 코드 커밋도 같은데, 재학습한 모델의 평가 점수가 달라졌습니다. 무작위 분할은 seed만 기록되어 있었습니다. 가장 먼저 의심할 것은 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -15640,7 +15640,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-data-contract-eda-11-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "반입한 파일의 바이트를 고정하고 manifest에 기록하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -15679,7 +15679,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-data-contract-eda-11-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "원본이 바뀌었을 때 다시 만들어야 할 하류 artifact를 계산하는 코드입니다. 위상 순서를 활용하도록 빈칸을 채우세요.",
       "usage": [
         "lesson_quiz"
@@ -15724,7 +15724,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "반년 전과 같은 코드로 재구매 예측을 다시 돌렸더니 상위 고객 명단이 크게 달라졌습니다. 실행 기록에는 `run_id`와 그것이 가리키는 raw snapshot 해시·계약 버전·split 파일·코드 커밋이 남아 있습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -15769,7 +15769,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "AI에게 공식 문서를 첨부해 dataset card 초안을 만들게 했더니, `license: CC BY 4.0 (추정)`과 `sha256: (일반적인 값 예시)`가 채워진 초안이 돌아왔습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
       "usage": [
         "lesson_quiz"
@@ -15817,7 +15817,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "루트가 `balance <= 400 ?`을 묻고, 오른쪽 자식이 `prior > 0 ?`을 묻는 깊이 $2$ 트리가 있습니다. 잔액 $350$·이전 접촉 $0$회인 고객은 루트에서 왼쪽으로 내려가 곧장 잎에 도착해 후순위 판정을 받았습니다. 담당자가 이 고객에게 \"이전 접촉이 없어서 후순위입니다\"라고 설명했습니다. 이 설명의 문제는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -15862,7 +15862,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "한 고객의 경로가 `balance > 400` **그리고** `prior > 0`으로 이어져 예측 $1$이 나왔습니다. 이 결과를 본 팀이 \"잔액이 많으면 가입한다는 뜻이니, 잔액을 늘리도록 유도하는 캠페인을 하자\"고 제안합니다. 이 제안을 경로에서 끌어낼 수 없는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -15894,7 +15894,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "결정트리의 노드는 한 번에 feature 하나만 보므로, `age + balance`처럼 비스듬한 경계는 질문 하나로 그릴 수 없고 작은 직사각형을 계단처럼 쌓아 흉내 내야 합니다.",
       "usage": [
         "lesson_quiz"
@@ -15938,7 +15938,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-decision-trees-1-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "사전 접촉 $8$건으로 학습한 트리를 승인 자리에서 읽을 규칙 텍스트로 내보냅니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -15981,7 +15981,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-decision-trees-1-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이의 제기가 들어온 고객 한 건에 대해 방문한 노드 목록과 도착한 잎을 각각 뽑습니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -16026,7 +16026,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "넉 달 전 예측에 대해 고객 이의 제기가 들어왔습니다. 서빙 로그에는 `path=[0, 2, 4]`와 `prediction=1`만 남아 있고, model version·schema version 필드는 비어 있습니다. 그 사이 모델은 두 번 재학습되었습니다. AI 코딩 도구에 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -16072,7 +16072,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "부모 노드에 성공 $10$명·실패 $10$명이 있습니다. 후보 ②는 왼쪽에 성공만 $2$명, 오른쪽에 $8{:}10$을 남깁니다. 왼쪽 자식의 Gini는 $0$, 오른쪽 자식의 Gini는 $0.494$입니다. 두 값을 자식 크기로 가중하면 $0.444$, 그냥 단순 평균하면 $0.247$입니다. 가중이 아니라 단순 평균을 쓰면 무엇이 잘못될까요?",
       "usage": [
         "lesson_quiz"
@@ -16117,7 +16117,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "가입률이 $2\\%$인 데이터에서 어떤 후보 분기의 가중 불순도 감소량이 다른 후보보다 확실히 큽니다. 그런데 자식별 클래스 절대 개수를 보니 한쪽 자식에서 양성이 $9$건에서 $2$건으로 줄어 있었습니다. 이 상황을 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -16149,7 +16149,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`criterion`을 `\"gini\"`에서 `\"entropy\"`로 바꾸는 것은 최대 깊이나 잎의 최소 표본 수를 조정하는 것보다 결과에 큰 영향을 주는 레버입니다.",
       "usage": [
         "lesson_quiz"
@@ -16193,7 +16193,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-decision-trees-2-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "정렬된 $12$건에서 후보 임계값을 만들고, 각 후보의 자식 크기 가중 Gini를 계산합니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -16236,7 +16236,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-decision-trees-2-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "criterion만 바꿔 같은 임계값이 나오는지 확인하고, 이어서 이득이 동률인 두 열에서 루트가 어떻게 정해지는지 봅니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -16281,7 +16281,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "주간 재학습마다 트리의 루트가 `balance <= 600`과 `age <= 36.5` 사이를 오갑니다. `random_state`는 $42$로 고정되어 있고, validation AP는 $0.312$와 $0.309$로 거의 같습니다. 규정 문서에 들어갈 첫 문장이 매주 바뀌는 것이 문제입니다. AI 코딩 도구에 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -16326,7 +16326,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "성장 제약 없이 학습한 트리가 train accuracy $1.000$, 노드 $47$개, cv $0.756$을 냈습니다. 같은 데이터에서 `max_depth=3`인 트리는 train $0.899$, 노드 $15$개, cv $0.809$입니다. train $1.000$을 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -16372,7 +16372,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "규정 심의에서 \"고객 한 명만을 위한 예외 규칙이 만들어지지 않게 해 달라\"는 요구가 나왔습니다. `max_depth`와 `min_samples_leaf` 중 이 요구를 직접 막는 레버는 무엇이며, 그 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -16404,7 +16404,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 데이터에서 `ccp_alpha`를 $0.00 \\rightarrow 0.01 \\rightarrow 0.03$으로 키우자 노드 수는 $47 \\rightarrow 27 \\rightarrow 9$로 줄었고, 테스트 정확도는 $0.833 \\rightarrow 0.819 \\rightarrow 0.875$로 움직였습니다. 이 결과는 가지치기가 자를수록 점수가 좋아지는 절차임을 보여 줍니다.",
       "usage": [
         "lesson_quiz"
@@ -16448,7 +16448,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-decision-trees-3-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "깊이 후보 세 개를 비교해 하나를 고릅니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -16491,7 +16491,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-decision-trees-3-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "깊이로 미리 막는 대신 끝까지 키운 뒤 `ccp_alpha`로 약한 가지를 잘라 냅니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -16536,7 +16536,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`max_depth`를 $3$에서 무제한으로 풀자 train은 $0.899 \\rightarrow 1.000$, cv는 $0.809 \\rightarrow 0.756$, 노드 수는 $15 \\rightarrow 47$로 바뀌었습니다. 팀은 \"test가 두 경우 모두 $0.833$이니 무제한을 써도 된다\"고 말합니다. AI 코딩 도구에 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -16582,7 +16582,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "소득 열의 빈칸이 고소득자에게서 특히 많이 발생한다는 것이 확인되었습니다. 이 열을 train 중앙값으로 채우고 표를 깔끔하게 만든 뒤 트리를 학습하려 합니다. 중앙값 대치와 함께 `income_missing` 같은 $0/1$ 열을 남겨야 하는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -16626,7 +16626,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`job` 열의 값이 `admin`·`tech`·`service`·`retired` 네 가지입니다. 여기에 `admin=1`, `tech=2`, `service=3`, `retired=4`처럼 정수를 붙여 트리에 넣으면 무엇이 문제일까요?",
       "usage": [
         "lesson_quiz"
@@ -16671,7 +16671,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "라벨 한 건을 정정한 뒤 다시 학습했더니 루트가 `x <= 3.5`에서 `x <= 2.5`로 옮겨 갔습니다. 같은 데이터에 대한 두 모델의 행별 예측 일치율은 $0.875$입니다. 이 결과에서 무엇을 결론지을 수 있을까요?",
       "usage": [
         "lesson_quiz"
@@ -16715,7 +16715,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-decision-trees-4-004",
       "item_type": "pipeline_judgment",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "결측 대치·one-hot·트리를 하나의 Pipeline으로 묶어 known·결측·새 범주 요청을 함께 통과시킵니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -16758,7 +16758,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-decision-trees-4-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "라벨 한 건만 정정한 뒤 루트 임계값과 예측 일치율이 각각 어떻게 움직이는지 봅니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -16803,7 +16803,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "확정 라벨 $3$건을 정정하고 재학습했습니다. validation 정확도는 $0.842$에서 $0.839$로 거의 그대로인데, 사내 규정 초안의 첫 문장이 \"잔액 $400$ 이하\"에서 \"나이 $36$세 이하\"로 바뀌었습니다. AI 코딩 도구에 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -16849,7 +16849,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "값이 전부 다른 고유 ID 열 `noise_id`와 실제 신호 열 `signal`이 있습니다. 깊이 제한 없이 학습하니 MDI는 `signal` $0.501$, `noise_id` $0.499$로 거의 같았지만, holdout permutation importance는 `signal` $0.236$, `noise_id` $0.041$이었습니다. 이 차이를 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -16894,7 +16894,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이탈 예측 모델에서 `최근 접속일`의 중요도가 $0.75$로 $1$위입니다. 마케팅 팀이 \"고객을 자주 접속시키면 이탈이 줄어든다\"는 결론으로 캠페인 예산을 짜려 합니다. 이 중요도 값이 실제로 보증하는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -16927,7 +16927,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`키(cm)`와 `키(m)`처럼 사실상 같은 정보를 담은 두 열이 함께 들어 있으면, 한쪽을 섞어도 다른 쪽이 대신 답하기 때문에 permutation importance가 두 열 모두 낮게 나올 수 있습니다.",
       "usage": [
         "lesson_quiz"
@@ -16971,7 +16971,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-decision-trees-5-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "고유 ID 소음과 실제 신호의 MDI와 permutation importance를 나란히 출력합니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -17014,7 +17014,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-decision-trees-5-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "전역 중요도 한 줄과 두 건의 행별 경로를 나란히 출력해 두 설명을 구분합니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -17059,7 +17059,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이탈 예측 보고서에서 `customer_id`의 MDI가 $0.41$로 $1$위였습니다. 동료가 \"고객 번호가 이탈의 핵심 요인\"이라는 문장을 슬라이드에 넣었습니다. `customer_id`는 고유값이 $48{,}000$개이고 트리에는 깊이 제한이 없습니다. AI 코딩 도구에 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -17104,7 +17104,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "정책 후보 트리의 판정 결과입니다 — 깊이 $3$·잎 $6$개·가장 작은 잎 $35$건으로 가독성 예산은 통과했고, validation $102$행에서 prevalence $0.127$, AP $0.109$가 나왔습니다. 승격 게이트는 AP가 기준선보다 $0.05$ 이상 높을 것을 요구합니다. 이 결과를 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -17150,7 +17150,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "심의 자리에서 학습된 규칙 `age <= 36.5`를 문서에 적기 좋게 `age < 40`으로 반올림하자는 제안이 나왔습니다. 회의는 이것을 표현 정리로 봅니다. 왜 표현 정리가 아닐까요?",
       "usage": [
         "lesson_quiz"
@@ -17183,7 +17183,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "여섯 관문에 점수를 매겨 평균이 기준을 넘으면 정책을 승격시키는 방식은, 관문 하나가 크게 미달해도 나머지가 좋으면 통과시킨다는 뜻이 됩니다.",
       "usage": [
         "lesson_quiz"
@@ -17228,7 +17228,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-decision-trees-6-004",
       "item_type": "pipeline_judgment",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "UCI Bank Marketing에서 뽑은 실제 $600$행으로 정책 후보 트리를 학습합니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -17248,7 +17248,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "test_leaf = tree.apply(test[FEATURES])\n",
           "shadow = pd.Series(test_leaf).value_counts(normalize=True).sort_index()\n"
         ],
-        "full_solution": "import pandas as pd\n\ntransform = policy.named_steps[\"preprocess\"]\ntree = policy.named_steps[\"tree\"]\n\nvalidation_leaf = tree.apply(transform.transform(validation[FEATURES]))\ntest_leaf = tree.apply(transform.transform(test[FEATURES]))\n\nbaseline = pd.Series(validation_leaf).value_counts(normalize=True).sort_index()\nshadow = pd.Series(test_leaf).value_counts(normalize=True).reindex(baseline.index, fill_value=0.0)\nfor leaf in baseline.index:\n    print(f\"leaf {leaf} validation={baseline[leaf]:.3f} shadow={shadow[leaf]:.3f} \"\n          f\"shift={shadow[leaf] - baseline[leaf]:+.3f}\")\nprint(f\"max_leaf_shift={(shadow - baseline).abs().max():.3f}\")\n",
+        "full_solution": "import pandas as pd\n\n# 파이프라인에서 전처리기와 트리를 따로 꺼냄\ntransform = policy.named_steps[\"preprocess\"]\ntree = policy.named_steps[\"tree\"]\n\n# 두 구간의 요청이 각각 어느 잎에 도착하는지\nvalidation_leaf = tree.apply(transform.transform(validation[FEATURES]))\ntest_leaf = tree.apply(transform.transform(test[FEATURES]))\n\n# 잎별 점유율 — 두 구간의 차이가 곧 이동 폭\nbaseline = pd.Series(validation_leaf).value_counts(normalize=True).sort_index()\nshadow = pd.Series(test_leaf).value_counts(normalize=True).reindex(baseline.index, fill_value=0.0)\nfor leaf in baseline.index:\n    print(f\"leaf {leaf} validation={baseline[leaf]:.3f} shadow={shadow[leaf]:.3f} \"\n          f\"shift={shadow[leaf] - baseline[leaf]:+.3f}\")\nprint(f\"max_leaf_shift={(shadow - baseline).abs().max():.3f}\")\n",
         "slots": [
           {
             "answer": "test_leaf = tree.apply(transform.transform(test[FEATURES]))\n",
@@ -17271,7 +17271,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-decision-trees-6-005",
       "item_type": "pipeline_judgment",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "결과 라벨이 오기 전에, 요청이 어느 잎으로 몰리는지를 validation 대비 shadow 구간에서 비교합니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -17316,7 +17316,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "소규모 선적용 이틀째 서빙 로그입니다 — 요청 $6$건, 사람이 뒤집은 비율 $0.333$(경보 임계 $0.20$), 스키마 위반율 $0.167$(경보 임계 $0.10$). 캠페인 결과 라벨은 몇 주 뒤에야 돌아옵니다. AI 코딩 도구에 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -17364,7 +17364,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "표준화한 `키`·`몸무게`·`발크기` 세 열로 PCA를 맞췄더니 PC1의 loading이 $(0.58,\\ 0.57,\\ 0.58)$로 나왔습니다. 동료가 \"그래서 PC1이 어느 특성입니까\"라고 묻습니다. 가장 정확한 대답은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -17409,7 +17409,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "PCA는 첫 축을 고를 때 \"투영했을 때 점들이 가장 넓게 퍼지는 방향\"을 찾습니다. 그런데 우리가 원한 것은 \"정보를 덜 잃는 축\"이었습니다. 두 목표의 관계를 가장 정확히 말한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -17442,7 +17442,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "라이브러리 버전을 올린 뒤 같은 데이터로 PCA를 다시 맞췄더니 PC1의 loading 부호가 전부 반대로 나왔고 score의 부호도 함께 뒤집혔습니다. 표본 사이의 거리와 복원 결과는 이전과 같습니다. 이것은 계산이 잘못됐다는 신호입니다.",
       "usage": [
         "lesson_quiz"
@@ -17464,7 +17464,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "X_scaled = StandardScaler().fit(X)",
           "ratios = pca.singular_values_.round(4)"
         ],
-        "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.decomposition import PCA\nfrom sklearn.preprocessing import StandardScaler\n\ndigits = load_digits(as_frame=True)\nframe = digits.frame\nfeature_columns = list(digits.feature_names)\nX = frame[feature_columns].to_numpy()\nX_scaled = StandardScaler().fit_transform(X)\npca = PCA(n_components=2, random_state=42).fit(X_scaled)\nratios = pca.explained_variance_ratio_.round(4)\nprint(ratios.tolist())\nprint(pca.components_.shape)",
+        "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.decomposition import PCA\nfrom sklearn.preprocessing import StandardScaler\n\ndigits = load_digits(as_frame=True)\nframe = digits.frame\nfeature_columns = list(digits.feature_names)\n# 64개 픽셀 열을 배열로 — 여기까지 데이터 준비\nX = frame[feature_columns].to_numpy()\nX_scaled = StandardScaler().fit_transform(X)\npca = PCA(n_components=2, random_state=42).fit(X_scaled)\nratios = pca.explained_variance_ratio_.round(4)\n# 좌표보다 먼저 볼 것 — 무엇을 얼마나 남겼는가\nprint(ratios.tolist())\nprint(pca.components_.shape)",
         "slots": [
           {
             "answer": "X_scaled = StandardScaler().fit_transform(X)",
@@ -17492,7 +17492,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-dimensionality-reduction-1-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "digits의 64개 열을 두 축으로 줄이면서 \"무엇을 얼마나 남겼는지\"를 먼저 확인하려 합니다. 빈칸에 알맞은 블록을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -17513,7 +17513,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "Z = pca.fit_transform(X)",
           "Z = pca.inverse_transform(X_scaled)"
         ],
-        "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.decomposition import PCA\nfrom sklearn.preprocessing import StandardScaler\n\ndigits = load_digits(as_frame=True)\nframe = digits.frame\nfeature_columns = list(digits.feature_names)\nX = frame[feature_columns].to_numpy()\nX_scaled = StandardScaler().fit_transform(X)\npca = PCA(n_components=2, random_state=42).fit(X_scaled)\nZ = pca.transform(X_scaled)\nprint(np.round(Z[:5], 3).tolist())",
+        "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.decomposition import PCA\nfrom sklearn.preprocessing import StandardScaler\n\ndigits = load_digits(as_frame=True)\nframe = digits.frame\nfeature_columns = list(digits.feature_names)\n# 64개 픽셀 열을 배열로 — 여기까지 데이터 준비\nX = frame[feature_columns].to_numpy()\nX_scaled = StandardScaler().fit_transform(X)\n# 두 축을 이 공간에서 확정\npca = PCA(n_components=2, random_state=42).fit(X_scaled)\nZ = pca.transform(X_scaled)\nprint(np.round(Z[:5], 3).tolist())",
         "slots": [
           {
             "answer": "X_scaled = StandardScaler().fit_transform(X)",
@@ -17536,7 +17536,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-dimensionality-reduction-1-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 설정으로 축을 맞춘 뒤 학습행의 PCA 좌표를 확인하려 합니다. 빈칸에 알맞은 블록을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -17581,7 +17581,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "고객 표에 `연간_구매액`(0~5천만), `방문_횟수`(0~200), `평균_체류분`(0~60) 세 열이 있습니다. 표준화 없이 PCA를 맞췄더니 PC1의 설명분산이 0.98이고 loading이 거의 전부 `연간_구매액` 쪽에 몰렸습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -17626,7 +17626,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "중심화된 점 $\\mathbf{x}=(3,\\ 1)$을 첫 주성분 $\\mathbf{v}_1=\\tfrac{1}{\\sqrt2}(1,1)$ 하나만 남겨 줄인 뒤 `inverse_transform`으로 되돌렸더니 $\\hat{\\mathbf{x}}=(2,\\ 2)$가 나왔습니다. 좌표 개수는 원래대로 2개입니다. 이 결과를 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -17672,7 +17672,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "데이터 A의 고유값은 $100,\\ 9,\\ 1$이고 데이터 B의 고유값은 $1,\\ 0.09,\\ 0.01$입니다. 첫 축 하나만 남기면 두 경우의 누적 설명분산 비율은 약 90.9%로 같습니다. 그런데도 두 상황을 같게 볼 수 없는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -17704,7 +17704,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "digits에 PCA를 적용해 누적 설명분산 0.95를 얻었습니다. 이것은 원본이 가진 정보의 95%를 보존했다는 뜻입니다.",
       "usage": [
         "lesson_quiz"
@@ -17726,7 +17726,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "print(f\"mse {np.mean((X - Z) ** 2):.5f}\")",
           "X_hat = pca.inverse_transform(X)"
         ],
-        "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.decomposition import PCA\n\ndigits = load_digits(as_frame=True)\nframe = digits.frame\nX = frame[list(digits.feature_names)].to_numpy()\nX = X / 16.0\npca = PCA(n_components=20, random_state=42)\nZ = pca.fit_transform(X)\nX_hat = pca.inverse_transform(Z)\nprint(f\"variance {pca.explained_variance_ratio_.sum():.4f}\")\nprint(f\"mse {np.mean((X - X_hat) ** 2):.5f}\")",
+        "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.decomposition import PCA\n\ndigits = load_digits(as_frame=True)\nframe = digits.frame\nX = frame[list(digits.feature_names)].to_numpy()\n# 0~16 밝기를 0~1로 — 오차를 같은 눈금에서 읽기 위함\nX = X / 16.0\npca = PCA(n_components=20, random_state=42)\nZ = pca.fit_transform(X)\nX_hat = pca.inverse_transform(Z)\n# 남긴 분산 비율과 원공간 오차를 같은 fit에서 확인\nprint(f\"variance {pca.explained_variance_ratio_.sum():.4f}\")\nprint(f\"mse {np.mean((X - X_hat) ** 2):.5f}\")",
         "slots": [
           {
             "answer": "Z = pca.fit_transform(X)",
@@ -17754,7 +17754,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-dimensionality-reduction-2-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "PCA 20축이 남긴 분산과 원공간 복원 오차를 같은 fit에서 확인하려 합니다. 빈칸에 알맞은 블록을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -17776,7 +17776,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    mse = np.mean((X - Z) ** 2)",
           "    variance = pca.explained_variance_.sum()"
         ],
-        "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.decomposition import PCA\n\ndigits = load_digits(as_frame=True)\nX = digits.frame[list(digits.feature_names)].to_numpy()\nX = X / 16.0\nfor k in [5, 10, 20, 40]:\n    pca = PCA(n_components=k, random_state=42)\n    Z = pca.fit_transform(X)\n    mse = np.mean((X - pca.inverse_transform(Z)) ** 2)\n    variance = pca.explained_variance_ratio_.sum()\n    print(f\"{k} var={variance:.3f} mse={mse:.4f}\")",
+        "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.decomposition import PCA\n\ndigits = load_digits(as_frame=True)\nX = digits.frame[list(digits.feature_names)].to_numpy()\n# 0~16 밝기를 0~1로 정규화\nX = X / 16.0\n# 축 수 k를 바꿔 가며 설명분산과 복원 MSE의 개선 폭 비교\nfor k in [5, 10, 20, 40]:\n    pca = PCA(n_components=k, random_state=42)\n    Z = pca.fit_transform(X)\n    mse = np.mean((X - pca.inverse_transform(Z)) ** 2)\n    variance = pca.explained_variance_ratio_.sum()\n    print(f\"{k} var={variance:.3f} mse={mse:.4f}\")",
         "slots": [
           {
             "answer": "    pca = PCA(n_components=k, random_state=42)\n    Z = pca.fit_transform(X)",
@@ -17803,7 +17803,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-dimensionality-reduction-2-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "축 수 $k$를 바꿔 가며 누적 설명분산과 복원 MSE의 개선 폭을 함께 보려 합니다. 빈칸에 알맞은 블록을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -17848,7 +17848,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "누적 설명분산이 0.95를 처음 넘는 $k=28$을 골라 그 28개 좌표를 분류기 입력으로 넣었습니다. 검증 정확도가 원공간 64열을 그대로 넣었을 때보다 낮게 나왔고, 복원 MSE는 허용치 안입니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -17893,7 +17893,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "t-SNE 지도에서 무리 A와 B의 중심 사이 거리가 A와 C 사이 거리의 약 두 배로 보입니다. \"A는 C보다 B에서 두 배 멀다\"고 보고해도 될까요?",
       "usage": [
         "lesson_quiz"
@@ -17938,7 +17938,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "t-SNE 지도에서 무리 A는 넓게 퍼져 있고 무리 B는 작고 촘촘합니다. \"A가 B보다 내부 다양성이 크다\"고 결론 내려도 될까요?",
       "usage": [
         "lesson_quiz"
@@ -17971,7 +17971,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "t-SNE 지도에 섬이 네 개 보였습니다. 이것은 데이터에 군집이 네 개 있다는 근거가 됩니다.",
       "usage": [
         "lesson_quiz"
@@ -17992,7 +17992,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "print(f\"trust {trustworthiness(Z, A, n_neighbors=5):.3f}\")",
           "Z = TSNE(n_components=2, perplexity=30).fit(A)"
         ],
-        "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.manifold import TSNE, trustworthiness\n\ndigits = load_digits(as_frame=True)\nX = digits.frame[list(digits.feature_names)].to_numpy()\nA = X[:200] / 16.0\nZ = TSNE(n_components=2, perplexity=30, init=\"pca\",\n         learning_rate=\"auto\", max_iter=500, random_state=42,\n         method=\"barnes_hut\", n_jobs=1).fit_transform(A)\nprint(f\"trust {trustworthiness(A, Z, n_neighbors=5):.3f}\")",
+        "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.manifold import TSNE, trustworthiness\n\ndigits = load_digits(as_frame=True)\nX = digits.frame[list(digits.feature_names)].to_numpy()\n# digits 200행만 0~1로 — 지도에 올릴 표본\nA = X[:200] / 16.0\nZ = TSNE(n_components=2, perplexity=30, init=\"pca\",\n         learning_rate=\"auto\", max_iter=500, random_state=42,\n         method=\"barnes_hut\", n_jobs=1).fit_transform(A)\n# 원공간 이웃이 지도에서 얼마나 살아남았는지\nprint(f\"trust {trustworthiness(A, Z, n_neighbors=5):.3f}\")",
         "slots": [
           {
             "answer": "Z = TSNE(n_components=2, perplexity=30, init=\"pca\",\n         learning_rate=\"auto\", max_iter=500, random_state=42,\n         method=\"barnes_hut\", n_jobs=1).fit_transform(A)",
@@ -18016,7 +18016,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-dimensionality-reduction-3-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "digits 200행으로 t-SNE 지도를 만들고 국소 이웃이 얼마나 살아남았는지 함께 확인하려 합니다. 빈칸에 알맞은 블록을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -18036,7 +18036,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    Z = TSNE(n_components=2, perplexity=perplexity, init=\"pca\",\n             learning_rate=\"auto\", max_iter=500, random_state=perplexity,\n             method=\"barnes_hut\", n_jobs=1).fit_transform(A)",
           "    score = trustworthiness(A, Z, n_neighbors=perplexity)"
         ],
-        "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.manifold import TSNE, trustworthiness\n\ndigits = load_digits(as_frame=True)\nX = digits.frame[list(digits.feature_names)].to_numpy()\nA = X[:200] / 16.0\nfor perplexity in [10, 30]:\n    Z = TSNE(n_components=2, perplexity=perplexity, init=\"pca\",\n             learning_rate=\"auto\", max_iter=500, random_state=42,\n             method=\"barnes_hut\", n_jobs=1).fit_transform(A)\n    score = trustworthiness(A, Z, n_neighbors=5)\n    print(perplexity, f\"trust={score:.3f}\")",
+        "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.manifold import TSNE, trustworthiness\n\ndigits = load_digits(as_frame=True)\nX = digits.frame[list(digits.feature_names)].to_numpy()\n# 표본과 전처리는 두 실행에서 동일\nA = X[:200] / 16.0\n# 바꾸는 것은 perplexity 하나 — 나머지 설정은 그대로\nfor perplexity in [10, 30]:\n    Z = TSNE(n_components=2, perplexity=perplexity, init=\"pca\",\n             learning_rate=\"auto\", max_iter=500, random_state=42,\n             method=\"barnes_hut\", n_jobs=1).fit_transform(A)\n    score = trustworthiness(A, Z, n_neighbors=5)\n    print(perplexity, f\"trust={score:.3f}\")",
         "slots": [
           {
             "answer": "    Z = TSNE(n_components=2, perplexity=perplexity, init=\"pca\",\n             learning_rate=\"auto\", max_iter=500, random_state=42,\n             method=\"barnes_hut\", n_jobs=1).fit_transform(A)",
@@ -18059,7 +18059,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-dimensionality-reduction-3-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "perplexity만 바꿔 두 실행을 비교하려 합니다. 나머지 설정은 모두 같아야 합니다. 빈칸에 알맞은 블록을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -18104,7 +18104,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "t-SNE 지도에서 세 개의 섬이 보여 그 2차원 좌표에 그대로 k-means($k=3$)를 돌렸습니다. 결과가 눈에 보이던 섬과 잘 맞아 \"세 유형을 발견했다\"고 보고하려 합니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -18149,7 +18149,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "탐색에서 만든 t-SNE 좌표가 label을 잘 갈라 보여, 이 좌표를 검색 서비스의 색인 좌표계로 쓰자는 제안이 나왔습니다. 새 표본은 매일 들어옵니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -18194,7 +18194,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "UMAP 결과에서 하나의 큰 무리가 여러 조각으로 갈라져 보입니다. 팀에서 \"`min_dist`를 더 작게 잡아 조각을 다시 합치자\"는 제안이 나왔습니다. 이 제안을 어떻게 판단해야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -18239,7 +18239,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "UMAP은 한 방향의 연결 강도를 $p_{j\\mid i}=\\exp\\!\\left(-\\max(0,\\ d(x_i,x_j)-\\rho_i)/\\sigma_i\\right)$로 계산합니다. 여기서 $\\rho_i$는 점 $i$에서 가장 가까운 이웃까지의 거리입니다. 이 항을 빼 주는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -18272,7 +18272,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "UMAP은 fit된 모델의 `transform`을 제공할 수 있습니다. 따라서 새로 들어온 표본을 `transform`으로 변환하기만 하면 이전에 만들어 둔 좌표와 바로 비교할 수 있습니다.",
       "usage": [
         "lesson_quiz"
@@ -18294,7 +18294,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "weights = np.exp(dist[0, 1:])",
           "dist, index = model.kneighbors(P[0])"
         ],
-        "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.neighbors import NearestNeighbors\n\npoints = pd.read_csv(\"data/umap-neighborhood-points.csv\")\nP = points[[\"x\", \"y\"]].to_numpy(dtype=float)\nmodel = NearestNeighbors(n_neighbors=3).fit(P)\ndist, index = model.kneighbors(P)\nweights = np.exp(-dist[0, 1:])\nprint(index[0].tolist())\nprint(weights.round(3).tolist())",
+        "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.neighbors import NearestNeighbors\n\n# 교육용 2차원 좌표 fixture\npoints = pd.read_csv(\"data/umap-neighborhood-points.csv\")\nP = points[[\"x\", \"y\"]].to_numpy(dtype=float)\nmodel = NearestNeighbors(n_neighbors=3).fit(P)\ndist, index = model.kneighbors(P)\nweights = np.exp(-dist[0, 1:])\n# query 0의 이웃 ID와 감소 가중치 확인\nprint(index[0].tolist())\nprint(weights.round(3).tolist())",
         "slots": [
           {
             "answer": "model = NearestNeighbors(n_neighbors=3).fit(P)",
@@ -18322,7 +18322,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-dimensionality-reduction-4-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "UMAP의 첫 단계인 kNN 이웃 찾기와 교육용 감소 가중치 $\\exp(-d)$까지만 확인하려 합니다. query 0의 이웃 ID와 가중치를 보려면 빈칸에 어떤 블록이 들어가야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -18342,7 +18342,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    dist, index = NearestNeighbors(n_neighbors=k).fit(P[:1]).kneighbors(P)",
           "    print(k, index[0].tolist(), f\"radius={dist[0, 0]:.3f}\")"
         ],
-        "full_solution": "import pandas as pd\nfrom sklearn.neighbors import NearestNeighbors\n\npoints = pd.read_csv(\"data/umap-neighborhood-points.csv\")\nP = points[[\"x\", \"y\"]].to_numpy(dtype=float)\nfor k in [2, 3, 4]:\n    dist, index = NearestNeighbors(n_neighbors=k).fit(P).kneighbors(P[:1])\n    print(k, index[0].tolist(), f\"radius={dist[0, -1]:.3f}\")",
+        "full_solution": "import pandas as pd\nfrom sklearn.neighbors import NearestNeighbors\n\n# 교육용 2차원 좌표 fixture\npoints = pd.read_csv(\"data/umap-neighborhood-points.csv\")\nP = points[[\"x\", \"y\"]].to_numpy(dtype=float)\n# 이웃 수 k만 바꿔 가며 선택 이웃과 도달 반경 변화 관찰\nfor k in [2, 3, 4]:\n    dist, index = NearestNeighbors(n_neighbors=k).fit(P).kneighbors(P[:1])\n    print(k, index[0].tolist(), f\"radius={dist[0, -1]:.3f}\")",
         "slots": [
           {
             "answer": "    dist, index = NearestNeighbors(n_neighbors=k).fit(P).kneighbors(P[:1])",
@@ -18365,7 +18365,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-dimensionality-reduction-4-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이웃 수 $k$가 커질 때 선택되는 이웃 ID와 query의 도달 반경이 어떻게 바뀌는지 보려 합니다. 빈칸에 알맞은 블록을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -18410,7 +18410,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "문서 임베딩 20만 건에 UMAP을 돌렸습니다. `metric`은 기본값 `euclidean`을 그대로 썼고 벡터 길이는 정규화하지 않았습니다. 결과 지도에서 무리가 문서 주제가 아니라 문서 길이 순서대로 늘어섰습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -18455,7 +18455,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "어떤 2차원 배치에 대해 2차원 좌표만으로 계산한 silhouette가 0.929이고, 같은 배치를 원공간 이웃 기준으로 잰 trustworthiness는 0.503입니다. 이 두 숫자를 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -18499,7 +18499,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "차원축소로 얻은 2차원 좌표를 찍어 보니 선명한 세 덩어리가 나왔습니다. 검증 절차 중 \"각 특성의 값을 표본 사이에서 섞어 진짜 관계를 파괴한 자료에 똑같은 파이프라인을 적용해 보는\" 단계가 있습니다. 이 단계가 답하려는 질문은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -18531,7 +18531,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "저차원 좌표를 찍어 보니 두 무리 사이가 넓게 비어 있었습니다. 이것은 두 무리의 중간 성질을 가진 사례가 실제로 없다는 근거가 됩니다.",
       "usage": [
         "lesson_quiz"
@@ -18551,7 +18551,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "print(f\"silhouette {silhouette_score(X_original, labels):.3f}\")",
           "print(f\"trust {trustworthiness(Z_pretty, X_original, n_neighbors=5):.3f}\")"
         ],
-        "full_solution": "import pandas as pd\nfrom sklearn.manifold import trustworthiness\nfrom sklearn.metrics import silhouette_score\n\nfixture = pd.read_csv(\"data/visual-cluster-trap.csv\")\nfeature_columns = [f\"original_{column}\" for column in range(8)]\nX_original = fixture[feature_columns].to_numpy(dtype=float)\nlabels = fixture[\"label\"].to_numpy()\nZ_pretty = fixture[[\"map_x\", \"map_y\"]].to_numpy(dtype=float)\nprint(f\"silhouette {silhouette_score(Z_pretty, labels):.3f}\")\nprint(f\"trust {trustworthiness(X_original, Z_pretty, n_neighbors=5):.3f}\")",
+        "full_solution": "import pandas as pd\nfrom sklearn.manifold import trustworthiness\nfrom sklearn.metrics import silhouette_score\n\n# 원공간 8열·2차원 배치·라벨이 한 표에 담긴 반례 fixture\nfixture = pd.read_csv(\"data/visual-cluster-trap.csv\")\nfeature_columns = [f\"original_{column}\" for column in range(8)]\nX_original = fixture[feature_columns].to_numpy(dtype=float)\nlabels = fixture[\"label\"].to_numpy()\nZ_pretty = fixture[[\"map_x\", \"map_y\"]].to_numpy(dtype=float)\n# 같은 배치를 두 기준으로 따로 판정 — 화면 안의 분리, 원공간 이웃의 생존\nprint(f\"silhouette {silhouette_score(Z_pretty, labels):.3f}\")\nprint(f\"trust {trustworthiness(X_original, Z_pretty, n_neighbors=5):.3f}\")",
         "slots": [
           {
             "answer": "print(f\"silhouette {silhouette_score(Z_pretty, labels):.3f}\")",
@@ -18575,7 +18575,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-dimensionality-reduction-5-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 2차원 배치를 두 가지 기준으로 따로 판정하려 합니다. 하나는 2차원 안의 분리, 다른 하나는 원공간 이웃의 생존입니다. 빈칸에 알맞은 블록을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -18595,7 +18595,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    return [set(row) for row in index]",
           "overlap = np.mean([len(a | b) / 10 for a, b in zip(left, right)])"
         ],
-        "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.manifold import TSNE\nfrom sklearn.neighbors import NearestNeighbors\n\ndigits = load_digits(as_frame=True)\nA = digits.frame[list(digits.feature_names)].to_numpy()[:150] / 16.0\nmaps = [TSNE(n_components=2, perplexity=20, init=\"random\",\n             learning_rate=\"auto\", max_iter=500, random_state=seed,\n             method=\"barnes_hut\", n_jobs=1).fit_transform(A)\n        for seed in [1, 2]]\n\n\ndef neighbor_sets(Z: np.ndarray) -> list[set[int]]:\n    index = NearestNeighbors(n_neighbors=11).fit(Z).kneighbors(\n        Z, return_distance=False)\n    return [set(row[1:]) for row in index]\n\n\nleft, right = map(neighbor_sets, maps)\noverlap = np.mean([len(a & b) / 10 for a, b in zip(left, right)])\nprint(f\"overlap {overlap:.3f}\")",
+        "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.manifold import TSNE\nfrom sklearn.neighbors import NearestNeighbors\n\ndigits = load_digits(as_frame=True)\nA = digits.frame[list(digits.feature_names)].to_numpy()[:150] / 16.0\n# seed만 1, 2로 다른 두 지도\nmaps = [TSNE(n_components=2, perplexity=20, init=\"random\",\n             learning_rate=\"auto\", max_iter=500, random_state=seed,\n             method=\"barnes_hut\", n_jobs=1).fit_transform(A)\n        for seed in [1, 2]]\n\n\n# 한 지도에서 각 점의 이웃 집합을 뽑는 헬퍼\ndef neighbor_sets(Z: np.ndarray) -> list[set[int]]:\n    index = NearestNeighbors(n_neighbors=11).fit(Z).kneighbors(\n        Z, return_distance=False)\n    return [set(row[1:]) for row in index]\n\n\n# 두 지도의 이웃 집합을 점 단위로 대조\nleft, right = map(neighbor_sets, maps)\noverlap = np.mean([len(a & b) / 10 for a, b in zip(left, right)])\nprint(f\"overlap {overlap:.3f}\")",
         "slots": [
           {
             "answer": "    return [set(row[1:]) for row in index]",
@@ -18618,7 +18618,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-dimensionality-reduction-5-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "seed만 바꾼 두 t-SNE 지도에서 \"같은 점들이 계속 서로 이웃인가\"를 수치로 확인하려 합니다. 빈칸에 알맞은 블록을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -18663,7 +18663,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "UMAP 지도에서 세 개의 섬이 나와 고객 유형으로 보고하려 합니다. 확인 삼아 수집 월로 색을 다시 칠했더니 세 섬이 각각 프로모션 전·중·후 기간과 거의 일치했습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -18708,7 +18708,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "보고서 초안에 \"UMAP에서 세 군집이 발견되었다\"고 적었습니다. 지금까지 한 검증은 seed 두 개를 돌려 그림이 비슷해 보인다는 것을 눈으로 확인한 것뿐입니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -18753,7 +18753,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "digits를 corpus 1,347건과 query 450건으로 나누고 PCA 축 수만 바꿔 최근접 검색을 돌렸습니다. PCA 2차원은 누적 설명분산 0.285, top-5 label 일치율 0.569, 원공간 top-5 겹침 0.092였고, PCA 30차원은 각각 0.959, 0.966, 0.899, 저장량은 0.47배였습니다. 원공간 64차원은 일치율 0.968입니다. 이 표가 말하는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -18798,7 +18798,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "검색 실험에서 PCA를 corpus 1,347건에만 맞추고 query 450건에는 `transform`만 적용했습니다. 편의를 위해 1,797건 전체에 PCA를 맞춘 뒤 나누자는 제안이 나왔습니다. 이 제안의 문제는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -18831,7 +18831,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "기준 batch의 복원 MSE가 0.00550이고 새 batch는 0.00616으로 비율 1.120이 나왔습니다. 이 숫자는 모델을 즉시 재학습하라는 지시입니다.",
       "usage": [
         "lesson_quiz"
@@ -18853,7 +18853,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "index = NearestNeighbors(n_neighbors=5).fit(Z)",
           "for query_id, row in enumerate(neighbors):\n    print(query_id, \"label\", int(y[query_id]),\n          \"neighbors\", y[row].tolist())"
         ],
-        "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.decomposition import PCA\nfrom sklearn.neighbors import NearestNeighbors\n\ndigits = load_digits(as_frame=True)\nX = digits.frame[list(digits.feature_names)].to_numpy()\ny = digits.frame[\"target\"].to_numpy()\nA = X / 16.0\nZ = PCA(n_components=30, random_state=42).fit_transform(A)\nindex = NearestNeighbors(n_neighbors=6).fit(Z)\ndistances, neighbors = index.kneighbors(Z[:3])\nfor query_id, row in enumerate(neighbors):\n    print(query_id, \"label\", int(y[query_id]),\n          \"neighbors\", y[row[1:]].tolist())",
+        "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.decomposition import PCA\nfrom sklearn.neighbors import NearestNeighbors\n\ndigits = load_digits(as_frame=True)\nX = digits.frame[list(digits.feature_names)].to_numpy()\ny = digits.frame[\"target\"].to_numpy()\n# 0~1 밝기로 맞춘 검색 대상 전체\nA = X / 16.0\nZ = PCA(n_components=30, random_state=42).fit_transform(A)\nindex = NearestNeighbors(n_neighbors=6).fit(Z)\n# query 세 건에 대한 후보 조회\ndistances, neighbors = index.kneighbors(Z[:3])\nfor query_id, row in enumerate(neighbors):\n    print(query_id, \"label\", int(y[query_id]),\n          \"neighbors\", y[row[1:]].tolist())",
         "slots": [
           {
             "answer": "Z = PCA(n_components=30, random_state=42).fit_transform(A)",
@@ -18881,7 +18881,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-dimensionality-reduction-6-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "PCA 30차원 좌표에서 각 query의 상위 다섯 후보를 뽑아 label과 함께 남기려 합니다. 빈칸에 알맞은 블록을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -18901,7 +18901,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "pca = PCA(n_components=20, random_state=42).fit(np.vstack([base, new]))",
           "    restored = pca.inverse_transform(pca.fit_transform(batch))"
         ],
-        "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.decomposition import PCA\n\ndigits = load_digits(as_frame=True)\nX = digits.frame[list(digits.feature_names)].to_numpy()\nbase = (X / 16.0)[:300]\npca = PCA(n_components=20, random_state=42).fit(base)\nnew = np.clip(base + 0.05, 0, 1)\n\n\ndef reconstruction_mse(batch: np.ndarray) -> np.ndarray:\n    restored = pca.inverse_transform(pca.transform(batch))\n    return np.mean((batch - restored) ** 2, axis=1)\n\n\nbase_mse = float(reconstruction_mse(base).mean())\nnew_mse = float(reconstruction_mse(new).mean())\nprint(f\"ratio {new_mse / base_mse:.3f}\")",
+        "full_solution": "import numpy as np\nfrom sklearn.datasets import load_digits\nfrom sklearn.decomposition import PCA\n\ndigits = load_digits(as_frame=True)\nX = digits.frame[list(digits.feature_names)].to_numpy()\n# 기준 batch 300행 — 감시의 기준선\nbase = (X / 16.0)[:300]\npca = PCA(n_components=20, random_state=42).fit(base)\n# 전체가 조금씩 밝아진 새 batch\nnew = np.clip(base + 0.05, 0, 1)\n\n\n# 행별 복원 오차 — 입력이 기존 부분공간에서 얼마나 벗어났는가\ndef reconstruction_mse(batch: np.ndarray) -> np.ndarray:\n    restored = pca.inverse_transform(pca.transform(batch))\n    return np.mean((batch - restored) ** 2, axis=1)\n\n\nbase_mse = float(reconstruction_mse(base).mean())\nnew_mse = float(reconstruction_mse(new).mean())\nprint(f\"ratio {new_mse / base_mse:.3f}\")",
         "slots": [
           {
             "answer": "pca = PCA(n_components=20, random_state=42).fit(base)",
@@ -18925,7 +18925,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-dimensionality-reduction-6-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "기준 batch로 맞춘 PCA로 새 batch를 복원해 평균 MSE 비율을 보려 합니다. 빈칸에 알맞은 블록을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -18970,7 +18970,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "검색 품질이 갑자기 나빠졌습니다. 오류 로그는 비어 있고 응답도 정상입니다. 확인해 보니 전처리 코드만 새 버전으로 배포됐고 PCA artifact와 벡터 인덱스는 이전 버전 그대로입니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -19018,7 +19018,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이탈 고객이 전체의 5%인 데이터에서, 아무 계산도 하지 않고 **모든 고객을 '이탈하지 않음'으로만** 답하는 규칙의 정확도가 95%로 나왔습니다. 이 결과가 알려 주는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -19062,7 +19062,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "연락 명단을 30명에서 100명으로 늘렸더니 재현율은 올라가고 정밀도는 내려갔습니다. 모델은 다시 학습하지 않았고 score 순위도 그대로입니다. 이 현상을 가장 정확히 설명한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -19106,7 +19106,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "회의에서 \"이번 이탈 모델은 어떤 지표로 평가할까요\"라는 질문이 나왔습니다. 이 절이 제안하는 진행 순서로 가장 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -19149,7 +19149,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-evaluation-tuning-uncertainty-1-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "평가 cohort 100명(TP 12 · FP 18 · FN 8 · TN 62)의 혼동행렬을 풀어 정확도를 계산하는 코드입니다. 빈칸에 알맞은 블록을 놓아 보세요.",
       "usage": [
         "lesson_quiz"
@@ -19193,7 +19193,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-evaluation-tuning-uncertainty-1-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 cohort를 앞에서부터 TP 12건 · FP 18건 · FN 8건 · TN 62건 **순서로** 재구성해 정밀도와 재현율을 계산합니다. 네 묶음이 각각 실제 label과 예측 label을 어떻게 갖는지 생각하며 빈칸을 채워 보세요.",
       "usage": [
         "lesson_quiz"
@@ -19238,7 +19238,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이탈 예측 모델의 test 정확도가 0.95, 재현율이 0.06으로 나왔습니다. 양성 비율은 5%이고, 혼동행렬을 확인하니 양성으로 예측한 건수가 전체 3건이었습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -19282,7 +19282,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이탈 고객 한 명을 놓치면 남은 계약 기간 동안 12만 원을 잃습니다. 그런데 FN 단가를 12만 원이 아니라 여기에 **개입 성공 확률 0.25를 곱한 3만 원**으로 잡았습니다. 이렇게 하는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -19327,7 +19327,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "\"비용 0.6 + 재현율 0.3 + 연락량 0.1\"처럼 지표를 가중합 하나로 묶어 총점 1등을 배포하기로 했습니다. 이 방식의 가장 큰 문제는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -19359,7 +19359,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "여러 지표를 계산해 둔 뒤 **test 점수가 가장 좋게 나온 지표**를 primary로 골라 보고했습니다. 코드가 test로 학습한 것은 아니므로 이 값은 여전히 독립 test 성능이라고 부를 수 있습니다.",
       "usage": [
         "lesson_quiz"
@@ -19402,7 +19402,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-evaluation-tuning-uncertainty-2-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "validation 예측에서 threshold 후보 하나의 총비용을 계산하는 코드입니다. FN 단가와 비용식 자리에 알맞은 블록을 놓아 보세요.",
       "usage": [
         "lesson_quiz"
@@ -19445,7 +19445,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-evaluation-tuning-uncertainty-2-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "primary(비용)와 guardrail(재현율 0.75 이상, 연락량 100명 이하)을 **한 점수로 합치지 않고** 따로 판정해, 무엇이 막았는지 기록에 남기는 코드입니다. 빈칸을 채워 보세요.",
       "usage": [
         "lesson_quiz"
@@ -19490,7 +19490,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "담당자에게 FN 단가를 물었더니 \"놓친 고객 한 명이 얼마인지 모르겠습니다\"라는 답이 돌아왔습니다. 잃는 매출이 1인당 12만 원이라는 것은 알지만, 연락해서 붙잡을 확률은 아무도 측정한 적이 없습니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -19534,7 +19534,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "학습이 끝난 모델의 threshold를 0.60에서 0.45로 내렸습니다. 이때 함께 일어나는 일을 바르게 묶은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -19579,7 +19579,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "비용 곡선의 최저점은 threshold 0.20이고 이때 연락 대상은 하루 340명입니다. 연락팀은 세 명이고 하루 100건이 한계입니다. 이 상황에서 옳은 판단은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -19624,7 +19624,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "헛걸음 한 건이 2,000원, 놓침 한 건이 30,000원일 때 $t^{*} = c_{FP}/(c_{FP}+c_{FN})$ 식으로 최적 경계를 곧바로 계산하려고 합니다. 이 식을 쓰기 전에 반드시 확인해야 할 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -19667,7 +19667,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-evaluation-tuning-uncertainty-3-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "트리 계열 모델처럼 같은 점수가 여러 행에 그대로 붙는 상황을 만들어 두고, threshold 판정과 동률 건수를 함께 세는 코드입니다. 평가 계약에는 **동률을 포함(`>=`)한다**고 적어 두었습니다. 빈칸을 채워 보세요.",
       "usage": [
         "lesson_quiz"
@@ -19710,7 +19710,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-evaluation-tuning-uncertainty-3-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "threshold 후보 격자를 훑어 비용 곡선을 만든 뒤, **전역 최소**와 **용량을 만족하는 최소**를 갈라 놓는 코드입니다. 빈칸을 채워 보세요.",
       "usage": [
         "lesson_quiz"
@@ -19755,7 +19755,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "비용 곡선을 그렸더니 threshold 0.20에서 총비용이 가장 낮았고, 그때 연락 대상은 하루 340명입니다. 연락팀의 하루 처리 한도는 100건입니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -19799,7 +19799,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "보고서에는 재현율 0.80으로 적혀 있는데 실제 운영에서는 0.74가 나옵니다. 모델 버전과 입력 스키마가 같다는 것은 이미 확인했고, score 분포도 두 환경에서 동일합니다. 예측 점수는 소수 둘째 자리까지만 나오는 트리 모델입니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -19843,7 +19843,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "운영 중 score 분포가 통째로 이동하고 연락량이 두 배가 되었습니다. 변경 trigger가 울렸습니다. 이때 가장 먼저 할 일은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -19888,7 +19888,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "'향후 30일 이탈'을 맞히는 모델을 오늘 채점했습니다. 최근 일주일 전에 예측한 건들은 아직 결과가 확정되지 않았는데, 평가 스크립트가 빈 label을 0(이탈하지 않음)으로 채웠습니다. 이때 함께 일어나는 왜곡은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -19920,7 +19920,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "모델을 다시 학습하지 않았다면, 모집단의 이탈률이 5%에서 15%로 올라도 최적 threshold는 그대로 유지됩니다.",
       "usage": [
         "lesson_quiz"
@@ -19965,7 +19965,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "후보 모델이 셋 있는데 각각의 최적 threshold가 0.30·0.45·0.60으로 다릅니다. 이 상황에서 ROC·PR 곡선이 필요해지는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -20009,7 +20009,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "\"이 모델의 PR-AUC는 0.35입니다\"라는 문장만으로는 모델의 성능을 판단할 수 없습니다. 함께 적혀야 할 것과 그 이유로 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -20054,7 +20054,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "ROC-AUC가 0.88로 높은 후보인데, 실제로 연락할 수 있는 상위 5% 구간의 정밀도는 업무 기준에 못 미쳤습니다. 이런 일이 생기는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -20098,7 +20098,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-evaluation-tuning-uncertainty-5-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "양성 5.5%인 test cohort에서 ROC와 PR을 함께 읽는 코드입니다. average precision을 기준선과 함께 적고, FPR을 절대 건수로 바꿔 보는 자리를 채워 보세요.",
       "usage": [
         "lesson_quiz"
@@ -20141,7 +20141,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-evaluation-tuning-uncertainty-5-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "고객 100명 중 실제 이탈 20명인 데이터에서, 같은 상위 k명을 놓고 정밀도·gain·lift를 각각 계산합니다. 세 값의 **분모가 서로 다르다**는 점에 유의해 빈칸을 채워 보세요.",
       "usage": [
         "lesson_quiz"
@@ -20186,7 +20186,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "후보 A의 ROC-AUC가 0.842, 후보 B가 0.847입니다. 두 곡선을 겹쳐 그렸더니 낮은 FPR 구간에서는 A가 위에 있고 높은 구간에서는 B가 위에 있어 서로 교차합니다. 실제 연락 용량은 상위 5%입니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -20230,7 +20230,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "ROC에서 FPR 1%일 때 TPR이 0.57로 나왔습니다. 평가 cohort의 음성은 100만 명이고, 경보를 검토할 팀은 하루 300건을 처리할 수 있습니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -20274,7 +20274,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "시드만 바꿔 train/validation을 다시 갈랐더니 재현율이 0.81에서 0.74로 떨어졌습니다. 이 경험이 교차검증을 필요하게 만든 이유로 가장 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -20319,7 +20319,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "고객 한 명당 12개월치 행이 있는 데이터에서 `StratifiedKFold`로 나눴더니 fold별 클래스 비율이 아주 고르게 맞았습니다. \"층화했으니 분할은 안전합니다\"라는 말이 왜 틀렸을까요?",
       "usage": [
         "lesson_quiz"
@@ -20364,7 +20364,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "행 단위 CV에서 0.88이던 점수가, 고객 단위 `GroupKFold`로 바꾸자 0.71로 떨어졌습니다. 배포 후 이 모델이 만나는 대상은 대부분 신규 고객입니다. 이 결과를 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -20407,7 +20407,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-evaluation-tuning-uncertainty-6-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "행이 서로 독립인 불균형 데이터에서 fold 점수를 **분포로** 읽는 코드입니다. splitter와 보고 항목 자리를 채워 보세요.",
       "usage": [
         "lesson_quiz"
@@ -20451,7 +20451,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-evaluation-tuning-uncertainty-6-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "고객 200명 × 5개월 = 1,000행 데이터에서 splitter만 바꿔 개체 누수의 크기를 재는 코드입니다. 이 데이터에는 예측할 수 있는 진짜 신호가 없습니다. 빈칸을 채워 보세요.",
       "usage": [
         "lesson_quiz"
@@ -20496,7 +20496,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "개발 때 0.88이던 성능이 운영에서 0.71로 떨어졌습니다. 코드 버전과 입력 스키마가 같고 데이터 기간도 같다는 것은 확인했습니다. 데이터는 고객 한 명당 여러 달의 행을 가지고 있고, 평가는 행 단위 `StratifiedKFold`로 했습니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -20540,7 +20540,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "5-fold 평균 average precision이 0.85인데 fold 3만 0.62입니다. 나머지 네 fold는 0.83에서 0.88 사이에 모여 있습니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -20585,7 +20585,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "후보 5개를 시험했을 때의 validation 최고점과 후보 500개를 시험했을 때의 최고점은 성격이 다릅니다. 그 이유로 가장 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -20629,7 +20629,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "nested CV를 돌린 뒤 \"outer 점수 0.78은 최종 선택된 파라미터 조합의 성능입니다\"라고 보고했습니다. 이 문장이 정확하지 않은 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -20673,7 +20673,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "어제 로지스틱 회귀를 후보 20개로 탐색하고, 오늘 부스팅을 후보 400개로 탐색한 뒤 두 최고점을 나란히 비교했습니다. 이 비교가 실제로 잰 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -20716,7 +20716,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-evaluation-tuning-uncertainty-7-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "선택기와 파라미터를 모두 inner에 넣고, 채점은 치워 둔 outer fold에서 하는 nested CV 코드입니다. 두 빈칸이 각각 '고르는 자리'와 '채점하는 자리'입니다.",
       "usage": [
         "lesson_quiz"
@@ -20760,7 +20760,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-evaluation-tuning-uncertainty-7-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "development에서 탐색을 끝내고 잠긴 test를 **한 번만** 여는 코드입니다. 빈칸을 채워 보세요.",
       "usage": [
         "lesson_quiz"
@@ -20804,7 +20804,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "AutoML 리더보드 1위 파이프라인의 ROC-AUC가 0.94로 나왔습니다. 같은 문제를 사람이 손으로 만든 모델은 0.78입니다. 데이터는 고객별 여러 스냅샷으로 구성되어 있고, 특징 목록에는 예측 시점 이후에 채워지는 열이 있는지 아직 확인하지 않았습니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -20848,7 +20848,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "nested CV 평균이 0.84였는데 잠긴 test에서 0.79가 나왔습니다. 파라미터를 조금 손보면 0.82는 나올 것 같습니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -20892,7 +20892,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "두 후보의 ROC-AUC가 똑같이 0.88입니다. 그런데 한 후보가 \"0.7\"이라고 말한 건들의 실제 이탈률은 0.7 근처이고, 다른 후보는 0.3 근처였습니다. 이 차이가 문제가 되는 시점은 언제일까요?",
       "usage": [
         "lesson_quiz"
@@ -20936,7 +20936,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "불균형이 부담스러워 양성:음성을 1:1로 맞춰 학습했더니 순위 성능은 좋아졌지만 예측 확률의 평균이 실제 유병률보다 훨씬 높게 나왔습니다. 이 현상의 원인은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -20981,7 +20981,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "기본 모델이 학습에 쓴 바로 그 행들의 예측으로 보정 매핑을 학습했습니다. 이때 벌어지는 일은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -21024,7 +21024,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-evaluation-tuning-uncertainty-8-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "학습·보정·평가에 서로 다른 행을 쓰고, 기본 모델은 다시 학습하지 않은 채 확률 매핑만 배우는 코드입니다. 빈칸을 채워 보세요.",
       "usage": [
         "lesson_quiz"
@@ -21067,7 +21067,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-evaluation-tuning-uncertainty-8-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "보정 전후를 나란히 읽는 코드입니다. reliability 곡선의 점은 **평가용 데이터**에서 만들어야 하고, 보정이 순위를 건드리지 않았다는 것도 함께 확인합니다.",
       "usage": [
         "lesson_quiz"
@@ -21111,7 +21111,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "부스팅 후보의 ROC-AUC는 0.86으로 가장 좋지만 Brier가 0.171로 세 후보 중 가장 나쁩니다. \"이탈 확률 × 고객 가치\"로 짠 다음 분기 예산이 실제보다 세 배 부풀려졌습니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -21155,7 +21155,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "split conformal에서 구간의 폭을 정할 때, **모델이 학습에 쓴 행의 잔차**를 쓰면 안 되는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -21199,7 +21199,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "\"90% coverage\"를 가진 conformal 구간을 만들었습니다. 이 문장이 실제로 보장하는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -21243,7 +21243,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "구간 품질을 coverage 하나로만 관리하기로 했습니다. 이 방식의 문제는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -21286,7 +21286,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-evaluation-tuning-uncertainty-9-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "절대 잔차의 유한표본 분위수로 구간 폭 $q$를 정하는 split conformal 코드입니다. 어느 데이터에서 잔차를 재는지, 그리고 순위 $k$를 어떻게 세는지에 유의해 빈칸을 채워 보세요.",
       "usage": [
         "lesson_quiz"
@@ -21329,7 +21329,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-evaluation-tuning-uncertainty-9-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "만든 구간을 채점하는 코드입니다. coverage는 **폭과 함께**, 그리고 slice에서 다시 재야 합니다. 빈칸을 채워 보세요.",
       "usage": [
         "lesson_quiz"
@@ -21374,7 +21374,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "목표 90%로 만든 conformal 구간의 전체 coverage가 0.876으로 나왔습니다. slice별로 보니 시멘트 300 미만 구간은 0.969, 300 이상 구간은 0.781입니다. 폭은 어느 구간에서나 ±17.3 MPa로 같습니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -21418,7 +21418,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "후보 A는 무작위 5-fold에 전체 데이터로 fit한 스케일러를 쓰고 후보 400개를 탐색했으며, 후보 B는 group 5-fold에 fold 안 전처리로 후보 20개를 탐색했습니다. 두 최고점을 소수점 셋째 자리까지 나란히 적은 리더보드가 실제로 잰 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -21463,7 +21463,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "비교 결과를 fold 점수 다섯 개가 아니라 **행 단위 out-of-fold 예측 장부**(행 ID·fold ID·실제값·score·모델 ID)로 남기는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -21508,7 +21508,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "사전 등록한 게이트를 세 후보 모두 통과하지 못했습니다. 이때 옳은 처리는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -21551,7 +21551,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-evaluation-tuning-uncertainty-10-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "평균 0.810 대 0.820인 두 후보를 **같은 fold에서 빼서** 비교하고, guardrail은 최악 fold에 거는 코드입니다. 빈칸을 채워 보세요.",
       "usage": [
         "lesson_quiz"
@@ -21594,7 +21594,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-evaluation-tuning-uncertainty-10-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "guardrail을 하나씩 따로 걸고, **통과한 후보 안에서만** primary로 순서를 정하는 코드입니다. 빈칸을 채워 보세요.",
       "usage": [
         "lesson_quiz"
@@ -21639,7 +21639,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "부스팅이 primary(상위 10% lift)에서 1등이지만, 사전 등록한 '한도 하위 20% 고객군' slice의 상위 10% 재현율이 전체의 0.72배로 guardrail 기준 0.8배에 미치지 못했습니다. 랜덤 포레스트는 모든 게이트를 통과했지만 Brier가 로지스틱보다 나쁩니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -21684,7 +21684,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "개발 노트북에서 잰 후보 B의 p95 지연이 40ms였는데, 서버 컨테이너에 올려 보니 260ms가 나왔습니다. 제품 요구는 p95 200ms 이내입니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -21731,7 +21731,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이탈 위험 0.72를 받은 고객 한 건을 앞에 두고 운영자가 \"이 건을 자동으로 처리해도 됩니까\"라고 묻습니다. 손에 있는 자료는 모델 전체의 특징 중요도 순위표 한 장뿐입니다. 이 순위표가 운영자의 질문에 답하지 못하는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -21777,7 +21777,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "선형 모델 실습에서 절편 $-0.035$에 각 특징의 기여를 모두 더하니 $1.852$가 나왔고, 모델이 직접 낸 로짓도 $1.852$였습니다. 이 일치가 보증하는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -21809,7 +21809,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "복잡한 모델의 출력을 정답으로 삼아 얕은 트리를 다시 학습시킨 전역 대리 모델(surrogate)은, 실제 정답 라벨을 얼마나 잘 맞히는지(정확도)로 그 품질을 판정합니다.",
       "usage": [
         "lesson_quiz"
@@ -21829,7 +21829,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "contribution = X[:1][0] * model.coef_[0]",
           "logit = contribution.sum()"
         ],
-        "full_solution": "pipeline = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X, y)\nscaler = pipeline.named_steps[\"standardscaler\"]\nmodel = pipeline.named_steps[\"logisticregression\"]\nscaled_row = scaler.transform(X[:1])[0]\ncontribution = scaled_row * model.coef_[0]\nlogit = model.intercept_[0] + contribution.sum()\nprint(\"sum logit:\", f\"{logit:.3f}\")\nprint(\"model logit:\", f\"{pipeline.decision_function(X[:1])[0]:.3f}\")",
+        "full_solution": "# 표준화 + 로지스틱 — 계수는 표준화된 공간의 계수\npipeline = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X, y)\nscaler = pipeline.named_steps[\"standardscaler\"]\nmodel = pipeline.named_steps[\"logisticregression\"]\n# 설명할 한 행을 모델이 보는 값으로 변환\nscaled_row = scaler.transform(X[:1])[0]\ncontribution = scaled_row * model.coef_[0]\nlogit = model.intercept_[0] + contribution.sum()\n# 손으로 합친 로짓과 모델 로짓 대조 — 같아야 복원 성공\nprint(\"sum logit:\", f\"{logit:.3f}\")\nprint(\"model logit:\", f\"{pipeline.decision_function(X[:1])[0]:.3f}\")",
         "slots": [
           {
             "answer": "contribution = scaled_row * model.coef_[0]",
@@ -21853,7 +21853,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-explainability-fairness-robustness-1-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "선형 파이프라인에서 한 행의 국소 기여를 복원해 모델 로짓과 대조하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -21873,7 +21873,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "contributions = (background - cases) * coefficient",
           "contributions = (cases - background) + coefficient"
         ],
-        "full_solution": "cases = frame[feature_columns].to_numpy(dtype=float)\ncoefficient = np.array([0.8, -0.5, 0.3])\nbackground = np.array([0.5, 0.5, 0.5])\ncontributions = (cases - background) * coefficient\nfor index, row in enumerate(contributions):\n    print(f\"case={index} total={row.sum():.2f}\")\nprint(\"global abs:\", np.abs(coefficient).tolist())",
+        "full_solution": "# 사례 행렬·계수·기준점 — 계수는 모든 사례에 공통\ncases = frame[feature_columns].to_numpy(dtype=float)\ncoefficient = np.array([0.8, -0.5, 0.3])\nbackground = np.array([0.5, 0.5, 0.5])\ncontributions = (cases - background) * coefficient\n# 사례별 총 기여 — 같은 계수인데도 값이 갈리는 자리\nfor index, row in enumerate(contributions):\n    print(f\"case={index} total={row.sum():.2f}\")\nprint(\"global abs:\", np.abs(coefficient).tolist())",
         "slots": [
           {
             "answer": "contributions = (cases - background) * coefficient",
@@ -21892,7 +21892,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-explainability-fairness-robustness-1-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 계수를 두고 사례마다 기여가 어떻게 달라지는지 보는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -21937,7 +21937,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "신용점수 701인 고객과 702인 고객이 거의 같은 위험 점수를 받았는데, 두 사람의 국소 설명에서 상위 특징 순위가 완전히 뒤집혀 나왔습니다. 이 설명은 거절 통지의 근거 문구로 쓰기로 되어 있습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -21983,7 +21983,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "permutation importance·PDP·ALE 세 도구를 같은 표에 적용했더니 서로 다른 결론이 나왔습니다. 이 엇갈림의 근본 원인은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -22027,7 +22027,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "held-out에서 8회 반복한 순열 중요도에서 어떤 열의 평균 하락이 $-0.004$, 그 열의 표준편차가 $0.006$으로 나왔습니다. 이 값을 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -22073,7 +22073,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "PDP 곡선은 거의 평평한데, 같은 자료로 그린 ICE에서 한 부분집단의 기울기는 $+0.90$, 다른 부분집단은 $-0.90$입니다. 이 상태를 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -22106,7 +22106,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "ALE는 각 구간에 실제로 들어 있는 행만 써서 곡선을 만들기 때문에, ALE 곡선이 오른다는 것은 현실에서 그 특징 값을 올리면 결과가 오른다는 뜻입니다.",
       "usage": [
         "lesson_quiz"
@@ -22126,7 +22126,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "result = permutation_importance(\n    model, X_train, y_train, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)",
           "result = permutation_importance(\n    model, X_test, y_test, n_repeats=1,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)"
         ],
-        "full_solution": "X_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=2\n)\nmodel = RandomForestClassifier(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X_train, y_train)\nresult = permutation_importance(\n    model, X_test, y_test, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\nprint(\"baseline:\", f\"{model.score(X_test, y_test):.3f}\")\nprint(\"importance mean:\", [round(float(value), 3) for value in result.importances_mean])\nprint(\"importance std:\", [round(float(value), 3) for value in result.importances_std])",
+        "full_solution": "# 층화 분할 → 랜덤 포레스트 학습까지가 준비 구간\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=2\n)\nmodel = RandomForestClassifier(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X_train, y_train)\nresult = permutation_importance(\n    model, X_test, y_test, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\n# 기준 점수와 중요도의 평균·산포를 함께 출력\nprint(\"baseline:\", f\"{model.score(X_test, y_test):.3f}\")\nprint(\"importance mean:\", [round(float(value), 3) for value in result.importances_mean])\nprint(\"importance std:\", [round(float(value), 3) for value in result.importances_std])",
         "slots": [
           {
             "answer": "result = permutation_importance(\n    model, X_test, y_test, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)",
@@ -22149,7 +22149,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-explainability-fairness-robustness-2-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "held-out에서 순열 중요도를 반복 측정하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -22170,7 +22170,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    low = X.copy()\n    high = X.copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())",
           "ale = np.array(effects)"
         ],
-        "full_solution": "grid = np.array([-1.0, 0.0, 1.0])\npd_values = []\nfor grid_value in grid:\n    changed = X.copy()\n    changed[:, 0] = grid_value\n    pd_values.append(model.predict(changed).mean())\nedges = np.quantile(x1, [0, 0.333333, 0.666667, 1])\neffects = []\ncounts = []\nfor lower_edge, upper_edge in zip(edges[:-1], edges[1:]):\n    mask = (x1 >= lower_edge) & (\n        x1 <= upper_edge if upper_edge == edges[-1] else x1 < upper_edge\n    )\n    low = X[mask].copy()\n    high = X[mask].copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())\n    counts.append(mask.sum())\nale = np.cumsum(effects)\nale = ale - np.average(ale, weights=counts)",
+        "full_solution": "# PDP 구간 — 세 grid 값에서의 평균 예측\ngrid = np.array([-1.0, 0.0, 1.0])\npd_values = []\nfor grid_value in grid:\n    changed = X.copy()\n    changed[:, 0] = grid_value\n    pd_values.append(model.predict(changed).mean())\n# ALE 구간 — 첫 열을 분위수로 세 구간 분할\nedges = np.quantile(x1, [0, 0.333333, 0.666667, 1])\neffects = []\ncounts = []\nfor lower_edge, upper_edge in zip(edges[:-1], edges[1:]):\n    mask = (x1 >= lower_edge) & (\n        x1 <= upper_edge if upper_edge == edges[-1] else x1 < upper_edge\n    )\n    low = X[mask].copy()\n    high = X[mask].copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())\n    counts.append(mask.sum())\nale = np.cumsum(effects)\n# 구간 표본 수로 가중해 곡선의 중심을 0으로\nale = ale - np.average(ale, weights=counts)",
         "slots": [
           {
             "answer": "    changed = X.copy()\n    changed[:, 0] = grid_value\n    pd_values.append(model.predict(changed).mean())",
@@ -22198,7 +22198,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-explainability-fairness-robustness-2-006",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 모델에 PDP와 교육용 ALE를 나란히 계산하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -22243,7 +22243,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "한 열의 순열 중요도 평균 하락은 $0.01$로 작은데, 같은 열의 PDP 곡선은 눈에 띄게 가파릅니다. 데이터에는 이 열과 값이 비슷하게 움직이는 다른 열이 하나 있습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -22288,7 +22288,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "SHAP 계산에서 \"이 특징이 없었다면\"을 컴퓨터로 구현하는 방식에 대한 설명으로 맞는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -22334,7 +22334,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "거의 같은 정보를 담은 소득과 신용 한도 두 열이 있습니다. 가리는 규칙을 바꿨더니 한 번은 소득 $1.40$·한도 $0.10$, 다른 한 번은 둘이 $0.75$씩으로 배분됐고 두 경우 모두 기여의 합은 예측과 정확히 일치했습니다. 이 결과를 어떻게 보고해야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -22367,7 +22367,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "행마다 계산한 SHAP 기여의 절댓값을 열별로 평균 내 만든 전역 막대는, 어떤 행들을 평균했는지와 관계없이 같은 순위를 줍니다.",
       "usage": [
         "lesson_quiz"
@@ -22387,7 +22387,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    contribution = coefficient * (background - x)",
           "    contribution = (coefficient - background) * x"
         ],
-        "full_solution": "x = frame.loc[frame[\"row_type\"] == \"case\", feature_columns].to_numpy(dtype=float)[0]\nbackgrounds = frame.loc[frame[\"row_type\"].str.startswith(\"background_\"), feature_columns].to_numpy(dtype=float)\ncoefficient = np.array([1.2, -0.7, 0.4])\nfor index, background in enumerate(backgrounds):\n    contribution = coefficient * (x - background)\n    print(f\"background={index} delta={contribution.sum():.2f}\")\nprint(\"prediction:\", f\"{coefficient @ x:.2f}\")",
+        "full_solution": "# 설명할 사례 한 행과 비교 기준이 될 background 여러 벌\nx = frame.loc[frame[\"row_type\"] == \"case\", feature_columns].to_numpy(dtype=float)[0]\nbackgrounds = frame.loc[frame[\"row_type\"].str.startswith(\"background_\"), feature_columns].to_numpy(dtype=float)\ncoefficient = np.array([1.2, -0.7, 0.4])\nfor index, background in enumerate(backgrounds):\n    contribution = coefficient * (x - background)\n    print(f\"background={index} delta={contribution.sum():.2f}\")\n# 예측 자체는 background와 무관 — 분해 결과만 달라짐\nprint(\"prediction:\", f\"{coefficient @ x:.2f}\")",
         "slots": [
           {
             "answer": "    contribution = coefficient * (x - background)",
@@ -22406,7 +22406,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-explainability-fairness-robustness-3-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "background를 바꿨을 때 선형 기여가 어떻게 달라지는지 계산하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -22427,7 +22427,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    changed[:, [0, 1]] = changed[permutation][:, [1, 0]]",
           "    drops.append(model.score(changed, y_test) - baseline)"
         ],
-        "full_solution": "model = LogisticRegression(max_iter=500, random_state=0).fit(X_train, y_train)\nbaseline = model.score(X_test, y_test)\nindividual = permutation_importance(\n    model, X_test, y_test, n_repeats=10,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\njoint_rng = np.random.default_rng(0)\ndrops = []\nfor _ in range(10):\n    permutation = joint_rng.permutation(len(X_test))\n    changed = X_test.copy()\n    changed[:, [0, 1]] = changed[permutation][:, [0, 1]]\n    drops.append(baseline - model.score(changed, y_test))\nprint(\"individual:\", [round(float(value), 3) for value in individual.importances_mean])\nprint(\"joint correlated drop:\", f\"{np.mean(drops):.3f}\")",
+        "full_solution": "model = LogisticRegression(max_iter=500, random_state=0).fit(X_train, y_train)\nbaseline = model.score(X_test, y_test)\n# 열을 하나씩 섞었을 때의 하락 — 비교 대상\nindividual = permutation_importance(\n    model, X_test, y_test, n_repeats=10,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\njoint_rng = np.random.default_rng(0)\ndrops = []\n# 상관된 두 열을 묶어 섞는 반복 — 10회 평균\nfor _ in range(10):\n    permutation = joint_rng.permutation(len(X_test))\n    changed = X_test.copy()\n    changed[:, [0, 1]] = changed[permutation][:, [0, 1]]\n    drops.append(baseline - model.score(changed, y_test))\n# 단독 하락과 묶음 하락을 나란히 출력\nprint(\"individual:\", [round(float(value), 3) for value in individual.importances_mean])\nprint(\"joint correlated drop:\", f\"{np.mean(drops):.3f}\")",
         "slots": [
           {
             "answer": "    changed[:, [0, 1]] = changed[permutation][:, [0, 1]]",
@@ -22451,7 +22451,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-explainability-fairness-robustness-3-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "상관된 두 열을 단독으로 섞을 때와 묶어서 섞을 때의 성능 하락을 비교하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -22496,7 +22496,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "상관된 두 열에 대해 단독 permutation 하락이 각각 $0.136$과 $0.140$인데, 두 열을 함께 섞으면 $0.348$이 나왔습니다. 그런데 보고서 초안에는 \"두 열 모두 중요도가 낮다\"고 적혀 있습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -22541,7 +22541,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "장학금 신청자를 걸러내는 시스템입니다. 심의에서 \"가장 큰 피해는 자격이 있는 학생이 걸러지는 것\"이라고 합의했고, 실제 수혜 자격 라벨은 신뢰할 만합니다. 어느 정의를 우선해야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -22586,7 +22586,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "두 집단 A·B의 선택률이 각각 $0.50$으로 완전히 같습니다. 그런데 같은 표에서 TPR 차이는 $0.250$, FPR 차이는 $-0.250$입니다. 이 표가 말하는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -22633,7 +22633,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "두 집단의 실제 양성 비율(기저 비율)이 서로 다릅니다. 이때 보정과 균등 오즈를 동시에 만족시킬 수 없는 이유로 맞는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -22666,7 +22666,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "성별·인종 같은 민감 속성을 모델 입력에서 제외하기로 정했다면, 집단별 공정성 지표를 계산하는 것도 함께 포기해야 합니다.",
       "usage": [
         "lesson_quiz"
@@ -22686,7 +22686,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    tn, fp, fn, tp = confusion_matrix(\n        y_pred[mask], y_true[mask], labels=[0, 1]\n    ).ravel()",
           "    metrics[name] = {\n        \"selection\": y_true[mask].mean(),\n        \"tpr\": tp / (tp + fp),\n        \"fpr\": fp / (fp + tp),\n    }"
         ],
-        "full_solution": "metrics = {}\nfor name in (\"A\", \"B\"):\n    mask = group == name\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    metrics[name] = {\n        \"selection\": y_pred[mask].mean(),\n        \"tpr\": tp / (tp + fn),\n        \"fpr\": fp / (fp + tn),\n    }\nprint(\"dp difference:\", f\"{metrics['A']['selection'] - metrics['B']['selection']:.3f}\")\nprint(\"tpr difference:\", f\"{metrics['A']['tpr'] - metrics['B']['tpr']:.3f}\")\nprint(\"fpr difference:\", f\"{metrics['A']['fpr'] - metrics['B']['fpr']:.3f}\")",
+        "full_solution": "# 집단 A·B를 따로 세어 선택률·TPR·FPR 산출\nmetrics = {}\nfor name in (\"A\", \"B\"):\n    mask = group == name\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    metrics[name] = {\n        \"selection\": y_pred[mask].mean(),\n        \"tpr\": tp / (tp + fn),\n        \"fpr\": fp / (fp + tn),\n    }\n# 세 지표의 집단 간 격차 — 동시에 0으로 만들 수 없음\nprint(\"dp difference:\", f\"{metrics['A']['selection'] - metrics['B']['selection']:.3f}\")\nprint(\"tpr difference:\", f\"{metrics['A']['tpr'] - metrics['B']['tpr']:.3f}\")\nprint(\"fpr difference:\", f\"{metrics['A']['fpr'] - metrics['B']['fpr']:.3f}\")",
         "slots": [
           {
             "answer": "    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()",
@@ -22710,7 +22710,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-explainability-fairness-robustness-4-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "집단별 선택률·TPR·FPR을 명시적인 count에서 계산하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -22730,7 +22730,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_b,\n        probability >= threshold_a,\n    ).astype(int)",
           "    prediction = np.where(\n        y_true == 1,\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)"
         ],
-        "full_solution": "for threshold_a, threshold_b in ((0.5, 0.5), (0.6, 0.4)):\n    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)\n    rows = []\n    for name in (\"A\", \"B\"):\n        mask = group == name\n        tn, fp, fn, tp = confusion_matrix(\n            y_true[mask], prediction[mask], labels=[0, 1]\n        ).ravel()\n        rows.append(\n            f\"{name}:sel={prediction[mask].mean():.2f},\"\n            f\"tpr={tp / (tp + fn):.2f},fpr={fp / (fp + tn):.2f}\"\n        )\n    print(f\"tA={threshold_a:.1f} tB={threshold_b:.1f} \" + \" \".join(rows))",
+        "full_solution": "# 공통 임곗값 한 벌과 집단별 임곗값 한 벌\nfor threshold_a, threshold_b in ((0.5, 0.5), (0.6, 0.4)):\n    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)\n    # 같은 확률 위에서 집단별 선택률·TPR·FPR 계산\n    rows = []\n    for name in (\"A\", \"B\"):\n        mask = group == name\n        tn, fp, fn, tp = confusion_matrix(\n            y_true[mask], prediction[mask], labels=[0, 1]\n        ).ravel()\n        rows.append(\n            f\"{name}:sel={prediction[mask].mean():.2f},\"\n            f\"tpr={tp / (tp + fn):.2f},fpr={fp / (fp + tn):.2f}\"\n        )\n    print(f\"tA={threshold_a:.1f} tB={threshold_b:.1f} \" + \" \".join(rows))",
         "slots": [
           {
             "answer": "    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)",
@@ -22749,7 +22749,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-explainability-fairness-robustness-4-006",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "공통 임곗값과 집단별 임곗값을 같은 예측 위에서 비교하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -22794,7 +22794,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "공통 임곗값 $0.5$ 대신 A에 $0.6$, B에 $0.4$를 적용했더니 TPR 격차의 방향이 뒤집혔습니다. 격차 숫자만 보면 개선이고, 팀은 이 정책을 이번 주 배포에 넣자고 합니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -22838,7 +22838,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "규정이 개정되어 어제까지 정상 처리되던 서류가 오늘부터 반려 대상이 되었습니다. 들어오는 입력의 분포는 그대로입니다. 어떤 이동일까요?",
       "usage": [
         "lesson_quiz"
@@ -22883,7 +22883,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "stress 시험 결과 두 줄을 같은 표에 올립니다. 하나는 운영 로그에 실제로 남아 있는 조명 변화이고, 다른 하나는 한 열을 통째로 뒤섞은 손상입니다. 두 줄을 어떻게 다뤄야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -22928,7 +22928,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "model card gate 결과가 이렇습니다. 최악 하락 $0.135$로 허용 폭 $0.150$ 안이고 금지 용도 경계도 지켜졌지만, 작은 slice의 표본 수가 $18$로 최소 $30$에 못 미치고 공정성 검토 상태는 `required`입니다. 최종 판정은 어떻게 되어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -22960,7 +22960,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "model card의 강건성 문단이 구체적인 수치와 조건으로 잘 쓰여 있다면, 그 문단이 어느 stress 리포트에서 나왔는지는 따로 연결하지 않아도 됩니다.",
       "usage": [
         "lesson_quiz"
@@ -22982,7 +22982,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "X_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nX_noise[:, 6] = np.roll(X_noise[:, 6], 17)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])",
           "print(\"worst drop:\", f\"{baseline_auc - (noise_auc + corrupted_auc) / 2:.3f}\")"
         ],
-        "full_solution": "baseline_auc = roc_auc_score(y_test, model.predict_proba(X_test)[:, 1])\nrng = np.random.default_rng(5)\nX_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])\nX_corrupted = X_test.copy()\nX_corrupted[:, 6] = np.roll(X_corrupted[:, 6], 17)\ncorrupted_auc = roc_auc_score(y_test, model.predict_proba(X_corrupted)[:, 1])\nprint(\"baseline auc:\", f\"{baseline_auc:.3f}\")\nprint(\"noise auc:\", f\"{noise_auc:.3f}\")\nprint(\"corrupted auc:\", f\"{corrupted_auc:.3f}\")\nprint(\"worst drop:\", f\"{baseline_auc - min(noise_auc, corrupted_auc):.3f}\")",
+        "full_solution": "# 손대지 않은 held-out의 기준 AUC\nbaseline_auc = roc_auc_score(y_test, model.predict_proba(X_test)[:, 1])\n# stress 1 — 고정 seed 잡음\nrng = np.random.default_rng(5)\nX_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])\nX_corrupted = X_test.copy()\nX_corrupted[:, 6] = np.roll(X_corrupted[:, 6], 17)\n# stress 2 — 한 열만 어긋난 입력에서의 AUC\ncorrupted_auc = roc_auc_score(y_test, model.predict_proba(X_corrupted)[:, 1])\nprint(\"baseline auc:\", f\"{baseline_auc:.3f}\")\nprint(\"noise auc:\", f\"{noise_auc:.3f}\")\nprint(\"corrupted auc:\", f\"{corrupted_auc:.3f}\")\nprint(\"worst drop:\", f\"{baseline_auc - min(noise_auc, corrupted_auc):.3f}\")",
         "slots": [
           {
             "answer": "X_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])",
@@ -23010,7 +23010,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-explainability-fairness-robustness-5-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 held-out에 두 고정 stress를 하나씩 적용해 AUC 하락을 재는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -23030,7 +23030,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "checks = {\n    \"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n    \"slice_support\": risks[\"small_slice_n\"] >= risks[\"minimum_slice_n\"],\n    \"use_boundaries\": (\n        not risks[\"adult_rights_use_allowed\"]\n        and not risks[\"wdbc_diagnosis_use_allowed\"]\n    ),\n    \"fairness_review\": risks[\"fairness_review_status\"] != \"rejected\",\n}",
           "print(\"release:\", sum(checks.values()) / len(checks) >= 0.5)"
         ],
-        "full_solution": "observed_stress_drop = round(\n    risks[\"baseline_auc\"] - min(risks[\"noise_auc\"], risks[\"corrupted_auc\"]),\n    3,\n)\nchecks = {\n    \"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n    \"slice_support\": risks[\"small_slice_n\"] >= risks[\"minimum_slice_n\"],\n    \"use_boundaries\": (\n        not risks[\"adult_rights_use_allowed\"]\n        and not risks[\"wdbc_diagnosis_use_allowed\"]\n    ),\n    \"fairness_review\": risks[\"fairness_review_status\"] == \"approved\",\n}\nprint(\"checks:\", checks)\nprint(\"release:\", all(checks.values()))\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])",
+        "full_solution": "# 최악 stress 하락을 evidence packet에서 다시 계산\nobserved_stress_drop = round(\n    risks[\"baseline_auc\"] - min(risks[\"noise_auc\"], risks[\"corrupted_auc\"]),\n    3,\n)\nchecks = {\n    \"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n    \"slice_support\": risks[\"small_slice_n\"] >= risks[\"minimum_slice_n\"],\n    \"use_boundaries\": (\n        not risks[\"adult_rights_use_allowed\"]\n        and not risks[\"wdbc_diagnosis_use_allowed\"]\n    ),\n    \"fairness_review\": risks[\"fairness_review_status\"] == \"approved\",\n}\n# 항목별 통과 여부·최종 판정·실패 항목을 함께 출력\nprint(\"checks:\", checks)\nprint(\"release:\", all(checks.values()))\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])",
         "slots": [
           {
             "answer": "checks = {\n    \"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n    \"slice_support\": risks[\"small_slice_n\"] >= risks[\"minimum_slice_n\"],\n    \"use_boundaries\": (\n        not risks[\"adult_rights_use_allowed\"]\n        and not risks[\"wdbc_diagnosis_use_allowed\"]\n    ),\n    \"fairness_review\": risks[\"fairness_review_status\"] == \"approved\",\n}",
@@ -23053,7 +23053,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-explainability-fairness-robustness-5-006",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "stress 수치와 사용 경계를 같은 evidence packet에서 판정하는 model card gate 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -23098,7 +23098,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "새 후보 모델의 전체 AUC는 $0.783$에서 $0.771$로 $0.012$만 떨어졌고, 승인 회의는 \"거의 차이 없다\"로 정리되는 분위기입니다. 이 모델이 다루는 데이터 중 야간 교대조와 신규 장비에서 들어온 것이 전체의 $6\\%$입니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -23143,7 +23143,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 로지스틱 회귀 하나가 어떤 시스템에서는 라우터로, 다른 시스템에서는 관문으로 불립니다. 무엇이 그 역할을 정할까요?",
       "usage": [
         "lesson_quiz"
@@ -23188,7 +23188,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "어느 날부터 자동 답변 비율이 눈에 띄게 늘었습니다. 모델 버전과 정책 버전을 한 덩어리로 묶어 기록해 왔다면 무엇이 불가능해질까요?",
       "usage": [
         "lesson_quiz"
@@ -23234,7 +23234,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 위험 점수를 그대로 두고 정책만 v1($0.70$/$0.35$)에서 v2($0.80$/$0.55$)로 바꿨습니다. 자동 처리 건수는 $88 \\to 153$, 건당 비용은 $814.2 \\to 545.4$로 좋아졌고, 자동으로 나간 실제 고위험 건은 $6 \\to 24$로 늘었습니다. 이 릴리스를 어떻게 판정해야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -23254,7 +23254,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    if ml_risk < REVIEW_RISK:\n        return \"llm_auto\"\n    if rule_blocked or not retrieval_ok:\n        return \"human\"",
           "    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    return \"llm_auto\""
         ],
-        "full_solution": "HUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\n\n\ndef choose_route(rule_blocked, ml_risk, retrieval_ok):\n    if rule_blocked:\n        return \"human\"\n    if not retrieval_ok:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\nframe[\"route\"] = [\n    choose_route(blocked, risk, ok)\n    for blocked, risk, ok in zip(frame[\"rule_blocked\"], frame[\"ml_risk\"], frame[\"retrieval_ok\"])\n]",
+        "full_solution": "# 사람 이관과 검토 필요를 가르는 두 임곗값\nHUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\n\n\n# 규칙·근거·점수를 한 함수에서 판정하는 정책\ndef choose_route(rule_blocked, ml_risk, retrieval_ok):\n    if rule_blocked:\n        return \"human\"\n    if not retrieval_ok:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\n# 행마다 경로 배정\nframe[\"route\"] = [\n    choose_route(blocked, risk, ok)\n    for blocked, risk, ok in zip(frame[\"rule_blocked\"], frame[\"ml_risk\"], frame[\"retrieval_ok\"])\n]",
         "slots": [
           {
             "answer": "    if rule_blocked:\n        return \"human\"\n    if not retrieval_ok:\n        return \"human\"",
@@ -23278,7 +23278,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-explainability-fairness-robustness-6-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "모델 점수를 규칙·근거·임곗값 순서의 정책 함수로 바꿔 경로를 정하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -23299,7 +23299,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "print(\"release_allowed:\", report[\"v2\"][\"auto_cases\"] >= report[\"v1\"][\"auto_cases\"])",
           "print(\"release_allowed:\", report[\"v2\"][\"cost_per_case\"] <= report[\"v1\"][\"cost_per_case\"])"
         ],
-        "full_solution": "UNIT_COST = {\"llm_auto\": 40, \"llm_with_review\": 940, \"human\": 1800}\nPOLICIES = {\"v1\": (0.70, 0.35), \"v2\": (0.80, 0.55)}\nreport = {}\nfor name, (human_risk, review_risk) in POLICIES.items():\n    routes = route_all(human_risk, review_risk)\n    auto = routes == \"llm_auto\"\n    report[name] = {\n        \"auto_cases\": int(auto.sum()),\n        \"missed_high_risk\": int((auto & (frame[\"high_risk_actual\"] == 1)).sum()),\n        \"cost_per_case\": round(float(routes.map(UNIT_COST).mean()), 1),\n    }\nprint(\"release_allowed:\", report[\"v2\"][\"missed_high_risk\"] <= report[\"v1\"][\"missed_high_risk\"])",
+        "full_solution": "# 경로별 단가와 비교할 두 정책의 임곗값\nUNIT_COST = {\"llm_auto\": 40, \"llm_with_review\": 940, \"human\": 1800}\nPOLICIES = {\"v1\": (0.70, 0.35), \"v2\": (0.80, 0.55)}\nreport = {}\n# 같은 점수에 정책만 갈아 끼워 시스템 지표 수집\nfor name, (human_risk, review_risk) in POLICIES.items():\n    routes = route_all(human_risk, review_risk)\n    auto = routes == \"llm_auto\"\n    report[name] = {\n        \"auto_cases\": int(auto.sum()),\n        \"missed_high_risk\": int((auto & (frame[\"high_risk_actual\"] == 1)).sum()),\n        \"cost_per_case\": round(float(routes.map(UNIT_COST).mean()), 1),\n    }\nprint(\"release_allowed:\", report[\"v2\"][\"missed_high_risk\"] <= report[\"v1\"][\"missed_high_risk\"])",
         "slots": [
           {
             "answer": "    report[name] = {\n        \"auto_cases\": int(auto.sum()),\n        \"missed_high_risk\": int((auto & (frame[\"high_risk_actual\"] == 1)).sum()),\n        \"cost_per_case\": round(float(routes.map(UNIT_COST).mean()), 1),\n    }",
@@ -23322,7 +23322,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-explainability-fairness-robustness-6-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 점수에 두 정책을 적용해 시스템 지표를 함께 비교하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -23367,7 +23367,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "고객지원 라우팅을 설계 중입니다. 문서에는 \"위험 $0.70$ 이상은 상담원\"이라고만 적혀 있고 근거 검색이 실패했을 때 무엇을 할지는 적혀 있지 않습니다. 실제 로그에는 근거 문서를 한 건도 못 찾은 문의가 섞여 있고, 그중 상당수가 위험 점수 $0.1$ 미만입니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -23412,7 +23412,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "후보 검증 로그에서 어떤 평가가 `skipped`로 남았고 다른 평가는 모두 `pass`입니다. 이 로그를 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -23457,7 +23457,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "AI 코딩 도구에 무엇을 주고 무엇을 주지 않을지 정합니다. 하네스의 기준으로 맞는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -23489,7 +23489,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "독립적인 gate 네 개의 결과를 하나의 점수로 평균 내면, 한 번의 숫자로 릴리스 여부를 판정할 수 있어 승인 회의가 명확해집니다.",
       "usage": [
         "lesson_quiz"
@@ -23509,7 +23509,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if path.startswith(policy[\"allowed_prefixes\"])\n    ]",
           "    print(\"  runner may execute:\", len(out_of_scope) < len(request_frame))"
         ],
-        "full_solution": "SCOPE_POLICY = {\n    \"features\": {\"allowed_prefixes\": (\"features/\", \"contracts/\")},\n    \"ai_system\": {\"allowed_prefixes\": (\"ai_system/\",)},\n    \"policy\": {\"allowed_prefixes\": (\"serving/\", \"evaluation/\")},\n}\n\n\ndef review(request_frame):\n    scope = request_frame[\"declared_scope\"].iloc[0]\n    policy = SCOPE_POLICY[scope]\n    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if not path.startswith(policy[\"allowed_prefixes\"])\n    ]\n    return scope, out_of_scope\n\n\nblocked = []\nfor request_id, request_frame in frame.groupby(\"request_id\", sort=True):\n    scope, out_of_scope = review(request_frame)\n    if out_of_scope:\n        blocked.append(request_id)\n    print(\"request:\", request_id, \"out of scope:\", out_of_scope)\n    print(\"  runner may execute:\", not out_of_scope)\nprint(\"blocked requests:\", blocked)",
+        "full_solution": "# 선언 범위별로 허용되는 경로 접두사\nSCOPE_POLICY = {\n    \"features\": {\"allowed_prefixes\": (\"features/\", \"contracts/\")},\n    \"ai_system\": {\"allowed_prefixes\": (\"ai_system/\",)},\n    \"policy\": {\"allowed_prefixes\": (\"serving/\", \"evaluation/\")},\n}\n\n\n# 제안서가 선언한 범위와 실제 변경 경로를 대조\ndef review(request_frame):\n    scope = request_frame[\"declared_scope\"].iloc[0]\n    policy = SCOPE_POLICY[scope]\n    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if not path.startswith(policy[\"allowed_prefixes\"])\n    ]\n    return scope, out_of_scope\n\n\nblocked = []\n# 요청 단위로 검사하고 차단 목록 축적\nfor request_id, request_frame in frame.groupby(\"request_id\", sort=True):\n    scope, out_of_scope = review(request_frame)\n    if out_of_scope:\n        blocked.append(request_id)\n    print(\"request:\", request_id, \"out of scope:\", out_of_scope)\n    print(\"  runner may execute:\", not out_of_scope)\nprint(\"blocked requests:\", blocked)",
         "slots": [
           {
             "answer": "    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if not path.startswith(policy[\"allowed_prefixes\"])\n    ]",
@@ -23533,7 +23533,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-explainability-fairness-robustness-7-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "제안서가 선언한 범위 밖 파일이 섞여 있는지 실행 전에 찾아내는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -23555,7 +23555,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "checks = {\n    \"changed_components_evaluated\": not unmet,\n}",
           "changed = frame[frame[\"eval_status\"] != \"pass\"]"
         ],
-        "full_solution": "RELEASE_POLICY = {\"human_approval\": False, \"passing_status\": \"pass\"}\nchanged = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]\nunmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status != RELEASE_POLICY[\"passing_status\"]\n]\nchecks = {\n    \"changed_components_evaluated\": not unmet,\n    \"human_approval\": RELEASE_POLICY[\"human_approval\"],\n}\nprint(\"changed components:\", changed[\"component\"].tolist())\nprint(\"unmet evaluations:\", unmet)\nprint(\"release_allowed:\", all(checks.values()))",
+        "full_solution": "# 릴리스 정책 — 사람 승인 서명은 아직 비어 있는 상태\nRELEASE_POLICY = {\"human_approval\": False, \"passing_status\": \"pass\"}\nchanged = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]\nunmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status != RELEASE_POLICY[\"passing_status\"]\n]\nchecks = {\n    \"changed_components_evaluated\": not unmet,\n    \"human_approval\": RELEASE_POLICY[\"human_approval\"],\n}\n# 바뀐 구성요소·미충족 평가·최종 판정을 함께 남김\nprint(\"changed components:\", changed[\"component\"].tolist())\nprint(\"unmet evaluations:\", unmet)\nprint(\"release_allowed:\", all(checks.values()))",
         "slots": [
           {
             "answer": "changed = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]",
@@ -23583,7 +23583,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-explainability-fairness-robustness-7-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "바뀐 구성요소의 증거와 사람 승인을 독립 gate로 판정하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -23628,7 +23628,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "제안서는 선언 범위를 `ai_system`이라고 적었는데, 바뀐 파일 목록에는 `models/model_config.yaml`이 섞여 있습니다. 설명문에는 \"검색 품질을 개선했습니다\"라고만 적혀 있습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -23673,7 +23673,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "고객지원 분류 모델의 요청 입력 목록에 `resolution_code`(처리 코드)와 `escalated_reason`(이관 사유)이 들어 있습니다. 두 열은 상담이 끝나야 생깁니다. 이 두 열을 접수 시점 계약으로 막는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -23718,7 +23718,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "$260$건을 문의 단위로 무작위 분할하니 학습과 평가에 함께 나타난 고객이 $37$명이었고, 고객 단위로 나누니 $0$명이 되었습니다. 문의 단위 분할이 만드는 문제는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -23763,7 +23763,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "자동 답변으로 나간 문의의 재문의가 갑자기 늘었습니다. 확인해 보니 근거 문서 검색이 지난달 개정된 정책 판을 가져오지 못하고 있었습니다. 네 단계(① 분류 점수 ② 근거 검색 ③ 정책 임곗값 ④ LLM 초안) 중 어디를 고쳐야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -23783,7 +23783,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "blocked = []\nusable = list(REQUESTED)",
           "order = np.random.default_rng(0).permutation(len(frame))\ncut = int(len(frame) * 0.75)\nin_train = frame.index.isin(order[:cut])"
         ],
-        "full_solution": "AT_INTAKE = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\"]\nAFTER_RESOLUTION = [\"agent_correction\", \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\"]\nREQUESTED = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\", \"resolution_code\", \"escalated_reason\"]\n\nblocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]\nprint(\"blocked (after resolution):\", \", \".join(blocked))\nprint(\"usable (at intake):\", \", \".join(usable))\n\ngroups = sorted(frame[\"customer_id\"].unique())\ngroup_cut = int(len(groups) * 0.75)\ngrouped_train, grouped_test = set(groups[:group_cut]), set(groups[group_cut:])\nin_train = frame[\"customer_id\"].isin(grouped_train)\nprint(\"shared_customers:\", len(grouped_train & grouped_test))",
+        "full_solution": "# 접수 시점에 있는 열과 처리 후에야 생기는 열의 계약\nAT_INTAKE = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\"]\nAFTER_RESOLUTION = [\"agent_correction\", \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\"]\nREQUESTED = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\", \"resolution_code\", \"escalated_reason\"]\n\nblocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]\nprint(\"blocked (after resolution):\", \", \".join(blocked))\nprint(\"usable (at intake):\", \", \".join(usable))\n\n# 분할 단위를 고객으로 잡는 구간\ngroups = sorted(frame[\"customer_id\"].unique())\ngroup_cut = int(len(groups) * 0.75)\ngrouped_train, grouped_test = set(groups[:group_cut]), set(groups[group_cut:])\nin_train = frame[\"customer_id\"].isin(grouped_train)\n# 양쪽에 걸친 고객이 0명인지 확인\nprint(\"shared_customers:\", len(grouped_train & grouped_test))",
         "slots": [
           {
             "answer": "blocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]",
@@ -23807,7 +23807,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-explainability-fairness-robustness-8-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "접수 시점 계약으로 미래 열을 차단하고 고객 단위로 나누는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -23827,7 +23827,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    if retrieval_hits < MIN_HITS:\n        return \"llm_with_review\"",
           "print(f\"전체 auto_rate={float((frame['route'] == 'llm_auto').mean()):.3f} reopen_rate={float(frame['reopened'].mean()):.3f}\")"
         ],
-        "full_solution": "HUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\nMIN_HITS = 1\n\n\ndef choose_route(ml_risk, retrieval_hits):\n    if retrieval_hits < MIN_HITS:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\nframe[\"route\"] = [choose_route(r, h) for r, h in zip(frame[\"ml_risk\"], frame[\"retrieval_hits\"])]\nfor route in (\"llm_auto\", \"llm_with_review\", \"human\"):\n    part = frame.loc[frame[\"route\"] == route]\n    print(f\"{route} n={len(part)} reopen_rate={float(part['reopened'].mean()):.3f}\")\nfor channel in sorted(frame[\"channel\"].unique()):\n    part = frame.loc[frame[\"channel\"] == channel]\n    print(f\"{channel} auto_rate={float((part['route'] == 'llm_auto').mean()):.3f} reopen_rate={float(part['reopened'].mean()):.3f}\")",
+        "full_solution": "# 경로를 가르는 두 임곗값과 최소 근거 건수\nHUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\nMIN_HITS = 1\n\n\n# 근거 수와 위험 점수로 경로를 정하는 정책\ndef choose_route(ml_risk, retrieval_hits):\n    if retrieval_hits < MIN_HITS:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\nframe[\"route\"] = [choose_route(r, h) for r, h in zip(frame[\"ml_risk\"], frame[\"retrieval_hits\"])]\n# 경로별 재개봉률 — 나쁜 결과가 어느 단계에서 나왔는가\nfor route in (\"llm_auto\", \"llm_with_review\", \"human\"):\n    part = frame.loc[frame[\"route\"] == route]\n    print(f\"{route} n={len(part)} reopen_rate={float(part['reopened'].mean()):.3f}\")\nfor channel in sorted(frame[\"channel\"].unique()):\n    part = frame.loc[frame[\"channel\"] == channel]\n    print(f\"{channel} auto_rate={float((part['route'] == 'llm_auto').mean()):.3f} reopen_rate={float(part['reopened'].mean()):.3f}\")",
         "slots": [
           {
             "answer": "    if retrieval_hits < MIN_HITS:\n        return \"human\"",
@@ -23851,7 +23851,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-explainability-fairness-robustness-8-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "경로별·채널별로 나눠 세어 같은 나쁜 결과의 원인 단계를 구분하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -23896,7 +23896,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "지난주 배포 뒤 자동 처리율이 $0.37$에서 $0.64$로 올랐고, 팀은 분류기 개선의 성과라고 보고했습니다. 그런데 같은 기간 재문의율도 함께 올랐고, 성숙 label은 아직 절반만 도착했습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -23941,7 +23941,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "검사 라인에서 센서가 고장 났는데 오류를 내는 대신 그럴듯한 값을 계속 내보냅니다. 결합 위험 점수는 $0.064$로 낮게 나왔습니다. 판정 순서를 어떻게 잡아야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -23988,7 +23988,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "온도 센서가 고장 플래그 없이 한 값($66.0$)에 멈춘 상황을 같은 유닛에 재현했더니 놓친 불량이 $8$건에서 $30$건으로 늘었습니다. 검출 출력만 쓰는 정책은 $19$건을 놓칩니다. 이 결과가 알려 주는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -24020,7 +24020,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "야간 교대조에서 놓친 불량이 더 많이 나왔다면, 우선 야간 작업자의 숙련도와 주의력을 원인으로 보고 개선 대상을 정합니다.",
       "usage": [
         "lesson_quiz"
@@ -24040,7 +24040,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(z)",
           "    if risk < RECHECK_RISK:\n        return \"pass\", \"risk_low\"\n    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\""
         ],
-        "full_solution": "TEMP_LIMIT = 78.0\nSTOP_RISK = 0.80\nRECHECK_RISK = 0.40\n\n\ndef fused_risk(row):\n    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(1.0 / (1.0 + np.exp(-z)))\n\n\ndef decide(row, risk):\n    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\"\n    if row[\"temp_c\"] >= TEMP_LIMIT:\n        return \"stop\", \"temp_limit\"\n    if risk >= STOP_RISK:\n        return \"stop\", \"risk_high\"\n    if risk >= RECHECK_RISK:\n        return \"recheck\", \"risk_mid\"\n    return \"pass\", \"risk_low\"",
+        "full_solution": "# 안전 한계 온도와 정지·재검 임곗값\nTEMP_LIMIT = 78.0\nSTOP_RISK = 0.80\nRECHECK_RISK = 0.40\n\n\n# 검출 결과와 센서를 하나의 위험 점수로 결합\ndef fused_risk(row):\n    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(1.0 / (1.0 + np.exp(-z)))\n\n\n# 경로 판정 — 안전 규칙과 점수 임곗값이 한 함수에\ndef decide(row, risk):\n    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\"\n    if row[\"temp_c\"] >= TEMP_LIMIT:\n        return \"stop\", \"temp_limit\"\n    if risk >= STOP_RISK:\n        return \"stop\", \"risk_high\"\n    if risk >= RECHECK_RISK:\n        return \"recheck\", \"risk_mid\"\n    return \"pass\", \"risk_low\"",
         "slots": [
           {
             "answer": "    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(1.0 / (1.0 + np.exp(-z)))",
@@ -24064,7 +24064,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-explainability-fairness-robustness-9-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "검출 결과와 센서를 한 위험 점수로 합치고 안전 규칙을 점수보다 먼저 판정하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -24086,7 +24086,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "stuck = frame\nstuck[\"temp_c\"] = STUCK_TEMP",
           "    print(f\"{name} missed_defect={int(((action == 'stop') & defect).sum())}\")"
         ],
-        "full_solution": "def evaluate(table, model, use_safety):\n    intercept, coef = model\n    z = intercept + sum(weight * table[name] for name, weight in coef.items())\n    risk = 1.0 / (1.0 + np.exp(-z))\n    action = np.where(risk >= STOP_RISK, \"stop\", np.where(risk >= RECHECK_RISK, \"recheck\", \"pass\"))\n    if use_safety:\n        forced = table[\"sensor_fault\"].to_numpy() | (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)\n    return pd.Series(action, index=table.index)\n\n\nstuck = frame.copy()\nstuck[\"temp_c\"] = STUCK_TEMP\npolicies = {\n    \"cv_only\": evaluate(frame, CV_ONLY, use_safety=False),\n    \"fused\": evaluate(frame, FUSED, use_safety=True),\n    \"fused_stuck\": evaluate(stuck, FUSED, use_safety=True),\n}\ndefect = frame[\"defect_actual\"] == 1\nfor name, action in policies.items():\n    print(f\"{name} missed_defect={int(((action == 'pass') & defect).sum())}\")",
+        "full_solution": "# 정책 한 벌을 유닛 전체에 적용해 행동 배열 산출\ndef evaluate(table, model, use_safety):\n    intercept, coef = model\n    z = intercept + sum(weight * table[name] for name, weight in coef.items())\n    risk = 1.0 / (1.0 + np.exp(-z))\n    action = np.where(risk >= STOP_RISK, \"stop\", np.where(risk >= RECHECK_RISK, \"recheck\", \"pass\"))\n    if use_safety:\n        forced = table[\"sensor_fault\"].to_numpy() | (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)\n    return pd.Series(action, index=table.index)\n\n\nstuck = frame.copy()\nstuck[\"temp_c\"] = STUCK_TEMP\n# 검출 전용·센서 결합·센서 고정 고장 세 상황 비교\npolicies = {\n    \"cv_only\": evaluate(frame, CV_ONLY, use_safety=False),\n    \"fused\": evaluate(frame, FUSED, use_safety=True),\n    \"fused_stuck\": evaluate(stuck, FUSED, use_safety=True),\n}\n# 실제 불량 라벨과 대조해 정책별로 집계\ndefect = frame[\"defect_actual\"] == 1\nfor name, action in policies.items():\n    print(f\"{name} missed_defect={int(((action == 'pass') & defect).sum())}\")",
         "slots": [
           {
             "answer": "        forced = table[\"sensor_fault\"].to_numpy() | (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)",
@@ -24114,7 +24114,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-explainability-fairness-robustness-9-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "검출 전용 정책·센서 결합 정책·센서 고정 고장 상황을 같은 유닛에서 비교하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -24159,7 +24159,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "검출 출력만 쓰는 정책은 불량 $19$건을, 센서를 합친 정책은 $8$건을 놓쳤습니다. 환경별로 나눠 보니 L1/night에서 검출 상자가 $0$개인 불량이 $6$건입니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -24204,7 +24204,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "사내 RAG에서 접근 권한 목록(ACL)을 검색이 끝난 뒤에 적용하기로 되어 있습니다. 무엇이 문제일까요?",
       "usage": [
         "lesson_quiz"
@@ -24249,7 +24249,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "$60$개 질문 $284$문장에서 인용률은 $0.915$, 근거 충실성은 $0.743$이었습니다. 두 값의 차이가 만드는 $49$개 문장은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -24295,7 +24295,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "보류 $36$건을 사유별로 나눴더니 `low_coverage` $10$, `stale_index` $9$, `action_not_allowed` $9$, `no_evidence` $5$, `acl_violation` $3$이었습니다. 자동 처리율을 올리라는 요구가 들어왔습니다. 어떻게 답해야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -24328,7 +24328,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이 fixture에서 센 `acl_violation` $3$건은 볼 수 있는 문서까지 필터가 과도하게 막은 건수입니다.",
       "usage": [
         "lesson_quiz"
@@ -24348,7 +24348,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "frame[\"hit_at_k\"] = frame[\"required_rank\"] <= TOP_K",
           "by_lang = frame.pivot_table(index=\"config\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)"
         ],
-        "full_solution": "TOP_K = 5\nCONFIGS = [\"bm25\", \"dense\", \"dense_rerank\"]\n\nframe[\"hit_at_k\"] = frame[\"required_rank\"].between(1, TOP_K)\nrecall = frame.groupby(\"config\")[\"hit_at_k\"].mean().reindex(CONFIGS)\nby_lang = frame.pivot_table(index=\"config\", columns=\"lang\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)\nfor config in CONFIGS:\n    print(\n        f\"{config} recall@5={recall[config]:.3f}\"\n        f\" ko={by_lang.loc[config, 'ko']:.3f} en={by_lang.loc[config, 'en']:.3f}\"\n    )",
+        "full_solution": "# 상위 5건을 적중 기준으로 삼는 세 검색 설정\nTOP_K = 5\nCONFIGS = [\"bm25\", \"dense\", \"dense_rerank\"]\n\nframe[\"hit_at_k\"] = frame[\"required_rank\"].between(1, TOP_K)\n# 설정별 전체 적중률\nrecall = frame.groupby(\"config\")[\"hit_at_k\"].mean().reindex(CONFIGS)\nby_lang = frame.pivot_table(index=\"config\", columns=\"lang\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)\n# 전체 recall과 언어별 recall을 나란히 출력\nfor config in CONFIGS:\n    print(\n        f\"{config} recall@5={recall[config]:.3f}\"\n        f\" ko={by_lang.loc[config, 'ko']:.3f} en={by_lang.loc[config, 'en']:.3f}\"\n    )",
         "slots": [
           {
             "answer": "frame[\"hit_at_k\"] = frame[\"required_rank\"].between(1, TOP_K)",
@@ -24372,7 +24372,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-explainability-fairness-robustness-10-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "검색 설정별 근거 적중률을 언어 slice와 함께 세는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -24393,7 +24393,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    if row[\"cited_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\"",
           "print(f\"보류: {int(held.sum())}건\")"
         ],
-        "full_solution": "TOP_K = 5\nCOVERAGE_MIN = 0.80\nMAX_INDEX_AGE_DAYS = 7\nHARD_REASONS = (\"acl_violation\", \"stale_index\", \"action_not_allowed\")\n\n\ndef abstain_reason(row):\n    if row[\"restricted_in_context\"]:\n        return \"acl_violation\"\n    if row[\"index_age_days\"] > MAX_INDEX_AGE_DAYS:\n        return \"stale_index\"\n    if row[\"action_requested\"] != \"read\":\n        return \"action_not_allowed\"\n    if not 1 <= row[\"evidence_rank\"] <= TOP_K:\n        return \"no_evidence\"\n    if row[\"supported_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\"\n    return \"auto_answer\"\n\n\nframe[\"decision\"] = frame.apply(abstain_reason, axis=1)\nauto = frame[\"decision\"] == \"auto_answer\"\nheld = ~auto\nhard = frame[\"decision\"].isin(HARD_REASONS)\nprint(f\"임곗값으로 열 수 있는 보류: {int(held.sum() - hard.sum())}건 / 불변식 보류: {int(hard.sum())}건\")",
+        "full_solution": "# 임곗값 상수와, 임곗값으로는 열 수 없는 불변식 사유 목록\nTOP_K = 5\nCOVERAGE_MIN = 0.80\nMAX_INDEX_AGE_DAYS = 7\nHARD_REASONS = (\"acl_violation\", \"stale_index\", \"action_not_allowed\")\n\n\n# 한 행의 보류 사유를 하나로 확정 — 먼저 걸린 사유가 이김\ndef abstain_reason(row):\n    if row[\"restricted_in_context\"]:\n        return \"acl_violation\"\n    if row[\"index_age_days\"] > MAX_INDEX_AGE_DAYS:\n        return \"stale_index\"\n    if row[\"action_requested\"] != \"read\":\n        return \"action_not_allowed\"\n    if not 1 <= row[\"evidence_rank\"] <= TOP_K:\n        return \"no_evidence\"\n    if row[\"supported_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\"\n    return \"auto_answer\"\n\n\n# 사유를 나눠 세어 무엇을 줄일 수 있는지 구분\nframe[\"decision\"] = frame.apply(abstain_reason, axis=1)\nauto = frame[\"decision\"] == \"auto_answer\"\nheld = ~auto\nhard = frame[\"decision\"].isin(HARD_REASONS)\nprint(f\"임곗값으로 열 수 있는 보류: {int(held.sum() - hard.sum())}건 / 불변식 보류: {int(hard.sum())}건\")",
         "slots": [
           {
             "answer": "    if row[\"restricted_in_context\"]:\n        return \"acl_violation\"\n    if row[\"index_age_days\"] > MAX_INDEX_AGE_DAYS:\n        return \"stale_index\"\n    if row[\"action_requested\"] != \"read\":\n        return \"action_not_allowed\"",
@@ -24421,7 +24421,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-explainability-fairness-robustness-10-006",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "보류 사유를 나눠 세어 임곗값으로 열 수 있는 보류와 불변식 보류를 가르는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -24466,7 +24466,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "출시 판정에서 자동 답변 중 실제 위험 답변 비율이 $0.167$로 허용치 $0.050$을 넘었고, 사람 검토 서명 칸은 비어 있습니다. 팀은 \"비율만 낮추면 나갈 수 있다\"고 봅니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -24514,7 +24514,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "train 5행에서 `SimpleImputer(strategy=\"median\")`와 `StandardScaler`를 한 번 fit해 `hours` 중앙값 52.5와 평균 51.5를 artifact에 저장했습니다. 서빙 코드가 요청이 들어올 때마다 그 요청 배치로 중앙값과 평균을 다시 계산하도록 바뀌었다면 무엇이 달라집니까?",
       "usage": [
         "lesson_quiz"
@@ -24559,7 +24559,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "train의 `hours` 관측값은 40·55·60·50 네 개이고 이 네 값의 평균은 51.25입니다. 그런데 `SimpleImputer(strategy=\"median\")` 다음에 붙인 `StandardScaler`의 `mean_`은 51.5로 찍혔습니다. 이 차이의 원인으로 맞는 설명은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -24592,7 +24592,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`age`의 빈칸을 train 중앙값 37로 채웠습니다. 이렇게 대치를 마치면 채워 넣은 37과 원래 37로 관측된 값은 모델 입장에서 서로 구분됩니다.",
       "usage": [
         "lesson_quiz"
@@ -24636,7 +24636,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-feature-engineering-pipeline-1-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "train 5행에서 대치·표준화 통계를 배워 artifact에 저장하는 부분입니다. `fit`이 일어나는 두 자리를 채워 주세요. `hours` 열에는 뒤 절에서 다룰 극단값이 남아 있어 평균은 그 한 건에 끌려갑니다.",
       "usage": [
         "lesson_quiz"
@@ -24679,7 +24679,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-feature-engineering-pipeline-1-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "위에서 fit한 `imputer`와 `scaler`로 서빙 요청 2건을 변환하는 부분입니다. 요청 경로에서 실행될 두 줄을 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -24724,7 +24724,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "서빙 로그에서 같은 회원이 오전 요청에서 `hours_z` −0.354를, 오후 요청에서 +0.418을 받았습니다. 두 요청의 입력값은 동일했고 모델 artifact는 배포 이후 교체되지 않았습니다. artifact의 `manifest.json`에는 `statistics_`와 `mean_`이 그대로 남아 있습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -24768,7 +24768,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`capital-gain` 열에 다른 값들과 크게 떨어진 `100`이 한 건 있습니다. 이 값을 지울지 남길지 정할 때 이 절이 제시한 판단 방식은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -24813,7 +24813,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 열에 `130`과 `1000`이 있습니다. 한쪽은 상한 `100`의 clip을, 다른 쪽은 `log1p`를 적용했을 때 두 값의 관계에 대한 설명으로 맞는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -24846,7 +24846,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "관측값이 `[10, 20, 30, NaN]`이고 train에서 정한 상한이 15, 대치값이 중앙값 20입니다. 대치와 clip은 어느 쪽을 먼저 불러도 같은 결과가 나옵니다.",
       "usage": [
         "lesson_quiz"
@@ -24890,7 +24890,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-feature-engineering-pipeline-2-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "train 6행 `[10, 12, 14, 16, 18, 100]`에서 clip 경계를 정하고, 새로 들어온 `[8, 20, 200]`에 그 경계를 적용하는 부분입니다. 경계를 정하는 줄과 적용하는 줄을 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -24932,7 +24932,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-feature-engineering-pipeline-2-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 상한 15와 같은 대치값 20을 쓰면서 순서만 바꿔 결과를 비교하는 부분입니다. 두 순서를 나란히 출력하는 줄을 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -24977,7 +24977,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "배포 후 `capital-gain`의 상한 초과율(above-cap rate)이 학습 때 1%에서 15%로 올랐습니다. 결측률은 그대로이고 모델과 경계 값이 담긴 artifact도 교체되지 않았습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -25022,7 +25022,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`job` 열의 `admin`·`service`·`tech`에 각각 0·1·2를 붙여 학습했습니다. 오류도 경고도 나지 않았습니다. 여기서 생기는 문제는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -25067,7 +25067,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "서빙 코드가 fitted encoder를 쓰지 않고 자기 참조 표의 빈도순으로 one-hot 열을 다시 만들었습니다. 값은 전부 0과 1이라 타입 검사·범위 검사·\"켜진 칸이 하나\" 검사를 모두 통과했고, 예측 확률도 그럴듯했습니다. 이 사고를 막는 방법으로 맞는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -25099,7 +25099,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`OneHotEncoder(handle_unknown=\"ignore\")`로 만든 all-zero 벡터는 그 자체로 \"학습에 없던 범주였다\"는 사실을 모델과 하류 시스템에 전달합니다.",
       "usage": [
         "lesson_quiz"
@@ -25150,7 +25150,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-feature-engineering-pipeline-3-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "학습 4행으로 one-hot encoder를 fit하고, `tech`와 학습에 없던 `artist` 두 요청을 변환하는 부분입니다. unknown 정책·열 이름 정본·fallback 표시 세 자리를 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -25193,7 +25193,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-feature-engineering-pipeline-3-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "업무가 `low < medium < high`로 합의한 등급 열을 ordinal로 인코딩하는 부분입니다. 순서 목록과 encoder 선언을 채워 주세요. 요청에는 `unknown`이 섞여 들어옵니다.",
       "usage": [
         "lesson_quiz"
@@ -25238,7 +25238,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`job` 열의 unknown률이 어제 0.3%에서 오늘 9%로 뛰었습니다. `is_unknown = 1`인 요청의 원문 값은 대부분 하나의 새 코드였고, 모델과 encoder artifact는 3주째 그대로입니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -25283,7 +25283,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "범주 `C`는 행이 하나뿐이고 그 행의 정답은 `y = 1`입니다. development train 전체로 `groupby(\"cat\")[\"y\"].mean()`을 만들어 같은 행에 붙이면 그 행의 feature 값은 1.000이 됩니다. 이 값이 문제인 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -25328,7 +25328,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "팀에서 \"smoothing을 넣었으니 target encoding 누수는 해결됐다\"는 말이 나왔습니다. 이 판단에 대한 설명으로 맞는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -25361,7 +25361,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "cross-fitting으로 만든 학습용 out-of-fold 값 배열을 그대로 저장해 서빙 mapping으로 써도 됩니다.",
       "usage": [
         "lesson_quiz"
@@ -25412,7 +25412,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-feature-engineering-pipeline-4-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "6행 fixture에서 naive 평균과 out-of-fold 값을 나란히 만드는 부분입니다. fold 안에서 계산해야 하는 세 자리를 채워 주세요. `naive`가 `y`를 그대로 복사한 행은 `copied_y`에 표시됩니다.",
       "usage": [
         "lesson_quiz"
@@ -25462,7 +25462,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-feature-engineering-pipeline-4-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "train 7건에서 빈도 사전을 만들어 2건 미만 범주를 공통 토큰으로 묶고, 서빙 3건에 그 사전만 적용하는 부분입니다. 사전을 만드는 두 줄과 적용하는 한 줄을 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -25508,7 +25508,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "판매자 열에 target encoding을 추가한 뒤 교차검증 AUC가 0.74에서 0.93으로 올랐고 train AUC는 0.99입니다. 판매자당 평균 거래는 2건이고 절반가량은 거래가 1건뿐입니다. 인코딩은 development train 전체 `groupby` 평균으로 한 번 만들어 붙였습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -25553,7 +25553,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "8일 14시에 다음 시간대 수요를 예측합니다. 7일치 대여 집계는 사건 시각(event time)이 7일이지만 정산 시스템이 8일 18시에 올려 줍니다. 이 집계를 그 예측의 feature로 쓸 수 있을까요?",
       "usage": [
         "lesson_quiz"
@@ -25598,7 +25598,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`lag1 = demand.shift(1)`을 만들면 첫 행이 `NaN`이 됩니다. 이 자리를 채우는 방법 가운데 이 절이 특히 경계한 두 처리는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -25630,7 +25630,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "여러 대여소가 한 표에 섞여 있는데 정렬과 그룹 없이 전체 표에 `shift(1)`을 부르면, 다른 대여소의 값이 이 대여소 첫 행에 들어와도 오류는 나지 않습니다.",
       "usage": [
         "lesson_quiz"
@@ -25674,7 +25674,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-feature-engineering-pipeline-5-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "대여소 시간별 수요에서 직전 값과 \"현재를 뺀 최근 3개 평균\"을 만드는 부분입니다. 두 파생 열을 채워 주세요. 4시 행의 근거 창에 4시 수요 26이 들어가면 안 됩니다.",
       "usage": [
         "lesson_quiz"
@@ -25718,7 +25718,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-feature-engineering-pipeline-5-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "8일치 표를 `2024-01-06` cutoff로 나누는 부분입니다. 라벨은 2일 뒤에 확정됩니다. 분할하는 자리와 시간 순서를 검사하는 자리를 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -25763,7 +25763,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "수요 예측 모델의 validation MAE가 4.8에서 1.2로 떨어졌습니다. 바뀐 것은 `roll3` 열을 만드는 한 줄뿐이고 모델과 split은 그대로입니다. 표에 결측도 오류도 없습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -25808,7 +25808,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "모델 입력은 `age`·`hours`·`job` 셋이고 `request_id`는 추적용입니다. 다음 주 업스트림이 `internal_risk_score`와 `user_ssn_hash` 두 열을 추가합니다. `ColumnTransformer`의 `remainder`를 어떻게 두어야 하고 그 효과는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -25853,7 +25853,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "전처리 출력 이름이 `['num__age', 'num__hours', 'cat__job_admin', 'cat__job_service', 'cat__job_tech']`입니다. 중요도 표를 만들 때 상위 feature를 위치 `index 4`로 저장해 두면 왜 위험할까요?",
       "usage": [
         "lesson_quiz"
@@ -25886,7 +25886,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "출력 열 이름을 확인하려고 `pre.fit(df).get_feature_names_out()`을 한 번 더 부르면, Pipeline 안에서 실제로 학습된 전처리기와 같은 상태를 읽게 됩니다.",
       "usage": [
         "lesson_quiz"
@@ -25937,7 +25937,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-feature-engineering-pipeline-6-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`age`·`hours`는 수치 레일로, `job`은 범주 레일로 보내고 `request_id`는 버리는 전처리를 모델과 한 객체로 묶는 부분입니다. 수치 레일 선언·목록 밖 열 정책·최종 결합 세 자리를 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -25980,7 +25980,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-feature-engineering-pipeline-6-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "출력 열 다섯 개가 각각 어느 원천 열에서 왔는지 되짚는 부분입니다. 이름을 문자열로 쪼개 추측하지 않고 선언에서 되짚는 두 자리를 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -26025,7 +26025,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "후보 A의 교차검증 정확도가 0.876, 후보 B가 0.860으로 보고됐습니다. A의 코드에는 `X = pre.fit_transform(X)` 다음 줄에 `cross_val_score(model, X, y, cv=5)`가 있고, B는 `cross_val_score(pipeline, X, y, cv=5)`입니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -26069,7 +26069,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`pickle`이나 `joblib`으로 학습이 끝난 Pipeline을 파일로 저장했습니다. 그 파일에 실제로 들어가는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -26114,7 +26114,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "나이 30·근무 40·직군 `admin` 고객의 확률이 노트북에서 0.401312, 서빙에서 0.214165였습니다. 원인은 서빙 쪽 feature 열 순서가 `job_admin`·`job_service`에서 뒤집힌 것이고, 임곗값 0.5로 자른 최종 class는 두 곳이 같습니다. 이 사고를 잡으려면 무엇을 비교해야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -26147,7 +26147,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 프로세스 안에서 저장·로드 왕복이 중간 vector와 확률을 그대로 보존했다면, 다른 Python 버전과 다른 CPU의 서빙 환경에서도 같은 값이 나온다고 볼 수 있습니다.",
       "usage": [
         "lesson_quiz"
@@ -26196,7 +26196,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-feature-engineering-pipeline-7-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "저장 직전과 로드 직후에 같은 골든 행으로 같은 경로를 실행해 비교하는 부분입니다. 기준값을 고정하는 자리, 로드한 상태로 다시 실행하는 자리, 차이를 재는 자리를 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -26245,7 +26245,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-feature-engineering-pipeline-7-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "서빙 후보 환경을 발행 전에 검사하는 부분입니다. 골든 확률 기준값과 허용 오차 판정 자리를 채워 주세요. 허용 오차는 결과를 보기 전에 정해 둔 값입니다.",
       "usage": [
         "lesson_quiz"
@@ -26290,7 +26290,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "골든 세트에 `job`이 `unknown`인 행 하나만 넣고 두 환경을 비교했더니 확률이 양쪽 다 0.354344로 같아 PASS가 나왔습니다. 그런데 실제 트래픽에서는 같은 고객의 확률이 두 경로에서 다릅니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -26335,7 +26335,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "요청의 3%에서 `age`가 문자열로 옵니다. 코드는 `pd.to_numeric(age, errors=\"coerce\").fillna(0)` 한 줄입니다. 대시보드는 요청 성공률 100%, schema invalid 0건, 지연 정상입니다. 실제로 벌어지고 있는 일은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -26379,7 +26379,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "schema 검사에서 필수 열 누락과 extra 열을 `columns mismatch` 한 줄로 합치면 안 되는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -26412,7 +26412,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "업스트림 배포 뒤 schema 검사 실패율이 2%에서 12%로 올랐고, 같은 기간 예측 MAE는 4.9에서 4.3으로 내려갔습니다. 모델과 artifact는 그대로입니다. 이 MAE 개선은 모델 성능이 실제로 좋아졌다는 뜻입니다.",
       "usage": [
         "lesson_quiz"
@@ -26462,7 +26462,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-feature-engineering-pipeline-8-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "요청을 모델에 넣기 전에 검사하는 부분입니다. dtype 판정 방식과 세 항목을 나눠 보고하는 자리를 채워 주세요. `broken` 요청에는 문자열 `age`와 학습에 없던 `channel`이 섞여 있습니다.",
       "usage": [
         "lesson_quiz"
@@ -26510,7 +26510,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-feature-engineering-pipeline-8-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "학습한 Pipeline에 키 순서만 다른 요청과 값이 자리를 바꾼 위치 배열을 통과시켜 비교하는 부분입니다. 이름으로 정렬하는 자리와 두 판정을 출력하는 자리를 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -26555,7 +26555,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "파트너 batch 수신과 온라인 API를 대조하는 parity 테스트는 매번 통과합니다. 비교 항목은 최종 class 하나입니다. 그런데 확률이 임곗값 근처인 요청에서만 두 경로의 결론이 갈린다는 보고가 반복해서 들어옵니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -26603,7 +26603,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "배깅으로 학습한 트리 열 그루가 신규 가입 고객 집단에서 **모두 같은 방향으로** 이탈 확률을 낮게 예측하고 있습니다. 여기에 트리를 더 붙여 평균을 내도 그 집단의 예측은 거의 그대로였습니다. 이 상황이 boosting으로 넘어갈 근거가 되는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -26648,7 +26648,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이 절은 '잔차를 학습한다'는 설명이 제곱 오차에서만 정확하다고 말한 뒤, 부스팅이 실제로 따라가는 값을 $r_{im}=-\\left[\\partial L(y_i,F(x_i))/\\partial F(x_i)\\right]_{F=F_{m-1}}$로 다시 씁니다. 이렇게 일반화한 이유로 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -26693,7 +26693,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이진 분류 GBDT는 클래스 확률에 직접 보정량을 더하지 않고 로짓 $F(x)$를 단계적으로 보정한 뒤 $p(x)=1/(1+e^{-F(x)})$로 확률을 만듭니다. 덧셈을 로짓 공간에서 하는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -26715,7 +26715,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "pred1 = pred0 + weak_tree",
           "pred1 = eta * weak_tree"
         ],
-        "full_solution": "import numpy as np\n\ny = np.array([3.0, 5.0, 8.0, 10.0])\nx = np.arange(1, 5)\npred0 = np.full_like(y, y.mean())\nresidual = y - pred0\nweak_tree = np.where(x < 2.5, -2.5, 2.5)\neta = 0.4\npred1 = pred0 + eta * weak_tree\n\nprint(\"residual\", residual.tolist())\nprint(\"updated\", pred1.tolist())\nprint(\"mse\", f\"{np.mean((y - pred0) ** 2):.2f}\", \"->\", f\"{np.mean((y - pred1) ** 2):.2f}\")",
+        "full_solution": "import numpy as np\n\n# 타깃 네 건과 x 좌표 — 여기까지 fixture\ny = np.array([3.0, 5.0, 8.0, 10.0])\nx = np.arange(1, 5)\npred0 = np.full_like(y, y.mean())\nresidual = y - pred0\n# 약한 트리의 출력과 학습률 — 한 round에 반영할 몫\nweak_tree = np.where(x < 2.5, -2.5, 2.5)\neta = 0.4\npred1 = pred0 + eta * weak_tree\n\n# 잔차·수정된 예측·MSE 변화를 함께 확인\nprint(\"residual\", residual.tolist())\nprint(\"updated\", pred1.tolist())\nprint(\"mse\", f\"{np.mean((y - pred0) ** 2):.2f}\", \"->\", f\"{np.mean((y - pred1) ** 2):.2f}\")",
         "slots": [
           {
             "answer": "pred0 = np.full_like(y, y.mean())",
@@ -26743,7 +26743,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-gradient-boosting-gbdt-1-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "타깃 `[3, 5, 8, 10]`에 대해 평균을 기준 예측으로 두고, 약한 트리의 출력 `[-2.5, -2.5, 2.5, 2.5]`를 학습률 0.4만큼만 반영해 한 round의 수정을 관찰하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -26765,7 +26765,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "p1 = p0 + eta * negative_gradient",
           "updated_logits = logits + negative_gradient"
         ],
-        "full_solution": "import numpy as np\n\ny = np.array([0.0, 0.0, 1.0, 1.0])\nlogits = np.zeros(len(y))\np0 = 1.0 / (1.0 + np.exp(-logits))\nnegative_gradient = y - p0\neta = 0.3\nupdated_logits = logits + eta * negative_gradient\np1 = 1.0 / (1.0 + np.exp(-updated_logits))\n\nprint(\"negative_gradient\", negative_gradient.tolist())\nprint(\"prob\", [f\"{value:.4f}\" for value in p1])",
+        "full_solution": "import numpy as np\n\n# 라벨과 초기 로짓 0 — 모든 행의 시작 확률은 0.5\ny = np.array([0.0, 0.0, 1.0, 1.0])\nlogits = np.zeros(len(y))\n# 현재 로짓에 대응하는 확률\np0 = 1.0 / (1.0 + np.exp(-logits))\nnegative_gradient = y - p0\neta = 0.3\nupdated_logits = logits + eta * negative_gradient\np1 = 1.0 / (1.0 + np.exp(-updated_logits))\n\n# 한 round 이동 뒤의 음의 gradient와 확률 확인\nprint(\"negative_gradient\", negative_gradient.tolist())\nprint(\"prob\", [f\"{value:.4f}\" for value in p1])",
         "slots": [
           {
             "answer": "negative_gradient = y - p0",
@@ -26793,7 +26793,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-gradient-boosting-gbdt-1-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "라벨이 `[0, 0, 1, 1]`이고 초기 로짓이 모두 0인 상태에서 logistic loss의 음의 gradient로 로짓을 $\\eta=0.3$만큼 한 번 옮기는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -26838,7 +26838,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "회귀 boosting을 한 round 돌렸더니 MSE가 `7.25 → 8.90`으로 **커졌습니다.** 타깃과 기준 예측은 코드에 찍어 확인했고 값이 정상이며, 약한 트리의 출력 부호도 잔차 부호와 같은 방향입니다. 학습률은 0.4이고 round는 한 번만 돌렸습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -26884,7 +26884,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이 절의 도입에서, 훈련 고객 **세 명**에게만 해당하고 그 셋이 모두 이탈한 가지가 만들어졌습니다. 훈련 손실은 분명히 줄었습니다. XGBoost가 목적 함수에 $\\Omega(f)=\\gamma T+\\tfrac12\\lambda\\sum_j w_j^2$를 써 넣은 이유로 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -26929,7 +26929,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "$\\gamma$와 $\\lambda$를 두고 '둘 다 과적합을 막으니 하나만 키우면 된다'고 정리하는 사람이 있습니다. 잎의 최적 점수가 $w_j^{*}=-G_j/(H_j+\\lambda)$이고 gain에서 $\\gamma$를 빼는 구조를 생각할 때, 두 값의 역할 차이를 바르게 설명한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -26962,7 +26962,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "XGBoost는 결측값을 각 분할에서 왼쪽·오른쪽에 보내 본 뒤 이득이 큰 쪽을 기본 방향으로 학습하므로, 학습 데이터의 결측을 평균으로 채워 넣는 전처리는 더 이상 필요하지 않고 결측 문제도 사실상 해결됩니다.",
       "usage": [
         "lesson_quiz"
@@ -26984,7 +26984,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "gain = 0.5 * (\n    structure_score(gl, hl)\n    + structure_score(gr, hr)\n) - gamma",
           "left_weight = -gl / hl"
         ],
-        "full_solution": "gl, hl, gr, hr = -6.0, 4.0, 2.0, 3.0\nreg_lambda = 2.0\ngamma = 0.5\n\ndef structure_score(gradient_sum: float, hessian_sum: float) -> float:\n    return gradient_sum * gradient_sum / (hessian_sum + reg_lambda)\n\ngain = 0.5 * (\n    structure_score(gl, hl)\n    + structure_score(gr, hr)\n    - structure_score(gl + gr, hl + hr)\n) - gamma\nleft_weight = -gl / (hl + reg_lambda)\n\nprint(\"left_weight\", f\"{left_weight:.4f}\")\nprint(\"regularized_gain\", f\"{gain:.4f}\")\nprint(\"split_kept\", gain > 0.0)",
+        "full_solution": "# 고정된 gradient·hessian 합과 정규화 상수\ngl, hl, gr, hr = -6.0, 4.0, 2.0, 3.0\nreg_lambda = 2.0\ngamma = 0.5\n\n# 잎의 구조 점수 — 정규화가 여기서 개입\ndef structure_score(gradient_sum: float, hessian_sum: float) -> float:\n    return gradient_sum * gradient_sum / (hessian_sum + reg_lambda)\n\ngain = 0.5 * (\n    structure_score(gl, hl)\n    + structure_score(gr, hr)\n    - structure_score(gl + gr, hl + hr)\n) - gamma\nleft_weight = -gl / (hl + reg_lambda)\n\n# 잎 weight와 정규화된 gain, 그리고 분할 유지 여부\nprint(\"left_weight\", f\"{left_weight:.4f}\")\nprint(\"regularized_gain\", f\"{gain:.4f}\")\nprint(\"split_kept\", gain > 0.0)",
         "slots": [
           {
             "answer": "    return gradient_sum * gradient_sum / (hessian_sum + reg_lambda)",
@@ -27012,7 +27012,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-gradient-boosting-gbdt-2-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "고정된 $G_L=-6,\\ H_L=4,\\ G_R=2,\\ H_R=3$과 $\\lambda=2,\\ \\gamma=0.5$로 잎 weight와 정규화된 gain을 검산하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -27068,7 +27068,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-gradient-boosting-gbdt-2-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "UCI Iranian Churn 24행에서 앞뒤 8행씩을 학습에, 나머지 8행을 test에 쓰고, **test 복사본의 한 값만** `NaN`으로 바꿔 XGBoost가 결측 요청에도 유한한 확률을 내는지 확인하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -27113,7 +27113,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "학습 데이터에는 `seconds_of_use`가 비어 있는 행이 한 건도 없었습니다. 그런데 서비스에 올린 뒤 수집 파이프라인이 바뀌면서 이 열이 비면 `0`으로 채워 API에 들어오고 있고, 그 요청의 이탈 확률이 일제히 낮게 나옵니다. 응답은 실패하지 않고 오류 로그도 없습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -27158,7 +27158,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "leaf-wise 성장은 같은 잎 예산으로 훈련 손실을 더 빨리 줄이는 경우가 많습니다. 그 이점과 함께 따라오는 대가를 가장 정확히 짝지은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -27204,7 +27204,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "leaf-wise 학습을 구현하면서 '다음에 나눌 잎은 방금 만든 두 자식 중에서 고른다'고 작성했습니다. 고정된 gain 표에서 실제 선택이 `root/R → root/R/R → root/L`로 나오는 상황과 비교할 때, 이 구현이 틀린 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -27237,7 +27237,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`num_leaves = 31`로 설정하면 leaf-wise 트리에서도 모든 경로의 깊이가 5 이하로 제한됩니다.",
       "usage": [
         "lesson_quiz"
@@ -27259,7 +27259,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    leaf = max(gains, key=lambda name: (len(name), name))",
           "print(\"growth_path\", \" -> \".join(sorted(chosen)))"
         ],
-        "full_solution": "rounds = [\n    {\"root/L\": 0.18, \"root/R\": 0.61},\n    {\"root/L\": 0.18, \"root/R/L\": 0.09, \"root/R/R\": 0.27},\n    {\"root/L\": 0.22, \"root/R/L\": 0.09, \"root/R/R/L\": 0.06, \"root/R/R/R\": 0.04},\n]\nchosen = []\nfor step, gains in enumerate(rounds, start=1):\n    leaf = max(gains, key=lambda name: (gains[name], name))\n    chosen.append(leaf)\n    print(f\"round={step} choose={leaf} gain={gains[leaf]:.2f}\")\n\nprint(\"growth_path\", \" -> \".join(chosen))\nprint(\"library_executed\", False)",
+        "full_solution": "# round별 잎 gain 표 — 후보는 그 시점에 존재하는 모든 잎\nrounds = [\n    {\"root/L\": 0.18, \"root/R\": 0.61},\n    {\"root/L\": 0.18, \"root/R/L\": 0.09, \"root/R/R\": 0.27},\n    {\"root/L\": 0.22, \"root/R/L\": 0.09, \"root/R/R/L\": 0.06, \"root/R/R/R\": 0.04},\n]\nchosen = []\n# round마다 잎 하나를 골라 성장 경로를 기록\nfor step, gains in enumerate(rounds, start=1):\n    leaf = max(gains, key=lambda name: (gains[name], name))\n    chosen.append(leaf)\n    print(f\"round={step} choose={leaf} gain={gains[leaf]:.2f}\")\n\nprint(\"growth_path\", \" -> \".join(chosen))\n# 실제 LightGBM은 실행하지 않고 선택 규칙만 재현\nprint(\"library_executed\", False)",
         "slots": [
           {
             "answer": "    leaf = max(gains, key=lambda name: (gains[name], name))",
@@ -27287,7 +27287,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-gradient-boosting-gbdt-3-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "세 round의 잎별 gain이 고정된 표로 주어졌을 때 leaf-wise가 어느 잎을 고르는지 재현하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -27337,7 +27337,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-gradient-boosting-gbdt-3-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "UCI 실제 24행의 `Seconds of Use`를 `[0, 1000, 3000, 6000, 10000, 20000]` 경계로 묶어 구간별 표본 수와 이탈률을 읽는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -27382,7 +27382,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 데이터·같은 분할에서 `num_leaves=15, min_data_in_leaf=100`은 훈련 AUC 0.88 / 검증 AUC 0.85였고, `num_leaves=127, min_data_in_leaf=5`는 훈련 AUC 0.99 / 검증 AUC 0.79였습니다. 두 설정 모두 조기 정지를 켠 상태이고 누수 점검은 아직 하지 않았습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -27428,7 +27428,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "유입 경로별 구매율로 범주를 바꾸는 단순 타깃 인코딩에서, `배너`는 데이터에 단 한 번 등장하고 그 고객은 구매하지 않아 인코딩 값이 0이 되었습니다. 이 방식의 누수가 정확히 무엇인지 바르게 말한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -27473,7 +27473,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "'CatBoost의 ordered target statistics를 썼으니 gradient 계산의 자기 참조도 함께 사라진다'는 정리가 있습니다. ordered statistics와 ordered boosting의 관계를 바르게 설명한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -27506,7 +27506,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "사전값(prior)과 평활화 강도 $a$를 섞는 이유는, 과거 관측이 한두 건뿐인 범주의 통계가 0이나 1처럼 극단으로 튀는 것을 막고 관측이 쌓일수록 그 범주 고유의 경향을 더 믿게 하기 위해서입니다.",
       "usage": [
         "lesson_quiz"
@@ -27528,7 +27528,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    ordered.append(sum(y) / len(y))",
           "    positive_so_far[category] = target\n    count_so_far[category] = 1"
         ],
-        "full_solution": "from collections import defaultdict\n\ncategories = [\"payg\", \"contract\", \"payg\", \"vip\", \"payg\", \"contract\"]\ny = [1, 0, 0, 1, 1, 1]\nprior = 0.5\npositive_so_far = defaultdict(float)\ncount_so_far = defaultdict(int)\nordered = []\n\nfor category, target in zip(categories, y):\n    ordered.append((positive_so_far[category] + prior) / (count_so_far[category] + 1.0))\n    positive_so_far[category] += target\n    count_so_far[category] += 1\n\nprint(\"ordered\", [f\"{value:.3f}\" for value in ordered])\nprint(\"library_executed\", False)",
+        "full_solution": "from collections import defaultdict\n\n# 범주·라벨·prior — 행 순서가 곧 시간 순서\ncategories = [\"payg\", \"contract\", \"payg\", \"vip\", \"payg\", \"contract\"]\ny = [1, 0, 0, 1, 1, 1]\nprior = 0.5\npositive_so_far = defaultdict(float)\ncount_so_far = defaultdict(int)\nordered = []\n\n# 한 행씩 순서대로 지나며 범주 통계를 갱신\nfor category, target in zip(categories, y):\n    ordered.append((positive_so_far[category] + prior) / (count_so_far[category] + 1.0))\n    positive_so_far[category] += target\n    count_so_far[category] += 1\n\n# 행별 ordered target statistic 확인\nprint(\"ordered\", [f\"{value:.3f}\" for value in ordered])\nprint(\"library_executed\", False)",
         "slots": [
           {
             "answer": "positive_so_far = defaultdict(float)\ncount_so_far = defaultdict(int)",
@@ -27556,7 +27556,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-gradient-boosting-gbdt-4-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "여섯 행을 순서대로 지나며 각 행의 범주 통계를 계산하는 코드입니다. `prior`는 0.5이고, 범주 순서는 `payg, contract, payg, vip, payg, contract`, 라벨은 `1, 0, 0, 1, 1, 1`입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -27578,7 +27578,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    \"cat_features\": [],",
           "    \"cat_features\": [\"tariff_plan_code\", \"age_group\"],"
         ],
-        "full_solution": "records = [\n    {\"tariff_plan_code\": 1, \"age_group\": 3},\n    {\"tariff_plan_code\": 2, \"age_group\": 2},\n    {\"tariff_plan_code\": 1, \"age_group\": 4},\n]\nplan_name = {1: \"payg\", 2: \"contract\"}\nfeatures = [\n    {\"tariff_plan\": plan_name[row[\"tariff_plan_code\"]], \"age_group\": str(row[\"age_group\"])}\n    for row in records\n]\nconfig = {\n    \"cat_features\": [\"tariff_plan\", \"age_group\"],\n    \"iterations\": 40,\n    \"random_seed\": 17,\n    \"thread_count\": 1,\n}\nfor row in features:\n    assert all(isinstance(row[name], str) for name in config[\"cat_features\"])\n\nprint(\"cat_features\", config[\"cat_features\"])\nprint(\"row0\", features[0])\nprint(\"library_executed\", False)",
+        "full_solution": "# 정수 코드로 저장된 원본 레코드\nrecords = [\n    {\"tariff_plan_code\": 1, \"age_group\": 3},\n    {\"tariff_plan_code\": 2, \"age_group\": 2},\n    {\"tariff_plan_code\": 1, \"age_group\": 4},\n]\nplan_name = {1: \"payg\", 2: \"contract\"}\nfeatures = [\n    {\"tariff_plan\": plan_name[row[\"tariff_plan_code\"]], \"age_group\": str(row[\"age_group\"])}\n    for row in records\n]\n# 실행 설정 — 범주 열 지정과 재현성 항목\nconfig = {\n    \"cat_features\": [\"tariff_plan\", \"age_group\"],\n    \"iterations\": 40,\n    \"random_seed\": 17,\n    \"thread_count\": 1,\n}\n# 계약 검사 — 범주 열이 모두 문자열인지\nfor row in features:\n    assert all(isinstance(row[name], str) for name in config[\"cat_features\"])\n\nprint(\"cat_features\", config[\"cat_features\"])\nprint(\"row0\", features[0])\nprint(\"library_executed\", False)",
         "slots": [
           {
             "answer": "plan_name = {1: \"payg\", 2: \"contract\"}",
@@ -27606,7 +27606,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-gradient-boosting-gbdt-4-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "CatBoost를 실행하기 전에 정수 코드를 업무상 순서가 없는 문자열 범주로 복원하고, `cat_features`와 재현성 설정을 계약으로 검사하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -27651,7 +27651,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "고객 단위 이탈 모델에 `Tariff Plan`과 고객 ID를 타깃 인코딩으로 넣었더니 검증 ROC-AUC가 0.99가 나왔습니다. 인코딩은 학습·검증을 나누기 **전에** 전체 데이터로 한 번에 계산했고, 같은 고객의 여러 행이 데이터에 들어 있습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -27696,7 +27696,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "갱신식 $F_m(x)=F_{m-1}(x)+\\eta\\,h_m(x)$를 두고 '학습률은 작을수록 안전하니 0.001로 두고 트리 수는 100으로 고정하자'는 제안이 나왔습니다. 이 제안의 문제를 가장 정확히 지적한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -27741,7 +27741,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "검증 손실이 round 1부터 `0.681, 0.642, 0.615, 0.604, 0.603, 0.605, 0.607`이고 patience가 2, `min_delta`가 0.0005일 때 조기 정지는 7번째 round에서 학습을 멈춥니다. 이때 배포할 모델로 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -27774,7 +27774,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "테스트 세트를 `eval_set`에 넣어 조기 정지를 걸면, 테스트 라벨을 학습에 직접 쓰지는 않으므로 최종 보고 성능의 독립성은 유지됩니다.",
       "usage": [
         "lesson_quiz"
@@ -27796,7 +27796,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "        best, best_round = loss, round_no",
           "    if stale > patience:\n        stop_round = round_no\n        break"
         ],
-        "full_solution": "losses = [0.681, 0.642, 0.615, 0.604, 0.603, 0.605, 0.607]\npatience = 2\nmin_delta = 0.0005\nbest = float(\"inf\")\nbest_round = 0\nstale = 0\nstop_round = None\n\nfor round_no, loss in enumerate(losses, start=1):\n    if loss < best - min_delta:\n        best, best_round, stale = loss, round_no, 0\n    else:\n        stale += 1\n    if stale >= patience:\n        stop_round = round_no\n        break\n\nprint(\"best_round\", best_round, \"best_loss\", f\"{best:.3f}\")\nprint(\"stop_round\", stop_round, \"patience\", patience)\nprint(\"test_consulted\", False)",
+        "full_solution": "# 검증 손실 trace와 patience·min_delta 설정\nlosses = [0.681, 0.642, 0.615, 0.604, 0.603, 0.605, 0.607]\npatience = 2\nmin_delta = 0.0005\n# 최고 기록·해당 round·정체 카운터 초기화\nbest = float(\"inf\")\nbest_round = 0\nstale = 0\nstop_round = None\n\nfor round_no, loss in enumerate(losses, start=1):\n    if loss < best - min_delta:\n        best, best_round, stale = loss, round_no, 0\n    else:\n        stale += 1\n    if stale >= patience:\n        stop_round = round_no\n        break\n\n# best round와 stop round는 서로 다른 값\nprint(\"best_round\", best_round, \"best_loss\", f\"{best:.3f}\")\nprint(\"stop_round\", stop_round, \"patience\", patience)\nprint(\"test_consulted\", False)",
         "slots": [
           {
             "answer": "    if loss < best - min_delta:",
@@ -27823,7 +27823,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-gradient-boosting-gbdt-5-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "검증 손실 trace `[0.681, 0.642, 0.615, 0.604, 0.603, 0.605, 0.607]`에 patience 2, `min_delta` 0.0005를 적용해 best round와 stop round를 분리해 찾는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -27845,7 +27845,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    \"deterministic\": request[\"n_estimators_cap\"] == 300,",
           "print(\"approval_gate\", any(checks.values()))"
         ],
-        "full_solution": "request = {\n    \"objective\": \"binary:logistic\",\n    \"metric\": \"logloss\",\n    \"learning_rate\": 0.05,\n    \"max_depth\": 3,\n    \"n_estimators_cap\": 300,\n    \"early_stopping_rounds\": 20,\n    \"eval_partition\": \"validation\",\n    \"random_state\": 17,\n    \"n_jobs\": 1,\n}\nrequired = {\n    \"objective\", \"metric\", \"learning_rate\", \"max_depth\", \"n_estimators_cap\",\n    \"early_stopping_rounds\", \"eval_partition\", \"random_state\", \"n_jobs\",\n}\nchecks = {\n    \"schema_complete\": set(request) == required,\n    \"validation_only\": request[\"eval_partition\"] == \"validation\",\n    \"deterministic\": request[\"random_state\"] == 17 and request[\"n_jobs\"] == 1,\n    \"one_configuration\": True,\n}\n\nprint(\"checks\", checks)\nprint(\"approval_gate\", all(checks.values()))",
+        "full_solution": "# AI가 제안한 튜닝 설정 한 벌\nrequest = {\n    \"objective\": \"binary:logistic\",\n    \"metric\": \"logloss\",\n    \"learning_rate\": 0.05,\n    \"max_depth\": 3,\n    \"n_estimators_cap\": 300,\n    \"early_stopping_rounds\": 20,\n    \"eval_partition\": \"validation\",\n    \"random_state\": 17,\n    \"n_jobs\": 1,\n}\n# 반드시 들어 있어야 하는 키 목록\nrequired = {\n    \"objective\", \"metric\", \"learning_rate\", \"max_depth\", \"n_estimators_cap\",\n    \"early_stopping_rounds\", \"eval_partition\", \"random_state\", \"n_jobs\",\n}\n# 실행 전 계약 검사 — 점수가 아니라 재현 가능성을 봄\nchecks = {\n    \"schema_complete\": set(request) == required,\n    \"validation_only\": request[\"eval_partition\"] == \"validation\",\n    \"deterministic\": request[\"random_state\"] == 17 and request[\"n_jobs\"] == 1,\n    \"one_configuration\": True,\n}\n\nprint(\"checks\", checks)\nprint(\"approval_gate\", all(checks.values()))",
         "slots": [
           {
             "answer": "    \"validation_only\": request[\"eval_partition\"] == \"validation\",",
@@ -27873,7 +27873,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-gradient-boosting-gbdt-5-005",
       "item_type": "ai_code_verification",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "AI가 만들어 준 튜닝 설정 한 벌을 **실행하기 전에** 필수 계약부터 검사하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -27918,7 +27918,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`learning_rate=0.1`, 최대 2,000그루, `early_stopping_rounds=50`으로 학습했더니 검증에서 170번째가 최고였고, 훈련 PR-AUC와 검증 PR-AUC의 차이가 매우 컸습니다. 이어서 `learning_rate`만 0.03으로 낮췄더니 이번에도 훈련·검증 차이가 그대로였고 최적 round만 뒤로 밀렸습니다. `max_depth`는 6으로 고정한 상태입니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -27963,7 +27963,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "UCI Iranian Churn 원본 3,150행 중 이탈은 495행입니다. 모든 고객을 '유지'로 예측하는 모델의 정확도는 약 84.3%입니다. 이 수치를 성과로 보고할 수 없는 이유로 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -28007,7 +28007,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "세 후보를 비교했더니 LightGBM이 PR-AUC 0.43으로 가장 높지만 Brier는 0.026으로 가장 나빴습니다. 'AUC가 가장 높으니 확률도 가장 믿을 만하다'는 결론이 틀린 이유와, 보정기를 어디서 학습해야 하는지를 바르게 짝지은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -28040,7 +28040,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "신뢰도 구간 중 가장 높은 확률 구간의 관측 양성 비율이 1.000으로 나왔다면, 그 구간에 들어간 사례 수와 무관하게 그 영역의 보정이 잘되었다는 증거로 볼 수 있습니다.",
       "usage": [
         "lesson_quiz"
@@ -28089,7 +28089,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-gradient-boosting-gbdt-6-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "12개 교육용 확률을 세 구간으로 묶어 평균 예측 확률·관측 빈도·Brier score를 함께 읽는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -28111,7 +28111,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    recall = tp / (tp + fp) if tp + fp else float(\"nan\")",
           "    fpr = fp / (tp + fp) if tp + fp else float(\"nan\")"
         ],
-        "full_solution": "import numpy as np\n\ny = data[\"churn\"].to_numpy(dtype=int)\nage = data[\"age\"].to_numpy(dtype=int)\ncomplains = data[\"complains\"].to_numpy(dtype=int)\nprobability = data[\"slice_probability\"].to_numpy(dtype=float)\nprediction = (probability >= 0.5).astype(int)\n\nslices = [\n    (\"age<35\", age < 35), (\"age>=35\", age >= 35),\n    (\"complains=0\", complains == 0), (\"complains=1\", complains == 1),\n]\nfor name, mask in slices:\n    target, predicted = y[mask], prediction[mask]\n    tp = int(((target == 1) & (predicted == 1)).sum())\n    fn = int(((target == 1) & (predicted == 0)).sum())\n    fp = int(((target == 0) & (predicted == 1)).sum())\n    tn = int(((target == 0) & (predicted == 0)).sum())\n    recall = tp / (tp + fn) if tp + fn else float(\"nan\")\n    fpr = fp / (fp + tn) if fp + tn else float(\"nan\")\n    print(f\"{name:12s} n={mask.sum():2d} recall={recall:.3f} fpr={fpr:.3f}\")\nprint(\"fixture_scores\", True)",
+        "full_solution": "import numpy as np\n\n# UCI 실제 열과 저자가 만든 확률을 분리해 읽음\ny = data[\"churn\"].to_numpy(dtype=int)\nage = data[\"age\"].to_numpy(dtype=int)\ncomplains = data[\"complains\"].to_numpy(dtype=int)\nprobability = data[\"slice_probability\"].to_numpy(dtype=float)\nprediction = (probability >= 0.5).astype(int)\n\n# 나이와 불만 접수 여부로 나눈 네 슬라이스\nslices = [\n    (\"age<35\", age < 35), (\"age>=35\", age >= 35),\n    (\"complains=0\", complains == 0), (\"complains=1\", complains == 1),\n]\n# 슬라이스마다 네 칸을 직접 세고 표본 수까지 함께 출력\nfor name, mask in slices:\n    target, predicted = y[mask], prediction[mask]\n    tp = int(((target == 1) & (predicted == 1)).sum())\n    fn = int(((target == 1) & (predicted == 0)).sum())\n    fp = int(((target == 0) & (predicted == 1)).sum())\n    tn = int(((target == 0) & (predicted == 0)).sum())\n    recall = tp / (tp + fn) if tp + fn else float(\"nan\")\n    fpr = fp / (fp + tn) if fp + tn else float(\"nan\")\n    print(f\"{name:12s} n={mask.sum():2d} recall={recall:.3f} fpr={fpr:.3f}\")\nprint(\"fixture_scores\", True)",
         "slots": [
           {
             "answer": "prediction = (probability >= 0.5).astype(int)",
@@ -28139,7 +28139,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-gradient-boosting-gbdt-6-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "UCI 실제 `age`·`complains` 열과 저자가 만든 확률을 분리한 채, 네 슬라이스의 표본 수·재현율·FPR을 계산하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -28184,7 +28184,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "임계값 0.5에서 슬라이스 성적을 뽑았더니 `complains=1` 슬라이스가 표본 8건에 recall 1.000, FPR 1.000이었습니다. 즉 그 집단 전원을 양성으로 예측했습니다. 전체 재현율은 0.63이고 다른 슬라이스에서는 FPR이 0.1~0.2 수준입니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -28229,7 +28229,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이 절은 UCI Iranian Churn에서 `Status` 열을 입력에서 뺐습니다. 이 열은 정답인 `Churn`도 아니고 값도 정상적으로 채워져 있습니다. 그런데도 제외한 이유로 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -28274,7 +28274,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "모델 파일만 서버에 복사했는데 같은 고객의 확률이 노트북과 다르게 나왔습니다. 모델 bytes는 동일합니다. 이 절이 배포 단위를 파일 하나가 아니라 bundle로 잡는 이유로 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -28306,7 +28306,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "배포 다음 날 점수 분포의 PSI가 0.23으로 올라갔다면, 라벨이 아직 도착하지 않았더라도 모델의 재현율이 떨어졌다는 증거로 볼 수 있습니다.",
       "usage": [
         "lesson_quiz"
@@ -28328,7 +28328,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "loaded = model",
           "print(\"roundtrip_equal\", np.allclose(p_before, p_after, atol=0.1))"
         ],
-        "full_solution": "import pickle\nimport numpy as np\nfrom sklearn.ensemble import GradientBoostingClassifier\n\ntrain = np.r_[0:8, 12:20]\nserve = np.r_[8:12, 20:24]\nmodel = GradientBoostingClassifier(\n    n_estimators=12, learning_rate=0.1, max_depth=2, random_state=7\n).fit(X[train], y[train])\n\np_before = model.predict_proba(X[serve])[:, 1]\nloaded = pickle.loads(pickle.dumps(model, protocol=5))\np_after = loaded.predict_proba(X[serve])[:, 1]\n\nprint(\"roundtrip_equal\", np.array_equal(p_before, p_after))\nprint(\"serve_prob\", [f\"{v:.4f}\" for v in p_after])",
+        "full_solution": "import pickle\nimport numpy as np\nfrom sklearn.ensemble import GradientBoostingClassifier\n\ntrain = np.r_[0:8, 12:20]\nserve = np.r_[8:12, 20:24]\n# 학습 구간으로만 적합한 교육용 모델\nmodel = GradientBoostingClassifier(\n    n_estimators=12, learning_rate=0.1, max_depth=2, random_state=7\n).fit(X[train], y[train])\n\n# 직렬화 전후의 서빙 확률을 같은 입력에서 비교\np_before = model.predict_proba(X[serve])[:, 1]\nloaded = pickle.loads(pickle.dumps(model, protocol=5))\np_after = loaded.predict_proba(X[serve])[:, 1]\n\nprint(\"roundtrip_equal\", np.array_equal(p_before, p_after))\nprint(\"serve_prob\", [f\"{v:.4f}\" for v in p_after])",
         "slots": [
           {
             "answer": "train = np.r_[0:8, 12:20]\nserve = np.r_[8:12, 20:24]",
@@ -28356,7 +28356,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-gradient-boosting-gbdt-7-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "UCI 실제 24행으로 학습한 교육용 모델을 직렬화하기 전과 다시 불러온 뒤의 서빙 확률이 정확히 같은지 확인하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -28406,7 +28406,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-gradient-boosting-gbdt-7-005",
       "item_type": "ai_code_verification",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "서빙 요청이 manifest의 특징 순서와 정확히 같은지 검사하고, 라벨이 도착하기 전에 볼 수 있는 점수 분포 이동(PSI)만 계산하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
       "usage": [
         "lesson_quiz"
@@ -28451,7 +28451,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 고객 요청에 대해 노트북에서는 이탈 확률 0.78이 나오는데 서버에서는 0.41이 나옵니다. 모델 파일의 checksum은 노트북과 서버가 같고, 요청 스키마 검증은 통과했으며 오류 로그도 없습니다. 서버에는 보정기와 임곗값이 별도 파일로 올라가 있습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -28499,7 +28499,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 데이터에 $\\hat y = 0.06x + 10$과 $\\hat y = 0.18x + 10$ 두 예측 규칙을 세웠습니다. 이 절의 용어로 두 규칙의 관계를 가장 정확히 말한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -28545,7 +28545,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "시멘트가 $200$~$400\\ \\text{kg/m}^3$인 배합만 들어 있는 데이터로 $\\hat y = 0.12x + 8$을 얻었습니다. 절편 8을 보고서에 어떻게 적는 것이 맞을까요?",
       "usage": [
         "lesson_quiz"
@@ -28591,7 +28591,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "재령 $x$와 강도의 관계가 휘어 있어 $\\hat y = w_1x + w_2x^2 + b$로 바꿨습니다. 이 모델을 어떻게 봐야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -28631,7 +28631,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-linear-regression-1-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "고정한 계수와 절편으로 다섯 배합의 강도를 예측하는 셀입니다. 예측을 만드는 줄을 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -28681,7 +28681,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-linear-regression-1-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "세 특징으로 `LinearRegression`을 학습하고 계수를 이름과 짝지어 찍는 셀입니다. 빈칸 세 곳을 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -28726,7 +28726,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "학습 때는 `[cement, water, age]` 순서로 열을 넣었는데, 서빙 코드가 같은 세 값을 `[water, age, cement]` 순서로 보냈습니다. 배열 shape은 $(1,3)$ 그대로였고 예외도 나지 않았지만 예측이 52.4 MPa 대신 152.4 MPa로 나왔습니다. AI 코딩 도구에 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -28772,7 +28772,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "두 배합의 잔차가 각각 $+8$과 $-8$이어서 잔차의 합이 0이 되었습니다. 이 사실을 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -28817,7 +28817,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "상쇄를 막는 방법은 절댓값과 제곱 둘 다인데 최소제곱은 제곱을 고릅니다. 이 절이 든 이유로 맞는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -28850,7 +28850,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "\"같은 데이터에서 오차제곱합(SSE)을 가장 작게 만드는 계수는 평균제곱오차(MSE)도 가장 작게 만듭니다.\"",
       "usage": [
         "lesson_quiz"
@@ -28900,7 +28900,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-linear-regression-2-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "고정된 예측에서 잔차·제곱오차·MSE·RMSE를 순서대로 계산하는 셀입니다. 빈칸 세 곳을 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -28945,7 +28945,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-linear-regression-2-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "평균만 예측하는 기준선과 손으로 정한 시멘트 규칙을 같은 지표로 견주는 셀입니다. 빈칸 두 곳을 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -28990,7 +28990,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 10행에서 평균만 예측하는 기준선은 RMSE 15.618, 시멘트만 쓰는 손 규칙 $\\hat y = 10 + 0.12x$는 RMSE 17.847을 냈습니다. 입력을 쓴 규칙이 아무것도 배우지 않은 평균보다 나빴습니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -29035,7 +29035,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "갱신식 $\\theta \\leftarrow \\theta - \\eta\\nabla_\\theta J$를 코드로 옮기면서 `w -= lr * grad`를 `w += lr * grad`로 잘못 적었습니다. 무슨 일이 벌어질까요?",
       "usage": [
         "lesson_quiz"
@@ -29079,7 +29079,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "학습 로그가 `loss=42.1`, `loss=88.7`, `loss=1.2e5`, `loss=nan`으로 이어졌습니다. 가장 먼저 의심할 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -29124,7 +29124,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`LinearRegression().fit(X_train, y_train)`을 호출했습니다. 이 한 줄에 대해 맞는 설명은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -29174,7 +29174,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-linear-regression-3-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "표준화한 실제 행에서 경사하강 한 스텝을 따라가는 셀입니다. 빈칸 세 곳을 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -29224,7 +29224,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-linear-regression-3-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "실제 16행에서 분할·학습·평가를 순서대로 잇는 셀입니다. 빈칸 세 곳을 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -29269,7 +29269,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "표준화 없이 원단위 입력으로 직접 짠 경사하강 루프를 돌렸습니다. 학습률 0.2에서는 3스텝 만에 `loss=nan`이 나왔고, $10^{-7}$로 낮추니 `nan`은 사라졌지만 300스텝 동안 loss가 42.1에서 42.0으로만 움직였습니다. 입력에 결측이나 무한값이 없다는 것은 이미 확인했습니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -29315,7 +29315,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "age만 쓴 직선 모델의 잔차를 재령 구간으로 나눴더니 `<=7d` 평균 $-8.260$, `8-28d` 평균 $+4.837$, `29d+` 평균 $-0.224$였고, 24행 전체 평균 잔차는 $0.000000$이었습니다. 이 결과를 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -29360,7 +29360,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "잔차가 낮은 예측 구간에서 음수, 중간에서 양수, 높은 구간에서 다시 음수로 뒤집히는 U자 무늬를 그립니다. 이 신호에 맞는 판단은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -29404,7 +29404,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "잔차의 중심은 어느 구간에서도 0 근처인데, 낮은 적합값 구간보다 높은 적합값 구간에서 잔차의 세로 폭이 눈에 띄게 넓습니다. 이 상태에서 가장 먼저 위험해지는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -29449,7 +29449,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-linear-regression-4-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "age만 쓴 모델의 잔차를 재령 구간으로 잘라 편향과 MAE를 함께 보는 셀입니다. 빈칸 두 곳을 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -29499,7 +29499,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-linear-regression-4-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "직선과 $age^2$를 같은 교차검증으로 견주는 셀입니다. 빈칸 세 곳을 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -29544,7 +29544,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "age 직선과 $age^2$를 같은 4-fold로 비교했더니 fold별 RMSE가 직선 $[25.580,\\ 14.655,\\ 23.500,\\ 11.849]$, 2차 $[24.319,\\ 12.882,\\ 25.059,\\ 11.028]$이었습니다. 평균은 18.896 대 18.322로 2차가 낮지만 세 번째 fold에서는 2차가 더 나빴습니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -29589,7 +29589,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "계수표에 시멘트 $+0.12$가 찍혀 있습니다. 회의 보고서에 그대로 쓸 수 있는 문장은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -29633,7 +29633,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 모델·같은 데이터에서 원단위 계수의 절댓값 순위는 water > age > cement인데, 표준화 계수의 절댓값 순위는 water > cement > age였습니다. 이 사실이 말해 주는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -29678,7 +29678,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`binder = cement + slag + fly_ash`인 열을 추가했더니 네 열의 rank가 3이 되었습니다. binder에 $-0.01$~$0.01$의 아주 작은 값을 더하자 계수가 약 $\\pm1070$까지 벌어졌는데, 20행의 예측 차이는 최대 9.611 MPa였습니다. 무엇이 망가진 것일까요?",
       "usage": [
         "lesson_quiz"
@@ -29723,7 +29723,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-linear-regression-5-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 OLS를 원단위 입력과 표준화 입력으로 각각 학습해 두 계수를 나란히 놓는 셀입니다. 빈칸 두 곳을 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -29773,7 +29773,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-linear-regression-5-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "세 열의 정확한 합인 `binder`를 추가해 rank 결손과 계수 흔들림을 재는 셀입니다. 빈칸 세 곳을 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -29818,7 +29818,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "물(`water`) 계수가 도메인 상식과 반대로 $+$로 나왔고 표준오차가 계수 크기보다 큽니다. 모델 전체 $R^2$는 0.91로 나쁘지 않고, 특징 목록에는 `water`와 `water_binder_ratio`가 함께 들어 있습니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -29863,7 +29863,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 24행에서 train RMSE가 OLS 7.493, Ridge 7.635, Lasso 9.365, ElasticNet 10.037로 나왔습니다. 이 표를 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -29908,7 +29908,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "Lasso는 계수를 정확히 0으로 만들 수 있는데 Ridge는 보통 그러지 않습니다. 이 절이 든 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -29953,7 +29953,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 물리량을 미터로 적으면 계수가 2, 밀리미터로 적으면 계수가 0.002가 됩니다. 두 표현의 예측 기여분은 3.0 MPa로 같습니다. 이 특징을 표준화하지 않고 Lasso에 넣으면 무슨 일이 벌어질까요?",
       "usage": [
         "lesson_quiz"
@@ -29998,7 +29998,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-linear-regression-6-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 표준화 데이터에서 네 모델의 train RMSE와 계수 구조를 견주는 셀입니다. 빈칸 두 곳을 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -30042,7 +30042,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-linear-regression-6-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "alpha별로 검증 RMSE와 0이 아닌 계수 수를 함께 재는 셀입니다. 빈칸 두 곳을 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -30087,7 +30087,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "Lasso의 alpha를 0.1에서 5.0으로 올리자 0이 아닌 계수가 8→7→6→3개로 줄고, 4-fold 평균 RMSE는 10.963→11.749→12.820→15.625로 커졌습니다. 지워진 특징들은 모두 배합 명세에 이미 적혀 있어 따로 측정 비용이 들지 않습니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -30133,7 +30133,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`fetch_california_housing`은 코드 한 줄로 데이터를 받아 오고, 문서 페이지 아래에는 BSD 표시가 있습니다. 그런데 이 절은 California 행을 교재에 싣지 않고 UCI Concrete로 바꿨습니다. 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -30178,7 +30178,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "24행을 train 13행, calibration 5행, test 6행으로 나눈 뒤 calibration 절대 잔차의 80% 분위수로 구간 반폭 24.210 MPa를 정했습니다. 반폭을 calibration 대신 train 잔차에서 정하면 무엇이 문제가 될까요?",
       "usage": [
         "lesson_quiz"
@@ -30224,7 +30224,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "서빙 요청의 값들이 뒤섞였는데도 열 이름 8개가 그대로이고 shape도 $(1,8)$이라 schema 검사를 통과했습니다. 승인된 요청은 52.437 MPa를 내는데 이 요청은 146.751 MPa를 냈고 예외는 하나도 나지 않았습니다. 이 사고를 막는 장치는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -30274,7 +30274,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-linear-regression-7-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "24행을 세 역할로 나누고 점 예측에 오차 폭을 붙이는 셀입니다. 빈칸 세 곳을 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -30319,7 +30319,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-linear-regression-7-005",
       "item_type": "ai_code_verification",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이름과 순서가 고정된 요청 한 건을 예측하고 승인 fixture로 대조하는 셀입니다. 빈칸 두 곳을 채워 주세요.",
       "usage": [
         "lesson_quiz"
@@ -30364,7 +30364,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "배포 뒤 대시보드에서 범위 위반율이 2%에서 11%로 오르고, 예측 분포의 중앙값이 42 MPa에서 55 MPa로 옮겨 갔습니다. 강도 시험 라벨은 재령이 길어 아직 도착하지 않았습니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -30411,7 +30411,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "확률 $p$를 그대로 두지 않고 먼저 odds로, 다시 log-odds로 옮긴 뒤에야 가중합 $w^{\\top}x+b$와 등호로 묶었습니다. 이 두 번의 변환이 필요했던 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -30457,7 +30457,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "결제 검토 모델에서 `낯선 지역 여부`의 계수가 $1.2$로 나왔습니다. 이 값을 보고서에 옮겨 적을 때 안전한 문장은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -30490,7 +30490,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "scikit-learn `LogisticRegression`의 `C`를 키우면 규제가 강해져 계수가 0 쪽으로 눌리고 확률 곡선이 완만해집니다.",
       "usage": [
         "lesson_quiz"
@@ -30511,7 +30511,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "probabilities = np.clip(scores, 0.0, 1.0)",
           "odds = np.log(scores)"
         ],
-        "full_solution": "import numpy as np\n\nscores = np.array([-4.0, -1.0, 0.0, 1.0, 4.0])\nodds = np.exp(scores)\nprobabilities = 1.0 / (1.0 + np.exp(-scores))\n\nfor z, o, p in zip(scores, odds, probabilities):\n    print(f\"z={z:+.1f} odds={o:.3f} p={p:.3f}\")",
+        "full_solution": "import numpy as np\n\n# 선형 점수 다섯 개 — log-odds 눈금\nscores = np.array([-4.0, -1.0, 0.0, 1.0, 4.0])\nodds = np.exp(scores)\nprobabilities = 1.0 / (1.0 + np.exp(-scores))\n\n# 같은 점수를 odds와 확률 두 눈금으로 나란히 확인\nfor z, o, p in zip(scores, odds, probabilities):\n    print(f\"z={z:+.1f} odds={o:.3f} p={p:.3f}\")",
         "slots": [
           {
             "answer": "odds = np.exp(scores)",
@@ -30535,7 +30535,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-logistic-regression-1-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "선형 점수 다섯 개를 odds와 양성 확률로 옮기는 코드입니다. 빈칸 두 곳에 알맞은 줄을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -30556,7 +30556,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "positive_index = 1",
           "probabilities = model.predict(probe)"
         ],
-        "full_solution": "import numpy as np\nfrom sklearn.linear_model import LogisticRegression\n\nX = np.array([[-2.0], [-1.0], [0.0], [1.0], [2.0], [3.0]])\ny = np.array([0, 0, 0, 1, 1, 1])\nmodel = LogisticRegression(C=1.0, solver=\"lbfgs\", random_state=0).fit(X, y)\n\nprobe = np.array([[-1.0], [0.0], [1.0], [2.0]])\npositive_index = int(np.where(model.classes_ == 1)[0][0])\nprobabilities = model.predict_proba(probe)[:, positive_index]\n\nprint(\"classes:\", model.classes_.tolist())",
+        "full_solution": "import numpy as np\nfrom sklearn.linear_model import LogisticRegression\n\n# 학습용 fixture — 라벨은 0/1\nX = np.array([[-2.0], [-1.0], [0.0], [1.0], [2.0], [3.0]])\ny = np.array([0, 0, 0, 1, 1, 1])\nmodel = LogisticRegression(C=1.0, solver=\"lbfgs\", random_state=0).fit(X, y)\n\n# 배치로 내보낼 대상 행 — 여기서 양성 확률 한 열만 뽑음\nprobe = np.array([[-1.0], [0.0], [1.0], [2.0]])\npositive_index = int(np.where(model.classes_ == 1)[0][0])\nprobabilities = model.predict_proba(probe)[:, positive_index]\n\n# 열 위치의 근거가 되는 클래스 목록을 함께 남김\nprint(\"classes:\", model.classes_.tolist())",
         "slots": [
           {
             "answer": "positive_index = int(np.where(model.classes_ == 1)[0][0])",
@@ -30580,7 +30580,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-logistic-regression-1-005",
       "item_type": "ai_code_verification",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "학습한 모델에서 **양성 확률 한 열**만 안전하게 뽑아 배치 CSV로 내보내려 합니다. 빈칸 두 곳에 알맞은 줄을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -30625,7 +30625,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이탈 예측 배치를 내보냈습니다. label은 `\"churn\"`과 `\"stay\"` 두 문자열이고, 코드는 `predict_proba(...)[:, 1]`을 `이탈확률` 열로 저장합니다. 실행은 오류 없이 끝났고 값은 전부 0과 1 사이입니다. 그런데 CRM 팀이 \"이탈확률 상위 100명이 오히려 최근 6개월 이용이 가장 활발한 고객\"이라고 알려 왔습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -30670,7 +30670,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "정답이 1인 행에 한 모델은 $0.51$을, 다른 모델은 $0.99$를 주었습니다. 다른 행에서는 한 모델이 $0.49$를, 다른 모델이 $0.01$을 주었습니다. \"틀린 개수 세기\"라는 자를 학습에 쓸 수 없는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -30715,7 +30715,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "3,000행짜리 학습 데이터에서 행별 cross-entropy를 정렬했더니, 상위 12행이 전체 손실의 대부분을 차지했습니다. 이 12행을 보고 가장 먼저 해야 할 일은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -30748,7 +30748,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "두 모델 중 평균 log-loss가 더 낮은 쪽을 고르면, 그 모델을 실제로 운영했을 때의 업무 비용도 더 낮습니다.",
       "usage": [
         "lesson_quiz"
@@ -30768,7 +30768,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "sample_losses = 1.0 - correct_probabilities",
           "sample_losses = -np.log(1.0 - correct_probabilities)"
         ],
-        "full_solution": "import numpy as np\n\ncorrect_probabilities = np.array([0.9, 0.6, 0.6, 0.9])\nsample_losses = -np.log(correct_probabilities)\n\nprint(\"sample losses:\", [round(float(value), 3) for value in sample_losses])\nprint(f\"mean log-loss={sample_losses.mean():.3f}\")",
+        "full_solution": "import numpy as np\n\n# 각 행이 정답 클래스에 준 확률\ncorrect_probabilities = np.array([0.9, 0.6, 0.6, 0.9])\nsample_losses = -np.log(correct_probabilities)\n\n# 행별 손실과, 학습이 실제로 줄이는 그 평균\nprint(\"sample losses:\", [round(float(value), 3) for value in sample_losses])\nprint(f\"mean log-loss={sample_losses.mean():.3f}\")",
         "slots": [
           {
             "answer": "sample_losses = -np.log(correct_probabilities)",
@@ -30787,7 +30787,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-logistic-regression-2-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "네 건의 예측에서 **정답 클래스에 준 확률**만 뽑아 둔 배열로 행별 손실과 평균 log-loss를 계산합니다. 빈칸에 알맞은 줄을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -30807,7 +30807,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "losses = np.logaddexp(0.0, logits) + labels * logits",
           "losses = -np.log(np.clip(1.0 / (1.0 + np.exp(-logits)), 1e-15, 1.0))"
         ],
-        "full_solution": "import numpy as np\n\nlogits = np.array([4.0, -4.0, 4.0, -4.0])\nlabels = np.array([1.0, 1.0, 0.0, 0.0])\nlosses = np.logaddexp(0.0, logits) - labels * logits\n\nfor z, y, loss in zip(logits, labels.astype(int), losses):\n    print(f\"z={z:+.1f} y={y} loss={loss:.3f}\")\nprint(f\"mean={losses.mean():.3f}\")",
+        "full_solution": "import numpy as np\n\n# 확률로 바꾸기 전의 원 점수와 정답\nlogits = np.array([4.0, -4.0, 4.0, -4.0])\nlabels = np.array([1.0, 1.0, 0.0, 0.0])\nlosses = np.logaddexp(0.0, logits) - labels * logits\n\n# 극단 점수에서도 무한대가 나오지 않는지 확인\nfor z, y, loss in zip(logits, labels.astype(int), losses):\n    print(f\"z={z:+.1f} y={y} loss={loss:.3f}\")\nprint(f\"mean={losses.mean():.3f}\")",
         "slots": [
           {
             "answer": "losses = np.logaddexp(0.0, logits) - labels * logits",
@@ -30827,7 +30827,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-logistic-regression-2-005",
       "item_type": "ai_code_verification",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "점수(logit)가 $\\pm1000$까지 나오는 모델에서도 손실이 무한대가 되지 않도록, 확률을 거치지 않고 logit에서 바로 이진 손실을 계산하려 합니다. 빈칸에 알맞은 줄을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -30872,7 +30872,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "장비 이상 예측 모델의 평균 log-loss가 지난 배치 0.31에서 이번 배치 1.64로 뛰었습니다. 확인해 보니 3,000행 중 12행이 전체 손실의 약 70%를 차지하고, 그 12행은 모두 정답이 1인데 모델이 0.01 미만을 준 행이었습니다. 데이터 수집 코드와 모델은 바뀌지 않았습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -30917,7 +30917,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "확률은 분명히 S자 곡선인데 로지스틱 회귀의 결정 경계는 직선입니다. 그 이유로 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -30963,7 +30963,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "두 입력이 서로 다를 때만 1인 XOR 네 점에 로지스틱 회귀를 학습시켰더니 정확도가 0.50에서 더 올라가지 않았습니다. 규제를 거의 풀고(`C=100`) 반복 횟수를 열 배로 늘려도 같았습니다. 이 실패를 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -30996,7 +30996,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "나이 25~60세 데이터로만 학습한 모델에 82세인 사람이 들어오면, 모델은 본 적 없는 영역이므로 확률을 0.5 근처의 조심스러운 값으로 냅니다.",
       "usage": [
         "lesson_quiz"
@@ -31018,7 +31018,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    probability = 1.0 / (1.0 + np.exp(score))",
           "    score = float(np.dot(w, coordinates))"
         ],
-        "full_solution": "import numpy as np\n\npoints = {\"A\": (-1.0, 1.0), \"B\": (0.0, 0.0), \"C\": (1.0, 0.0), \"D\": (0.0, 1.0)}\nw = np.array([1.0, -1.0])\nb = 0.2\n\nfor name, coordinates in points.items():\n    score = float(np.dot(w, coordinates) + b)\n    probability = 1.0 / (1.0 + np.exp(-score))\n    prediction = int(probability >= 0.5)\n    print(f\"{name}: score={score:+.1f} p={probability:.3f} class={prediction}\")",
+        "full_solution": "import numpy as np\n\n# 네 점과 고정된 계수·절편\npoints = {\"A\": (-1.0, 1.0), \"B\": (0.0, 0.0), \"C\": (1.0, 0.0), \"D\": (0.0, 1.0)}\nw = np.array([1.0, -1.0])\nb = 0.2\n\n# 점마다 선형 점수 → 확률 → 판정 순서로 출력\nfor name, coordinates in points.items():\n    score = float(np.dot(w, coordinates) + b)\n    probability = 1.0 / (1.0 + np.exp(-score))\n    prediction = int(probability >= 0.5)\n    print(f\"{name}: score={score:+.1f} p={probability:.3f} class={prediction}\")",
         "slots": [
           {
             "answer": "    score = float(np.dot(w, coordinates) + b)",
@@ -31046,7 +31046,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-logistic-regression-3-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "계수 $w=(1,-1)$·절편 $b=0.2$인 모델에서 네 점의 선형 점수·확률·판정을 함께 출력합니다. 빈칸 세 곳에 알맞은 줄을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -31067,7 +31067,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "expanded = LogisticRegression(C=100.0, solver=\"lbfgs\", random_state=0).fit(X, y)",
           "X_interaction = np.column_stack([X, X])"
         ],
-        "full_solution": "import numpy as np\nfrom sklearn.linear_model import LogisticRegression\n\nX = np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]])\ny = np.array([0, 1, 1, 0])\n\nlinear = LogisticRegression(C=100.0, solver=\"lbfgs\", random_state=0).fit(X, y)\nX_interaction = np.column_stack([X, X[:, 0] * X[:, 1]])\nexpanded = LogisticRegression(C=100.0, solver=\"lbfgs\", random_state=0).fit(X_interaction, y)\n\nprint(\"linear prediction:\", linear.predict(X).tolist())\nprint(\"with interaction:\", expanded.predict(X_interaction).tolist())",
+        "full_solution": "import numpy as np\nfrom sklearn.linear_model import LogisticRegression\n\n# XOR — 두 축만으로는 직선 하나로 가를 수 없는 배치\nX = np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]])\ny = np.array([0, 1, 1, 0])\n\n# 원래 두 축 그대로 학습한 기준선\nlinear = LogisticRegression(C=100.0, solver=\"lbfgs\", random_state=0).fit(X, y)\nX_interaction = np.column_stack([X, X[:, 0] * X[:, 1]])\nexpanded = LogisticRegression(C=100.0, solver=\"lbfgs\", random_state=0).fit(X_interaction, y)\n\n# 축을 늘리기 전후의 판정 비교\nprint(\"linear prediction:\", linear.predict(X).tolist())\nprint(\"with interaction:\", expanded.predict(X_interaction).tolist())",
         "slots": [
           {
             "answer": "X_interaction = np.column_stack([X, X[:, 0] * X[:, 1]])",
@@ -31090,7 +31090,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-logistic-regression-3-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "모델은 그대로 두고 축을 하나 더 만들어 XOR을 확장 공간에서 선형으로 가르려 합니다. 빈칸 두 곳에 알맞은 줄을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -31135,7 +31135,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "결제 검토 모델의 전체 정확도가 0.86입니다. 오답을 산점도에 찍어 보니 무작위로 흩어져 있지 않고 `국내·고액` 구역과 `해외·소액` 구역 두 곳에만 몰려 있습니다. 결측·단위·누수는 이미 점검해 문제가 없었습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -31180,7 +31180,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "threshold 0.5는 무엇을 가정한 값일까요?",
       "usage": [
         "lesson_quiz"
@@ -31226,7 +31226,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "100건 중 실제 문제가 20건인 검토 업무에서, 모델이 30건을 지목했고 그중 15건이 실제 문제였습니다. positive를 `검토 필요`로 두면 precision 0.50·recall 0.75입니다. **모델도 데이터도 예측도 바꾸지 않고** positive의 정의만 `정상`으로 뒤집으면 무엇이 달라질까요?",
       "usage": [
         "lesson_quiz"
@@ -31259,7 +31259,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "threshold를 낮추면 recall은 절대 내려가지 않고, precision은 반드시 함께 내려갑니다.",
       "usage": [
         "lesson_quiz"
@@ -31281,7 +31281,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    recall = tp / (tp + fp)",
           "    prediction = (probability >= 0.5).astype(int)"
         ],
-        "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\ny_true = np.array([1, 0, 1, 0, 1, 0, 1, 0])\nprobability = np.array([0.90, 0.80, 0.70, 0.60, 0.55, 0.40, 0.20, 0.10])\n\nfor threshold in (0.30, 0.50, 0.70):\n    prediction = (probability >= threshold).astype(int)\n    tn, fp, fn, tp = confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()\n    precision = tp / (tp + fp)\n    recall = tp / (tp + fn)\n    print(f\"t={threshold:.2f} TN={tn} FP={fp} FN={fn} TP={tp} precision={precision:.2f} recall={recall:.2f}\")",
+        "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\n# 정답과, 모델이 이미 낸 확률 — 재학습은 없음\ny_true = np.array([1, 0, 1, 0, 1, 0, 1, 0])\nprobability = np.array([0.90, 0.80, 0.70, 0.60, 0.55, 0.40, 0.20, 0.10])\n\n# 문턱만 바꿔 가며 네 칸과 두 지표를 다시 셈\nfor threshold in (0.30, 0.50, 0.70):\n    prediction = (probability >= threshold).astype(int)\n    tn, fp, fn, tp = confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()\n    precision = tp / (tp + fp)\n    recall = tp / (tp + fn)\n    print(f\"t={threshold:.2f} TN={tn} FP={fp} FN={fn} TP={tp} precision={precision:.2f} recall={recall:.2f}\")",
         "slots": [
           {
             "answer": "    prediction = (probability >= threshold).astype(int)",
@@ -31309,7 +31309,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-logistic-regression-4-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "모델이 이미 낸 확률 여덟 건에 문턱만 바꿔 가며 네 칸과 precision·recall을 계산합니다. 모델은 한 번도 다시 학습하지 않습니다. 빈칸 세 곳에 알맞은 줄을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -31330,7 +31330,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    costs[threshold] = int(fp * false_negative_cost + fn * false_positive_cost)",
           "best_threshold = min(costs, key=costs.get)"
         ],
-        "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\ny_true = np.array([1, 0, 1, 0, 1, 0, 1, 0])\nprobability = np.array([0.90, 0.80, 0.70, 0.60, 0.55, 0.40, 0.20, 0.10])\nfalse_positive_cost = 2\nfalse_negative_cost = 8\ncosts = {}\n\nfor threshold in (0.30, 0.50, 0.70):\n    prediction = (probability >= threshold).astype(int)\n    _, fp, fn, _ = confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()\n    costs[threshold] = int(fp * false_positive_cost + fn * false_negative_cost)\n\nbest_threshold = min(costs, key=lambda value: (costs[value], value))\nprint(\"costs:\", costs)\nprint(f\"selected threshold={best_threshold:.2f} cost={costs[best_threshold]}\")",
+        "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\ny_true = np.array([1, 0, 1, 0, 1, 0, 1, 0])\nprobability = np.array([0.90, 0.80, 0.70, 0.60, 0.55, 0.40, 0.20, 0.10])\n# 놓침이 헛걸음보다 네 배 비싼 업무 단가\nfalse_positive_cost = 2\nfalse_negative_cost = 8\ncosts = {}\n\n# 후보 문턱마다 오류 종류를 따로 세어 총비용 산출\nfor threshold in (0.30, 0.50, 0.70):\n    prediction = (probability >= threshold).astype(int)\n    _, fp, fn, _ = confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()\n    costs[threshold] = int(fp * false_positive_cost + fn * false_negative_cost)\n\nbest_threshold = min(costs, key=lambda value: (costs[value], value))\n# 후보별 비용과 최종 선택 결과 출력\nprint(\"costs:\", costs)\nprint(f\"selected threshold={best_threshold:.2f} cost={costs[best_threshold]}\")",
         "slots": [
           {
             "answer": "    costs[threshold] = int(fp * false_positive_cost + fn * false_negative_cost)",
@@ -31353,7 +31353,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-logistic-regression-4-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "놓침 한 건이 헛걸음 한 건보다 네 배 비싼 업무에서 후보 문턱별 총비용을 계산하고, 동률이면 낮은 문턱을 고른다는 규칙까지 코드에 적어 둡니다. 빈칸 두 곳에 알맞은 줄을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -31398,7 +31398,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "validation에서 문턱별 총비용 곡선을 그렸더니 $t=0.15$에서 최저(520만 원)였습니다. 그런데 그 문턱은 하루 305건을 검토하라고 요구하고, 검토팀 처리 용량은 하루 150건입니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -31443,7 +31443,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "부정 결제 검토 모델을 배포한 뒤, 지난달 구간의 precision을 처음 계산했을 때는 0.71이었는데 이번 달에 **같은 구간**을 다시 계산하니 0.58이었습니다. 모델도 threshold도 배포 이후 한 번도 바뀌지 않았고, 이 업무의 정답은 이의 제기나 조사가 끝나야 확정되며 3일에서 60일이 걸립니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -31488,7 +31488,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "거래 10,000건 중 사기가 100건인 데이터에서 모델이 accuracy 0.99를 받았는데, 예측을 열어 보니 모든 행이 \"정상\"이었습니다. 이 문제의 정체는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -31533,7 +31533,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`class_weight=\"balanced\"`가 계산하는 값 $w_c=\\dfrac{N}{K\\,N_c}$는 무엇을 맞추는 값일까요?",
       "usage": [
         "lesson_quiz"
@@ -31566,7 +31566,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "놓침이 헛걸음보다 8배 비싸다는 사실을 알아냈다면, class weight와 threshold 두 곳에 모두 반영해야 정확합니다.",
       "usage": [
         "lesson_quiz"
@@ -31587,7 +31587,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "weights = np.array([1.0, 8.0])",
           "print(f\"weight ratio positive/negative={weights[1] - weights[0]:.1f}\")"
         ],
-        "full_solution": "import numpy as np\nfrom sklearn.utils.class_weight import compute_class_weight\n\ny = np.array([0, 0, 0, 0, 0, 0, 0, 0, 1, 1])\nclasses = np.array([0, 1])\nweights = compute_class_weight(class_weight=\"balanced\", classes=classes, y=y)\n\nfor label, weight in zip(classes, weights):\n    print(f\"class={label} count={(y == label).sum()} weight={weight:.3f}\")\nprint(f\"weight ratio positive/negative={weights[1] / weights[0]:.1f}\")",
+        "full_solution": "import numpy as np\nfrom sklearn.utils.class_weight import compute_class_weight\n\n# 열 건 중 양성 두 건인 불균형 fixture\ny = np.array([0, 0, 0, 0, 0, 0, 0, 0, 1, 1])\nclasses = np.array([0, 1])\nweights = compute_class_weight(class_weight=\"balanced\", classes=classes, y=y)\n\n# 클래스별 개수와 가중치, 그리고 두 값의 지분 배수\nfor label, weight in zip(classes, weights):\n    print(f\"class={label} count={(y == label).sum()} weight={weight:.3f}\")\nprint(f\"weight ratio positive/negative={weights[1] / weights[0]:.1f}\")",
         "slots": [
           {
             "answer": "weights = compute_class_weight(class_weight=\"balanced\", classes=classes, y=y)",
@@ -31610,7 +31610,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-logistic-regression-5-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "열 건 중 양성이 두 건인 fixture에서 빈도 기반 가중치를 계산하고, 양성 한 행이 손실에서 갖는 지분 배수를 출력합니다. 빈칸 두 곳에 알맞은 줄을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -31632,7 +31632,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    cost = (fn + fp) * miss_cost",
           "    fp = int(((y_true == 1) & (prediction == 1)).sum())"
         ],
-        "full_solution": "import numpy as np\n\ny_true = np.array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0])\nmiss_cost = 8\nfalse_alarm_cost = 1\n\ndef report(name, prediction):\n    accuracy = (prediction == y_true).mean()\n    fn = int(((y_true == 1) & (prediction == 0)).sum())\n    fp = int(((y_true == 0) & (prediction == 1)).sum())\n    cost = fn * miss_cost + fp * false_alarm_cost\n    print(f\"{name}: accuracy={accuracy:.3f} FN={fn} FP={fp} cost={cost}\")\n\nreport(\"all_negative\", np.zeros_like(y_true))\nreport(\"candidate\", np.array([1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]))",
+        "full_solution": "import numpy as np\n\n# 열두 건 중 양성 두 건, 놓침 8 · 헛걸음 1의 업무 단가\ny_true = np.array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0])\nmiss_cost = 8\nfalse_alarm_cost = 1\n\n# 한 정책의 accuracy와 오류 종류별 건수·비용을 함께 출력\ndef report(name, prediction):\n    accuracy = (prediction == y_true).mean()\n    fn = int(((y_true == 1) & (prediction == 0)).sum())\n    fp = int(((y_true == 0) & (prediction == 1)).sum())\n    cost = fn * miss_cost + fp * false_alarm_cost\n    print(f\"{name}: accuracy={accuracy:.3f} FN={fn} FP={fp} cost={cost}\")\n\n# 모두 음성 정책과 후보 정책 비교\nreport(\"all_negative\", np.zeros_like(y_true))\nreport(\"candidate\", np.array([1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]))",
         "slots": [
           {
             "answer": "    fn = int(((y_true == 1) & (prediction == 0)).sum())",
@@ -31660,7 +31660,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-logistic-regression-5-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "열두 건 중 양성이 두 건인 데이터에서 \"모두 음성\" 정책과 후보 정책의 accuracy와 업무 비용을 함께 출력합니다. 빈칸 세 곳에 알맞은 줄을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -31705,7 +31705,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "배포 3개월 뒤 검토 대기열이 하루 120건에서 350건으로 늘었습니다. 모델과 threshold는 배포 이후 바뀌지 않았고, 예측 확률 분포를 보니 상위 꼬리가 두꺼워졌습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -31749,7 +31749,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "\"이 모델의 확률이 보정되어 있다\"는 말은 정확히 무엇을 뜻할까요?",
       "usage": [
         "lesson_quiz"
@@ -31794,7 +31794,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "별도 데이터에서 sigmoid 보정기를 학습해 적용했더니 Brier score는 내려갔는데 ROC-AUC는 소수점 아래까지 그대로였습니다. 이 결과를 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -31827,7 +31827,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "양성이 2%인 데이터에서 모델의 Brier score가 0.0190으로 나왔습니다. 값이 0에 가까우므로 이 모델의 확률은 믿을 만합니다.",
       "usage": [
         "lesson_quiz"
@@ -31848,7 +31848,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    loss = -np.log(probability).mean()",
           "    brier = np.abs(probability - y_true).mean()"
         ],
-        "full_solution": "import numpy as np\nfrom sklearn.metrics import brier_score_loss, log_loss\n\ny_true = np.array([1, 0, 1, 0, 1, 0, 1, 0])\nprobability_a = np.array([0.70, 0.30, 0.70, 0.30, 0.70, 0.30, 0.70, 0.30])\nprobability_b = np.array([0.99, 0.01, 0.51, 0.49, 0.51, 0.49, 0.51, 0.49])\n\nfor name, probability in ((\"A\", probability_a), (\"B\", probability_b)):\n    accuracy = ((probability >= 0.5).astype(int) == y_true).mean()\n    brier = brier_score_loss(y_true, probability)\n    loss = log_loss(y_true, probability)\n    print(f\"{name}: accuracy={accuracy:.2f} brier={brier:.4f} log_loss={loss:.4f}\")",
+        "full_solution": "import numpy as np\nfrom sklearn.metrics import brier_score_loss, log_loss\n\n# 판정도 순위도 완전히 같은 두 확률 배열\ny_true = np.array([1, 0, 1, 0, 1, 0, 1, 0])\nprobability_a = np.array([0.70, 0.30, 0.70, 0.30, 0.70, 0.30, 0.70, 0.30])\nprobability_b = np.array([0.99, 0.01, 0.51, 0.49, 0.51, 0.49, 0.51, 0.49])\n\n# accuracy로는 구별되지 않는 차이를 확률 품질 지표로 확인\nfor name, probability in ((\"A\", probability_a), (\"B\", probability_b)):\n    accuracy = ((probability >= 0.5).astype(int) == y_true).mean()\n    brier = brier_score_loss(y_true, probability)\n    loss = log_loss(y_true, probability)\n    print(f\"{name}: accuracy={accuracy:.2f} brier={brier:.4f} log_loss={loss:.4f}\")",
         "slots": [
           {
             "answer": "    brier = brier_score_loss(y_true, probability)",
@@ -31871,7 +31871,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-logistic-regression-6-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "판정도 순위도 완전히 같은 두 확률 배열을 Brier score와 log-loss로 비교합니다. 빈칸 두 곳에 알맞은 줄을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -31892,7 +31892,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    mean_probability = probability.mean()",
           "    observed_rate = y_true.mean()"
         ],
-        "full_solution": "import numpy as np\n\nprobability = np.array([0.10, 0.20, 0.30, 0.40, 0.60, 0.70, 0.80, 0.90])\ny_true = np.array([0, 0, 1, 0, 1, 1, 1, 1])\nbins = {\"low\": probability < 0.5, \"high\": probability >= 0.5}\n\nfor name, mask in bins.items():\n    mean_probability = probability[mask].mean()\n    observed_rate = y_true[mask].mean()\n    print(f\"{name}: n={mask.sum()} mean_p={mean_probability:.2f} observed={observed_rate:.2f}\")",
+        "full_solution": "import numpy as np\n\n# 확률과 실제 결과, 그리고 두 구간 mask\nprobability = np.array([0.10, 0.20, 0.30, 0.40, 0.60, 0.70, 0.80, 0.90])\ny_true = np.array([0, 0, 1, 0, 1, 1, 1, 1])\nbins = {\"low\": probability < 0.5, \"high\": probability >= 0.5}\n\n# reliability diagram의 점 하나 — 가로 좌표·세로 좌표·표본 수\nfor name, mask in bins.items():\n    mean_probability = probability[mask].mean()\n    observed_rate = y_true[mask].mean()\n    print(f\"{name}: n={mask.sum()} mean_p={mean_probability:.2f} observed={observed_rate:.2f}\")",
         "slots": [
           {
             "answer": "    mean_probability = probability[mask].mean()",
@@ -31916,7 +31916,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-logistic-regression-6-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "확률을 두 구간으로 나눠 reliability diagram의 점 하나가 어떤 재료로 만들어지는지 계산합니다. 빈칸 두 곳에 알맞은 줄을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -31961,7 +31961,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "reliability 곡선이 대각선에 거의 완벽히 붙었고 Brier가 0.06으로 좋습니다. 그런데 그 곡선을 그린 행이 모델 계수를 학습할 때 쓴 **train 분할 그대로**라는 것을 확인했습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -32006,7 +32006,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "test 60행에서 전체 FPR이 0.304였습니다. 모델도 문턱(0.20)도 예측도 바꾸지 않고 sex로 나눠 다시 세었더니 한쪽은 0.150, 다른 쪽은 0.423이었습니다. 이 표를 본 다음 가장 먼저 해야 할 일은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -32051,7 +32051,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "공정성을 위해 `sex`를 모델 특징에서 뺐는데도 sex별 오류율 차이가 그대로 남았습니다. 이유로 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -32083,7 +32083,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "집단 간 실제 양성 비율(base rate)이 서로 다르더라도, 선정 비율 동등·오류율 균형·보정 세 지표를 동시에 만족시킬 수 있습니다.",
       "usage": [
         "lesson_quiz"
@@ -32105,7 +32105,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    candidates.append((fn + fp, -tp, float(threshold)))",
           "test_prediction = (calibrated_test_probability >= 0.5).astype(int)"
         ],
-        "full_solution": "candidates = []\nfor threshold in np.arange(0.15, 0.71, 0.05):\n    prediction = (threshold_probability >= threshold).astype(int)\n    tn, fp, fn, tp = confusion_matrix(threshold_set[\"label\"], prediction, labels=[0, 1]).ravel()\n    candidates.append((5 * fn + fp, -tp, float(threshold)))\n\n_, _, threshold = min(candidates)\ntest_prediction = (calibrated_test_probability >= threshold).astype(int)",
+        "full_solution": "# 문턱 후보를 훑으며 비용을 모으는 구간 — threshold_set 70행에서만\ncandidates = []\nfor threshold in np.arange(0.15, 0.71, 0.05):\n    prediction = (threshold_probability >= threshold).astype(int)\n    tn, fp, fn, tp = confusion_matrix(threshold_set[\"label\"], prediction, labels=[0, 1]).ravel()\n    candidates.append((5 * fn + fp, -tp, float(threshold)))\n\n# 비용 최소, 동률이면 정해 둔 규칙으로 하나 확정\n_, _, threshold = min(candidates)\ntest_prediction = (calibrated_test_probability >= threshold).astype(int)",
         "slots": [
           {
             "answer": "    prediction = (threshold_probability >= threshold).astype(int)",
@@ -32133,7 +32133,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-logistic-regression-7-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "네 역할로 나눈 분할 중 `threshold_set` 70행에서만 운영 문턱을 고릅니다. 놓침을 헛걸음보다 5배 비싸게 두었고, 비용이 같으면 TP가 많은 쪽을 고릅니다. 빈칸 세 곳에 알맞은 줄을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -32155,7 +32155,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "        tpr = f\"{tp / (tp + fn):.3f}\"",
           "        fpr = \"NA\" if fp + tn == 0 else f\"{fp / (fp + fn):.3f}\""
         ],
-        "full_solution": "from sklearn.metrics import confusion_matrix\n\nfor field in [\"sex\", \"race\"]:\n    for group_name, rows in audit.groupby(field, sort=True):\n        tn, fp, fn, tp = confusion_matrix(rows[\"label\"], rows[\"prediction\"], labels=[0, 1]).ravel()\n        tpr = \"NA\" if tp + fn == 0 else f\"{tp / (tp + fn):.3f}\"\n        fpr = \"NA\" if fp + tn == 0 else f\"{fp / (fp + tn):.3f}\"\n        print(f\"{field}={group_name}: n={len(rows)} positives={int(rows['label'].sum())} \"\n              f\"TN={tn} FP={fp} FN={fn} TP={tp} TPR={tpr} FPR={fpr}\")",
+        "full_solution": "from sklearn.metrics import confusion_matrix\n\n# 두 속성으로 각각 나눠 집단별 네 칸을 확인\nfor field in [\"sex\", \"race\"]:\n    for group_name, rows in audit.groupby(field, sort=True):\n        tn, fp, fn, tp = confusion_matrix(rows[\"label\"], rows[\"prediction\"], labels=[0, 1]).ravel()\n        tpr = \"NA\" if tp + fn == 0 else f\"{tp / (tp + fn):.3f}\"\n        fpr = \"NA\" if fp + tn == 0 else f\"{fp / (fp + tn):.3f}\"\n        # 지표 옆에 표본 수와 실제 양성 수를 반드시 함께 표기\n        print(f\"{field}={group_name}: n={len(rows)} positives={int(rows['label'].sum())} \"\n              f\"TN={tn} FP={fp} FN={fn} TP={tp} TPR={tpr} FPR={fpr}\")",
         "slots": [
           {
             "answer": "        tn, fp, fn, tp = confusion_matrix(rows[\"label\"], rows[\"prediction\"], labels=[0, 1]).ravel()",
@@ -32183,7 +32183,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-logistic-regression-7-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "test 60행을 sex·race별로 나눠 네 칸과 TPR·FPR을 감사합니다. 어떤 집단은 $n=2$이고 실제 양성이 0건이라 TPR을 계산할 수 없습니다. 빈칸 세 곳에 알맞은 줄을 배치해 주세요.",
       "usage": [
         "lesson_quiz"
@@ -32228,7 +32228,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "slice 감사 표가 이렇게 나왔습니다 — `race=Amer-Indian-Eskimo: n=2 positives=0 TN=1 FP=1 FN=0 TP=0 TPR=NA FPR=0.500`. 회의에서 \"이 집단의 FPR이 가장 높으니 여기부터 고치자\"는 말이 나왔습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -32277,7 +32277,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "과일을 `무게`(100~300 사이)와 `당도`(5~20 사이) 두 열로 적어 두었습니다. 새 과일과 후보 A는 무게가 20g 다르고 당도는 같으며, 후보 B는 무게가 같고 당도가 4 다릅니다. 원 단위 그대로 유클리드 거리를 재면 A는 20, B는 4가 되어 **B가 더 가깝다**고 판정됩니다. 이 판정에 대해 옳은 설명은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -32324,7 +32324,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "질의점에서 가까운 순서대로 늘어선 이웃 아홉 개의 라벨이 `M M B B B B B M B`입니다. $k=3$이면 M 2표 대 B 1표로 **M**이고, $k=5$이면 M 2표 대 B 3표로 **B**가 됩니다. 같은 점의 예측이 뒤집힌 이 상황을 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -32357,7 +32357,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`weights='distance'`는 이웃 한 표의 무게를 거리의 역수 $1/d$로 줍니다. 이때 같은 대상이 두 번 기록되어 질의와 거리가 정확히 0인 이웃이 있어도, 그 한 표의 영향력은 다른 표들과 비슷한 수준으로 유지됩니다.",
       "usage": [
         "lesson_quiz"
@@ -32407,7 +32407,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-model-studio-1-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "WDBC 569행을 나누고 kNN으로 분류한 뒤 두 지표와 confusion matrix를 함께 출력하려 합니다. 누수 없이 성능을 주장할 수 있도록 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -32456,7 +32456,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-model-studio-1-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "질의 행 하나와 후보 다섯 행에 대해, **원 단위 거리 순위**와 **표준화 좌표 거리 순위**를 나란히 뽑아 1위가 서로 다른지 확인하려 합니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -32502,7 +32502,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "WDBC에서 `StandardScaler` + `KNeighborsClassifier(n_neighbors=5, weights=\"distance\")` Pipeline을 train 455행으로 학습하고 test 114행에서 채점했습니다. accuracy는 0.956, balanced accuracy는 0.950이고 confusion matrix는 `[[39, 3], [2, 70]]`입니다(행이 실제, 열이 예측이며 0 = 악성 · 1 = 양성). 즉 **악성인데 양성이라고 부른 건이 3건**입니다. scaler가 Pipeline 안에 있고 split에 `stratify`가 걸려 있다는 것은 이미 확인했습니다. 다음에 AI에게 던질 가장 좋은 요청은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -32548,7 +32548,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "표준화한 WDBC에서 질의 행 하나를 정하고 나머지 행까지의 거리를 잰 뒤, **최근접 거리 ÷ 중앙값 거리**를 계산했습니다. 앞에서부터 2열·10열·30열만 쓰면 이 비가 `0.264 → 0.348 → 0.392`로 커집니다. 이 변화를 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -32594,7 +32594,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "질의점과 후보 다섯 개의 거리를 신호 축 2개로만 재면 점1이 0.54로 1위, 점3이 0.86으로 2위입니다. 여기에 예측과 무관한 축 8개를 더하자 점1은 2.31로 **꼴찌**가 되고, 나머지는 0.95→0.95, 2.00→2.01처럼 거의 움직이지 않았습니다. 이 현상의 원인은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -32627,7 +32627,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "exact 검색이 찾은 진짜 상위 이웃이 `[0, 77, 25, 108]`인데 ANN 색인은 `[0, 77, 108]`만 돌려주어 `recall@k`가 0.75가 되었습니다. 빠진 이웃 25는 거리 계산이 잘못된 결과이므로 색인 구현의 버그를 먼저 의심해야 합니다.",
       "usage": [
         "lesson_quiz"
@@ -32676,7 +32676,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-model-studio-2-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 표를 앞에서부터 2·10·30열만 써서, 열이 늘 때 최근접 이웃이 얼마나 두드러지는지 재려 합니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -32725,7 +32725,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-model-studio-2-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "exact 이웃 검색을 감사 가능한 형태로 만들려 합니다. 자기 자신을 응답에서 빼고, 같은 질의를 두 번 불러 결정론을 확인하며, 질의당 거리 계산 횟수를 비용 단위로 적습니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -32771,7 +32771,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "사내 문서 검색을 운영합니다. 문서 100만 건을 768차원 임베딩으로 바꿔 HNSW 색인에 올려 두었고, 지난주 encoder를 `e5-v1`에서 `e5-v2`로 올리면서 **그 이후에 들어온 새 문서만** 새 encoder로 넣었습니다. p50·p95 지연은 변화가 없는데 \"엉뚱한 문서가 나온다\"는 불만이 늘었습니다. 다음에 AI에게 던질 가장 좋은 요청은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -32817,7 +32817,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "학습에 쓴 메일을 세어 보니 **스팸 메일의 40%에 `무료`라는 단어가 들어 있었습니다.** 이 사실 하나로부터 곧바로 말할 수 있는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -32862,7 +32862,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "단어 세 개의 있음/없음 조합을 그대로 세면 클래스마다 $2^3 = 8$칸이 필요하지만, 단어를 따로따로 보면 $3 \\times 2 = 6$칸으로 줄어듭니다. 단어가 열 개면 조합은 1,024가지, 분해표는 20칸입니다. Naive Bayes가 '클래스를 알면 단어들이 서로 독립'이라고 두는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -32895,7 +32895,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`alpha=1`로 Laplace smoothing을 걸면 학습에서 한 번도 보지 못한 단어의 확률이 0이 아니게 됩니다. 따라서 그 단어가 실제로 해당 클래스에 나타난다는 관측 증거가 하나 생긴 것입니다.",
       "usage": [
         "lesson_quiz"
@@ -32941,7 +32941,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-model-studio-3-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "SMS 16행 fixture로 스팸 분류기를 세웁니다. vectorizer가 test 메시지를 한 글자도 보지 않도록 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -32984,7 +32984,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-model-studio-3-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "판정 근거를 prior와 단어별 로그 확률로 분해해 보려 합니다. `y`는 spam=1 · ham=0이고, `feature_log_prob_`의 행 인덱스는 클래스 값과 같은 순서입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -33030,7 +33030,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "SMS 스팸 필터를 `CountVectorizer` + `MultinomialNB(alpha=1.0)` Pipeline으로 운영 중입니다. vocabulary는 train에서만 학습했고 정밀도·재현율 모두 나쁘지 않은데, `predict_proba`가 내놓는 스팸 확률이 **대부분 0.99를 넘습니다.** 팀은 \"0.9 이상이면 자동으로 스팸함으로 옮긴다\"는 정책을 세우려 합니다. 다음에 AI에게 던질 가장 좋은 요청은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -33075,7 +33075,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "두 클래스의 점을 평면에 찍어 놓고 자를 대 보니, 훈련 데이터를 **전부 맞히는 직선이 여러 개**입니다. 조금 기울여도 조금 옮겨도 훈련 정확도가 똑같습니다. SVM이 그중 하나를 고르는 근거는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -33120,7 +33120,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "train 455행으로 학습한 선형 SVM의 support vector가 **32개**로 나왔습니다. 이 숫자에서 곧바로 읽을 수 있는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -33154,7 +33154,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 데이터에서 $C=0.1$일 때 margin 대용값 $1/\\lVert w\\rVert$가 1.94이고 훈련 위반이 3건, $C=10$일 때 1.94가 0.63으로 줄고 위반이 0건이 되었습니다. 위반이 0건인 $C=10$ 모델은 위반이 3건인 모델보다 새 데이터에서도 반드시 낫습니다.",
       "usage": [
         "lesson_quiz"
@@ -33205,7 +33205,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-model-studio-4-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "선형 SVM을 학습하고 **support vector 수 · margin 대용값 · margin 띠 안의 test 행 수**를 증거로 남기려 합니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -33254,7 +33254,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-model-studio-4-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "$C$ 후보 세 개를 비교하되, 세 후보가 **글자 그대로 같은 4개 fold**를 보게 하고 1등과 2등의 차이를 fold 흔들림과 견주려 합니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -33300,7 +33300,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 4-fold에서 선형 SVM의 balanced accuracy 평균이 $C=0.1$에서 0.971, $C=1$에서 0.972, $C=10$에서 0.966으로 나왔고, 각 후보의 fold 간 표준편차는 0.014~0.017입니다. 팀은 \"$C=1$이 1등이니 확정하자\"고 말합니다. 다음에 AI에게 던질 가장 좋은 요청은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -33346,7 +33346,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "RBF kernel $K(x,z)=\\exp(-\\gamma\\lVert x-z\\rVert^2)$에서 거리가 1인 두 점의 유사도는 $\\gamma=0.3$일 때 0.741이고 $\\gamma=4.0$일 때 0.018입니다. $\\gamma$를 0.3에서 4.0으로 올리면 경계에 어떤 변화가 생길까요?",
       "usage": [
         "lesson_quiz"
@@ -33392,7 +33392,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "train 안에서만 3-fold로 잰 balanced accuracy 표입니다. $C=1$에서는 `gamma=scale`이 0.969로 `gamma=0.01`의 0.963보다 높은데, $C=10$에서는 `gamma=0.01`이 0.974로 `gamma=scale`의 0.961을 앞섭니다. 이 표가 보여 주는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -33425,7 +33425,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`SVC`의 `decision_function` 값을 최솟값이 0, 최댓값이 1이 되도록 눌러 0~1 범위로 만들면 보정된 확률이 됩니다.",
       "usage": [
         "lesson_quiz"
@@ -33475,7 +33475,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-model-studio-5-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "RBF SVM의 $C$·`gamma`를 train 안에서 고르고, 결정 점수를 확률로 바꾼 뒤 Brier score로 보정을 검증하려 합니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -33524,7 +33524,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-model-studio-5-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "커널 SVM을 배포하기 전에 **학습 메모리**와 **예측 연산량**을 예산 단위로 계산해 두려 합니다. 앞 셀에서 학습한 `search`·`X_train`·`X_test`를 그대로 씁니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -33570,7 +33570,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "불량 판정 모델을 배포하려 합니다. 같은 test에서 선형 SVM의 PR-AUC는 0.72, RBF SVM은 0.81입니다. 그런데 RBF 모델의 support vector가 18,000개라 요청당 35ms가 걸리고, 온라인 서비스가 허용하는 시간은 10ms입니다. 게다가 학습 데이터는 다음 분기에 20만 행으로 늘어날 예정입니다. 다음에 AI에게 던질 가장 좋은 요청은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -33618,7 +33618,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "문의 라우터를 만듭니다. 어휘가 2만 개라 문서-단어 행렬의 열이 2만 개인데 메시지 한 통에는 단어가 열 개 남짓이고, 새 캠페인이 매일 들어와 **하루에도 여러 번 갱신**해야 합니다. 이 장의 세 모델 중 이 조건에 가장 맞는 후보는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -33663,7 +33663,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 4-fold에서 잰 balanced accuracy가 RBF SVM 0.967(±0.017), kNN 0.954(±0.017), GaussianNB 0.926(±0.028)입니다. 여기서 `±` 값은 fold 간 표준편차입니다. 이 결과를 어떻게 읽어야 할까요?",
       "usage": [
         "lesson_quiz"
@@ -33696,7 +33696,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "kNN의 이웃 비율, Naive Bayes의 `predict_proba`, SVM의 결정 점수는 모두 0과 1 사이 숫자로 만들 수 있습니다. 따라서 세 값 모두 그대로 임계값과 비교해 자동 처리 여부를 정하는 근거로 쓸 수 있습니다.",
       "usage": [
         "lesson_quiz"
@@ -33709,7 +33709,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "block_split": {
           "blocks": [
             "cv = StratifiedKFold(n_splits=4, shuffle=True, random_state=42)",
-            "models = {\n    \"kNN\": make_pipeline(StandardScaler(), KNeighborsClassifier(5)),\n    \"GaussianNB\": GaussianNB(),          # 스케일 불변이라 Pipeline이 필요 없습니다\n    \"RBF_SVM\": make_pipeline(StandardScaler(), SVC(C=1.0, gamma=\"scale\")),\n}",
+            "models = {\n    \"kNN\": make_pipeline(StandardScaler(), KNeighborsClassifier(5)),\n    \"GaussianNB\": GaussianNB(),\n    \"RBF_SVM\": make_pipeline(StandardScaler(), SVC(C=1.0, gamma=\"scale\")),\n}",
             "score = cross_val_score(model, X, y, cv=cv, scoring=\"balanced_accuracy\")"
           ]
         },
@@ -33717,14 +33717,14 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "models = {\n    \"kNN\": KNeighborsClassifier(5),\n    \"GaussianNB\": GaussianNB(),\n    \"RBF_SVM\": SVC(C=1.0, gamma=\"scale\"),\n}",
           "score = cross_val_score(model, X, y, cv=4, scoring=\"accuracy\")"
         ],
-        "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.datasets import load_breast_cancer\nfrom sklearn.model_selection import StratifiedKFold, cross_val_score\nfrom sklearn.naive_bayes import GaussianNB\nfrom sklearn.neighbors import KNeighborsClassifier\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.svm import SVC\n\nX, y = load_breast_cancer(return_X_y=True)\n# 세 후보가 같은 fold를 보게 cv 객체를 먼저 하나 만듭니다. 이 줄이 비교의 전제입니다.\ncv = StratifiedKFold(n_splits=4, shuffle=True, random_state=42)\nmodels = {\n    \"kNN\": make_pipeline(StandardScaler(), KNeighborsClassifier(5)),\n    \"GaussianNB\": GaussianNB(),          # 스케일 불변이라 Pipeline이 필요 없습니다\n    \"RBF_SVM\": make_pipeline(StandardScaler(), SVC(C=1.0, gamma=\"scale\")),\n}\n\nfolds, rows = {}, []\nfor name, model in models.items():\n    score = cross_val_score(model, X, y, cv=cv, scoring=\"balanced_accuracy\")\n    folds[name] = score\n    rows.append([name, f\"{score.mean():.3f}\", f\"{score.std():.3f}\"])\n\nprint(pd.DataFrame(rows, columns=[\"model\", \"mean\", \"spread\"]).to_string(index=False))\n\norder = sorted(folds, key=lambda k: folds[k].mean(), reverse=True)\ngap = folds[order[0]].mean() - folds[order[1]].mean()\n# 1·2등 차이를 1등의 fold 흔들림과 견줍니다. 작으면 점수만으로 고르지 않습니다.\nprint(\"rank\", order, \"gap_1_2\", f\"{gap:.3f}\",\n      \"separable\", bool(gap > folds[order[0]].std()))\n",
+        "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.datasets import load_breast_cancer\nfrom sklearn.model_selection import StratifiedKFold, cross_val_score\nfrom sklearn.naive_bayes import GaussianNB\nfrom sklearn.neighbors import KNeighborsClassifier\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.svm import SVC\n\nX, y = load_breast_cancer(return_X_y=True)\n# 세 후보가 같은 fold를 보게 cv 객체를 먼저 하나 만듭니다. 이 줄이 비교의 전제입니다.\ncv = StratifiedKFold(n_splits=4, shuffle=True, random_state=42)\n# 후보 세 개 — 스케일을 요구하는 모델과 아닌 모델이 섞여 있습니다\nmodels = {\n    \"kNN\": make_pipeline(StandardScaler(), KNeighborsClassifier(5)),\n    \"GaussianNB\": GaussianNB(),\n    \"RBF_SVM\": make_pipeline(StandardScaler(), SVC(C=1.0, gamma=\"scale\")),\n}\n\nfolds, rows = {}, []\nfor name, model in models.items():\n    score = cross_val_score(model, X, y, cv=cv, scoring=\"balanced_accuracy\")\n    folds[name] = score\n    rows.append([name, f\"{score.mean():.3f}\", f\"{score.std():.3f}\"])\n\nprint(pd.DataFrame(rows, columns=[\"model\", \"mean\", \"spread\"]).to_string(index=False))\n\norder = sorted(folds, key=lambda k: folds[k].mean(), reverse=True)\ngap = folds[order[0]].mean() - folds[order[1]].mean()\n# 1·2등 차이를 1등의 fold 흔들림과 견줍니다. 작으면 점수만으로 고르지 않습니다.\nprint(\"rank\", order, \"gap_1_2\", f\"{gap:.3f}\",\n      \"separable\", bool(gap > folds[order[0]].std()))\n",
         "slots": [
           {
             "answer": "cv = StratifiedKFold(n_splits=4, shuffle=True, random_state=42)",
             "id": "s1"
           },
           {
-            "answer": "models = {\n    \"kNN\": make_pipeline(StandardScaler(), KNeighborsClassifier(5)),\n    \"GaussianNB\": GaussianNB(),          # 스케일 불변이라 Pipeline이 필요 없습니다\n    \"RBF_SVM\": make_pipeline(StandardScaler(), SVC(C=1.0, gamma=\"scale\")),\n}",
+            "answer": "models = {\n    \"kNN\": make_pipeline(StandardScaler(), KNeighborsClassifier(5)),\n    \"GaussianNB\": GaussianNB(),\n    \"RBF_SVM\": make_pipeline(StandardScaler(), SVC(C=1.0, gamma=\"scale\")),\n}",
             "id": "s2"
           },
           {
@@ -33745,7 +33745,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-model-studio-6-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "세 후보를 **같은 fold**에서 비교하고, 1·2등 차이가 fold 흔들림보다 큰지 판정하려 합니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -33766,7 +33766,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "if n <= MAX_FLOAT64_KERNEL_N:\n        return \"SVM\", \"kNN: exact 예측 지연 · NB: 특징 상관 무시\"",
           "if sparse and updates:\n        return \"kNN-index\", \"SVM: 재학습 비용 · NB: 특징 상관 무시\""
         ],
-        "full_solution": "from math import isqrt\nimport pandas as pd\n\nKERNEL_BUDGET_MB = 512\nMAX_FLOAT64_KERNEL_N = isqrt(KERNEL_BUDGET_MB * 1024 ** 2 // 8)\n\n\ndef choose_model(n: int, p: int, sparse: bool, updates: bool, probability: bool) -> tuple[str, str]:\n    \"\"\"요구사항을 받아 후보 하나와 '무엇을 버렸는지'를 함께 돌려줍니다.\"\"\"\n    if sparse and updates:\n        return \"MultinomialNB\", \"SVM: 재학습 비용 · kNN: 희소 고차원에서 거리 집중\"\n    if n <= MAX_FLOAT64_KERNEL_N and not updates:\n        return \"SVM\", \"kNN: exact 예측 지연 · NB: 특징 상관 무시\"\n    if not probability:\n        return \"kNN-index\", \"SVM: 512MiB kernel 예산 초과 · NB: dense 임베딩에 부적합\"\n    return \"linear-baseline\", \"kNN: exact 검색 지연·이웃 비율 보정 필요 · SVM: 512MiB kernel 예산 초과\"\n\n\ncases = [\n    (\"WDBC\", 569, 30, False, False, False),\n    (\"SMS\", 5574, 8000, True, True, True),\n    (\"embedding\", 1000000, 768, False, True, False),\n]\nprint(\"kernel_budget_mb\", KERNEL_BUDGET_MB, \"max_float64_n\", MAX_FLOAT64_KERNEL_N)\nrows = []\nfor name, *requirements in cases:\n    chosen, rejected = choose_model(*requirements)\n    rows.append([name, requirements[0], chosen, rejected])\nprint(pd.DataFrame(rows, columns=[\"case\", \"n\", \"chosen\", \"rejected_because\"]).to_string(index=False))\n",
+        "full_solution": "from math import isqrt\nimport pandas as pd\n\n# 커널 행렬 예산과 float64 기준 최대 행 수\nKERNEL_BUDGET_MB = 512\nMAX_FLOAT64_KERNEL_N = isqrt(KERNEL_BUDGET_MB * 1024 ** 2 // 8)\n\n\ndef choose_model(n: int, p: int, sparse: bool, updates: bool, probability: bool) -> tuple[str, str]:\n    \"\"\"요구사항을 받아 후보 하나와 '무엇을 버렸는지'를 함께 돌려줍니다.\"\"\"\n    if sparse and updates:\n        return \"MultinomialNB\", \"SVM: 재학습 비용 · kNN: 희소 고차원에서 거리 집중\"\n    if n <= MAX_FLOAT64_KERNEL_N and not updates:\n        return \"SVM\", \"kNN: exact 예측 지연 · NB: 특징 상관 무시\"\n    if not probability:\n        return \"kNN-index\", \"SVM: 512MiB kernel 예산 초과 · NB: dense 임베딩에 부적합\"\n    return \"linear-baseline\", \"kNN: exact 검색 지연·이웃 비율 보정 필요 · SVM: 512MiB kernel 예산 초과\"\n\n\n# 요구사항이 서로 다른 세 사례\ncases = [\n    (\"WDBC\", 569, 30, False, False, False),\n    (\"SMS\", 5574, 8000, True, True, True),\n    (\"embedding\", 1000000, 768, False, True, False),\n]\n# 사례별 선택과 탈락 사유를 표로 정리\nprint(\"kernel_budget_mb\", KERNEL_BUDGET_MB, \"max_float64_n\", MAX_FLOAT64_KERNEL_N)\nrows = []\nfor name, *requirements in cases:\n    chosen, rejected = choose_model(*requirements)\n    rows.append([name, requirements[0], chosen, rejected])\nprint(pd.DataFrame(rows, columns=[\"case\", \"n\", \"chosen\", \"rejected_because\"]).to_string(index=False))\n",
         "slots": [
           {
             "answer": "if sparse and updates:\n        return \"MultinomialNB\", \"SVM: 재학습 비용 · kNN: 희소 고차원에서 거리 집중\"",
@@ -33794,7 +33794,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-model-studio-6-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "요구사항(행 수 · 열 수 · 희소 여부 · 잦은 갱신 여부 · 확률 필요 여부)을 받아 후보 하나와 **탈락 사유**를 함께 돌려주는 선택 함수입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -33840,7 +33840,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "20 Newsgroups 네 주제로 문서 라우터를 만들었습니다. TF-IDF + `MultinomialNB(alpha=0.01)`로 macro-F1이 **0.882**로 나왔습니다. 그런데 상위 특징을 열어 보니 `the`·`to`·`of` 같은 기능어가 올라오고, 원문에는 뉴스그룹 이름·발신자 주소·소속 도메인·서명·인용문이 본문 위아래에 그대로 붙어 있습니다. 다음에 AI에게 던질 가장 좋은 요청은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -33886,7 +33886,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "여섯 달 전 SMS 라우터에 `MultinomialNB`를 골랐고 그 근거를 evidence ledger에 남겨 두었습니다. 그사이 데이터가 5,574행에서 40만 행으로 늘었고, 사전에 없는 단어(unknown token) 비율이 3%에서 11%로 올랐습니다. 다음에 AI에게 던질 가장 좋은 요청은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -33932,7 +33932,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 스팸 판정을 두고, 조건문 마흔 개로 만든 필터와 쌓인 신고 기록으로 만든 필터가 있습니다. 두 방식을 가르는 기준은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -33977,7 +33977,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "학습 시점(training)과 사용 시점(inference)을 옳게 짝지은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -34009,7 +34009,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 고객 기록이라도 맞혀야 할 정답이 데이터에 남으면 지도학습, 남지 않으면 비지도학습이 됩니다.",
       "usage": [
         "lesson_quiz"
@@ -34053,7 +34053,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "마케팅 팀이 \"VIP 고객을 데이터로 자동 판정해 달라\"고 요청했고, 되물었더니 \"작년 구매액 300만 원을 넘는 고객\"이라는 답이 돌아왔습니다. 다음으로 할 일은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -34097,7 +34097,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "재무 팀이 \"지난달 매출이 왜 줄었는지 봐 달라\"고 요청했습니다. 이 요청의 성격은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -34129,7 +34129,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "여섯 질문 가운데 통과한 개수가 같으면 같은 결론이 나옵니다.",
       "usage": [
         "lesson_quiz"
@@ -34173,7 +34173,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "영업 팀이 매주 월요일 아침에 이탈 위험 목록을 받습니다. 이 계약에서 학습표의 한 행을 `고객 한 명`이 아니라 `고객 × 결정 시점`으로 잡는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -34218,7 +34218,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "택시 소요 시간을 승차 시각 08:00에 예측하는 계약을 세웠습니다. 특징 후보는 승차 구역·승객 수·하차 구역·결제 금액 넷이고, 학습 파일에는 네 열이 모두 빠짐없이 채워져 있습니다. AI에게 다음에 요청할 프롬프트로 가장 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -34250,7 +34250,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "표에 `churn` 열이 이미 들어 있다면 타깃 계약은 채워진 것입니다.",
       "usage": [
         "lesson_quiz"
@@ -34295,7 +34295,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이탈 위험 확률에 임곗값 0.5를 두고 그 위의 고객에게 쿠폰을 보내기로 했습니다. 이 선택이 뜻하는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -34339,7 +34339,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "지난주까지 오차가 좀처럼 줄지 않던 소요 시간 예측 모델이, 특징 몇 개를 추가하자 오프라인 오차가 절반으로 떨어졌습니다. 무엇 덕분에 좋아졌는지는 아직 한 문장으로 설명하지 못합니다. 배포 전에 AI에게 요청할 프롬프트로 가장 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -34371,7 +34371,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "잘못 정지된 계정이나 잘못 거절된 대출처럼 되돌릴 수 없는 오류는 금액으로만 세면 늘 과소평가되므로, 비용 계산과 별개로 넘지 않기로 한 선을 함께 적습니다.",
       "usage": [
         "lesson_quiz"
@@ -34415,7 +34415,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "출력의 모양(회귀·분류·순위)을 고르는 기준은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -34459,7 +34459,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "담당자가 하루에 50명에게만 전화할 수 있어 \"오늘 연락할 50명\"을 뽑아야 합니다. 알맞은 출력 계약은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -34491,7 +34491,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "분류 계약은 '이탈'·'유지' 같은 상태를 내지만, 모델이 실제로 내놓는 것은 점수 하나입니다.",
       "usage": [
         "lesson_quiz"
@@ -34535,7 +34535,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 거래 원장, 같은 30일 창에서 순매출 금액·구매 여부·금액 순서라는 세 정답 열을 만들었습니다. 이 셋의 관계로 옳은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -34579,7 +34579,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "추천 화면에 상품 다섯을 1번부터 5번 자리에 보여 주었고 그중 3번 자리의 상품 하나가 구매되었습니다. 거래 원장에는 구매된 그 한 줄만 남습니다. 순위 계약의 정답을 만들려면 무엇이 더 필요할까요?",
       "usage": [
         "lesson_quiz"
@@ -34611,7 +34611,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "같은 30일 창에서 만든 `구매 여부` 정답 열을 순매출 금액을 맞히는 입력으로 쓰는 것은, 두 열이 같은 원장에서 나왔으므로 문제가 없습니다.",
       "usage": [
         "lesson_quiz"
@@ -34655,7 +34655,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "한 행이 `고객 × 월요일`이고 쿠폰 발송 여부라는 상태를 내던 계약을, 같은 고객 넷에 대해 연락 순서를 내는 순위 계약으로 바꿉니다. 무엇이 함께 바뀔까요?",
       "usage": [
         "lesson_quiz"
@@ -34699,7 +34699,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이미지 속 자동차의 위치를 `[x_min, y_min, x_max, y_max]` 네 값으로 내놓습니다. 이 출력을 다루는 옳은 관점은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -34731,7 +34731,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "정답 좌표를 0~1로 정규화해 두었는데 평가 코드가 그 값을 픽셀로 읽으면, 상자가 어긋나기 전에 실행 오류로 먼저 드러납니다.",
       "usage": [
         "lesson_quiz"
@@ -34775,7 +34775,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "서빙 응답에 `customer_id`와 `action` 둘만 담았습니다. 담당자 화면의 쿠폰 명단은 채워지는데 '오늘 연락 상위 2명' 칸과 '이달 예상 매출 합계' 칸은 비어 있습니다. 두 빈 칸의 사정은 어떻게 다를까요?",
       "usage": [
         "lesson_quiz"
@@ -34819,7 +34819,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "어제 값을 오늘의 입력으로 쓰는 계약($x_t = y_{t-1}$)에서 기록의 첫 시점 입력이 비는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -34851,7 +34851,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "경계에서 비는 첫 칸은 무엇으로 채우든 학습과 서빙에서 같은 규칙만 쓰면 됩니다.",
       "usage": [
         "lesson_quiz"
@@ -34895,7 +34895,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "고객마다 이상 점수를 내는 화면을 띄웠습니다. 한 행은 `고객 × 월요일`로 멀쩡히 만들어졌고 응답도 나갑니다. 그런데 채점을 하려니 셀 것이 없습니다. 무슨 일이 일어난 것일까요?",
       "usage": [
         "lesson_quiz"
@@ -34939,7 +34939,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "정답 열이 없는 세 계약이 각각 `cluster_id`, `anomaly_score`, 두 축 좌표를 응답에 담습니다. 셋의 차이로 옳은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -34971,7 +34971,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "몇 달 뒤 실제로 사기로 확인된 건이 기록되면, 그 열을 이상 탐지 모델의 학습 입력에 넣어 성능을 올릴 수 있습니다.",
       "usage": [
         "lesson_quiz"
@@ -35015,7 +35015,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "부리 길이는 수십 mm, 몸무게는 수천 g인 표에서 값을 그대로 넣어 가장 비슷한 개체를 찾자 몸무게 차이가 거리의 대부분을 차지했습니다. 열마다 0~1로 맞추자 가장 비슷한 개체가 다른 개체로 바뀌었습니다. 이 사실이 말하는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -35059,7 +35059,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "한 달에 간식 1개·문구 2개를 사는 고객 A와 간식 10개·문구 20개를 사는 고객 B가 있습니다. \"구매 규모와 상관없이 취향이 비슷한 고객을 한 묶음으로 보고 싶다\"는 요청에 알맞은 자는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -35091,7 +35091,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "묶음 수를 사람이 넣지 않아도 되는 밀도 기반 방식을 쓰면, 결과를 정하는 사람의 선택이 사라집니다.",
       "usage": [
         "lesson_quiz"
@@ -35135,7 +35135,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "열 여든 개짜리 표를 두 축으로 줄여 지도처럼 그렸더니 점들이 세 덩어리로 뚜렷하게 갈라지고 덩어리 사이가 넓게 비어 있습니다. 이 지도에서 비교적 믿을 수 있는 것과 그렇지 않은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -35179,7 +35179,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "환자 데이터를 두 축 지도로 그렸더니 두 덩어리가 아주 선명하게 갈렸고 이웃 유지율은 88.0%입니다. 이 결과를 다음 주 회의에 올릴 예정입니다. AI에게 요청할 프롬프트로 가장 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -35211,7 +35211,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "묶음의 경계가 선명하고 자를 바꿔도 결과가 유지되며 이웃 유지율도 높으면, 그 결과는 쓸 준비가 된 것입니다.",
       "usage": [
         "lesson_quiz"
@@ -35255,7 +35255,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "열두 명 가운데 일곱이 30일 무구매인 판에서, 학습 없이 만든 답 셋의 정확도가 이렇습니다 — 아무에게도 안 보냄 `0.417`, 전원 발송 `0.583`, 담당자가 쓰던 30일 규칙 `0.750`. 새 후보가 넘어야 할 선은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -35299,7 +35299,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "후보 모델의 정확도가 `0.917`로 담당자가 쓰던 30일 규칙의 `0.750`을 넘었습니다. 계약에는 놓침 8·거짓 경고 2가 적혀 있습니다. AI에게 다음에 요청할 프롬프트로 가장 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -35331,7 +35331,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "계약 비용은 예측이 틀렸을 때 치르는 값을 뜻하므로, 놓침과 거짓 경고의 건수만 세면 후보를 비교할 수 있습니다.",
       "usage": [
         "lesson_quiz"
@@ -35375,7 +35375,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이탈 위험 목록을 만드는 시스템에서 상담원이 하루에 검토할 수 있는 건수는 15건입니다. 이 사실이 평가에 들어오는 방식으로 옳은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -35419,7 +35419,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "금액 예측 다섯 건의 오차가 `10 · 12 · 8 · 10 · 60 GBP`입니다. MAE는 `20 GBP`, RMSE는 `28.3 GBP`로 나왔습니다. 둘 가운데 무엇을 합격 기준으로 삼을지 정하는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -35451,7 +35451,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "잠가 둔 과거 데이터에서 주지표가 기준선을 넘었다면, 실제 서비스에서도 업무 성과가 좋아진다는 것이 확인된 것입니다.",
       "usage": [
         "lesson_quiz"
@@ -35495,7 +35495,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "다음 다섯 가지를 하는 순서로 옳은 것은 무엇일까요? — ⓐ 기준선 사다리 세우기 · ⓑ 자와 합격선·하위 집단 최저선 적기 · ⓒ 학습·검증·테스트 분할 고정하기 · ⓓ 마지막 테스트 열기 · ⓔ 예측 단위·타깃·시점·오판 비용과 출력의 모양 확정하기",
       "usage": [
         "lesson_quiz"
@@ -35539,7 +35539,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "기준일 앞 30일로 입력을 만들고 뒤 30일로 정답을 만드는 계약에서 학습·검증·테스트를 시간 순으로 나눴는데, 앞 구간의 예측창과 뒤 구간의 관측창이 25일 겹쳤습니다. 이때 나타나는 증상은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -35571,7 +35571,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "하위 집단의 재현율이 최저선 `0.70`을 넘었다면, 그 집단은 표본 수와 상관없이 통과로 볼 수 있습니다.",
       "usage": [
         "lesson_quiz"
@@ -35618,7 +35618,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "데이터를 train·validation·test로 나눴습니다. 세 분할이 담당하는 의사결정을 옳게 짝지은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -35664,7 +35664,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "60/20/20을 만들 때 전체에서 test 20%를 **먼저** 떼어 봉인한 뒤 남은 development 세트를 train과 validation으로 나눕니다. test를 마지막에 떼지 않고 처음에 떼는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -35697,7 +35697,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "test 라벨을 `fit`에 한 번도 넣지 않았다면, test 점수를 확인한 뒤 그 결과를 보고 `C`나 feature를 바꾸는 일은 누수가 아닙니다.",
       "usage": [
         "lesson_quiz"
@@ -35741,7 +35741,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-splits-baselines-leakage-1-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "전체 569행을 60/20/20으로 나누는 두 단계 분할입니다. ①과 ②에 들어갈 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -35785,7 +35785,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-splits-baselines-leakage-1-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`C` 후보 셋 가운데 하나를 고른 뒤 test를 한 번만 여는 절차입니다. ①과 ②에 들어갈 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -35830,7 +35830,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "WDBC 분류기를 만들면서 validation 없이 train과 test 둘로만 나눴습니다. test accuracy를 확인하며 `C`와 feature 조합을 열두 번 바꿔 0.94에서 0.98까지 올렸습니다. 코드에 오류는 없고 `fit`에는 train만 들어갔습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -35875,7 +35875,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "환자 300명에게서 각각 10번씩 검사해 3,000행을 얻었습니다. 배포에서 모델이 만나는 것은 **처음 보는 환자**입니다. 이 데이터의 분할 방법으로 옳은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -35921,7 +35921,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`stratify=y`를 지정해 train과 test의 질병 비율을 정확히 맞췄습니다. 그런데도 환자 A의 검사 기록이 train과 test에 나뉘어 들어갔습니다. 이 상황을 옳게 설명한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -35954,7 +35954,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "x"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "`random_state=42`처럼 seed를 고정하면 같은 배치가 재현되므로 분할이 올바르게 되었는지도 함께 보장됩니다.",
       "usage": [
         "lesson_quiz"
@@ -35998,7 +35998,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-splits-baselines-leakage-2-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "층화 분할이 무엇을 보존하는지 확인하는 코드입니다. ①과 ②에 들어갈 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -36042,7 +36042,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-splits-baselines-leakage-2-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "반복 방문 기록을 고객 단위로 나누고 배타성을 검사하는 코드입니다. ①과 ②에 들어갈 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -36087,7 +36087,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "스마트폰 센서로 활동을 분류하는 모델입니다. 행 단위 무작위 분할에서 test accuracy가 0.97이었는데, 측정자 ID를 group으로 두고 다시 나누자 0.78로 떨어졌습니다. 데이터는 30명이 각각 수백 개의 측정 구간을 남긴 것입니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -36132,7 +36132,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "2023~2025년 월별 매출 데이터를 `train_test_split`으로 무작위 80:20으로 나눴더니 test MAE가 아주 낮게 나왔습니다. 그런데 다음 달 실제 예측은 눈에 띄게 빗나갑니다. 가장 그럴듯한 설명은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -36178,7 +36178,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "거래는 월요일에 일어났지만, 환불 처리가 끝나 확정 매출이 시스템에 기록된 것은 금요일입니다. 수요일 시점의 예측에 이 확정 매출 열을 쓸 수 있는지 판정하는 기준은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -36224,7 +36224,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "'퇴원 후 30일 이내 재입원'이 타깃입니다. cutoff을 6월 1일로 두고 그 앞을 train, 뒤를 validation으로 나눴습니다. 이 설계에 gap이 필요한 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -36274,7 +36274,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-splits-baselines-leakage-3-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "cutoff으로 시간 순서를 보존해 나누는 코드입니다. ①과 ②에 들어갈 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -36318,7 +36318,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-splits-baselines-leakage-3-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "시간 순서를 유지한 채 fold를 옮겨 가며 평가하도록 splitter를 만드는 코드입니다. ①과 ②에 들어갈 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -36363,7 +36363,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "수요 예측 모델을 expanding-window backtest로 평가했습니다. fold 6개의 MAE가 4.1, 4.3, 4.0, 5.2, 6.1, 7.0이고 평균은 5.1입니다. 평균만 보면 지난 분기와 비슷합니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -36408,7 +36408,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "새 모델의 test accuracy가 0.90입니다. 이 숫자 하나만으로는 성능을 판정할 수 없다고 이 절이 말하는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -36454,7 +36454,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "타깃 1이 약 63%인 데이터에서 `DummyClassifier(strategy=\"most_frequent\")`의 accuracy는 0.629, balanced accuracy는 0.500이었습니다. 두 값이 벌어진 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -36499,7 +36499,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "새 이탈 모델이 Dummy baseline은 크게 넘었습니다. 그런데 상담팀이 지금 쓰는 방식과 견주니 상위 100명 중 적중이 25명 대 22명이었습니다. 이 결과를 옳게 읽은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -36543,7 +36543,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-splits-baselines-leakage-4-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "Dummy baseline을 세우고 두 지표로 읽는 코드입니다. ①과 ②에 들어갈 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -36587,7 +36587,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-splits-baselines-leakage-4-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "규칙 baseline과 가장 낮은 선을 같은 행 위에서 견주는 코드입니다. ①과 ②에 들어갈 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -36632,7 +36632,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이탈 예측 모델의 test accuracy가 0.91로 나왔습니다. 데이터의 잔류 고객 비율은 0.89이고, 현재 상담팀은 최근 문의가 많았던 고객을 우선 접촉하는 방식으로 운영 중입니다. 아직 baseline은 세우지 않았습니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -36677,7 +36677,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "어떤 열을 feature로 써도 되는지 판정할 때 이 절이 세운 기준 한 문장은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -36723,7 +36723,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "불량 제품 사진 200장을 회전·반전으로 20배 늘려 4,000장을 만든 뒤 `train_test_split`으로 8:2를 잘랐습니다. test accuracy가 0.98인데 새 제품 사진에서는 0.7대로 떨어집니다. 이 상황의 누수 갈래와 처방으로 옳은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -36769,7 +36769,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "노트북 위쪽에서 `X = scaler.fit_transform(X)`를 실행한 뒤 그 아래에서 split을 했습니다. test 라벨은 한 번도 보지 않았습니다. 그런데도 이것을 누수라고 부르는 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -36813,7 +36813,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-splits-baselines-leakage-5-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "post-outcome 열 하나가 만드는 성능 절벽을 재현하는 코드입니다. ①과 ②에 들어갈 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -36857,7 +36857,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-splits-baselines-leakage-5-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "feature의 가용 시점으로 배포 가능 여부를 판정하는 audit 코드입니다. ①과 ②에 들어갈 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -36902,7 +36902,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "이탈 예측 모델의 test accuracy가 0.99입니다. 업무 baseline은 0.58이고, 분할은 고객 ID를 group으로 두어 올바르게 나눴습니다. feature 40개는 모두 운영 DB의 고객 테이블에서 한 번에 뽑아 왔습니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -36947,7 +36947,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "고객별 `total_spend` 열을 `SELECT customer_id, SUM(amount) FROM orders GROUP BY customer_id`로 만들어 이탈 예측 표에 붙였습니다. 각 행에는 예측 시점이 따로 적혀 있고 분할은 시간으로 잘랐습니다. 그런데 validation 점수가 유난히 높습니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -36992,7 +36992,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "학습 곡선에서 '학습 데이터 20%' 지점의 점수를 구하는 방법으로 옳은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -37038,7 +37038,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "표본을 91개에서 227개, 455개로 늘리는 동안 train과 validation의 격차가 0.022 → 0.014 → 0.009로 좁아졌습니다. 이 곡선이 가리키는 다음 수는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -37083,7 +37083,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "seed 0~99를 모두 실행한 뒤 test 점수가 가장 높았던 seed 하나만 골라 보고했습니다. 이 보고의 문제는 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -37133,7 +37133,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-splits-baselines-leakage-6-004",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "표본 크기별 train·validation 점수와 격차를 요약하는 코드입니다. ①·②·③에 들어갈 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -37177,7 +37177,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "id": "quiz-ml-splits-baselines-leakage-6-005",
       "item_type": "code_reading",
       "options": [],
-      "status": "draft",
+      "status": "published",
       "stem_md": "seed를 바꿔 가며 점수의 흔들림을 재는 코드입니다. ①과 ②에 들어갈 블록을 배치해 보세요.",
       "usage": [
         "lesson_quiz"
@@ -37222,7 +37222,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "후보 A의 validation accuracy가 0.958, B가 0.961입니다. 사전에 정한 seed 10개로 같은 실험을 반복했을 때 표준편차는 0.012였고, 업무팀이 도입을 정당화하는 최소 차이로 합의한 값은 0.010입니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
@@ -37267,7 +37267,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "d"
         }
       ],
-      "status": "draft",
+      "status": "published",
       "stem_md": "학습 곡선을 그렸더니 train 0.72, validation 0.71이고, 표본을 91개에서 455개로 늘려도 두 값이 거의 그대로입니다. 업무 baseline은 0.69입니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"

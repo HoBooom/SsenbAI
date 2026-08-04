@@ -5,6 +5,7 @@ import type { SlotResult } from "@/lib/types";
 import type { DropPosition } from "@/lib/cell";
 import { useConceptEdit } from "@/components/lesson/edit/ConceptEditContext";
 import { LockBadge } from "@/components/lesson/edit/LockBadge";
+import { CodeTokens } from "./PyCode";
 
 type Mode = "inline" | "whole";
 
@@ -69,7 +70,7 @@ export function CodeSkeleton({
       <LockBadge label="코드 원본" />
       {segments.map((seg, i) =>
         seg.type === "text" ? (
-          <span key={i}>{seg.text}</span>
+          <CodeTokens key={i} code={seg.text} />
         ) : (
           <SlotBox
             key={i}
@@ -78,6 +79,7 @@ export function CodeSkeleton({
             result={slotResults?.[seg.index] ?? null}
             onClick={() => click(seg.index)}
             locked={editing}
+            indent={seg.indent}
           />
         )
       )}
@@ -85,19 +87,32 @@ export function CodeSkeleton({
   );
 }
 
-type Segment = { type: "text"; text: string } | { type: "slot"; index: number };
+type Segment =
+  | { type: "text"; text: string }
+  | { type: "slot"; index: number; indent: number };
 
+/**
+ * 코드를 텍스트 조각과 빈칸으로 자른다.
+ *
+ * 정답 문자열은 대개 줄 전체라 **들여쓰기까지 포함**한다(`    return ...`). 그대로
+ * 빈칸으로 바꾸면 들여쓰기가 빈칸 안으로 빨려 들어가 상자가 1열로 붙어 버리고, 함수
+ * 안인지 밖인지가 화면에서 사라진다. 그래서 첫 줄의 선행 공백은 **빈칸 밖 텍스트로
+ * 남기고** 상자는 그 뒤에서 시작한다. 상자 안에 표시할 때도 같은 길이만큼 덜어 낸다
+ * (`indent`) — 그러지 않으면 들여쓰기가 두 번 그려진다.
+ */
 function buildSegments(full: string, positions: DropPosition[]): Segment[] {
   const segs: Segment[] = [];
   let cursor = 0;
   positions.forEach((pos, idx) => {
     const at = full.indexOf(pos.expected, cursor);
     if (at === -1) {
-      segs.push({ type: "slot", index: idx });
+      segs.push({ type: "slot", index: idx, indent: 0 });
       return;
     }
-    if (at > cursor) segs.push({ type: "text", text: full.slice(cursor, at) });
-    segs.push({ type: "slot", index: idx });
+    const indent = (/^[ \t]*/.exec(pos.expected)?.[0] ?? "").length;
+    const textEnd = at + indent; // 선행 공백은 코드 쪽에 남긴다
+    if (textEnd > cursor) segs.push({ type: "text", text: full.slice(cursor, textEnd) });
+    segs.push({ type: "slot", index: idx, indent });
     cursor = at + pos.expected.length;
   });
   if (cursor < full.length) segs.push({ type: "text", text: full.slice(cursor) });
@@ -112,6 +127,7 @@ function SlotBox({
   locked = false,
   block = false,
   ordinal,
+  indent = 0,
 }: {
   index: number;
   value: string | null;
@@ -121,9 +137,13 @@ function SlotBox({
   locked?: boolean;
   block?: boolean;
   ordinal?: number;
+  /** 상자 앞에 이미 그려진 들여쓰기 칸 수 — 표시할 때 그만큼 덜어 낸다. */
+  indent?: number;
 }): ReactNode {
-  const filled = value !== null;
-  const judged = filled && result !== null;
+  // placements 배열이 아직 채워지기 전(첫 렌더)에는 인덱스 접근이 undefined다 —
+  // null만 검사하면 빈칸을 '채워짐'으로 오인해 표시값 계산에서 터진다.
+  const filled = value !== null && value !== undefined;
+  const judged = filled && result !== null && result !== undefined;
   const correct = judged && result!.correct;
   const incorrect = judged && !result!.correct;
 
@@ -155,14 +175,28 @@ function SlotBox({
     );
   }
 
+  // 상자 앞 들여쓰기는 코드 쪽에 이미 그려져 있으므로 표시값에서 같은 길이만큼 덜어 낸다.
+  const shown = filled ? value!.slice(indent) : null;
+  const multiline = shown !== null && shown.includes("\n");
+
   return (
     <button
       onClick={onClick}
       disabled={locked}
-      className={`mx-0.5 inline-flex ${common} ${tone} ${locked ? "cursor-default active:scale-100" : ""}`}
+      className={[
+        multiline ? "my-0.5 flex w-full" : "mx-0.5 inline-flex",
+        common,
+        tone,
+        locked ? "cursor-default active:scale-100" : "",
+      ].join(" ")}
       aria-label={`빈칸 ${index + 1}`}
     >
-      {filled ? value : <span className="text-[11.5px]">⬚ 빈칸</span>}
+      {filled ? (
+        // 여러 줄 블록은 원래 줄바꿈·들여쓰기를 그대로 보여야 코드로 읽힌다.
+        <span className="whitespace-pre text-left">{shown}</span>
+      ) : (
+        <span className="text-[11.5px]">⬚ 빈칸</span>
+      )}
     </button>
   );
 }

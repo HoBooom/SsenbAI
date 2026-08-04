@@ -66,7 +66,11 @@ export function SectionQuizModal({
     const values = [...bp.block_split.blocks, ...(bp.distractors ?? [])];
     return seededShuffle(values, hashString(item.item_key)).map((value, id) => ({ id, value }));
   }, [bp, item?.item_key]);
-  const [placements, setPlacements] = useState<({ value: string; paletteId: number } | null)[]>([]);
+  // 첫 렌더부터 슬롯 수만큼 채워 둔다 — 나중에 useEffect로만 맞추면 그 한 프레임 동안
+  // 인덱스 접근이 undefined가 되어 하위 렌더가 깨진다.
+  const [placements, setPlacements] = useState<({ value: string; paletteId: number } | null)[]>(
+    () => Array(positions.length).fill(null)
+  );
   const [slotResults, setSlotResults] = useState<SlotResult[] | null>(null);
   useEffect(() => {
     setPlacements(Array(positions.length).fill(null));

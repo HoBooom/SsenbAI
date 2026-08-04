@@ -44,7 +44,7 @@
       ],
       "hint_md": "평균이 줄여 주는 것은 무엇이고 줄여 주지 못하는 것은 무엇인지 나눠 보세요.",
       "explanation_md": "배깅의 트리는 각자의 답이고, boosting의 트리는 앞 예측에 대한 수정 지시입니다. 그래서 boosting의 두 번째 트리는 원래 타깃이 아니라 앞 모델이 남긴 신호를 입력으로 받습니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -89,7 +89,7 @@
         }
       ],
       "explanation_md": "gradient는 손실이 가장 빨리 커지는 방향이므로 부호를 뒤집은 음의 gradient가 손실이 가장 빨리 줄어드는 방향입니다. 새 트리는 그 값을 근사하고, 제곱 오차에서 그 값이 마침 잔차와 같습니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -134,7 +134,7 @@
         }
       ],
       "explanation_md": "회귀의 '가격 보정량'과 분류의 '로짓 보정량'은 출력 공간이 다를 뿐, 손실을 줄이는 방향을 순서대로 더한다는 원리는 같습니다. 로지스틱 손실의 음의 gradient는 $y_i-p_i$입니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -154,7 +154,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "import numpy as np\n\ny = np.array([3.0, 5.0, 8.0, 10.0])\nx = np.arange(1, 5)\npred0 = np.full_like(y, y.mean())\nresidual = y - pred0\nweak_tree = np.where(x < 2.5, -2.5, 2.5)\neta = 0.4\npred1 = pred0 + eta * weak_tree\n\nprint(\"residual\", residual.tolist())\nprint(\"updated\", pred1.tolist())\nprint(\"mse\", f\"{np.mean((y - pred0) ** 2):.2f}\", \"->\", f\"{np.mean((y - pred1) ** 2):.2f}\")",
+        "full_solution": "import numpy as np\n\n# 타깃 네 건과 x 좌표 — 여기까지 fixture\ny = np.array([3.0, 5.0, 8.0, 10.0])\nx = np.arange(1, 5)\npred0 = np.full_like(y, y.mean())\nresidual = y - pred0\n# 약한 트리의 출력과 학습률 — 한 round에 반영할 몫\nweak_tree = np.where(x < 2.5, -2.5, 2.5)\neta = 0.4\npred1 = pred0 + eta * weak_tree\n\n# 잔차·수정된 예측·MSE 변화를 함께 확인\nprint(\"residual\", residual.tolist())\nprint(\"updated\", pred1.tolist())\nprint(\"mse\", f\"{np.mean((y - pred0) ** 2):.2f}\", \"->\", f\"{np.mean((y - pred1) ** 2):.2f}\")",
         "slots": [
           {
             "id": "s1",
@@ -184,7 +184,7 @@
       },
       "hint_md": "잔차의 부호가 '예측을 올려야 한다'를 뜻하도록 방향을 맞춰 보세요.",
       "explanation_md": "기준 예측에서 실제값을 뺀 것이 아니라 **실제값에서 기준 예측을 뺀 것**이 잔차이고, 새 예측은 기준 예측에 $\\eta$를 곱한 트리 출력을 더한 값입니다. 이 fixture에서는 MSE가 `7.25 → 3.25`로 줄어듭니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -204,7 +204,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "import numpy as np\n\ny = np.array([0.0, 0.0, 1.0, 1.0])\nlogits = np.zeros(len(y))\np0 = 1.0 / (1.0 + np.exp(-logits))\nnegative_gradient = y - p0\neta = 0.3\nupdated_logits = logits + eta * negative_gradient\np1 = 1.0 / (1.0 + np.exp(-updated_logits))\n\nprint(\"negative_gradient\", negative_gradient.tolist())\nprint(\"prob\", [f\"{value:.4f}\" for value in p1])",
+        "full_solution": "import numpy as np\n\n# 라벨과 초기 로짓 0 — 모든 행의 시작 확률은 0.5\ny = np.array([0.0, 0.0, 1.0, 1.0])\nlogits = np.zeros(len(y))\n# 현재 로짓에 대응하는 확률\np0 = 1.0 / (1.0 + np.exp(-logits))\nnegative_gradient = y - p0\neta = 0.3\nupdated_logits = logits + eta * negative_gradient\np1 = 1.0 / (1.0 + np.exp(-updated_logits))\n\n# 한 round 이동 뒤의 음의 gradient와 확률 확인\nprint(\"negative_gradient\", negative_gradient.tolist())\nprint(\"prob\", [f\"{value:.4f}\" for value in p1])",
         "slots": [
           {
             "id": "s1",
@@ -234,7 +234,7 @@
       },
       "hint_md": "더하는 자리가 확률인지 로짓인지 확인하세요.",
       "explanation_md": "logistic loss의 음의 gradient는 $y_i-p_i$이고, 그 값을 **확률이 아니라 로짓에** 더한 뒤 시그모이드로 다시 확률을 만듭니다. 이 fixture에서는 확률이 `0.4626`·`0.5374`가 되고 logloss가 `0.6931 → 0.6210`으로 줄어듭니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -279,7 +279,7 @@
         }
       ],
       "explanation_md": "한 round만에 손실이 커졌다면 원인 후보는 잔차 방향이거나 갱신식입니다. 좋은 프롬프트는 원인 가설을 세우고 그것을 눈으로 확인할 출력 절차를 요청합니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -325,7 +325,7 @@
       ],
       "hint_md": "1절의 절차에는 없었고 이 절에서 새로 생긴 것이 무엇인지 생각해 보세요.",
       "explanation_md": "새 가지를 승인하는 기준은 손실 감소량이 아니라 **손실 감소량에서 복잡도 비용을 뺀 순이득**입니다. 정규화는 손실만 보는 절차에 '거부할 근거'를 만들어 준 설계입니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -370,7 +370,7 @@
         }
       ],
       "explanation_md": "$\\gamma$는 가지의 수를, $\\lambda$와 $\\alpha$는 한 잎이 내는 주장의 크기를 누릅니다. '훈련은 좋은데 검증이 나쁘다'와 '둘 다 나쁘다'는 서로 다른 실패이고 대응도 다릅니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -403,7 +403,7 @@
         }
       ],
       "explanation_md": "결측은 채워 넣어야 할 빈칸이 아니라 어느 쪽으로 보낼지 학습할 상태입니다. 다만 통화 0회는 실제 관측값이지 결측이 아니며, 이 구분은 데이터를 준비하는 사람이 지켜야 합니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -423,7 +423,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "gl, hl, gr, hr = -6.0, 4.0, 2.0, 3.0\nreg_lambda = 2.0\ngamma = 0.5\n\ndef structure_score(gradient_sum: float, hessian_sum: float) -> float:\n    return gradient_sum * gradient_sum / (hessian_sum + reg_lambda)\n\ngain = 0.5 * (\n    structure_score(gl, hl)\n    + structure_score(gr, hr)\n    - structure_score(gl + gr, hl + hr)\n) - gamma\nleft_weight = -gl / (hl + reg_lambda)\n\nprint(\"left_weight\", f\"{left_weight:.4f}\")\nprint(\"regularized_gain\", f\"{gain:.4f}\")\nprint(\"split_kept\", gain > 0.0)",
+        "full_solution": "# 고정된 gradient·hessian 합과 정규화 상수\ngl, hl, gr, hr = -6.0, 4.0, 2.0, 3.0\nreg_lambda = 2.0\ngamma = 0.5\n\n# 잎의 구조 점수 — 정규화가 여기서 개입\ndef structure_score(gradient_sum: float, hessian_sum: float) -> float:\n    return gradient_sum * gradient_sum / (hessian_sum + reg_lambda)\n\ngain = 0.5 * (\n    structure_score(gl, hl)\n    + structure_score(gr, hr)\n    - structure_score(gl + gr, hl + hr)\n) - gamma\nleft_weight = -gl / (hl + reg_lambda)\n\n# 잎 weight와 정규화된 gain, 그리고 분할 유지 여부\nprint(\"left_weight\", f\"{left_weight:.4f}\")\nprint(\"regularized_gain\", f\"{gain:.4f}\")\nprint(\"split_kept\", gain > 0.0)",
         "slots": [
           {
             "id": "s1",
@@ -453,7 +453,7 @@
       },
       "hint_md": "'나눠서 새로 얻은 것'만 남기려면 무엇을 빼야 하는지 보세요.",
       "explanation_md": "structure score의 분모에는 $\\lambda$가 들어가고, gain은 두 자식의 점수 합에서 **부모 점수를 빼고** 마지막에 $\\gamma$를 뺍니다. 부모 점수를 빼지 않으면 나누기 전에 이미 얻고 있던 점수까지 새 분할의 공으로 세어 gain을 과대평가합니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -509,7 +509,7 @@
       },
       "hint_md": "'test 복사본에서만' 바꾼다는 조건과 '확률을 본다'는 목적을 코드에서 지켜야 합니다.",
       "explanation_md": "`.copy()` 없이 슬라이싱한 배열에 값을 쓰면 원본까지 바뀌고, 결측을 `0.0`으로 대신 채우면 학습된 기본 방향을 검사할 수 없습니다. 또 학습은 반드시 train 인덱스로만 하고, 확률이 필요하므로 `predict`가 아니라 `predict_proba`를 씁니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -554,7 +554,7 @@
         }
       ],
       "explanation_md": "학습과 서비스에서 결측의 뜻이 같은지는 모델이 보장해 주지 않습니다. 좋은 프롬프트는 '입력 표현이 학습과 어긋났다'는 가설을 세우고 같은 요청을 두 형태로 보내 비교하도록 요청합니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -599,7 +599,7 @@
         }
       ],
       "explanation_md": "leaf-wise의 이점은 '같은 잎 예산을 오차가 몰린 곳에 몰아 쓴다'는 것입니다. 그 집중력이 실제 패턴을 향하는지 우연을 향하는지 가르는 것은 알고리즘이 아니라 잎 support와 검증 설계입니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -645,7 +645,7 @@
       ],
       "hint_md": "세 번째로 선택된 잎이 두 번째 분할에서 생긴 자식인지 확인해 보세요.",
       "explanation_md": "level-wise는 깊이를 기준으로, leaf-wise는 이득을 기준으로 다음 분할을 고릅니다. 그래서 leaf-wise에서는 현재 모든 잎이 매번 다시 후보가 됩니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -678,7 +678,7 @@
         }
       ],
       "explanation_md": "잎 수는 표현력의 상한이고 깊이는 한 경로의 조건 결합 수입니다. leaf-wise에서는 두 값이 자동으로 연결되지 않으므로 `max_depth`와 `min_data_in_leaf`를 함께 씁니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -698,7 +698,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "rounds = [\n    {\"root/L\": 0.18, \"root/R\": 0.61},\n    {\"root/L\": 0.18, \"root/R/L\": 0.09, \"root/R/R\": 0.27},\n    {\"root/L\": 0.22, \"root/R/L\": 0.09, \"root/R/R/L\": 0.06, \"root/R/R/R\": 0.04},\n]\nchosen = []\nfor step, gains in enumerate(rounds, start=1):\n    leaf = max(gains, key=lambda name: (gains[name], name))\n    chosen.append(leaf)\n    print(f\"round={step} choose={leaf} gain={gains[leaf]:.2f}\")\n\nprint(\"growth_path\", \" -> \".join(chosen))\nprint(\"library_executed\", False)",
+        "full_solution": "# round별 잎 gain 표 — 후보는 그 시점에 존재하는 모든 잎\nrounds = [\n    {\"root/L\": 0.18, \"root/R\": 0.61},\n    {\"root/L\": 0.18, \"root/R/L\": 0.09, \"root/R/R\": 0.27},\n    {\"root/L\": 0.22, \"root/R/L\": 0.09, \"root/R/R/L\": 0.06, \"root/R/R/R\": 0.04},\n]\nchosen = []\n# round마다 잎 하나를 골라 성장 경로를 기록\nfor step, gains in enumerate(rounds, start=1):\n    leaf = max(gains, key=lambda name: (gains[name], name))\n    chosen.append(leaf)\n    print(f\"round={step} choose={leaf} gain={gains[leaf]:.2f}\")\n\nprint(\"growth_path\", \" -> \".join(chosen))\n# 실제 LightGBM은 실행하지 않고 선택 규칙만 재현\nprint(\"library_executed\", False)",
         "slots": [
           {
             "id": "s1",
@@ -728,7 +728,7 @@
       },
       "hint_md": "선택 기준이 최댓값인지 최솟값인지, 그리고 무엇의 최댓값인지 확인하세요.",
       "explanation_md": "각 round에서 후보는 그 시점에 존재하는 **모든 잎**이고, 선택 기준은 깊이나 이름이 아니라 gain의 최댓값입니다. 그 결과 `root/R → root/R/R → root/L` 순서가 나오고, 세 번째 선택은 새 자식이 아니라 대기하던 잎입니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -778,7 +778,7 @@
       },
       "hint_md": "support가 1인 구간과 12인 구간의 비율을 같은 근거로 읽지 않으려면 무엇을 함께 세어야 할까요.",
       "explanation_md": "`np.searchsorted(..., side=\"right\") - 1`로 구간 번호를 만들되 양 끝을 `np.clip`으로 막아야 경계 밖 값이 없는 구간으로 새지 않습니다. 그리고 각 구간의 이탈률은 전체 평균이 아니라 **그 구간에 속한 행**의 평균입니다. 이 fixture의 support는 `6/12/3/1/2`입니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -823,7 +823,7 @@
         }
       ],
       "explanation_md": "훈련 점수만 보면 가장 좋은 모델이 검증에서 가장 나쁠 수 있습니다. 좋은 프롬프트는 'train에 몇 행만 담긴 잎이 검증에서 확인된 적 없다'는 가설을 세우고 support를 직접 세도록 요청합니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -869,7 +869,7 @@
         }
       ],
       "explanation_md": "누수의 정체는 '평균을 냈다'가 아니라 **'그 평균 안에 자기 정답이 들어 있다'** 입니다. 그래서 자기 정답을 통계에서 빼내는 방법이 필요하고, CatBoost는 순서가 있는 과거 통계를 택합니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -914,7 +914,7 @@
         }
       ],
       "explanation_md": "ordered statistics는 특징을, ordered boosting은 gradient를 만들 때 순서를 씁니다. 게다가 `boosting_type`·데이터 크기·CPU/GPU 모드에 따라 실제 동작이 달라지므로 이름만으로 단정할 수 없습니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -947,7 +947,7 @@
         }
       ],
       "explanation_md": "$a$는 '전체 경향을 믿다가 그 범주의 경향을 믿는 쪽으로' 전환이 얼마나 천천히 일어날지를 정하는 값입니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -967,7 +967,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "from collections import defaultdict\n\ncategories = [\"payg\", \"contract\", \"payg\", \"vip\", \"payg\", \"contract\"]\ny = [1, 0, 0, 1, 1, 1]\nprior = 0.5\npositive_so_far = defaultdict(float)\ncount_so_far = defaultdict(int)\nordered = []\n\nfor category, target in zip(categories, y):\n    ordered.append((positive_so_far[category] + prior) / (count_so_far[category] + 1.0))\n    positive_so_far[category] += target\n    count_so_far[category] += 1\n\nprint(\"ordered\", [f\"{value:.3f}\" for value in ordered])\nprint(\"library_executed\", False)",
+        "full_solution": "from collections import defaultdict\n\n# 범주·라벨·prior — 행 순서가 곧 시간 순서\ncategories = [\"payg\", \"contract\", \"payg\", \"vip\", \"payg\", \"contract\"]\ny = [1, 0, 0, 1, 1, 1]\nprior = 0.5\npositive_so_far = defaultdict(float)\ncount_so_far = defaultdict(int)\nordered = []\n\n# 한 행씩 순서대로 지나며 범주 통계를 갱신\nfor category, target in zip(categories, y):\n    ordered.append((positive_so_far[category] + prior) / (count_so_far[category] + 1.0))\n    positive_so_far[category] += target\n    count_so_far[category] += 1\n\n# 행별 ordered target statistic 확인\nprint(\"ordered\", [f\"{value:.3f}\" for value in ordered])\nprint(\"library_executed\", False)",
         "slots": [
           {
             "id": "s1",
@@ -997,7 +997,7 @@
       },
       "hint_md": "`ordered.append(...)`와 카운터 갱신 중 어느 쪽이 먼저 와야 자기 정답을 피할 수 있을까요.",
       "explanation_md": "핵심은 **현재 행의 라벨을 카운터에 넣기 전에** 통계를 먼저 계산하는 순서입니다. 두 줄의 순서를 바꾸면 첫 등장 범주가 자기 정답을 그대로 특징으로 받습니다. 이 fixture의 결과는 `0.500, 0.500, 0.750, 0.500, 0.500, 0.250`이고 전체 평균과 나란히 놓으면 누수의 크기가 보입니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -1017,7 +1017,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "records = [\n    {\"tariff_plan_code\": 1, \"age_group\": 3},\n    {\"tariff_plan_code\": 2, \"age_group\": 2},\n    {\"tariff_plan_code\": 1, \"age_group\": 4},\n]\nplan_name = {1: \"payg\", 2: \"contract\"}\nfeatures = [\n    {\"tariff_plan\": plan_name[row[\"tariff_plan_code\"]], \"age_group\": str(row[\"age_group\"])}\n    for row in records\n]\nconfig = {\n    \"cat_features\": [\"tariff_plan\", \"age_group\"],\n    \"iterations\": 40,\n    \"random_seed\": 17,\n    \"thread_count\": 1,\n}\nfor row in features:\n    assert all(isinstance(row[name], str) for name in config[\"cat_features\"])\n\nprint(\"cat_features\", config[\"cat_features\"])\nprint(\"row0\", features[0])\nprint(\"library_executed\", False)",
+        "full_solution": "# 정수 코드로 저장된 원본 레코드\nrecords = [\n    {\"tariff_plan_code\": 1, \"age_group\": 3},\n    {\"tariff_plan_code\": 2, \"age_group\": 2},\n    {\"tariff_plan_code\": 1, \"age_group\": 4},\n]\nplan_name = {1: \"payg\", 2: \"contract\"}\nfeatures = [\n    {\"tariff_plan\": plan_name[row[\"tariff_plan_code\"]], \"age_group\": str(row[\"age_group\"])}\n    for row in records\n]\n# 실행 설정 — 범주 열 지정과 재현성 항목\nconfig = {\n    \"cat_features\": [\"tariff_plan\", \"age_group\"],\n    \"iterations\": 40,\n    \"random_seed\": 17,\n    \"thread_count\": 1,\n}\n# 계약 검사 — 범주 열이 모두 문자열인지\nfor row in features:\n    assert all(isinstance(row[name], str) for name in config[\"cat_features\"])\n\nprint(\"cat_features\", config[\"cat_features\"])\nprint(\"row0\", features[0])\nprint(\"library_executed\", False)",
         "slots": [
           {
             "id": "s1",
@@ -1047,7 +1047,7 @@
       },
       "hint_md": "`age_group`도 숫자처럼 보이지만 업무상 거리를 가진 값이 아닙니다.",
       "explanation_md": "`1`, `2` 같은 정수 코드를 그대로 넘기면 트리가 '값이 1.5보다 작은가?'라는 존재하지 않는 순서를 학습합니다. 문자열로 복원하고 `cat_features`에 열 이름을 명시하며 seed·thread를 고정해야 같은 결과를 다시 만들 수 있습니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -1092,7 +1092,7 @@
         }
       ],
       "explanation_md": "범주형 특징을 넘기기 전에 학습·검증·테스트 분할을 먼저 확정해야 합니다. 좋은 프롬프트는 누수 가설을 세우고, 그 원인을 제거한 조건에서 점수를 다시 재 비교하도록 요청합니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -1137,7 +1137,7 @@
         }
       ],
       "explanation_md": "학습률은 보폭, 트리 수는 걸음 수입니다. 그리고 같은 목적지에 닿아도 걸음 수가 다르면 서빙 비용이 다릅니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -1182,7 +1182,7 @@
       ],
       "hint_md": "멈춘 지점과 가장 좋았던 지점이 같은 round인지 확인해 보세요.",
       "explanation_md": "best round와 stop round는 다릅니다. `min_delta`보다 충분히 좋아질 때만 best를 갱신하고 stale을 0으로 되돌리며, `stale = patience`가 되면 멈추되 복원하는 것은 best입니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -1215,7 +1215,7 @@
         }
       ],
       "explanation_md": "테스트 세트는 모든 선택이 잠긴 뒤 한 번 여는 금고입니다. 조기 정지의 정지 시점도 하나의 선택이라 검증 데이터에서 정해야 합니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -1234,7 +1234,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "losses = [0.681, 0.642, 0.615, 0.604, 0.603, 0.605, 0.607]\npatience = 2\nmin_delta = 0.0005\nbest = float(\"inf\")\nbest_round = 0\nstale = 0\nstop_round = None\n\nfor round_no, loss in enumerate(losses, start=1):\n    if loss < best - min_delta:\n        best, best_round, stale = loss, round_no, 0\n    else:\n        stale += 1\n    if stale >= patience:\n        stop_round = round_no\n        break\n\nprint(\"best_round\", best_round, \"best_loss\", f\"{best:.3f}\")\nprint(\"stop_round\", stop_round, \"patience\", patience)\nprint(\"test_consulted\", False)",
+        "full_solution": "# 검증 손실 trace와 patience·min_delta 설정\nlosses = [0.681, 0.642, 0.615, 0.604, 0.603, 0.605, 0.607]\npatience = 2\nmin_delta = 0.0005\n# 최고 기록·해당 round·정체 카운터 초기화\nbest = float(\"inf\")\nbest_round = 0\nstale = 0\nstop_round = None\n\nfor round_no, loss in enumerate(losses, start=1):\n    if loss < best - min_delta:\n        best, best_round, stale = loss, round_no, 0\n    else:\n        stale += 1\n    if stale >= patience:\n        stop_round = round_no\n        break\n\n# best round와 stop round는 서로 다른 값\nprint(\"best_round\", best_round, \"best_loss\", f\"{best:.3f}\")\nprint(\"stop_round\", stop_round, \"patience\", patience)\nprint(\"test_consulted\", False)",
         "slots": [
           {
             "id": "s1",
@@ -1264,7 +1264,7 @@
       },
       "hint_md": "`min_delta`를 더하는지 빼는지에 따라 '개선'의 뜻이 뒤집힙니다.",
       "explanation_md": "개선 판정은 `loss < best - min_delta`여야 '충분히 좋아졌을 때만' best를 갱신합니다. 개선이 있으면 stale을 0으로 되돌리고, `stale >= patience`가 되면 멈춥니다. 이 trace에서는 best가 5, stop이 7입니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -1284,7 +1284,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "request = {\n    \"objective\": \"binary:logistic\",\n    \"metric\": \"logloss\",\n    \"learning_rate\": 0.05,\n    \"max_depth\": 3,\n    \"n_estimators_cap\": 300,\n    \"early_stopping_rounds\": 20,\n    \"eval_partition\": \"validation\",\n    \"random_state\": 17,\n    \"n_jobs\": 1,\n}\nrequired = {\n    \"objective\", \"metric\", \"learning_rate\", \"max_depth\", \"n_estimators_cap\",\n    \"early_stopping_rounds\", \"eval_partition\", \"random_state\", \"n_jobs\",\n}\nchecks = {\n    \"schema_complete\": set(request) == required,\n    \"validation_only\": request[\"eval_partition\"] == \"validation\",\n    \"deterministic\": request[\"random_state\"] == 17 and request[\"n_jobs\"] == 1,\n    \"one_configuration\": True,\n}\n\nprint(\"checks\", checks)\nprint(\"approval_gate\", all(checks.values()))",
+        "full_solution": "# AI가 제안한 튜닝 설정 한 벌\nrequest = {\n    \"objective\": \"binary:logistic\",\n    \"metric\": \"logloss\",\n    \"learning_rate\": 0.05,\n    \"max_depth\": 3,\n    \"n_estimators_cap\": 300,\n    \"early_stopping_rounds\": 20,\n    \"eval_partition\": \"validation\",\n    \"random_state\": 17,\n    \"n_jobs\": 1,\n}\n# 반드시 들어 있어야 하는 키 목록\nrequired = {\n    \"objective\", \"metric\", \"learning_rate\", \"max_depth\", \"n_estimators_cap\",\n    \"early_stopping_rounds\", \"eval_partition\", \"random_state\", \"n_jobs\",\n}\n# 실행 전 계약 검사 — 점수가 아니라 재현 가능성을 봄\nchecks = {\n    \"schema_complete\": set(request) == required,\n    \"validation_only\": request[\"eval_partition\"] == \"validation\",\n    \"deterministic\": request[\"random_state\"] == 17 and request[\"n_jobs\"] == 1,\n    \"one_configuration\": True,\n}\n\nprint(\"checks\", checks)\nprint(\"approval_gate\", all(checks.values()))",
         "slots": [
           {
             "id": "s1",
@@ -1314,7 +1314,7 @@
       },
       "hint_md": "`any`로 승인하면 하나만 통과해도 실행됩니다.",
       "explanation_md": "검사할 것은 점수가 아니라 **그 점수를 다시 만들 수 있는가**입니다. 평가 파티션이 validation으로 봉인되어 있는지, seed와 thread가 고정되어 재현되는지, 그리고 모든 검사를 통과했을 때만 승인되는지를 봅니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -1359,7 +1359,7 @@
         }
       ],
       "explanation_md": "튜닝은 값을 뒤지는 일이 아니라 **어떤 실패 가설을 다루는지 정하고 그 증거를 남기는 일**입니다. 한 번에 하나의 가설씩 바꾸고 best round·격차·모델 크기·지연 시간을 함께 기록해야 되돌릴 수 있습니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -1404,7 +1404,7 @@
         }
       ],
       "explanation_md": "불균형 문제에서는 PR-AUC, 특정 정밀도에서의 재현율, Precision@K·Recall@K가 더 직접적입니다. 다만 PR-AUC는 양성 비율의 영향을 받으므로 서로 다른 데이터셋의 값을 그대로 비교해서는 안 됩니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -1448,7 +1448,7 @@
         }
       ],
       "explanation_md": "확률이 잘 보정되었다는 것은 '확률 0.7을 받은 사례를 많이 모았을 때 그중 약 70%가 실제 양성'이라는 뜻입니다. 그리고 보정은 기저율이 바뀌면 시간이 지나며 깨지므로 운영 중에도 감시해야 합니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -1481,7 +1481,7 @@
         }
       ],
       "explanation_md": "reliability 구간이든 오류 슬라이스든 점수보다 support를 먼저 봅니다. 많은 슬라이스를 탐색했다면 우연히 좋거나 나쁜 결과가 나올 가능성도 함께 셈해야 합니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -1530,7 +1530,7 @@
       },
       "hint_md": "보정은 '얼마나 확신했는가'를 보는 시험입니다. 자른 뒤에는 그 정보가 남지 않습니다.",
       "explanation_md": "`calibration_curve`와 `brier_score_loss`에 넘겨야 하는 것은 0/1로 자른 예측 라벨이 아니라 **연속 확률**입니다. 라벨로 자른 값을 넘기면 구간이 두 점으로 무너져 보정 상태를 볼 수 없습니다. 이 fixture의 결과는 `(0.188, 0.250)`, `(0.516, 0.600)`, `(0.833, 1.000)`이고 Brier는 `0.1414`입니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -1550,7 +1550,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "import numpy as np\n\ny = data[\"churn\"].to_numpy(dtype=int)\nage = data[\"age\"].to_numpy(dtype=int)\ncomplains = data[\"complains\"].to_numpy(dtype=int)\nprobability = data[\"slice_probability\"].to_numpy(dtype=float)\nprediction = (probability >= 0.5).astype(int)\n\nslices = [\n    (\"age<35\", age < 35), (\"age>=35\", age >= 35),\n    (\"complains=0\", complains == 0), (\"complains=1\", complains == 1),\n]\nfor name, mask in slices:\n    target, predicted = y[mask], prediction[mask]\n    tp = int(((target == 1) & (predicted == 1)).sum())\n    fn = int(((target == 1) & (predicted == 0)).sum())\n    fp = int(((target == 0) & (predicted == 1)).sum())\n    tn = int(((target == 0) & (predicted == 0)).sum())\n    recall = tp / (tp + fn) if tp + fn else float(\"nan\")\n    fpr = fp / (fp + tn) if fp + tn else float(\"nan\")\n    print(f\"{name:12s} n={mask.sum():2d} recall={recall:.3f} fpr={fpr:.3f}\")\nprint(\"fixture_scores\", True)",
+        "full_solution": "import numpy as np\n\n# UCI 실제 열과 저자가 만든 확률을 분리해 읽음\ny = data[\"churn\"].to_numpy(dtype=int)\nage = data[\"age\"].to_numpy(dtype=int)\ncomplains = data[\"complains\"].to_numpy(dtype=int)\nprobability = data[\"slice_probability\"].to_numpy(dtype=float)\nprediction = (probability >= 0.5).astype(int)\n\n# 나이와 불만 접수 여부로 나눈 네 슬라이스\nslices = [\n    (\"age<35\", age < 35), (\"age>=35\", age >= 35),\n    (\"complains=0\", complains == 0), (\"complains=1\", complains == 1),\n]\n# 슬라이스마다 네 칸을 직접 세고 표본 수까지 함께 출력\nfor name, mask in slices:\n    target, predicted = y[mask], prediction[mask]\n    tp = int(((target == 1) & (predicted == 1)).sum())\n    fn = int(((target == 1) & (predicted == 0)).sum())\n    fp = int(((target == 0) & (predicted == 1)).sum())\n    tn = int(((target == 0) & (predicted == 0)).sum())\n    recall = tp / (tp + fn) if tp + fn else float(\"nan\")\n    fpr = fp / (fp + tn) if fp + tn else float(\"nan\")\n    print(f\"{name:12s} n={mask.sum():2d} recall={recall:.3f} fpr={fpr:.3f}\")\nprint(\"fixture_scores\", True)",
         "slots": [
           {
             "id": "s1",
@@ -1580,7 +1580,7 @@
       },
       "hint_md": "'실제 양성 중 찾아낸 비율'과 '고른 것 중 맞힌 비율'의 분모가 다릅니다.",
       "explanation_md": "재현율의 분모는 **실제 양성** $TP+FN$이고 FPR의 분모는 **실제 음성** $FP+TN$입니다. 분모를 $TP+FP$로 두면 정밀도가 되어 '무엇을 놓쳤는가'라는 질문에 답하지 못합니다. 이 fixture에서 `complains=1`은 recall 1.000이지만 FPR도 1.000이고 support가 8입니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -1625,7 +1625,7 @@
         }
       ],
       "explanation_md": "오류 슬라이스는 모델을 비난하는 표가 아니라 **다음 실험을 정하는 진단 도구**입니다. recall만 높고 FPR도 함께 1.0이면 좋은 성능이 아니라 임계값·표본 구성·데이터 품질을 더 조사하라는 신호입니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -1670,7 +1670,7 @@
         }
       ],
       "explanation_md": "'일단 다 넣고 모델이 고르게 하자'가 통하지 않는 이유가 여기 있습니다. 관측 구간(1~9개월)·계획 간격(10~12개월)·라벨 시점(12개월 말)을 사람이 먼저 못 박아야 나머지 작업이 유효해집니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -1715,7 +1715,7 @@
         }
       ],
       "explanation_md": "배포 단위는 모델 파일이 아니라 데이터·특징·모델·보정기·임곗값·스키마·승인을 함께 묶은 bundle입니다. 그래서 되돌릴 때도 model 하나가 아니라 호환되는 전체를 이전 bundle로 되돌립니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -1747,7 +1747,7 @@
         }
       ],
       "explanation_md": "선행 지표를 성능 지표로 착각하지 않는 것이 이 절의 규율입니다. 라벨 전에는 스키마·지연·점수 분포만 보고, 성능 승격은 라벨이 성숙한 뒤에 합니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -1767,7 +1767,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "import pickle\nimport numpy as np\nfrom sklearn.ensemble import GradientBoostingClassifier\n\ntrain = np.r_[0:8, 12:20]\nserve = np.r_[8:12, 20:24]\nmodel = GradientBoostingClassifier(\n    n_estimators=12, learning_rate=0.1, max_depth=2, random_state=7\n).fit(X[train], y[train])\n\np_before = model.predict_proba(X[serve])[:, 1]\nloaded = pickle.loads(pickle.dumps(model, protocol=5))\np_after = loaded.predict_proba(X[serve])[:, 1]\n\nprint(\"roundtrip_equal\", np.array_equal(p_before, p_after))\nprint(\"serve_prob\", [f\"{v:.4f}\" for v in p_after])",
+        "full_solution": "import pickle\nimport numpy as np\nfrom sklearn.ensemble import GradientBoostingClassifier\n\ntrain = np.r_[0:8, 12:20]\nserve = np.r_[8:12, 20:24]\n# 학습 구간으로만 적합한 교육용 모델\nmodel = GradientBoostingClassifier(\n    n_estimators=12, learning_rate=0.1, max_depth=2, random_state=7\n).fit(X[train], y[train])\n\n# 직렬화 전후의 서빙 확률을 같은 입력에서 비교\np_before = model.predict_proba(X[serve])[:, 1]\nloaded = pickle.loads(pickle.dumps(model, protocol=5))\np_after = loaded.predict_proba(X[serve])[:, 1]\n\nprint(\"roundtrip_equal\", np.array_equal(p_before, p_after))\nprint(\"serve_prob\", [f\"{v:.4f}\" for v in p_after])",
         "slots": [
           {
             "id": "s1",
@@ -1797,7 +1797,7 @@
       },
       "hint_md": "저장하고 다시 불러온 모델이 다른 답을 낸다면 그 위에 쌓은 어떤 평가도 의미가 없습니다.",
       "explanation_md": "학습 인덱스와 서빙 인덱스가 겹치면 왕복 검사를 통과해도 그 확률로 아무것도 말할 수 없습니다. 그리고 비교는 `np.array_equal`로 **정확히 같은지** 봐야 합니다. 느슨한 허용 오차로 눈감으면 직렬화가 모델을 바꿔도 통과합니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -1847,7 +1847,7 @@
       },
       "hint_md": "`status` 열이 하나 더 붙은 요청이 막히려면 무엇을 비교해야 할까요.",
       "explanation_md": "특징 순서를 집합으로만 비교하면 열이 뒤바뀐 요청이 통과해 모델이 오류 없이 엉뚱한 확률을 냅니다. 그래서 `list(payload)`와 `feature_order`를 **순서까지** 비교합니다. PSI 항은 $(l-r)\\log(l/r)$이고, 이 값은 조사 신호일 뿐이라 라벨이 도착한 뒤에야 성능을 계산할 수 있다는 사실을 출력에 함께 남깁니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     },
     {
@@ -1892,7 +1892,7 @@
         }
       ],
       "explanation_md": "같은 모델이 다른 답을 내는 원인은 대개 모델이 아니라 **입력을 만드는 규칙**입니다. 좋은 프롬프트는 이미 지운 가설을 다시 묻지 않고, 남은 후보를 같은 입력 한 건으로 단계별로 좁히도록 요청합니다.",
-      "status": "draft",
+      "status": "published",
       "content_version": 1
     }
   ]

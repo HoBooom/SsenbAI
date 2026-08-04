@@ -172,6 +172,35 @@ function mergePlain(toks: Tok[]): Tok[] {
 }
 
 /**
+ * 하이라이트된 토큰 스팬만 돌려준다(`<pre>` 없음).
+ *
+ * `CodeSkeleton`은 코드 사이사이에 빈칸 버튼을 끼워 넣어야 해서 자기 `<pre>`를 갖는다.
+ * 그 안에서 색을 입히려면 `<pre>`를 두 번 겹치지 않는 조각이 필요하다 — 실습 코드 셀과
+ * 같은 lexer를 쓰므로 색 규칙이 갈리지 않는다. 사전 팝오버는 붙이지 않는다(문항에서는
+ * 토큰 클릭이 빈칸 클릭과 겹쳐 오조작이 된다).
+ */
+export function CodeTokens({ code }: { code: string }) {
+  const dicts = useCodeDicts();
+  const toks = useMemo(() => mergePlain(lex(code, dicts)), [code, dicts]);
+  let key = 0;
+  return (
+    <>
+      {toks.map((tok) => {
+        const cls =
+          tok.t === "comment" || tok.t === "string" || tok.t === "keyword" || tok.t === "builtin"
+            ? `tok-${tok.t}`
+            : undefined;
+        return (
+          <span key={key++} className={cls}>
+            {tok.text}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+/**
  * Read-only syntax-highlighted Python block + 코드 미니 사전.
  * 사전에 등록된 함수/메소드/속성/파라미터 토큰은 클릭 시 설명 팝오버가 뜬다
  * (hover 시에만 밑줄 힌트 — 평소엔 평범한 코드로 보인다).
