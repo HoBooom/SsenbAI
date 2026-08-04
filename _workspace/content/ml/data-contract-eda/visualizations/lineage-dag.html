@@ -28,8 +28,11 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .grp .steps{margin:0}
 .grp .steps button{font-family:ui-monospace,Menlo,monospace;font-weight:600}
 .grp.dir .steps button{font-family:var(--viz-font);font-weight:700}
-.readout{grid-template-columns:repeat(4,1fr)}
-.cell .v.t{font-size:13.5px;font-weight:800;line-height:1.25;font-family:ui-monospace,Menlo,monospace}
+/* 1fr의 최소 크기는 min-content라 checksum 같은 긴 한 덩어리 값이 트랙을 밀어내
+   좁은 폭에서 가로로 넘친다. minmax(0,1fr) + 임의 지점 줄바꿈으로 폭 안에 가둔다. */
+.readout{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cell .v.t{font-size:13.5px;font-weight:800;line-height:1.25;font-family:ui-monospace,Menlo,monospace;
+overflow-wrap:anywhere}
 .nd{fill:var(--viz-paper);stroke:var(--viz-hairline);stroke-width:1.2;transition:all .2s}
 .nd.sel{fill:var(--viz-cream);stroke:var(--viz-ink);stroke-width:2}
 .nd.up{fill:var(--viz-primary-soft);stroke:var(--viz-primary);stroke-width:1.6}
