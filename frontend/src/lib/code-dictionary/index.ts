@@ -17,13 +17,28 @@ import { TENSORFLOW_ENTRIES } from "./entries/tensorflow";
 import { PARAM_ENTRIES } from "./entries/params";
 import { SCIPY_ENTRIES } from "./entries/scipy";
 import { PYTHON_ENTRIES } from "./entries/python";
+import { PYTHON_KEYWORD_ENTRIES } from "./entries/python-keywords";
 import { PANDAS_ENTRIES } from "./entries/pandas";
 import { SQL_ENTRIES } from "./entries/sql";
+import { MATPLOTLIB_ENTRIES } from "./entries/matplotlib";
+import { SKLEARN_ENTRIES } from "./entries/sklearn";
 import type { Dicts } from "./lookup";
 
-export type { ApiDictionaryEntry, ParameterEntry, ResolvedToken, DictKind } from "./types";
+export type {
+  ApiDictionaryEntry,
+  ParameterEntry,
+  ResolvedToken,
+  DictKind,
+  LibraryUsage,
+} from "./types";
 export type { Dicts, DottedPart } from "./lookup";
-export { resolveDotted, resolveBare, resolveKwarg, resolveMethod } from "./lookup";
+export {
+  resolveDotted,
+  resolveBare,
+  resolveKwarg,
+  resolveMethod,
+  resolveImportPath,
+} from "./lookup";
 export { parseImportAliases, type AliasContext } from "./aliases";
 
 /** 키의 첫 세그먼트가 수신자 타입이면 bare 메소드명으로 색인한다. */
@@ -40,8 +55,19 @@ const RECEIVER_ROOTS = new Set([
   "str",
   "dict",
   "list",
+  "set",
   "Path",
   "DictWriter",
+  // 시각화·ML 수신자(2026-08-04) — ax/fig/model/clf/pipe 등 변수명이 제각각이라
+  // 타입 루트로 등록해 bare 메소드명으로 조회한다.
+  "Axes",
+  "Figure",
+  "Estimator",
+  "Module",
+  "Bunch",
+  "Hash",
+  "DictReader",
+  "object",
 ]);
 
 const ALL_ENTRIES: ApiDictionaryEntry[] = [
@@ -51,8 +77,11 @@ const ALL_ENTRIES: ApiDictionaryEntry[] = [
   ...TENSORFLOW_ENTRIES,
   ...SCIPY_ENTRIES,
   ...PYTHON_ENTRIES,
+  ...PYTHON_KEYWORD_ENTRIES,
   ...PANDAS_ENTRIES,
   ...SQL_ENTRIES,
+  ...MATPLOTLIB_ENTRIES,
+  ...SKLEARN_ENTRIES,
 ];
 
 /**

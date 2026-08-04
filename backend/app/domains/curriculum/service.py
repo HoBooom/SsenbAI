@@ -1346,6 +1346,8 @@ _DICT_DOC_MAX_BYTES = 20_000
 _DICT_ENTRY_FIELDS = {
     "displayName", "summary", "signature", "returns", "example", "caution",
     "officialDocsUrl", "parameters",
+    # 라이브러리/모듈 항목(2026-08-04) — "왜 불러오는가" 편집분
+    "purpose", "typicalUses", "importForms",
 }
 _DICT_PARAM_FIELDS = {"displayName", "summary", "commonMeaning", "examples", "caution"}
 
@@ -1373,9 +1375,9 @@ def _validate_dict_doc(key: str, doc: Any) -> list[str]:
                 for x in val
             ):
                 v.append("doc.parameters: [{name, meaning}] 목록이어야 합니다")
-        elif k == "examples":
+        elif k in {"examples", "typicalUses", "importForms"}:
             if not isinstance(val, list) or not all(isinstance(x, str) for x in val):
-                v.append("doc.examples: 문자열 목록이어야 합니다")
+                v.append(f"doc.{k}: 문자열 목록이어야 합니다")
         elif not isinstance(val, str):
             v.append(f"doc.{k}: 문자열이어야 합니다")
     return v

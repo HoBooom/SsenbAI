@@ -62,6 +62,7 @@ MVP 흐름은 저작 → 스키마·블록 정합 검증 → 에이전트 사전
 |------|----------|------|------|
 | 2026-07-29 | 초기 구성 | `ssenbai-refine`·`content-refinement`·`refinement-critic` | ML 1장 개선에서 검증된 루프·규율을 전 과목 재사용 가능하게 하네스화 |
 | 2026-07-30 | 콘텐츠 하네스 덜어내기 — 저작·개선 스킬 22개 문서 영어 재작성·압축 | 콘텐츠 스킬·에이전트 전체 | 스킬 문서 비대화(사용자 지시: 100줄 이내·영어) |
+| 2026-08-04 | 코드 미니 사전 고도화 — ① **라이브러리 import 목적**: `kind:"library"` + `purpose`(왜 불러오나)·`typicalUses`·`importForms` 신설, import 문 전체(모듈 경로·별칭·from-import 이름)를 클릭 대상으로 렉싱, 2차 패스로 **그 코드에서 실제 쓰인 API·별칭**을 팝오버에 표시 ② **커버리지 전수 확장**: 콘텐츠 코드 셀 579조각(13,841줄) 감사 후 미등록분 저작 — **matplotlib 신규**(라이브러리·pyplot·Axes/Figure 메소드), **scikit-learn 신규**(루트+18모듈+70심볼+추정기 공통 메소드·학습결과 속성), 파이썬 문법 키워드 29개, 예외 클래스 11개, 표준 모듈(hashlib·re·io·math·collections·time), numpy·pandas·ndarray·pytorch 보강, 공통 파라미터 24개(random_state·label·color·figsize …). 사전 **271→593항목** ③ **버그 수정**: 수신자 루트 엔트리(`Axes.*`·`DataFrame.*`)의 함수별 kwarg가 영영 해석되지 않던 `resolveKwarg` 결함, `.fit` 후보가 sklearn 대신 Keras로 가던 우선순위 ④ 키워드·빌트인은 클릭 가능해져도 구문 색 유지, 힌트 배지 문구 갱신, 관리자 편집·오버라이드 API에 신규 필드 허용 ⑤ 검증: 미해석 토큰 **import 839→49·dotted 1022→74·method 1823→151회**(잔여는 전부 레슨이 자체 정의한 함수·속성), 사전 정합성 553항목 통과, tsc·build·브라우저 렌더 확인 | frontend(code-dictionary types·lookup·index·aliases·entries/{matplotlib·sklearn·python-keywords 신규, numpy·ndarray·pandas·pytorch·python·params·scipy·sql 보강} / PyCode·DictPopover·globals.css)·backend(curriculum service 검증)·learner-web-frontend | 콘텐츠 코드량 증가로 사전 커버리지 부족 + 라이브러리를 왜 import했는지 알고 싶음(사용자) |
 
 ## Claude 하네스 관리
 

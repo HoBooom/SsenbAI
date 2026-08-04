@@ -5,8 +5,10 @@ import {
   parseImportAliases,
   resolveBare,
   resolveDotted,
+  resolveImportPath,
   resolveKwarg,
   resolveMethod,
+  type ApiDictionaryEntry,
   type Dicts,
 } from "@/lib/code-dictionary";
 import { useCodeDicts } from "@/lib/code-dictionary/store";
@@ -35,13 +37,49 @@ const TOKEN_RE =
 
 type Tok =
   | { t: "plain" | "comment" | "string" | "keyword" | "builtin"; text: string }
-  /** 사전에 있는 토큰 — 클릭 시 미니 사전 팝오버 */
-  | { t: "dict"; text: string; target: DictTarget };
+  /**
+   * 사전에 있는 토큰 — 클릭 시 미니 사전 팝오버.
+   * cls는 클릭 가능해진 뒤에도 유지할 구문 색(키워드·빌트인).
+   */
+  | { t: "dict"; text: string; target: DictTarget; cls?: "keyword" | "builtin" };
+
+/**
+ * import 문 파싱 상태 — 한 줄 안에서만 유효하다(줄바꿈에서 off로 초기화).
+ * `import numpy as np` / `from torch.utils.data import DataLoader as DL`처럼
+ * 모듈 경로와 별칭까지 클릭 가능하게 만들려고 별도 상태로 훑는다.
+ */
+type ImportState = {
+  /**
+   * off = import 문 밖 · module = 모듈 경로 대기 · names = from-import 이름 대기
+   * · alias = 별칭 대기 · idle = import 문 안이지만 대기 중인 자리 없음
+   */
+  mode: "off" | "module" | "names" | "alias" | "idle";
+  /** from 절로 시작했는가 */
+  fromMode: boolean;
+  /** from에서 확정된 모듈 경로 */
+  module?: string;
+  /** 직전에 해석된 엔트리 — 별칭 토큰이 물려받는다 */
+  lastEntry?: ApiDictionaryEntry | null;
+};
+
+/** 사용 집계 대상 루트인가 — 라이브러리/모듈 엔트리가 사전에 있는 경우만. */
+function usageRootOf(dicts: Dicts, entry: ApiDictionaryEntry): string | null {
+  const root = entry.key.split(".")[0];
+  if (root === entry.key) return null; // 루트 자신은 "사용"이 아님
+  const rootEntry = dicts.api.get(root);
+  return rootEntry && (rootEntry.kind === "library" || rootEntry.kind === "module")
+    ? root
+    : null;
+}
 
 /**
  * 코드 → 토큰 목록(순수 함수). 미니 사전 해석 포함:
  * - dotted-path: alias 정규화 후 최장 접두 매치, 잔여 세그먼트는 메소드 색인 조회
  * - kwarg: 괄호 스택으로 "사전에 있는 함수 호출 내부"일 때만 파라미터 클릭 활성
+ * - import 문: 모듈 경로·별칭·from-import 이름을 라이브러리 항목으로 연결
+ *
+ * 라이브러리/모듈 항목에는 이 코드에서 실제로 쓰인 API 목록(usage)을 붙인다 —
+ * "왜 import 했는가"에 그 코드 고유의 답을 주기 위해서다.
  */
 function lex(code: string, dicts: Dicts): Tok[] {
   const alias = parseImportAliases(code);
@@ -51,12 +89,62 @@ function lex(code: string, dicts: Dicts): Tok[] {
   const callStack: (string | null)[] = [];
   let pendingCallKey: string | null | undefined; // undefined = 호출 후보 아님
   let lastSigChar = ""; // 직전 유의미 문자(공백 제외) — kwarg 판정용
+  /** import 문 파싱 상태(재대입 없이 필드만 갱신 — 줄바꿈에서 off로 초기화) */
+  const imp: ImportState = { mode: "off", fromMode: false };
+
+  /** 이 코드에서 쓰인 라이브러리 API(등장 순·중복 제거) */
+  const used: ApiDictionaryEntry[] = [];
+  const usedKeys = new Set<string>();
+  /** 엔트리 키 → 코드가 실제로 쓴 별칭("numpy" → "np") */
+  const aliasOf = new Map<string, string>();
 
   const push = (tok: Tok) => toks.push(tok);
   /** 토큰 뒤(공백 허용)에 `(`가 따라오는가 — 호출 판정 */
   const isCallAhead = (from: number) => /^[ \t]*\(/.test(code.slice(from));
   /** 토큰 뒤가 `=`(비교 `==` 제외)인가 — kwarg 판정 */
   const isKwargAhead = (from: number) => /^[ \t]*=(?!=)/.test(code.slice(from));
+
+  /** 사전 매치 토큰 push + 사용 집계 */
+  const pushEntry = (text: string, entry: ApiDictionaryEntry, cls?: "keyword" | "builtin") => {
+    push({ t: "dict", text, target: { type: "entry", entry }, cls });
+    if (imp.mode === "off" && usageRootOf(dicts, entry) && !usedKeys.has(entry.key)) {
+      usedKeys.add(entry.key);
+      used.push(entry);
+    }
+  };
+
+  /** import 문 안의 식별자 토큰(모듈 경로·이름·별칭) 처리 */
+  const handleImportToken = (text: string) => {
+    if (imp.mode === "alias") {
+      const entry = imp.lastEntry ?? null;
+      if (entry) {
+        aliasOf.set(entry.key, text);
+        pushEntry(text, entry);
+      } else {
+        push({ t: "plain", text });
+      }
+      imp.mode = imp.fromMode ? "names" : "idle";
+      return;
+    }
+    if (imp.mode === "module") {
+      const entry = resolveImportPath(dicts, text);
+      imp.module = text;
+      imp.lastEntry = entry;
+      imp.mode = "idle"; // 이후엔 as만 의미가 있다(from이면 import 키워드가 names로 전환)
+      if (entry) pushEntry(text, entry);
+      else push({ t: "plain", text });
+      return;
+    }
+    if (imp.mode === "names") {
+      const full = imp.module ? `${imp.module}.${text}` : text;
+      const entry = dicts.api.get(full) ?? null;
+      imp.lastEntry = entry;
+      if (entry) pushEntry(text, entry);
+      else push({ t: "plain", text });
+      return;
+    }
+    push({ t: "plain", text });
+  };
 
   let m: RegExpExecArray | null;
   TOKEN_RE.lastIndex = 0;
@@ -71,31 +159,53 @@ function lex(code: string, dicts: Dicts): Tok[] {
       lastSigChar = "s";
       pendingCallKey = undefined;
     } else if (dotted) {
-      const parts = resolveDotted(dicts, alias, dotted);
-      for (const p of parts) {
-        if (p.entry) push({ t: "dict", text: p.text, target: { type: "entry", entry: p.entry } });
-        else push({ t: "plain", text: p.text });
+      if (imp.mode !== "off") {
+        handleImportToken(dotted);
+      } else {
+        const parts = resolveDotted(dicts, alias, dotted);
+        for (const p of parts) {
+          if (p.entry) pushEntry(p.text, p.entry);
+          else push({ t: "plain", text: p.text });
+        }
+        // 호출 판정 — 마지막 세그먼트의 엔트리가 호출 대상
+        const last = parts[parts.length - 1];
+        pendingCallKey = isCallAhead(after) ? (last.entry?.key ?? null) : undefined;
       }
-      // 호출 판정 — 마지막 세그먼트의 엔트리가 호출 대상
-      const last = parts[parts.length - 1];
-      pendingCallKey = isCallAhead(after) ? (last.entry?.key ?? null) : undefined;
       lastSigChar = "w";
     } else if (word) {
       if (KEYWORDS.has(word)) {
-        push({ t: "keyword", text: word });
+        // import 문 상태 전이 — 키워드 자체도 사전에 있으면 클릭 가능
+        if (word === "from") {
+          imp.mode = "module";
+          imp.fromMode = true;
+          imp.module = undefined;
+          imp.lastEntry = null;
+        } else if (word === "import") {
+          // `from X import ...`면 이름 대기로, 단독 import면 모듈 경로 대기로
+          imp.mode = imp.fromMode ? "names" : "module";
+        } else if (imp.mode !== "off" && word === "as") {
+          imp.mode = "alias";
+        }
+
+        const entry = resolveBare(dicts, alias, word);
+        if (entry) push({ t: "dict", text: word, target: { type: "entry", entry }, cls: "keyword" });
+        else push({ t: "keyword", text: word });
         pendingCallKey = undefined;
+      } else if (imp.mode !== "off") {
+        handleImportToken(word);
       } else if (BUILTINS.has(word)) {
         // 사전에 등록된 내장 함수(len·print 등)는 클릭 가능한 사전 토큰으로,
         // 그 외(커버 안 된 나머지 builtins)는 기존처럼 보라색 무장식 표시로.
+        // 클릭 가능해져도 빌트인 색은 유지한다(cls).
         const entry = resolveBare(dicts, alias, word);
-        if (entry) push({ t: "dict", text: word, target: { type: "entry", entry } });
+        if (entry) push({ t: "dict", text: word, target: { type: "entry", entry }, cls: "builtin" });
         else push({ t: "builtin", text: word });
         pendingCallKey = isCallAhead(after) ? (entry?.key ?? null) : undefined;
       } else if (lastSigChar === ".") {
         // 호출 결과 체이닝 메소드 — `np.arange(12).reshape(…)`의 `.reshape`처럼
         // `)` 뒤의 `.`로 단절되어 dotted 토큰에 못 들어온 메소드/속성명
         const entry = resolveMethod(dicts, alias, word);
-        if (entry) push({ t: "dict", text: word, target: { type: "entry", entry } });
+        if (entry) pushEntry(word, entry);
         else push({ t: "plain", text: word });
         pendingCallKey = isCallAhead(after) ? (entry?.key ?? null) : undefined;
       } else {
@@ -112,7 +222,7 @@ function lex(code: string, dicts: Dicts): Tok[] {
           pendingCallKey = undefined;
         } else {
           const entry = resolveBare(dicts, alias, word);
-          if (entry) push({ t: "dict", text: word, target: { type: "entry", entry } });
+          if (entry) pushEntry(word, entry);
           else push({ t: "plain", text: word });
           pendingCallKey = isCallAhead(after) ? (entry?.key ?? null) : undefined;
         }
@@ -120,7 +230,14 @@ function lex(code: string, dicts: Dicts): Tok[] {
       lastSigChar = "w";
     } else if (other) {
       push({ t: "plain", text: other });
-      if (other === "(") {
+      if (other === "\n") {
+        // import 문은 한 줄로 끝난다
+        imp.mode = "off";
+        imp.fromMode = false;
+        imp.module = undefined;
+        imp.lastEntry = null;
+        lastSigChar = "";
+      } else if (other === "(") {
         callStack.push(pendingCallKey ?? null);
         pendingCallKey = undefined;
         lastSigChar = "(";
@@ -133,7 +250,25 @@ function lex(code: string, dicts: Dicts): Tok[] {
       }
     }
   }
-  return toks;
+
+  // 라이브러리/모듈 항목에 "이 코드에서의 사용" 맥락을 붙인다(2차 패스 —
+  // 코드 전체를 훑어야 알 수 있으므로 렉싱이 끝난 뒤 채운다).
+  return toks.map((tok) => {
+    if (tok.t !== "dict" || tok.target.type !== "entry") return tok;
+    const { entry } = tok.target;
+    if (entry.kind !== "library" && entry.kind !== "module") return tok;
+    const prefix = `${entry.key}.`;
+    const names = used.filter((e) => e.key.startsWith(prefix)).map((e) => e.displayName);
+    if (!names.length && !aliasOf.has(entry.key)) return tok;
+    return {
+      ...tok,
+      target: {
+        type: "entry" as const,
+        entry,
+        usage: { alias: aliasOf.get(entry.key), used: names },
+      },
+    };
+  });
 }
 
 /** 이 코드에 클릭 가능한 사전 토큰이 하나라도 있는가 — 힌트 배지 노출 판정용. */
@@ -142,7 +277,7 @@ export function hasDictTokens(code: string, dicts: Dicts): boolean {
 }
 
 /**
- * "함수·메소드 클릭" 힌트 배지 — 코드 셀에 사전 토큰이 있을 때만 노출.
+ * "함수·문법·라이브러리 클릭" 힌트 배지 — 코드 셀에 사전 토큰이 있을 때만 노출.
  * 사람들이 인라인 사전의 존재를 모르는 문제를 해결하려 코드 셀 우상단에 붙인다.
  * pointer-events-none이라 아래 코드 클릭을 가리지 않는다.
  */
@@ -155,7 +290,7 @@ export function DictHintBadge({ code, className = "" }: { code: string; classNam
       className={`pointer-events-none inline-flex select-none items-center gap-1 rounded-pill border border-primary/50 bg-canvas px-2 py-[3px] text-[10.5px] font-bold text-primary ${className}`}
     >
       <ClickIcon className="h-3 w-3" />
-      함수·메소드 클릭시 설명이 나옵니다
+      함수·문법·라이브러리 클릭시 설명이 나옵니다
     </span>
   );
 }
@@ -221,7 +356,7 @@ export function PyCode({
         <button
           key={key++}
           type="button"
-          className="tok-dict"
+          className={tok.cls ? `tok-dict tok-${tok.cls}` : "tok-dict"}
           aria-haspopup="dialog"
           aria-expanded={open?.target === tok.target}
           onClick={(e) => openToken(tok.target, e.currentTarget)}

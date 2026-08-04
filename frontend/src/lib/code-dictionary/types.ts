@@ -14,7 +14,8 @@ export type DictLibrary =
   | "scipy"
   | "python"
   | "pandas"
-  | "sql";
+  | "sql"
+  | "matplotlib";
 
 export type DictKind =
   | "function"
@@ -22,7 +23,11 @@ export type DictKind =
   | "attribute"
   | "parameter"
   | "module"
-  | "class";
+  /** 라이브러리 루트 — "왜 import 하는가"를 설명하는 최상위 항목 */
+  | "library"
+  | "class"
+  /** 파이썬 문법 키워드(for·def·lambda …) */
+  | "keyword";
 
 /** 함수별 파라미터 서술(엔트리 내부). */
 export interface EntryParameter {
@@ -51,6 +56,15 @@ export interface ApiDictionaryEntry {
   example?: string;
   /** 주의할 점 — 흔한 실수 1가지 */
   caution?: string;
+  /**
+   * kind="library"·"module" 전용 — "이 라이브러리를 왜 불러오는가"(2~3문장).
+   * 학습자가 import 줄을 클릭했을 때 첫 화면에 오는 답.
+   */
+  purpose?: string;
+  /** 라이브러리/모듈 전용 — 대표 용도 목록(짧은 구 단위 3~5개) */
+  typicalUses?: string[];
+  /** 라이브러리/모듈 전용 — 관용 import 형태("import numpy as np") */
+  importForms?: string[];
   officialDocsUrl?: string;
   /**
    * 대체 canonical 키 — 같은 항목을 다른 경로/이름으로도 조회 가능하게.
@@ -75,9 +89,20 @@ export interface ParameterEntry {
   caution?: string;
 }
 
+/**
+ * 라이브러리 항목에 붙는 "이 코드에서의 사용" 맥락 — 정적 사전에는 없고
+ * 코드 셀을 렉싱할 때 수집된다. "왜 import 했는가"에 그 코드 고유의 답을 준다.
+ */
+export interface LibraryUsage {
+  /** 코드에서 실제 쓴 별칭("np") — 별칭 없이 모듈명 그대로면 생략 */
+  alias?: string;
+  /** 이 코드에서 그 라이브러리로 호출·참조한 항목 표시명(등장 순·중복 제거) */
+  used: string[];
+}
+
 /** lookup 결과 — 토큰이 클릭 가능해질 때 렌더러에 전달되는 정보. */
 export type ResolvedToken =
-  | { type: "entry"; entry: ApiDictionaryEntry }
+  | { type: "entry"; entry: ApiDictionaryEntry; usage?: LibraryUsage }
   | {
       type: "param";
       param: ParameterEntry | null;

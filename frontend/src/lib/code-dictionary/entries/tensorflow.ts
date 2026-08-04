@@ -11,9 +11,17 @@ export const TENSORFLOW_ENTRIES: ApiDictionaryEntry[] = [
     key: "tensorflow",
     displayName: "tensorflow (tf)",
     library: "tensorflow",
-    kind: "module",
+    kind: "library",
     summary: "구글이 만든 딥러닝 라이브러리(TensorFlow)입니다.",
-    example: "import tensorflow as tf",
+    purpose:
+      "PyTorch와 같은 일 — 신경망을 만들고 학습시키려고 불러옵니다. 텐서 계산·자동 미분·GPU 실행을 제공하며, 안에 들어 있는 Keras를 쓰면 층을 쌓고 compile·fit 몇 줄로 학습까지 갑니다. 서비스 배포 도구가 잘 갖춰져 있어 실제 제품에 올릴 때 많이 씁니다.",
+    typicalUses: [
+      "텐서 만들기와 자료형 변환",
+      "keras.layers로 신경망 층 쌓기",
+      "compile·fit으로 학습 실행",
+      "학습한 모델을 서비스용으로 내보내기",
+    ],
+    importForms: ["import tensorflow as tf", "from tensorflow.keras import layers"],
     officialDocsUrl: "https://www.tensorflow.org/api_docs/python/tf",
   },
   {

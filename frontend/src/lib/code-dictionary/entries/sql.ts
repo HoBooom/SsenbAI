@@ -19,9 +19,16 @@ export const SQL_ENTRIES: ApiDictionaryEntry[] = [
     key: "sqlite3",
     displayName: "sqlite3",
     library: "sql",
-    kind: "module",
+    kind: "library",
     summary: "파일 없이 메모리에서도 동작하는 가벼운 SQL 데이터베이스 모듈입니다.",
-    example: "import sqlite3",
+    purpose:
+      "설치 없이 SQL을 직접 실행해 보려고 불러옵니다. 파이썬에 기본 내장돼 있고 메모리에서도 동작해서, 서버를 띄우지 않고 표를 만들고 질의를 날려 볼 수 있습니다. 여기서 익힌 SQL 문법은 실무 데이터베이스에도 거의 그대로 통합니다.",
+    typicalUses: [
+      "연습용 데이터베이스 만들기",
+      "SELECT·JOIN 등 질의 실행",
+      "질의 결과를 파이썬으로 받기",
+    ],
+    importForms: ["import sqlite3"],
     caution: "실무 SQL 문법과 거의 같아, 여기서 배운 질의는 다른 DB(PostgreSQL 등)에도 대체로 통합니다.",
     officialDocsUrl: "https://docs.python.org/3/library/sqlite3.html",
   },
