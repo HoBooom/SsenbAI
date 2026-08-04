@@ -9,6 +9,7 @@ import { AUTH_EVENT, getStoredUser, logout, type StoredUser } from "@/lib/auth";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { getProgress } from "@/lib/api";
 import { LEARN_FALLBACK_HREF, resumeHrefFrom } from "@/lib/resume";
+import { MVP_PRICING_ENABLED } from "@/lib/mvp-scope";
 
 type NavItem = { label: string; href: string; match: (p: string) => boolean };
 
@@ -16,7 +17,10 @@ type NavItem = { label: string; href: string; match: (p: string) => boolean };
 const PUBLIC_ITEMS: NavItem[] = [
   { label: "홈", href: "/", match: (p) => p === "/" },
   { label: "커리큘럼", href: "/curriculum", match: (p) => p.startsWith("/curriculum") },
-  { label: "가격", href: "/pricing", match: (p) => p.startsWith("/pricing") },
+  // 가격은 MVP에서 생략 — 라우트 자체가 홈으로 리다이렉트된다(lib/mvp-scope.ts).
+  ...(MVP_PRICING_ENABLED
+    ? [{ label: "가격", href: "/pricing", match: (p: string) => p.startsWith("/pricing") }]
+    : []),
   { label: "Tech 뉴스", href: "/news", match: (p) => p.startsWith("/news") },
   { label: "Paper 경향", href: "/papers", match: (p) => p.startsWith("/papers") },
 ];

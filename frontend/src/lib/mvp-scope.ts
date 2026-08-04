@@ -26,3 +26,13 @@ export const MVP_LOCK_BADGE = "MVP 미제공";
 /** 잠긴 과목 상세의 설명 문구. */
 export const MVP_LOCK_NOTE =
   "MVP에서는 제공되지 않는 과목입니다. 정식 출시에서 순차적으로 열립니다.";
+
+/**
+ * 가격 페이지 공개 여부 (사용자 확정 2026-08-05 — MVP에서는 생략).
+ *
+ * 결제·구독(F-BILL-001)이 없는 동안에는 플랜을 보여 줘도 살 수가 없다. 내비·푸터
+ * 링크를 지우는 것만으로는 URL 직접 입력이 남으므로 `/pricing` 라우트 자체를
+ * 홈으로 돌려보낸다. 페이지 코드(PricingV2)는 지우지 않고 남겨 둔다 —
+ * 결제가 붙으면 이 플래그만 true로 되돌리면 된다.
+ */
+export const MVP_PRICING_ENABLED = false;

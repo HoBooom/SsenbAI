@@ -13,6 +13,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { BRAND } from "@/lib/assets";
 import { AUTH_EVENT, getStoredUser, logout, type StoredUser } from "@/lib/auth";
+import { MVP_PRICING_ENABLED } from "@/lib/mvp-scope";
 import {
   ML_PREVIEW_NEXT_FALLBACK,
   ML_PREVIEW_OPEN_CHAPTER,
@@ -470,9 +471,12 @@ export function MLSectionPreview() {
             <Link href="/news" className="block rounded-[3px] px-2.5 py-2 text-[13.5px] text-ink hover:bg-surface-muted">
               Tech 뉴스
             </Link>
-            <Link href="/pricing" className="block rounded-[3px] px-2.5 py-2 text-[13.5px] text-ink hover:bg-surface-muted">
-              가격
-            </Link>
+            {/* 가격은 MVP에서 생략(lib/mvp-scope.ts) — 라우트가 홈으로 리다이렉트된다. */}
+            {MVP_PRICING_ENABLED && (
+              <Link href="/pricing" className="block rounded-[3px] px-2.5 py-2 text-[13.5px] text-ink hover:bg-surface-muted">
+                가격
+              </Link>
+            )}
           </div>
           <div className="mt-auto border-t border-hairline pt-3">
             {user ? (

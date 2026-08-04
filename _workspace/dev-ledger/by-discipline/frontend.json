@@ -353,14 +353,15 @@
       "tags": [],
       "layer": {
         "status": "passing",
-        "scope": "lib/mvp-scope.ts(공개 과목 단일 진실원천)·lib/resume.ts(section_states 최신 갱신 → /s/{no} 역산, section_id 미보유 레슨은 레슨 입구 폴백) 신설. HomeV2의 DiagnosisCard를 클라이언트 컴포넌트로 분리해 GET /me/diagnoses + 세션 result 조합으로 실데이터 분기. GlobalNav [학습하기] 로그인 게이트 + 목적지 파생(데스크톱·모바일 공통). PricingV2 Free CTA 제거. CurriculumV2 SubjectCard disabled+grayscale, Detail 목차 은닉, ?subject= 딥링크 가드.",
+        "scope": "lib/mvp-scope.ts(공개 과목 단일 진실원천)·lib/resume.ts(section_states 최신 갱신 → /s/{no} 역산, section_id 미보유 레슨은 레슨 입구 폴백) 신설. HomeV2의 DiagnosisCard를 클라이언트 컴포넌트로 분리해 GET /me/diagnoses + 세션 result 조합으로 실데이터 분기. GlobalNav [학습하기] 로그인 게이트 + 목적지 파생(데스크톱·모바일 공통). PricingV2 Free CTA 제거. CurriculumV2 SubjectCard disabled+grayscale, Detail 목차 은닉, ?subject= 딥링크 가드. 가격 페이지 전면 차단 — MVP_PRICING_ENABLED 플래그로 app/pricing/page.tsx redirect('/') + GlobalNav·SideRail·Footer·MLSectionPreview·DiagnosisResultView 6개 진입점 동시 은닉.",
         "verification": [
           "✅ [2026-08-05] 1. 비로그인 홈에 예시 배지 노출·내비 [학습하기] 미노출",
           "✅ [2026-08-05] 2. 로그인+진단 이력 시 실데이터 전환(예시 수치 42% 소멸, 준비도·빈틈칩·추천 시작점 실값)",
           "✅ [2026-08-05] 3. 커리큘럼 10개 과목 중 수학·머신러닝만 개방, 8개 disabled+MVP 미제공",
           "✅ [2026-08-05] 4. 잠긴 과목 클릭·?subject= 딥링크 모두 상세 전환 안 됨",
-          "✅ [2026-08-05] 5. 가격 페이지 [무료로 시작하기] 부재(Pro CTA는 유지)",
-          "✅ [2026-08-05] 6. tsc --noEmit 통과 · next build 성공(18 라우트)"
+          "✅ [2026-08-05] 6. tsc --noEmit 통과 · next build 성공(18 라우트)",
+          "✅ [2026-08-05] 7. /pricing 직접 접속 → 홈 리다이렉트(가격 페이지 문구 미노출)",
+          "✅ [2026-08-05] 8. 홈·레슨 페이지 DOM에 /pricing 링크 0건(내비·푸터·사이드레일 모두)"
         ],
         "evidence": [
           "frontend/src/lib/mvp-scope.ts · frontend/src/lib/resume.ts (신설)",
@@ -368,7 +369,9 @@
           "frontend/src/components/nav/GlobalNav.tsx · components/pricing/PricingV2.tsx · components/curriculum/CurriculumV2.tsx",
           "브라우저 검증(mock, :64701) — 홈 예시배지=true·학습하기 노출=false / 커리큘럼 잠금 8건 disabled=true / 딥링크 ?subject=deep-learning → 상세 '수학 for 인공지능' 유지 / 가격 '무료로 시작하기'=false",
           "로그인 분기 검증 — localStorage 세션+결과 주입 후 '내 진단 결과'·61%·'분할·베이스라인·누수'·'data leakage' 렌더, 42% 소멸",
-          "cd frontend && npm run typecheck → 무오류 / npm run build → 성공"
+          "cd frontend && npm run typecheck → 무오류 / npm run build → 성공",
+          "frontend/src/app/pricing/page.tsx(redirect) · components/nav/SideRail.tsx · components/site/Footer.tsx · components/preview/MLSectionPreview.tsx · components/diagnosis/DiagnosisResultView.tsx",
+          "브라우저 검증(mock, :64701) — /pricing 접속 후 location.pathname='/' · 홈 pricing 링크 0 · 레슨 페이지 pricing 링크 0 · 내비 '가격' 부재"
         ]
       }
     },

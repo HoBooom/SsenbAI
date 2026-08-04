@@ -8,6 +8,7 @@ import { BRAND } from "@/lib/assets";
 import { DATA_SOURCE } from "@/lib/config";
 import { AUTH_EVENT, getStoredUser, logout, type StoredUser } from "@/lib/auth";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { MVP_PRICING_ENABLED } from "@/lib/mvp-scope";
 
 const MODEL_LESSON = "/lessons/cv.image-classifier-cnn";
 const IS_API = DATA_SOURCE === "api";
@@ -21,7 +22,10 @@ const NAV_ITEMS = [
   { label: "학습하기", href: MODEL_LESSON, match: (p: string) => p.startsWith("/lessons") },
   { label: "Tech 뉴스", href: "/news", match: (p: string) => p.startsWith("/news") },
   { label: "Paper 경향", href: "/papers", match: (p: string) => p.startsWith("/papers") },
-  { label: "가격", href: "/pricing", match: (p: string) => p.startsWith("/pricing") },
+  // 가격은 MVP에서 생략(lib/mvp-scope.ts) — 라우트가 홈으로 리다이렉트된다.
+  ...(MVP_PRICING_ENABLED
+    ? [{ label: "가격", href: "/pricing", match: (p: string) => p.startsWith("/pricing") }]
+    : []),
 ];
 
 const navRowCls = (active: boolean) =>

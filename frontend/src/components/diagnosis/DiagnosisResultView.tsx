@@ -27,6 +27,7 @@ import { BRAND } from "@/lib/assets";
 import { MarkdownKatex } from "@/components/concept/MarkdownKatex";
 import { TypeChip } from "@/components/diagnosis/chips";
 import { loadDiagSession, markDiagClaimed } from "@/components/diagnosis/session";
+import { MVP_PRICING_ENABLED } from "@/lib/mvp-scope";
 
 /** 결정론 준비도 밴드 — 0~39 기초 다지기 / 40~69 기초 연결 단계 / 70+ 실무 연결 단계 */
 function band(pct: number): { label: string; bg: string; fg: string } {
@@ -798,15 +799,19 @@ export default function DiagnosisResultView() {
               오답 기반 유사 문항 재출제 · 취약 개념 그래프 · 복습 큐 자동 생성 · 면접 전
               리마인드 점검
             </p>
-            <div className="mt-auto">
-              <Link
-                href="/pricing"
-                onClick={() => postEvent("pro_cta_click", { placement: "diagnosis_result" })}
-                className="text-[13px] font-semibold text-[#0B6E99] hover:text-[#EB5757]"
-              >
-                Pro 알아보기 →
-              </Link>
-            </div>
+            {/* MVP에서는 가격 페이지가 없어 [Pro 알아보기]가 갈 곳이 없다 — 링크만
+                거둔다. 무엇이 잠겨 있는지 알리는 카드 자체는 남긴다(lib/mvp-scope.ts). */}
+            {MVP_PRICING_ENABLED && (
+              <div className="mt-auto">
+                <Link
+                  href="/pricing"
+                  onClick={() => postEvent("pro_cta_click", { placement: "diagnosis_result" })}
+                  className="text-[13px] font-semibold text-[#0B6E99] hover:text-[#EB5757]"
+                >
+                  Pro 알아보기 →
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -824,9 +829,11 @@ export default function DiagnosisResultView() {
             <Link href="/curriculum" className="text-[13px] text-[#787774] hover:text-[#EB5757]">
               커리큘럼
             </Link>
-            <Link href="/pricing" className="text-[13px] text-[#787774] hover:text-[#EB5757]">
-              가격
-            </Link>
+            {MVP_PRICING_ENABLED && (
+              <Link href="/pricing" className="text-[13px] text-[#787774] hover:text-[#EB5757]">
+                가격
+              </Link>
+            )}
           </div>
         </div>
       </div>

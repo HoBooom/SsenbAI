@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { MVP_PRICING_ENABLED } from "@/lib/mvp-scope";
 
 /**
  * 흰색 4단 푸터 (Paper & Ink 시안 Home.dc.html 충실) — 브랜드 + 학습·계정·더 보기 링크 열 +
@@ -24,7 +25,8 @@ const COLS: { head: string; links: { label: string; href: string }[] }[] = [
       { label: "로그인", href: "/login" },
       { label: "회원가입", href: "/signup" },
       { label: "마이페이지", href: "/me" },
-      { label: "Pro 가격", href: "/pricing" },
+      // "Pro 가격"은 MVP에서 생략(lib/mvp-scope.ts) — 라우트가 홈으로 리다이렉트된다.
+      ...(MVP_PRICING_ENABLED ? [{ label: "Pro 가격", href: "/pricing" }] : []),
     ],
   },
   {

@@ -606,7 +606,7 @@
       "phase": "P1",
       "area": "learner-web",
       "title": "MVP 공개 범위 게이팅 — 진단 예시 표기·학습 진입 로그인 게이트·비MVP 과목 잠금",
-      "user_visible_behavior": "비로그인 홈의 진단 카드가 [아래 내용은 진단결과 예시입니다] 배지를 달고, 로그인+진단 이력이 있으면 자신의 최근 결과로 바뀐다. 상단 [학습하기]는 로그인 후에만 보이고 마지막에 학습하던 절로 이동한다(이력 없으면 커리큘럼). 가격 페이지 Free의 [무료로 시작하기]는 숨는다. 커리큘럼에서 수학·머신러닝 외 8개 과목은 회색 오버레이 + 'MVP 미제공'이며 클릭·딥링크 모두 열리지 않고 챕터 목차도 렌더되지 않는다.",
+      "user_visible_behavior": "비로그인 홈의 진단 카드가 [아래 내용은 진단결과 예시입니다] 배지를 달고, 로그인+진단 이력이 있으면 자신의 최근 결과로 바뀐다. 상단 [학습하기]는 로그인 후에만 보이고 마지막에 학습하던 절로 이동한다(이력 없으면 커리큘럼). 가격 페이지는 아예 열리지 않는다 — 내비·푸터·사이드레일·진단 결과의 링크가 모두 사라지고 /pricing 직접 접속은 홈으로 리다이렉트된다. 커리큘럼에서 수학·머신러닝 외 8개 과목은 회색 오버레이 + 'MVP 미제공'이며 클릭·딥링크 모두 열리지 않고 챕터 목차도 렌더되지 않는다.",
       "status": "passing",
       "depends_on": [
         "F-UX-HOME-001",
@@ -615,14 +615,15 @@
       "layers": {
         "frontend": {
           "status": "passing",
-          "scope": "lib/mvp-scope.ts(공개 과목 단일 진실원천)·lib/resume.ts(section_states 최신 갱신 → /s/{no} 역산, section_id 미보유 레슨은 레슨 입구 폴백) 신설. HomeV2의 DiagnosisCard를 클라이언트 컴포넌트로 분리해 GET /me/diagnoses + 세션 result 조합으로 실데이터 분기. GlobalNav [학습하기] 로그인 게이트 + 목적지 파생(데스크톱·모바일 공통). PricingV2 Free CTA 제거. CurriculumV2 SubjectCard disabled+grayscale, Detail 목차 은닉, ?subject= 딥링크 가드.",
+          "scope": "lib/mvp-scope.ts(공개 과목 단일 진실원천)·lib/resume.ts(section_states 최신 갱신 → /s/{no} 역산, section_id 미보유 레슨은 레슨 입구 폴백) 신설. HomeV2의 DiagnosisCard를 클라이언트 컴포넌트로 분리해 GET /me/diagnoses + 세션 result 조합으로 실데이터 분기. GlobalNav [학습하기] 로그인 게이트 + 목적지 파생(데스크톱·모바일 공통). PricingV2 Free CTA 제거. CurriculumV2 SubjectCard disabled+grayscale, Detail 목차 은닉, ?subject= 딥링크 가드. 가격 페이지 전면 차단 — MVP_PRICING_ENABLED 플래그로 app/pricing/page.tsx redirect('/') + GlobalNav·SideRail·Footer·MLSectionPreview·DiagnosisResultView 6개 진입점 동시 은닉.",
           "verification": [
             "✅ [2026-08-05] 1. 비로그인 홈에 예시 배지 노출·내비 [학습하기] 미노출",
             "✅ [2026-08-05] 2. 로그인+진단 이력 시 실데이터 전환(예시 수치 42% 소멸, 준비도·빈틈칩·추천 시작점 실값)",
             "✅ [2026-08-05] 3. 커리큘럼 10개 과목 중 수학·머신러닝만 개방, 8개 disabled+MVP 미제공",
             "✅ [2026-08-05] 4. 잠긴 과목 클릭·?subject= 딥링크 모두 상세 전환 안 됨",
-            "✅ [2026-08-05] 5. 가격 페이지 [무료로 시작하기] 부재(Pro CTA는 유지)",
-            "✅ [2026-08-05] 6. tsc --noEmit 통과 · next build 성공(18 라우트)"
+            "✅ [2026-08-05] 6. tsc --noEmit 통과 · next build 성공(18 라우트)",
+            "✅ [2026-08-05] 7. /pricing 직접 접속 → 홈 리다이렉트(가격 페이지 문구 미노출)",
+            "✅ [2026-08-05] 8. 홈·레슨 페이지 DOM에 /pricing 링크 0건(내비·푸터·사이드레일 모두)"
           ],
           "evidence": [
             "frontend/src/lib/mvp-scope.ts · frontend/src/lib/resume.ts (신설)",
@@ -630,11 +631,13 @@
             "frontend/src/components/nav/GlobalNav.tsx · components/pricing/PricingV2.tsx · components/curriculum/CurriculumV2.tsx",
             "브라우저 검증(mock, :64701) — 홈 예시배지=true·학습하기 노출=false / 커리큘럼 잠금 8건 disabled=true / 딥링크 ?subject=deep-learning → 상세 '수학 for 인공지능' 유지 / 가격 '무료로 시작하기'=false",
             "로그인 분기 검증 — localStorage 세션+결과 주입 후 '내 진단 결과'·61%·'분할·베이스라인·누수'·'data leakage' 렌더, 42% 소멸",
-            "cd frontend && npm run typecheck → 무오류 / npm run build → 성공"
+            "cd frontend && npm run typecheck → 무오류 / npm run build → 성공",
+            "frontend/src/app/pricing/page.tsx(redirect) · components/nav/SideRail.tsx · components/site/Footer.tsx · components/preview/MLSectionPreview.tsx · components/diagnosis/DiagnosisResultView.tsx",
+            "브라우저 검증(mock, :64701) — /pricing 접속 후 location.pathname='/' · 홈 pricing 링크 0 · 레슨 페이지 pricing 링크 0 · 내비 '가격' 부재"
           ]
         }
       },
-      "notes": "사용자 확정 2026-08-05: MVP 공개 과목=수학·머신러닝만(프로그래밍·데이터는 레슨 10개가 저작돼 있으나 함께 잠금), 학습 이력 없는 로그인 유저의 [학습하기]=커리큘럼. '내 최신 진단' 전용 엔드포인트는 만들지 않았다 — 기존 GET /me/diagnoses(최신순) + GET /diagnostics/sessions/{sid}/result 조합으로 충분해 계약 표면을 늘리지 않았다(백엔드 무변경). 미해결: 로그인 상태 UI는 api 모드에서만 노출된다(GlobalNav의 IS_API 게이트 기존 규약) — mock 프리뷰에서는 항상 비로그인으로 보인다. api 모드 E2E는 DB 시드가 필요해 미실시."
+      "notes": "사용자 확정 2026-08-05: MVP 공개 과목=수학·머신러닝만(프로그래밍·데이터는 레슨 10개가 저작돼 있으나 함께 잠금), 학습 이력 없는 로그인 유저의 [학습하기]=커리큘럼. '내 최신 진단' 전용 엔드포인트는 만들지 않았다 — 기존 GET /me/diagnoses(최신순) + GET /diagnostics/sessions/{sid}/result 조합으로 충분해 계약 표면을 늘리지 않았다(백엔드 무변경). 미해결: 로그인 상태 UI는 api 모드에서만 노출된다(GlobalNav의 IS_API 게이트 기존 규약) — mock 프리뷰에서는 항상 비로그인으로 보인다. api 모드 E2E는 DB 시드가 필요해 미실시. 가격 페이지는 코드(PricingV2)를 남긴 채 라우트만 막았다 — 결제(F-BILL-001)가 붙으면 MVP_PRICING_ENABLED=true 한 줄로 되돌아온다. 404 대신 홈 리다이렉트를 택한 이유는 '없어진 경로'가 아니라 '아직 열지 않은 경로'이기 때문이다."
     }
   ]
 }
