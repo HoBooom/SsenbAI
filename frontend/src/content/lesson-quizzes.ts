@@ -1926,7 +1926,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "\"벡터 공간\"이 되기 위한 조건으로 이 절이 든 것은 무엇일까요?",
+      "stem_md": "어떤 벡터들의 모임이 \"벡터 공간\"이 되려면 무엇이 성립해야 할까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -2589,7 +2589,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "그래프 spectral clustering이 이 장의 도구 중 어느 것과 직접 이어지는지 옳게 짝지은 것은 무엇일까요?",
+      "stem_md": "그래프 spectral clustering이 선형대수의 어느 도구와 직접 이어지는지 옳게 짝지은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -3223,7 +3223,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "활동량은 크게 다르지만 취향의 비율이 비슷한 사용자들을 \"닮았다\"고 묶으려 합니다. 이 절의 내용에 비추어 적절한 기준은 무엇일까요?",
+      "stem_md": "활동량은 크게 다르지만 취향의 비율이 비슷한 사용자들을 \"닮았다\"고 묶으려 합니다. 이때 적절한 비교 기준은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -3268,7 +3268,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "임베딩 검색 한 번에서 **shape**이 담당하는 질문은 무엇일까요?",
+      "stem_md": "임베딩 검색 한 번은 후보 집합 $D$를 정하고, 질문과 문서를 벡터에 담고, 서로 비교할 수 있는지 확인한 뒤, 거리나 코사인 유사도로 가장 닮은 후보를 고르는 순서로 진행됩니다. 이 가운데 **shape**이 답하는 질문은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -4426,7 +4426,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "훈련 손실도 높고 검증 손실도 높습니다. 이 절의 언어로 읽으면 어느 쪽 실패일까요?",
+      "stem_md": "훈련 손실도 높고 검증 손실도 높습니다. 편향과 분산 가운데 어느 쪽 실패일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -4864,13 +4864,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "고정된 순서의 파이프라인이 아니며, 네 번째(검색 품질)는 조건부입니다.",
+          "body_md": "①~⑤를 이 순서대로 통과시켜야 하는 파이프라인이 아니며, ④는 검색을 쓰는 서비스에서만 보는 조건부 항목입니다.",
           "correct": true,
           "explanation_md": "검증 곡선을 먼저 보는 편이 합리적이지만, 편향·분산 진단과 비용 점검 사이에는 고정된 순서가 없습니다. 검색 품질은 RAG·추천처럼 임베딩 검색을 쓰는 시스템에서만 봅니다.",
           "id": "a"
         },
         {
-          "body_md": "모든 모델이 다섯 근거를 차례대로 통과해야 합니다.",
+          "body_md": "모든 모델이 ①부터 ⑤까지 차례대로 통과해야 합니다.",
           "correct": false,
           "explanation_md": "본문이 명시적으로 부정한 읽기입니다. 다섯 근거가 하나의 배포 판단으로 **모인다**고 말하는 이유가 이것입니다.",
           "id": "b"
@@ -4882,14 +4882,14 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "검색 품질은 모든 모델에 필수 항목입니다.",
+          "body_md": "④ 검색 품질은 모든 모델이 반드시 확인해야 하는 필수 항목입니다.",
           "correct": false,
           "explanation_md": "검색을 쓰지 않는 시스템에는 해당하지 않습니다. 조건부 항목입니다.",
           "id": "d"
         }
       ],
       "status": "published",
-      "stem_md": "배포 판단의 다섯 근거에 대한 설명으로 옳은 것은 무엇일까요?",
+      "stem_md": "한 팀이 배포 판단의 근거를 다섯 가지로 정리했습니다 — ① 검증 곡선과 일반화 격차, ② 틀림의 원인이 편향인지 분산인지, ③ 정칙화·정규화를 목적에 맞게 썼는지, ④ 임베딩 검색 품질, ⑤ 규모와 비용의 균형입니다. 이 다섯 근거를 어떻게 다뤄야 할까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -4934,7 +4934,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "학습 로그에서 훈련 손실은 계속 내려가는데 검증 손실이 어느 시점부터 올라갑니다. 이 절의 진단표로 읽으면 무엇을 먼저 손대야 할까요?",
+      "stem_md": "학습 로그에서 훈련 손실은 계속 내려가는데 검증 손실이 어느 시점부터 올라갑니다. 편향·분산 진단으로 읽으면 무엇을 먼저 손대야 할까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -5708,7 +5708,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "LLM의 다음 토큰 생성도 이 장의 \"분포에서 표본을 뽑는다\"는 틀로 읽을 수 있습니다.",
+      "stem_md": "LLM의 다음 토큰 생성도 \"분포를 배우고 그 분포에서 표본을 뽑는다\"는 틀로 읽을 수 있습니다.",
       "usage": [
         "lesson_quiz"
       ]
@@ -5728,7 +5728,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "데이터의 모양(shape)과 표본을 뽑는 방식이고, 큰 질문 두 개는 같습니다.",
+          "body_md": "달라지는 것은 데이터의 모양(shape)과 표본을 뽑는 방식이고, \"이 분포를 어떻게 표현할까\"·\"그 분포에서 어떻게 뽑을까\"라는 두 질문은 그대로입니다.",
           "correct": true,
           "explanation_md": "토큰 시퀀스·픽셀 격자·파형/스펙트로그램·시간축 프레임으로 shape이 다르고, 한 번에 뽑을지 여러 단계로 뽑을지도 다릅니다. 그러나 \"어떤 분포인가, 어떻게 뽑는가\"는 공통입니다.",
           "id": "a"
@@ -5753,7 +5753,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "텍스트·이미지·음성·영상 생성에서 실제로 달라지는 것은 무엇일까요?",
+      "stem_md": "텍스트 생성은 토큰을, 이미지 생성은 픽셀을, 음성 생성은 파형을, 영상 생성은 시간축으로 이어진 프레임을 다룹니다. 네 분야에서 실제로 달라지는 것과 그대로인 것을 옳게 가른 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -6381,7 +6381,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "reliability diagram에서 점들이 대각선 **아래로** 처져 있다면 그 모델은 어떤 상태일까요?",
+      "stem_md": "reliability diagram은 가로축에 모델이 말한 confidence, 세로축에 그 구간의 실제 정답률을 놓고 둘이 일치하면 점이 대각선 위에 놓이도록 그린 그림입니다. 어떤 모델의 점들이 대각선 **아래로** 처져 있다면 그 모델은 어떤 상태일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -6426,7 +6426,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "지도에서 손실을 판단할 때 **가장 먼저** 묻는 질문은 무엇일까요?",
+      "stem_md": "처음 보는 이름의 손실 함수를 만났습니다. 교차 엔트로피·KL 발산·calibration으로 이어지는 정보이론 손실의 틀 안에 이 손실이 들어오는지부터 자리매김하려 합니다. **가장 먼저** 물어야 할 질문은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -7120,7 +7120,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "이 절이 특성 스케일링·normalization과 regularization을 **다른 처방**이라고 구분하는 근거는 무엇일까요?",
+      "stem_md": "조건수가 큰 문제를 다룰 때, 특성 스케일링·normalization과 regularization을 **다른 처방**으로 구분하는 근거는 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -7165,7 +7165,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "행렬곱이 GPU에 잘 맞는 이유로 이 절이 드는 근거는 무엇일까요?",
+      "stem_md": "행렬곱이 GPU에 잘 맞는 이유로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -7886,7 +7886,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "훈련 손실은 계속 내려가는데 검증 손실이 오르기 시작했습니다. 이 절의 내용에 비추어 먼저 확인할 것은 무엇일까요?",
+      "stem_md": "훈련 손실은 계속 내려가는데 검증 손실이 오르기 시작했습니다. 먼저 확인할 설정은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -8790,7 +8790,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "강화학습 문제를 풀기 전에 MDP의 다섯 조각을 먼저 채우라고 하는 이유는 무엇일까요?",
+      "stem_md": "강화학습 문제를 풀기 전에 MDP의 다섯 조각 — 상태 $s$, 행동 $a$, 보상 $r$, 전이확률 $P(s' \\mid s, a)$, 할인율 $\\gamma$ — 을 먼저 채우라고 합니다. 그 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -9430,7 +9430,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "이 절이 특별히 경계하는 잘못된 대응은 무엇일까요?",
+      "stem_md": "게임 AI의 정책망·가치망·탐색과 LLM 정렬의 RLHF·DPO는 공통 용어를 쓰지만 구현 경로가 갈라집니다. 두 쪽을 대응시킬 때 특히 경계해야 할 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -9598,7 +9598,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "attention이 \"문장에서 중요한 단어를 고르는\" 원리를 이 절은 어떻게 설명할까요?",
+      "stem_md": "attention이 \"문장에서 중요한 단어를 고르는\" 일을 실제로 어떻게 해내는지 옳게 설명한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -9674,7 +9674,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "multi-head attention을 두는 이유를 이 절의 표현대로 옳게 옮긴 것은 무엇일까요?",
+      "stem_md": "multi-head attention을 두는 이유로 가장 정확한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -10202,7 +10202,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "이 fixture에서 한 query 행을 어떻게 읽는지 보여 주는 예시까지입니다.",
+          "body_md": "손으로 정한 이 예시에서 한 query 행을 어떻게 읽는지 보여 주는 시범까지입니다.",
           "correct": true,
           "explanation_md": "본문이 못 박은 범위입니다. LLM의 문맥 처리는 여러 head와 여러 층의 표현 변환이 함께 만든 결과이므로, 한 head의 큰 가중치 하나를 모델의 \"이해\"라고 단정할 수 없습니다.",
           "id": "a"
@@ -10227,7 +10227,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "어떤 head에서 대명사가 특정 명사에 큰 attention 가중치를 준 것을 발견했습니다. 이 관찰로 주장할 수 있는 범위는 어디까지일까요?",
+      "stem_md": "attention 가중치를 읽는 법을 설명하려고 값을 손으로 정해 둔 문장 하나짜리 예시가 있습니다. 그 예시의 한 head에서 대명사 자리가 특정 명사에 큰 가중치를 주고 있습니다. 이 관찰로 주장할 수 있는 범위는 어디까지일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -14941,7 +14941,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "RFM 군집 결과에서 매출이 가장 높은 군집에 `VIP`라는 이름을 붙이려고 합니다. 이 절이 이 방식을 막는 이유로 옳은 것은 무엇일까요?",
+      "stem_md": "RFM 군집 결과에서 매출이 가장 높은 군집에 `VIP`라는 이름을 붙이려고 합니다. 이 방식을 말려야 하는 이유로 옳은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -19220,7 +19220,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "여섯 관문에 점수를 매겨 평균이 기준을 넘으면 정책을 승격시키는 방식은, 관문 하나가 크게 미달해도 나머지가 좋으면 통과시킨다는 뜻이 됩니다.",
+      "stem_md": "정책 트리 심의를 각각 독립된 승인 기준인 여섯 관문으로 두고, 관문마다 점수를 매긴 뒤 그 **평균**이 기준을 넘으면 승격시키기로 했습니다. 이 방식은 관문 하나가 크게 미달해도 나머지가 좋으면 통과시킨다는 뜻이 됩니다.",
       "usage": [
         "lesson_quiz"
       ]
@@ -21190,7 +21190,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "회의에서 \"이번 이탈 모델은 어떤 지표로 평가할까요\"라는 질문이 나왔습니다. 이 절이 제안하는 진행 순서로 가장 알맞은 것은 무엇일까요?",
+      "stem_md": "회의에서 \"이번 이탈 모델은 어떤 지표로 평가할까요\"라는 질문이 나왔습니다. 지표를 정하는 진행 순서로 가장 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -26974,7 +26974,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "`capital-gain` 열에 다른 값들과 크게 떨어진 `100`이 한 건 있습니다. 이 값을 지울지 남길지 정할 때 이 절이 제시한 판단 방식은 무엇일까요?",
+      "stem_md": "`capital-gain` 열에 다른 값들과 크게 떨어진 `100`이 한 건 있습니다. 이 값을 지울지 남길지 정할 때의 판단 방식으로 가장 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -27825,7 +27825,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "`lag1 = demand.shift(1)`을 만들면 첫 행이 `NaN`이 됩니다. 이 자리를 채우는 방법 가운데 이 절이 특히 경계한 두 처리는 무엇일까요?",
+      "stem_md": "`lag1 = demand.shift(1)`을 만들면 첫 행이 `NaN`이 됩니다. 이 자리를 채우는 방법 가운데 특히 경계해야 할 두 처리는 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -28904,7 +28904,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "이 절은 '잔차를 학습한다'는 설명이 제곱 오차에서만 정확하다고 말한 뒤, 부스팅이 실제로 따라가는 값을 $r_{im}=-\\left[\\partial L(y_i,F(x_i))/\\partial F(x_i)\\right]_{F=F_{m-1}}$로 다시 씁니다. 이렇게 일반화한 이유로 알맞은 것은 무엇일까요?",
+      "stem_md": "'잔차를 학습한다'는 설명은 제곱 오차에서만 정확합니다. 부스팅이 실제로 따라가는 값은 $r_{im}=-\\left[\\partial L(y_i,F(x_i))/\\partial F(x_i)\\right]_{F=F_{m-1}}$로 다시 씁니다. 이렇게 일반화한 이유로 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -29148,7 +29148,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "이 절의 도입에서, 훈련 고객 **세 명**에게만 해당하고 그 셋이 모두 이탈한 가지가 만들어졌습니다. 훈련 손실은 분명히 줄었습니다. XGBoost가 목적 함수에 $\\Omega(f)=\\gamma T+\\tfrac12\\lambda\\sum_j w_j^2$를 써 넣은 이유로 알맞은 것은 무엇일까요?",
+      "stem_md": "훈련 고객 **세 명**에게만 해당하고 그 셋이 모두 이탈한 가지가 만들어졌습니다. 훈련 손실은 분명히 줄었습니다. XGBoost가 목적 함수에 $\\Omega(f)=\\gamma T+\\tfrac12\\lambda\\sum_j w_j^2$를 써 넣은 이유로 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -30533,7 +30533,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "이 절은 UCI Iranian Churn에서 `Status` 열을 입력에서 뺐습니다. 이 열은 정답인 `Churn`도 아니고 값도 정상적으로 채워져 있습니다. 그런데도 제외한 이유로 알맞은 것은 무엇일까요?",
+      "stem_md": "UCI Iranian Churn으로 이탈 모델을 만들면서 `Status` 열을 입력에서 뺐습니다. 이 열은 정답인 `Churn`도 아니고 값도 정상적으로 채워져 있습니다. 그런데도 제외한 이유로 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -30578,7 +30578,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "모델 파일만 서버에 복사했는데 같은 고객의 확률이 노트북과 다르게 나왔습니다. 모델 bytes는 동일합니다. 이 절이 배포 단위를 파일 하나가 아니라 bundle로 잡는 이유로 알맞은 것은 무엇일까요?",
+      "stem_md": "모델 파일만 서버에 복사했는데 같은 고객의 확률이 노트북과 다르게 나왔습니다. 모델 bytes는 동일합니다. 배포 단위를 모델 파일 하나가 아니라 bundle로 잡아야 하는 이유로 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -30811,7 +30811,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "같은 데이터에 $\\hat y = 0.06x + 10$과 $\\hat y = 0.18x + 10$ 두 예측 규칙을 세웠습니다. 이 절의 용어로 두 규칙의 관계를 가장 정확히 말한 것은 무엇일까요?",
+      "stem_md": "같은 데이터에 $\\hat y = 0.06x + 10$과 $\\hat y = 0.18x + 10$ 두 예측 규칙을 세웠습니다. 가설과 모델이라는 용어로 두 규칙의 관계를 가장 정확히 말한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -31135,7 +31135,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "상쇄를 막는 방법은 절댓값과 제곱 둘 다인데 최소제곱은 제곱을 고릅니다. 이 절이 든 이유로 맞는 것은 무엇일까요?",
+      "stem_md": "상쇄를 막는 방법은 절댓값과 제곱 둘 다인데 최소제곱은 제곱을 고릅니다. 제곱을 고르는 이유로 맞는 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -32255,7 +32255,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "Lasso는 계수를 정확히 0으로 만들 수 있는데 Ridge는 보통 그러지 않습니다. 이 절이 든 이유는 무엇일까요?",
+      "stem_md": "Lasso는 계수를 정확히 0으로 만들 수 있는데 Ridge는 보통 그러지 않습니다. 그 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -32486,7 +32486,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "`fetch_california_housing`은 코드 한 줄로 데이터를 받아 오고, 문서 페이지 아래에는 BSD 표시가 있습니다. 그런데 이 절은 California 행을 교재에 싣지 않고 UCI Concrete로 바꿨습니다. 이유는 무엇일까요?",
+      "stem_md": "`fetch_california_housing`은 코드 한 줄로 데이터를 받아 오고, 문서 페이지 아래에는 BSD 표시가 있습니다. 그런데 교재에는 California 행을 싣지 않고 UCI Concrete로 바꿨습니다. 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -36061,7 +36061,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "문의 라우터를 만듭니다. 어휘가 2만 개라 문서-단어 행렬의 열이 2만 개인데 메시지 한 통에는 단어가 열 개 남짓이고, 새 캠페인이 매일 들어와 **하루에도 여러 번 갱신**해야 합니다. 이 장의 세 모델 중 이 조건에 가장 맞는 후보는 무엇일까요?",
+      "stem_md": "문의 라우터를 만듭니다. 어휘가 2만 개라 문서-단어 행렬의 열이 2만 개인데 메시지 한 통에는 단어가 열 개 남짓이고, 새 캠페인이 매일 들어와 **하루에도 여러 번 갱신**해야 합니다. kNN·MultinomialNB·kernel SVM 가운데 이 조건에 가장 맞는 후보는 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -36580,7 +36580,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "여섯 질문 가운데 통과한 개수가 같으면 같은 결론이 나옵니다.",
+      "stem_md": "기계학습이 필요한지 판정하는 여섯 질문은 앞의 둘이 갈림길, 가운데 둘이 조건, 마지막 둘이 거부권으로 성격이 서로 다릅니다. 그렇더라도 통과한 질문의 **개수**가 같으면 같은 결론이 나옵니다.",
       "usage": [
         "lesson_quiz"
       ]
@@ -38878,7 +38878,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "새 모델의 test accuracy가 0.90입니다. 이 숫자 하나만으로는 성능을 판정할 수 없다고 이 절이 말하는 이유는 무엇일까요?",
+      "stem_md": "새 모델의 test accuracy가 0.90입니다. 이 숫자 하나만으로는 성능을 판정할 수 없습니다. 그 이유는 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -39153,7 +39153,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         }
       ],
       "status": "published",
-      "stem_md": "어떤 열을 feature로 써도 되는지 판정할 때 이 절이 세운 기준 한 문장은 무엇일까요?",
+      "stem_md": "어떤 열을 feature로 써도 되는지 판정하는 기준 한 문장으로 가장 알맞은 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
