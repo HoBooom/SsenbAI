@@ -2,7 +2,12 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { ApiDictionaryEntry, ParameterEntry, ResolvedToken } from "@/lib/code-dictionary";
+import type {
+  ApiDictionaryEntry,
+  LibraryUsage,
+  ParameterEntry,
+  ResolvedToken,
+} from "@/lib/code-dictionary";
 import { applyDictOverride } from "@/lib/code-dictionary/store";
 import { ApiError, putCodeDictEntry } from "@/lib/api";
 import { DATA_SOURCE } from "@/lib/config";
@@ -14,9 +19,7 @@ import { PyCode } from "./PyCode";
 const EDITOR_ROLES = new Set(["instructor", "org_admin", "super_admin"]);
 
 /** 팝오버가 표시할 대상 — entry(함수/메소드/속성) 또는 param(kwarg). */
-export type DictTarget =
-  | { type: "entry"; entry: ApiDictionaryEntry }
-  | Extract<ResolvedToken, { type: "param" }>;
+export type DictTarget = ResolvedToken;
 
 const LIB_LABEL: Record<string, string> = {
   numpy: "NumPy",
@@ -35,7 +38,9 @@ const KIND_LABEL: Record<string, string> = {
   attribute: "속성",
   parameter: "파라미터",
   module: "모듈",
+  library: "라이브러리",
   class: "클래스",
+  keyword: "문법",
 };
 
 const GAP = 8;
@@ -87,6 +92,8 @@ export function DictPopover({
     if (curEntry) {
       setDraft({
         summary: curEntry.summary ?? "",
+        purpose: curEntry.purpose ?? "",
+        typicalUses: (curEntry.typicalUses ?? []).join("\n"),
         signature: curEntry.signature ?? "",
         returns: curEntry.returns ?? "",
         example: curEntry.example ?? "",
@@ -111,9 +118,13 @@ export function DictPopover({
     try {
       if (curEntry) {
         const doc: Record<string, unknown> = {};
-        for (const f of ["summary", "signature", "returns", "example", "caution", "officialDocsUrl"]) {
+        for (const f of [
+          "summary", "purpose", "signature", "returns", "example", "caution", "officialDocsUrl",
+        ]) {
           if (draft[f]?.trim()) doc[f] = draft[f];
         }
+        const uses = (draft.typicalUses ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+        if (uses.length) doc.typicalUses = uses;
         if (draftParams.length) doc.parameters = draftParams;
         const key = `entry:${curEntry.key}`;
         await putCodeDictEntry(key, doc);
@@ -264,12 +275,18 @@ export function DictPopover({
 
       {editing ? (
         entry ? (
-          <EntryEditForm draft={draft} setDraft={setDraft} params={draftParams} setParams={setDraftParams} />
+          <EntryEditForm
+            draft={draft}
+            setDraft={setDraft}
+            params={draftParams}
+            setParams={setDraftParams}
+            showLibraryFields={entry.kind === "library" || entry.kind === "module"}
+          />
         ) : (
           <ParamEditForm draft={draft} setDraft={setDraft} />
         )
       ) : entry ? (
-        <EntryBody entry={entry} />
+        <EntryBody entry={entry} usage={target.type === "entry" ? target.usage : undefined} />
       ) : (
         <ParamBody
           param={curParam}
@@ -289,10 +306,76 @@ function SectionLabel({ children }: { children: string }) {
   );
 }
 
-function EntryBody({ entry }: { entry: ApiDictionaryEntry }) {
+function EntryBody({ entry, usage }: { entry: ApiDictionaryEntry; usage?: LibraryUsage }) {
   return (
     <div className="text-[12.5px] leading-relaxed text-strong">
       <p className="mb-0 mt-2.5">{entry.summary}</p>
+
+      {/* 라이브러리·모듈 — "왜 불러오는가"가 클릭의 답이므로 가장 먼저 온다 */}
+      {entry.purpose && (
+        <>
+          <SectionLabel>왜 불러오나요</SectionLabel>
+          <p className="m-0 text-[12px]">{entry.purpose}</p>
+        </>
+      )}
+
+      {usage && (usage.used.length > 0 || usage.alias) && (
+        <>
+          <SectionLabel>이 코드에서</SectionLabel>
+          {usage.alias && (
+            <p className="m-0 mb-1.5 text-[12px]">
+              <code className="font-mono font-semibold text-primary">{usage.alias}</code>
+              라는 짧은 이름으로 부릅니다.
+            </p>
+          )}
+          {usage.used.length > 0 ? (
+            <>
+              <p className="m-0 mb-1.5 text-[12px]">아래 기능을 쓰려고 불러왔습니다.</p>
+              <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
+                {usage.used.map((name) => (
+                  <li
+                    key={name}
+                    className="rounded-md bg-surface-code px-1.5 py-0.5 font-mono text-[11.5px] text-ink"
+                  >
+                    {name}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="m-0 text-[12px] text-faint">
+              이 코드에서는 아직 이 라이브러리의 기능을 직접 쓰지 않았습니다.
+            </p>
+          )}
+        </>
+      )}
+
+      {!!entry.typicalUses?.length && (
+        <>
+          <SectionLabel>주로 이런 일에 씁니다</SectionLabel>
+          <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+            {entry.typicalUses.map((u) => (
+              <li key={u} className="flex gap-1.5 text-[12px]">
+                <span className="shrink-0 text-faint">·</span>
+                <span className="min-w-0">{u}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {!!entry.importForms?.length && (
+        <>
+          <SectionLabel>불러오는 법</SectionLabel>
+          <div className="rounded-md border border-hairline bg-surface-code px-2.5 py-1.5">
+            <PyCode
+              code={entry.importForms.join("\n")}
+              interactive={false}
+              className="!text-[11.5px]"
+            />
+          </div>
+        </>
+      )}
 
       {entry.signature && (
         <>
@@ -437,16 +520,30 @@ function EntryEditForm({
   setDraft,
   params,
   setParams,
+  showLibraryFields = false,
 }: {
   draft: Record<string, string>;
   setDraft: (d: Record<string, string>) => void;
   params: Array<{ name: string; meaning: string }>;
   setParams: (p: Array<{ name: string; meaning: string }>) => void;
+  /** 라이브러리/모듈 전용 필드(왜 불러오나·대표 용도) 노출 여부 */
+  showLibraryFields?: boolean;
 }) {
   const set = (k: string) => (v: string) => setDraft({ ...draft, [k]: v });
   return (
     <div className="flex flex-col gap-0.5">
       <Field label="한 줄 설명" value={draft.summary ?? ""} onChange={set("summary")} />
+      {showLibraryFields && (
+        <>
+          <Field label="왜 불러오나요" value={draft.purpose ?? ""} onChange={set("purpose")} rows={4} />
+          <Field
+            label="주로 이런 일에 씁니다 (줄 단위)"
+            value={draft.typicalUses ?? ""}
+            onChange={set("typicalUses")}
+            rows={3}
+          />
+        </>
+      )}
       <Field label="기본 형태" value={draft.signature ?? ""} onChange={set("signature")} mono rows={1} />
       {params.length > 0 && (
         <div>

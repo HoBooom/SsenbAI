@@ -39,7 +39,10 @@ function pickCandidate(
 ): ApiDictionaryEntry {
   if (cands.length === 1) return cands[0];
   const roots = new Set([...alias.prefix.values()].map((v) => v.split(".")[0]));
-  const pref = ["numpy", "pytorch", "tensorflow", "pandas", "sql", "python", "scipy", "sklearn"] as const;
+  // 콘텐츠 실측 기준 우선순위. sklearn을 tensorflow보다 앞에 둔 이유는 `.fit`이
+  // 두 라이브러리에 모두 있는데, 우리 코드 셀에서는 sklearn 쪽이 압도적이기 때문이다
+  // (Keras는 cv 레슨의 tf 변형에만 등장). 나머지는 등장 빈도 순.
+  const pref = ["numpy", "pytorch", "pandas", "sql", "python", "scipy", "sklearn", "tensorflow"] as const;
   const inContext = cands.filter((c) => roots.has(aliasRootOf(c.library)));
   const pool = inContext.length ? inContext : cands;
   for (const lib of pref) {
@@ -124,6 +127,37 @@ export function resolveBare(
 }
 
 /**
+ * import 문에서의 모듈 경로 해석 — `import numpy as np`의 `numpy`,
+ * `from torch.utils.data import DataLoader`의 `torch.utils.data`.
+ * 일반 코드와 달리 alias 정규화 없이 경로 그대로 조회하고,
+ * 사전에 없으면 상위 경로로 물러선다(torch.utils.data → torch.utils → torch).
+ */
+export function resolveImportPath(
+  dicts: Dicts,
+  path: string
+): ApiDictionaryEntry | null {
+  const segs = path.split(".");
+  for (let L = segs.length; L >= 1; L--) {
+    const hit = dicts.api.get(segs.slice(0, L).join("."));
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/**
+ * 키로 엔트리 찾기 — 모듈 경로 키는 api 맵, 수신자 타입 키(Axes.set·DataFrame.merge …)는
+ * METHOD_INDEX에 들어가 있으므로 양쪽을 모두 본다.
+ */
+function entryByKey(dicts: Dicts, key: string): ApiDictionaryEntry | null {
+  const direct = dicts.api.get(key);
+  if (direct) return direct;
+  const bare = key.split(".").pop();
+  return bare
+    ? (dicts.methods.get(bare)?.find((e) => e.key === key) ?? null)
+    : null;
+}
+
+/**
  * kwarg 이름 해석 — ① 호출 중인 함수의 parameters(함수별 의미)
  * ② 공통 파라미터 사전 폴백. 둘 다 없으면 null(클릭 불가).
  */
@@ -135,7 +169,7 @@ export function resolveKwarg(
   const param = dicts.params.get(name) ?? null;
   let inFunction: { fnEntry: ApiDictionaryEntry; meaning: string } | undefined;
   if (callFnKey) {
-    const fnEntry = dicts.api.get(callFnKey);
+    const fnEntry = entryByKey(dicts, callFnKey);
     const p = fnEntry?.parameters?.find((x) => x.name === name);
     if (fnEntry && p) inFunction = { fnEntry, meaning: p.meaning };
   }
