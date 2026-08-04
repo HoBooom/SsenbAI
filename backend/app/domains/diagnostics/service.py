@@ -13,10 +13,10 @@ import logging
 import os
 import random
 import tempfile
-from collections import defaultdict
+from collections import defaultdict, deque
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -61,10 +61,24 @@ def _servable_statuses() -> tuple[str, ...]:
 
 # ---------- 출제 풀·표집 (F-DIAG-002 §8.7.2) ----------
 
-async def _pool_rows(db: AsyncSession) -> list[tuple[str, str, str | None, list[str]]]:
-    """출제 후보의 최소 컬럼만 — (id, subject, binds_lesson, concept_tags).
+class PoolRow(NamedTuple):
+    """표집에 필요한 최소 정보 — 문항 본문은 뽑힌 뒤에 따로 읽는다(풀이 900건대다)."""
 
-    표집은 그룹만 알면 되므로 stem·options까지 끌어오지 않는다(풀이 900건대다).
+    id: str
+    subject: str
+    item_type: str
+    binds_lesson: str | None
+    concept_tags: list[str]
+
+    @property
+    def lesson_key(self) -> str:
+        """장 단위 묶음 키 — 레슨이 없는 과목은 개념 태그로 가른다."""
+        return self.binds_lesson or (self.concept_tags[0] if self.concept_tags else self.subject)
+
+
+async def _pool_rows(db: AsyncSession) -> list[PoolRow]:
+    """출제 후보 목록.
+
     `usage`는 거르지 않는다 — 레슨 점검 문항과 진단 뱅크가 하나의 풀이다(§8.7.2).
     """
     rows = (
@@ -72,16 +86,17 @@ async def _pool_rows(db: AsyncSession) -> list[tuple[str, str, str | None, list[
             select(
                 DiagnosticItem.id,
                 DiagnosticItem.subject,
+                DiagnosticItem.item_type,
                 DiagnosticItem.binds_lesson,
                 DiagnosticItem.concept_tags,
             ).where(
                 DiagnosticItem.status.in_(_servable_statuses()),
                 DiagnosticItem.subject.in_(subject_registry.SUBJECT_KEYS),
-                DiagnosticItem.answer_format.in_(subject_registry.CHOICE_FORMATS),
+                DiagnosticItem.answer_format.in_(subject_registry.POOL_FORMATS),
             )
         )
     ).all()
-    return [(str(r[0]), r[1], r[2], r[3] or []) for r in rows]
+    return [PoolRow(str(r[0]), r[1], r[2], r[3], r[4] or []) for r in rows]
 
 
 def _allocate(length: int, sizes: dict[str, int]) -> dict[str, int]:
@@ -114,30 +129,99 @@ def _allocate(length: int, sizes: dict[str, int]) -> dict[str, int]:
     return {k: v for k, v in quota.items() if v > 0}
 
 
-def _sample_stratified(
-    rows: list[tuple[str, str, str | None, list[str]]], n: int
-) -> list[str]:
-    """장(레슨) 층화 라운드로빈 — 한 장에서 몰려 나오지 않게 골고루 뽑는다(§8.7.2)."""
-    groups: dict[str, list[str]] = defaultdict(list)
-    for item_id, subject, binds, tags in rows:
-        key = binds or (tags[0] if tags else subject)
-        groups[key].append(item_id)
-
-    buckets = list(groups.values())
-    random.shuffle(buckets)
-    for bucket in buckets:
-        random.shuffle(bucket)
-
-    picked: list[str] = []
-    while len(picked) < n and buckets:
-        for bucket in list(buckets):
+def _round_robin(buckets: list[deque[Any]], n: int) -> list[Any]:
+    """비어 있지 않은 통을 순서대로 한 개씩 돌아가며 뽑는다 — 큰 통이 독식하지 않는다."""
+    live = [b for b in buckets if b]
+    random.shuffle(live)
+    picked: list[Any] = []
+    while len(picked) < n and live:
+        for bucket in list(live):
             if not bucket:
-                buckets.remove(bucket)
+                live.remove(bucket)
                 continue
-            picked.append(bucket.pop())
+            picked.append(bucket.popleft())
             if len(picked) == n:
-                break
+                return picked
     return picked
+
+
+def _sample_stratified(rows: list[PoolRow], n: int) -> list[str]:
+    """2단 층화 표집 — **유형(item_type)을 먼저** 고루 나누고, 유형 안에서 장을 고루 나눈다.
+
+    장 층화만 하면 풀 구성이 그대로 유형 분포가 된다. ml은 개념 확인이 257개인데
+    수학-모델 연결은 4개라, 장만 섞으면 개념 문항만 잔뜩 나오고 코드·프롬프트는
+    거의 안 나온다(2026-08-05 사용자 지적). 그래서 유형별 통을 만들어 라운드로빈으로
+    돌리고, 각 통 안에서 다시 장별 라운드로빈으로 순서를 정한다.
+
+    유형 수보다 뽑을 수가 적으면 일부 유형은 빠진다 — 그건 무작위로 결정된다
+    (`_round_robin`이 통 순서를 섞는다).
+    """
+    by_type: dict[str, list[PoolRow]] = defaultdict(list)
+    for row in rows:
+        by_type[row.item_type].append(row)
+
+    type_buckets: list[deque[Any]] = []
+    for members in by_type.values():
+        by_lesson: dict[str, list[PoolRow]] = defaultdict(list)
+        for row in members:
+            by_lesson[row.lesson_key].append(row)
+        lesson_buckets = [deque(random.sample(v, len(v))) for v in by_lesson.values()]
+        # 유형 통 안의 순서 = 장이 번갈아 나오는 순서
+        type_buckets.append(deque(_round_robin(lesson_buckets, len(members))))
+
+    return [row.id for row in _round_robin(type_buckets, n)]
+
+
+# ---------- 블록 배치 문항 리댁션 (§8.7.7) ----------
+
+# 마스킹 토큰 — 코드에 절대 나타나지 않는 사용자 영역 문자를 쓴다. 프론트는 이 토큰을
+# `expected`로 넘겨 빈칸 위치를 찾는다(CodeSkeleton.buildSegments와 같은 순차 스캔).
+_SLOT_TOKEN = "{}"
+
+
+def _leading_ws(s: str) -> str:
+    return s[: len(s) - len(s.lstrip(" \t"))]
+
+
+def _redact_block_placement(bp: dict[str, Any] | None) -> dict[str, Any] | None:
+    """정답을 지운 블록 배치 — 세션 문항에 실어도 답이 새지 않는 형태로 만든다.
+
+    실습 캔버스는 `full_solution`에서 정답 문자열을 찾아 빈칸을 그린다. 그 입력을 그대로
+    주면 devtools에 정답이 통째로 노출되므로, 서버가 정답 자리를 토큰으로 바꾼
+    **마스킹 코드**와 토큰 목록만 내보낸다. 팔레트는 정답 블록과 오답 블록을 합쳐
+    **서버가 섞어서** 보낸다 — 배열 순서 자체가 정답 순서를 알려주면 안 된다.
+    """
+    if not bp:
+        return None
+    full = bp.get("full_solution") or ""
+    slots = bp.get("slots") or []
+
+    masked: list[str] = []
+    out_slots: list[dict[str, Any]] = []
+    cursor = 0
+    for idx, slot in enumerate(slots):
+        answer = slot.get("answer") or ""
+        token = _leading_ws(answer) + _SLOT_TOKEN.format(idx)
+        at = full.find(answer, cursor) if answer else -1
+        if at != -1:
+            masked.append(full[cursor:at])
+            masked.append(token)
+            cursor = at + len(answer)
+        # 못 찾으면 코드에 자리를 못 만든다 — 프론트도 같은 판정으로 빈 슬롯만 그린다.
+        out_slots.append({"id": slot.get("id"), "token": token, "note": slot.get("note")})
+    masked.append(full[cursor:])
+
+    blocks = [*(bp.get("block_split") or {}).get("blocks", []), *(bp.get("distractors") or [])]
+    return {
+        "masked_solution": "".join(masked),
+        "slots": out_slots,
+        "blocks": random.sample(blocks, len(blocks)),  # 정답 순서 은닉
+        "has_distractors": bool(bp.get("distractors")),
+    }
+
+
+def _correct_slot_values(bp: dict[str, Any] | None) -> dict[str, str]:
+    return {s.get("id"): s.get("answer") or "" for s in ((bp or {}).get("slots") or [])}
 
 
 async def _items_by_ids(db: AsyncSession, item_ids: list[str]) -> list[DiagnosticItem]:
@@ -172,9 +256,9 @@ async def start_session(
             )
 
     pool = await _pool_rows(db)
-    by_subject: dict[str, list[tuple[str, str, str | None, list[str]]]] = defaultdict(list)
+    by_subject: dict[str, list[PoolRow]] = defaultdict(list)
     for row in pool:
-        by_subject[row[1]].append(row)
+        by_subject[row.subject].append(row)
 
     if scope == subject_registry.FULL_SCOPE:
         quotas = _allocate(length, {k: len(v) for k, v in by_subject.items()})
@@ -221,10 +305,17 @@ async def start_session(
                 "difficulty": i.difficulty,
                 "stem_md": i.stem_md,
                 "stimulus": i.stimulus,
+                "answer_format": i.answer_format,
                 # 리댁션 — correct·explanation_md는 여기서 절대 미포함
                 "options": [
                     {"id": o["id"], "body_md": o["body_md"]} for o in (i.options or [])
                 ],
+                # 블록 배치도 같은 원칙 — 정답 자리는 토큰으로 가려 나간다(§8.7.7)
+                "block_placement": (
+                    _redact_block_placement(i.block_placement)
+                    if i.answer_format == "block_placement"
+                    else None
+                ),
             }
             for i in items
         ],
@@ -305,13 +396,13 @@ async def submit_answers(
     sid: UUID,
     user: User | None,
     token: str | None,
-    answers: list[dict[str, str]],
+    answers: list[dict[str, Any]],
 ) -> dict[str, Any]:
     session = await _accessible_session(db, sid, user, token)
     if session.status == "completed":
         raise ApiError(409, "SESSION_ALREADY_COMPLETED", "이미 완료된 세션입니다")
 
-    answer_map = {a["item_id"]: a["option_id"] for a in answers}
+    answer_map = {a["item_id"]: a for a in answers}
     if len(answer_map) != len(answers):  # 중복 item_id
         raise ApiError(422, "ANSWERS_INVALID", "중복 item_id가 있습니다")
     if set(answer_map) != set(session.item_ids):  # 누락/미존재
@@ -327,9 +418,17 @@ async def submit_answers(
     by_id = {str(i.id): i for i in rows}
     items = [by_id[i] for i in session.item_ids]  # 출제 순서 재현
 
-    for item in items:  # 미존재 option_id → 422
-        option_ids = {o["id"] for o in (item.options or [])}
-        if answer_map[str(item.id)] not in option_ids:
+    for item in items:
+        given = answer_map[str(item.id)]
+        if item.answer_format == "block_placement":
+            # 블록 배치는 슬롯 전부를 채워야 채점한다(§8.7.7)
+            values = given.get("slot_values")
+            expected_ids = set(_correct_slot_values(item.block_placement))
+            if not isinstance(values, dict) or set(values) != expected_ids:
+                raise ApiError(
+                    422, "ANSWERS_INVALID", f"슬롯 응답이 맞지 않습니다: {item.item_key}"
+                )
+        elif given.get("option_id") not in {o["id"] for o in (item.options or [])}:
             raise ApiError(422, "ANSWERS_INVALID", f"미존재 option_id: {item.item_key}")
 
     core = scoring.score_session(
@@ -341,7 +440,9 @@ async def submit_answers(
                 "subject": i.subject,
                 "binds_lesson": i.binds_lesson,
                 "stem_md": i.stem_md,
+                "answer_format": i.answer_format,
                 "options": i.options,
+                "block_placement": i.block_placement,
                 "explanation_md": i.explanation_md,
                 "concept_tags": i.concept_tags,
                 "gap_tag": i.gap_tag,
@@ -384,11 +485,14 @@ async def submit_answers(
     }
 
     for entry in core["review"]:
+        given = answer_map[entry["item_id"]]
         db.add(
             DiagnosticResponse(
                 session_id=session.id,
                 item_id=UUID(entry["item_id"]),
-                chosen_option_id=answer_map[entry["item_id"]],
+                # 블록 배치는 고른 보기가 없다 — 응답 분석에는 "blocks"로 남긴다
+                # (문항별 오답률은 is_correct로 충분하고, 배치 원본은 result JSONB에 있다).
+                chosen_option_id=given.get("option_id") or "blocks",
                 is_correct=entry["correct"],
             )
         )
@@ -521,6 +625,18 @@ def _apply_lock(result: dict[str, Any], claimed: bool) -> dict[str, Any]:
         chosen.pop("explanation_md", None)
         masked = {k: v for k, v in entry.items() if k not in ("correct_option", "explanation_md")}
         masked["chosen_option"] = chosen
+        # 블록 배치의 정답 코드·슬롯 정답도 해설과 같은 급이다 — 내가 어디를 틀렸는지
+        # (slot_id·placed·correct)만 남기고 정답 문자열과 완성 코드는 지운다.
+        block = entry.get("block_review")
+        if block:
+            masked["block_review"] = {
+                "slots": [
+                    {k: v for k, v in slot.items() if k not in ("answer", "note")}
+                    for slot in (block.get("slots") or [])
+                ],
+                "solution": None,
+                "static_output": None,
+            }
         review.append(masked)
 
     return {
@@ -598,7 +714,7 @@ async def subject_availability(db: AsyncSession) -> dict[str, Any]:
             .where(
                 DiagnosticItem.status.in_(_servable_statuses()),
                 DiagnosticItem.subject.in_(subject_registry.SUBJECT_KEYS),
-                DiagnosticItem.answer_format.in_(subject_registry.CHOICE_FORMATS),
+                DiagnosticItem.answer_format.in_(subject_registry.POOL_FORMATS),
             )
             .group_by(DiagnosticItem.subject)
         )

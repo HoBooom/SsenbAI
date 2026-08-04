@@ -32,8 +32,10 @@ FULL_SCOPE = "full"
 FULL_LABEL = "전체 진단"
 ALLOWED_LENGTHS: tuple[int, ...] = (15, 30)
 
-# 진단 화면에는 블록 배치 캔버스가 없다 — 선택형만 출제한다(§8.7.2).
-CHOICE_FORMATS: tuple[str, ...] = ("single_choice", "true_false")
+# 진단 출제 가능한 답안 형식(§8.7.2). 블록 배치는 진단 화면도 실습과 같은
+# 캔버스(CodeSkeleton+BlockPalette)로 렌더한다 — 이걸 빼면 ml "코드 읽기" 문항이
+# 189개 중 188개가 블록 배치라 유형 하나가 통째로 사라진다(2026-08-05 사용자 지적).
+POOL_FORMATS: tuple[str, ...] = ("single_choice", "true_false", "block_placement")
 
 
 def label_for(key: str) -> str:

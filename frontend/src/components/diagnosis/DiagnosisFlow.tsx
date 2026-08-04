@@ -33,6 +33,9 @@ import { BRAND } from "@/lib/assets";
 import { MarkdownKatex } from "@/components/concept/MarkdownKatex";
 import { TypeChip } from "@/components/diagnosis/chips";
 import { loadDiagSession, saveDiagSession } from "@/components/diagnosis/session";
+import { CodeSkeleton } from "@/components/notebook/CodeSkeleton";
+import { BlockPalette, type PaletteItem } from "@/components/notebook/BlockPalette";
+import type { DropPosition } from "@/lib/cell";
 
 /** 인트로 6영역 태그 칩(시안 색 페어 — 시안은 "실무 파이프라인 판단" 표기) */
 const INTRO_TAGS: { label: string; bg: string; fg: string }[] = [
@@ -145,6 +148,10 @@ export default function DiagnosisFlow() {
   const [session, setSession] = useState<DiagnosisSession | null>(null);
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  /** 블록 배치 응답 — 문항 id → 슬롯 순서대로 배치한 블록(빈칸은 null) */
+  const [placed, setPlaced] = useState<
+    Record<string, ({ value: string; paletteId: number } | null)[]>
+  >({});
   const [starting, setStarting] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -190,15 +197,71 @@ export default function DiagnosisFlow() {
   const total = session?.items.length ?? 0;
   const item = session?.items[idx] ?? null;
   const chosen = item ? answers[item.id] : undefined;
-  const answered = typeof chosen === "string";
   /** OX 문항 — 계약 G21이 options id를 정확히 "o","x" 두 개로 보장한다. */
   const isOX =
     item?.options.length === 2 &&
     item.options[0]?.id === "o" &&
     item.options[1]?.id === "x";
+
+  /* ── 블록 배치 문항 ──
+     실습 캔버스와 같은 컴포넌트를 쓴다(CodeSkeleton + BlockPalette). 다만 진단은
+     정답을 받지 않으므로 서버가 준 **마스킹 코드**와 토큰으로 빈칸을 그린다 —
+     `expected`가 정답이 아니라 자리 표식이라는 점만 실습과 다르다(§8.7.7). */
+  const bp = item?.answer_format === "block_placement" ? item.block_placement : null;
+  const positions: DropPosition[] = useMemo(
+    () => (bp ? bp.slots.map((s) => ({ key: s.id, expected: s.token })) : []),
+    [bp]
+  );
+  const palette: PaletteItem[] = useMemo(
+    () => (bp ? bp.blocks.map((value, id) => ({ id, value })) : []),  // 서버가 이미 섞어 보낸다
+    [bp]
+  );
+  const slots = item ? (placed[item.id] ?? []) : [];
+  const usedIds = useMemo(
+    () => new Set(slots.filter((s) => s !== null).map((s) => s!.paletteId)),
+    [slots]
+  );
+
+  const answered = bp
+    ? slots.length === positions.length && slots.every((s) => s !== null)
+    : typeof chosen === "string";
+
+  /** 팔레트에서 블록을 집으면 앞에서부터 빈 슬롯을 채운다(실습과 같은 규칙). */
+  function pickBlock(paletteId: number) {
+    if (!item || !bp) return;
+    const value = palette.find((p) => p.id === paletteId)?.value;
+    if (value === undefined) return;
+    setPlaced((prev) => {
+      const cur = [...(prev[item.id] ?? Array(positions.length).fill(null))];
+      const at = cur.findIndex((s) => s === null);
+      if (at === -1) return prev;
+      cur[at] = { value, paletteId };
+      return { ...prev, [item.id]: cur };
+    });
+  }
+
+  /** 배치된 슬롯을 누르면 도로 팔레트로 돌아간다. */
+  function clearSlot(index: number) {
+    if (!item || !bp) return;
+    setPlaced((prev) => {
+      const cur = [...(prev[item.id] ?? Array(positions.length).fill(null))];
+      cur[index] = null;
+      return { ...prev, [item.id]: cur };
+    });
+  }
+  /** 응답 완료 판정 — 선택형은 고른 보기, 블록 배치는 빈칸을 전부 채웠는지. */
+  const isDone = useCallback(
+    (it: DiagnosisSession["items"][number]) => {
+      if (it.answer_format !== "block_placement") return Boolean(answers[it.id]);
+      const need = it.block_placement?.slots.length ?? 0;
+      const cur = placed[it.id] ?? [];
+      return need > 0 && cur.length === need && cur.every((s) => s !== null);
+    },
+    [answers, placed]
+  );
   const answeredCount = useMemo(
-    () => (session ? session.items.filter((it) => answers[it.id]).length : 0),
-    [session, answers]
+    () => (session ? session.items.filter(isDone).length : 0),
+    [session, isDone]
   );
   const isLast = session ? idx === session.items.length - 1 : false;
   const allAnswered = session ? answeredCount === session.items.length : false;
@@ -240,7 +303,17 @@ export default function DiagnosisFlow() {
       const ref = loadDiagSession();
       const result = await submitDiagnosisAnswers(
         session.session_id,
-        session.items.map((it) => ({ item_id: it.id, option_id: answers[it.id] })),
+        session.items.map((it) => {
+          if (it.answer_format !== "block_placement") {
+            return { item_id: it.id, option_id: answers[it.id] };
+          }
+          const cur = placed[it.id] ?? [];
+          const slot_values: Record<string, string> = {};
+          it.block_placement?.slots.forEach((s, i) => {
+            slot_values[s.id] = cur[i]?.value ?? "";
+          });
+          return { item_id: it.id, slot_values };
+        }),
         ref?.anonToken ?? session.anon_token
       );
       saveDiagSession({
@@ -441,7 +514,35 @@ export default function DiagnosisFlow() {
               </pre>
             )}
 
-            <div className="flex flex-col gap-2">
+            {/* ── 코드 블록 배치 ──
+                실습 캔버스와 같은 컴포넌트. 정답은 서버에만 있으므로 즉시 채점하지
+                않는다 — 빈칸을 다 채우면 다음 문항으로 넘어간다. */}
+            {bp && (
+              <div>
+                <CodeSkeleton
+                  fullSolution={bp.masked_solution}
+                  positions={positions}
+                  placements={positions.map((_, i) => slots[i]?.value ?? null)}
+                  slotResults={null}
+                  mode="inline"
+                  onSlotClick={clearSlot}
+                />
+                <div className="mt-3.5">
+                  <BlockPalette
+                    items={palette}
+                    usedIds={usedIds}
+                    hasDistractors={bp.has_distractors}
+                    onPick={pickBlock}
+                  />
+                </div>
+                <p className="m-0 mt-3 text-[12.5px] text-[#9B9A97]">
+                  블록을 눌러 빈칸을 채우세요 · 배치한 블록을 다시 누르면 팔레트로
+                  돌아갑니다 · 채점은 마지막에 한 번에 이뤄집니다
+                </p>
+              </div>
+            )}
+
+            <div className={`flex flex-col gap-2 ${bp ? "hidden" : ""}`}>
               {item.options.map((op, i) => {
                 const isPicked = chosen === op.id;
                 return (

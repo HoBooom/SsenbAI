@@ -14,11 +14,13 @@
 import type {
   AnswerFormat,
   DiagnosisAnswer,
+  DiagnosisBlockReview,
   DiagnosisAreaScore,
   DiagnosisGroupScore,
   DiagnosisItem,
   DiagnosisResult,
   DiagnosisReviewItem,
+  RedactedBlockPlacement,
   DiagnosisRoadmapStep,
   DiagnosisSubjectInfo,
   DiagnosisSubjectKey,
@@ -48,7 +50,8 @@ export const DIAG_SUBJECTS: {
 const SUBJECT_LABEL = new Map(DIAG_SUBJECTS.map((s) => [s.key, s.label]));
 const SUBJECT_KEYS = DIAG_SUBJECTS.map((s) => s.key);
 export const DIAG_LENGTHS = [15, 30] as const;
-const CHOICE_FORMATS: AnswerFormat[] = ["single_choice", "true_false"];
+/** 진단 출제 가능한 답안 형식 — 블록 배치 포함(subjects.py POOL_FORMATS와 같아야 한다). */
+const POOL_FORMATS: AnswerFormat[] = ["single_choice", "true_false", "block_placement"];
 
 export function subjectLabel(key: string): string {
   return SUBJECT_LABEL.get(key as DiagnosisSubjectKey) ?? key;
@@ -126,9 +129,19 @@ interface MockItem {
   stem_md: string;
   stimulus: { code: string; language: string; intentional_error?: boolean } | null;
   options: MockOption[];
+  block_placement: RawBlockPlacement | null;
   explanation_md: string;
   gap_tag: string | null;
   concept_tags: string[];
+}
+
+/** 저작 파일의 블록 배치 원본(정답 포함) — mock은 이걸 로컬에서만 쥐고 있는다. */
+interface RawBlockPlacement {
+  full_solution: string;
+  slots: { id: string; answer: string; note?: string }[];
+  block_split: { blocks: string[] };
+  distractors?: string[];
+  static_output?: string;
 }
 
 /** 문항의 과목 — binds_lesson 트랙 접두사 우선, 없으면 concept_tags[0] (§8.7.1). */
@@ -143,7 +156,7 @@ function subjectOf(bindsLesson: string | null, tags: string[]): DiagnosisSubject
 
 /**
  * 저작 파일 원본 → 출제 풀. 백엔드 `_pool_rows`와 같은 필터다 —
- * published + 선택형만(진단 화면에 블록 배치 캔버스가 없다).
+ * published + POOL_FORMATS(선택형 + 블록 배치).
  * `usage`는 거르지 않는다: 레슨 점검 문항과 진단 뱅크가 하나의 풀이다.
  */
 const POOL: MockItem[] = (() => {
@@ -153,7 +166,7 @@ const POOL: MockItem[] = (() => {
       const r = raw as Record<string, unknown>;
       if (r.status !== "published") continue;
       const format = r.answer_format as AnswerFormat;
-      if (!CHOICE_FORMATS.includes(format)) continue;
+      if (!POOL_FORMATS.includes(format)) continue;
       const tags = (r.concept_tags as string[]) ?? [];
       // 저작 파일의 binds_lesson은 미저작 레슨을 가리키는 예약 id일 수 있다 —
       // 백엔드 시드가 그런 값을 비우므로 여기서도 같게 맞춘다(§8.7.1).
@@ -172,6 +185,7 @@ const POOL: MockItem[] = (() => {
         stimulus:
           (r.stimulus as MockItem["stimulus"]) ?? null,
         options: (r.options as MockOption[]) ?? [],
+        block_placement: (r.block_placement as RawBlockPlacement) ?? null,
         explanation_md: (r.explanation_md as string) ?? "",
         gap_tag: (r.gap_tag as string) ?? null,
         concept_tags: tags,
@@ -232,27 +246,71 @@ function allocate(length: number, sizes: Record<string, number>): Record<string,
   return quota;
 }
 
-/** 장(레슨) 층화 라운드로빈 — 한 장에서 몰려 나오지 않게 한다(§8.7.2). */
-function sampleStratified(rows: MockItem[], n: number): MockItem[] {
-  const groups = new Map<string, MockItem[]>();
-  for (const item of rows) {
-    const key = item.binds_lesson ?? item.concept_tags[0] ?? item.subject;
-    const bucket = groups.get(key);
-    if (bucket) bucket.push(item);
-    else groups.set(key, [item]);
-  }
-  const buckets = shuffled([...groups.values()]).map((b) => shuffled(b));
-  const picked: MockItem[] = [];
-  while (picked.length < n) {
-    const live = buckets.filter((b) => b.length > 0);
-    if (live.length === 0) break;
+/** 비어 있지 않은 통을 한 개씩 돌아가며 뽑는다 — 큰 통이 독식하지 않는다. */
+function roundRobin<T>(buckets: T[][], n: number): T[] {
+  const live = shuffled(buckets.filter((b) => b.length > 0)).map((b) => [...b]);
+  const picked: T[] = [];
+  while (picked.length < n && live.some((b) => b.length > 0)) {
     for (const bucket of live) {
-      const next = bucket.pop();
-      if (next) picked.push(next);
-      if (picked.length === n) break;
+      const next = bucket.shift();
+      if (next !== undefined) picked.push(next);
+      if (picked.length === n) return picked;
     }
   }
   return picked;
+}
+
+function groupBy<T>(rows: T[], key: (r: T) => string): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const k = key(row);
+    const bucket = groups.get(k);
+    if (bucket) bucket.push(row);
+    else groups.set(k, [row]);
+  }
+  return [...groups.values()];
+}
+
+/**
+ * 2단 층화 표집 — **유형(item_type)을 먼저** 고루 나누고, 유형 안에서 장을 고루 나눈다.
+ * 장만 층화하면 풀 구성이 그대로 유형 분포가 되어 개념 문항만 잔뜩 나온다(§8.7.2).
+ * 백엔드 `service._sample_stratified`와 같은 규칙이어야 한다.
+ */
+function sampleStratified(rows: MockItem[], n: number): MockItem[] {
+  const typeBuckets = groupBy(rows, (r) => r.item_type).map((members) =>
+    roundRobin(
+      groupBy(members, (r) => r.binds_lesson ?? r.concept_tags[0] ?? r.subject).map(shuffled),
+      members.length
+    )
+  );
+  return roundRobin(typeBuckets, n);
+}
+
+/** 정답을 지운 블록 배치 — 서버 `_redact_block_placement`와 같은 규칙(§8.7.7). */
+function redactBlockPlacement(bp: RawBlockPlacement | null): RedactedBlockPlacement | null {
+  if (!bp) return null;
+  const full = bp.full_solution ?? "";
+  const masked: string[] = [];
+  const slots: RedactedBlockPlacement["slots"] = [];
+  let cursor = 0;
+  bp.slots.forEach((slot, idx) => {
+    const answer = slot.answer ?? "";
+    const indent = answer.slice(0, answer.length - answer.trimStart().length);
+    const token = `${indent}{{slot${idx}}}`;
+    const at = answer ? full.indexOf(answer, cursor) : -1;
+    if (at !== -1) {
+      masked.push(full.slice(cursor, at), token);
+      cursor = at + answer.length;
+    }
+    slots.push({ id: slot.id, token, note: slot.note ?? null });
+  });
+  masked.push(full.slice(cursor));
+  return {
+    masked_solution: masked.join(""),
+    slots,
+    blocks: shuffled([...bp.block_split.blocks, ...(bp.distractors ?? [])]),
+    has_distractors: Boolean(bp.distractors?.length),
+  };
 }
 
 /* ------------------------------------------ 세션 시작 (mock startDiagnosis 본체) */
@@ -293,7 +351,7 @@ export function mockSubjectAvailability(): DiagnosisSubjectsResponse {
   return { subjects, full: { available: total, lengths: [...lengthsFor(total)] } };
 }
 
-/** 리댁션 문항(§8.1) — correct·explanation_md는 여기 절대 없다. */
+/** 리댁션 문항(§8.1·§8.7.7) — correct·explanation_md·슬롯 정답은 여기 절대 없다. */
 function toSessionItem(item: MockItem): DiagnosisItem {
   return {
     id: item.id,
@@ -302,7 +360,12 @@ function toSessionItem(item: MockItem): DiagnosisItem {
     difficulty: item.difficulty,
     stem_md: item.stem_md,
     stimulus: item.stimulus,
+    answer_format: item.answer_format,
     options: item.options.map((o) => ({ id: o.id, body_md: o.body_md })),
+    block_placement:
+      item.answer_format === "block_placement"
+        ? redactBlockPlacement(item.block_placement)
+        : null,
   };
 }
 
@@ -361,7 +424,7 @@ export function scoreDiagnosis(answers: DiagnosisAnswer[], scope = "full"): Diag
   const claimed = true;
   const items = answers.map((a) => BY_ID.get(a.item_id));
   if (items.some((i) => !i)) throw new Error("ANSWERS_INVALID");
-  const chosenOf = new Map(answers.map((a) => [a.item_id, a.option_id]));
+  const givenOf = new Map(answers.map((a) => [a.item_id, a]));
 
   const areaAcc = new Map<DiagnosticItemType, { correct: number; total: number }>(
     DIAGNOSTIC_AREA_TYPES.map((t) => [t, { correct: 0, total: 0 }])
@@ -372,11 +435,36 @@ export function scoreDiagnosis(answers: DiagnosisAnswer[], scope = "full"): Diag
   let nCorrect = 0;
 
   for (const item of items as MockItem[]) {
-    const chosenId = chosenOf.get(item.id);
-    const chosen = item.options.find((o) => o.id === chosenId);
-    const correctOpt = item.options.find((o) => o.correct === true);
-    if (!chosen || !correctOpt) throw new Error("ANSWERS_INVALID");
-    const isCorrect = chosen.id === correctOpt.id;
+    const given = givenOf.get(item.id)!;
+    const isBlock = item.answer_format === "block_placement";
+
+    let chosen: MockOption;
+    let correctOpt: MockOption | undefined;
+    let blockReview: DiagnosisBlockReview | null = null;
+    let isCorrect: boolean;
+    if (isBlock) {
+      const placed = given.slot_values ?? {};
+      const slots = (item.block_placement?.slots ?? []).map((s) => ({
+        slot_id: s.id,
+        placed: placed[s.id] ?? null,
+        correct: placed[s.id] === s.answer,
+        answer: s.answer,
+        note: s.note,
+      }));
+      isCorrect = slots.length > 0 && slots.every((s) => s.correct);
+      blockReview = {
+        slots,
+        solution: item.block_placement?.full_solution ?? "",
+        static_output: item.block_placement?.static_output ?? null,
+      };
+      chosen = { id: "blocks", body_md: "" };
+    } else {
+      const found = item.options.find((o) => o.id === given.option_id);
+      correctOpt = item.options.find((o) => o.correct === true);
+      if (!found || !correctOpt) throw new Error("ANSWERS_INVALID");
+      chosen = found;
+      isCorrect = found.id === correctOpt.id;
+    }
     if (isCorrect) nCorrect += 1;
 
     const area = areaAcc.get(item.item_type); // concept_check은 6영역 밖 — 준비도에만 센다
@@ -409,9 +497,11 @@ export function scoreDiagnosis(answers: DiagnosisAnswer[], scope = "full"): Diag
     const entry: DiagnosisReviewItem = {
       item_id: item.id,
       item_type: item.item_type,
+      answer_format: item.answer_format,
       stem_md: item.stem_md,
       correct: isCorrect,
       chosen_option: { id: chosen.id, body_md: chosen.body_md },
+      block_review: blockReview,
       gap_tag: isCorrect ? null : item.gap_tag ?? item.concept_tags[0] ?? null,
       recommended_lesson: lesson
         ? { lesson_id: lesson.lesson_id, title: lesson.title }
@@ -420,7 +510,7 @@ export function scoreDiagnosis(answers: DiagnosisAnswer[], scope = "full"): Diag
     // 잠금 대상은 **오답 문항의 해설·정답**뿐이다(§8.7.4) — 맞힌 문항은 무료 공개.
     if (claimed || isCorrect) {
       entry.chosen_option.explanation_md = chosen.explanation_md ?? "";
-      entry.correct_option = { id: correctOpt.id, body_md: correctOpt.body_md };
+      if (correctOpt) entry.correct_option = { id: correctOpt.id, body_md: correctOpt.body_md };
       entry.explanation_md = item.explanation_md;
     }
     review.push(entry);

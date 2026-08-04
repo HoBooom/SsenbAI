@@ -214,6 +214,8 @@ type FunnelEventType =                          // POST /events — 명세 §9 �
 - 신규 타입: `DiagnosisScope`(`"full" | 과목key`)·`DiagnosisLength`(15|30)·`DiagnosisSubjectKey`·`DiagnosisSubjectInfo`·`DiagnosisSubjectsResponse`·`DiagnosisSubjectScore`·`DiagnosisGroupScore`·`DiagnosisRoadmapStep`·`DiagnosisHistoryEntry`
 - `DiagnosisSession` += `scope`·`scope_label`·`item_count`
 - `DiagnosisResult` += `scope`·`scope_label`·`item_count`·`subjects`·`strengths`·`weaknesses`·`roadmap`·`locked`·`locked_fields`·`locked_counts`
+- 신규 타입(2026-08-05 블록 배치): `RedactedBlockPlacement`(masked_solution·slots[{id,token,note}]·blocks·has_distractors)·`DiagnosisBlockReview`
+- `DiagnosisItem` += `answer_format`·`block_placement`, `DiagnosisAnswer` += `slot_values`, `DiagnosisReviewItem` += `answer_format`·`block_review`
 - `DiagnosisReviewItem`의 `correct_option`·`explanation_md`·`chosen_option.explanation_md`는 **optional**이 됐다 — 잠금(비귀속) 세션에서 오답 문항은 서버가 지우고 보낸다(§8.7.4). 프론트는 부재를 모자이크로 렌더한다.
 
 ### 에러 코드 (진단 — api-spec §8.5·§8.7.6 정본)

@@ -538,6 +538,147 @@ async def test_anon_start_rate_limited_429(client, diag_seeded):
     assert res.json()["error"]["code"] == "RATE_LIMITED"
 
 
+# ---------- ②-b 유형 층화·블록 배치 (F-DIAG-002 §8.7.2·§8.7.7) ----------
+
+def _block_item(key, *, binds, tags, answers):
+    """블록 배치 문항 픽스처 — full_solution 안에 정답 블록이 순서대로 박혀 있다."""
+    body = "\n".join(f"line{i} {a}" for i, a in enumerate(answers))
+    return {
+        "id": key,
+        "usage": ["diagnostic"],
+        "item_type": "code_reading",
+        "difficulty": "medium",
+        "concept_tags": tags,
+        "gap_tag": None,
+        "binds_lesson": binds,
+        "bound_section": None,
+        "stem_md": f"{key} 빈칸을 채우세요.",
+        "stimulus": None,
+        "answer_format": "block_placement",
+        "options": [],
+        "block_placement": {
+            "full_solution": body,
+            "slots": [
+                {"id": f"s{i}", "answer": a, "note": f"{a} 자리"}
+                for i, a in enumerate(answers)
+            ],
+            "block_split": {"blocks": list(answers)},
+            "distractors": ["오답블록"],
+            "static_output": "출력 예시",
+        },
+        "explanation_md": f"{key} 종합 해설입니다.",
+        "status": "published",
+        "content_version": 1,
+    }
+
+
+BLOCK_BANK = {
+    "schema_version": "assessment.v1",
+    "items": [
+        _block_item("diag-b-001", binds="math.optimization", tags=["math.sgd"],
+                    answers=["alpha = 0.1", "step()"]),
+        _block_item("diag-b-002", binds="math.data-representation", tags=["math.vector"],
+                    answers=["x = np.zeros(3)"]),
+    ],
+}
+
+
+async def test_block_placement_is_served_redacted_and_graded(client, db_session, diag_seeded):
+    """블록 배치 문항이 진단에 나오고, 정답은 지워진 채 나가며, 슬롯으로 채점된다."""
+    await seed_assessments(db_session, banks=[copy.deepcopy(BLOCK_BANK)])
+    await db_session.commit()
+
+    doc = await _start_anon(client, scope="math", length=15)
+    blocks = [i for i in doc["items"] if i["answer_format"] == "block_placement"]
+    assert len(blocks) == 2, "블록 배치 문항이 출제 풀에 포함돼야 한다"
+
+    item = next(i for i in blocks if i["item_key"] == "diag-b-001")
+    bp = item["block_placement"]
+    # 리댁션 — 마스킹 코드에 정답이 남아 있으면 devtools에서 그대로 읽힌다
+    assert "alpha = 0.1" not in bp["masked_solution"]
+    assert "step()" not in bp["masked_solution"]
+    assert [set(s) for s in bp["slots"]] == [{"id", "token", "note"}] * 2
+    assert all(s["token"] in bp["masked_solution"] for s in bp["slots"])
+    # 팔레트 = 정답 블록 + 오답 블록(순서는 서버가 섞는다)
+    assert sorted(bp["blocks"]) == sorted(["alpha = 0.1", "step()", "오답블록"])
+    assert bp["has_distractors"] is True
+
+    # 채점 — b-001은 한 칸 틀리게, b-002는 맞게
+    payload = []
+    for i in doc["items"]:
+        if i["item_key"] == "diag-b-001":
+            payload.append({"item_id": i["id"],
+                            "slot_values": {"s0": "alpha = 0.1", "s1": "오답블록"}})
+        elif i["item_key"] == "diag-b-002":
+            payload.append({"item_id": i["id"], "slot_values": {"s0": "x = np.zeros(3)"}})
+        else:
+            payload.append({"item_id": i["id"], "option_id": ANSWER_PLAN[i["item_key"]]})
+    res = await client.post(
+        f"/diagnostics/sessions/{doc['session_id']}/responses",
+        json={"answers": payload}, headers={"X-Diagnostic-Token": doc["anon_token"]},
+    )
+    assert res.status_code == 200, res.text
+    review = {r["item_id"]: r for r in res.json()["review"]}
+    by_key = {i["item_key"]: i["id"] for i in doc["items"]}
+
+    wrong = review[by_key["diag-b-001"]]
+    assert wrong["correct"] is False  # 한 칸이라도 틀리면 오답
+    slots = {s["slot_id"]: s for s in wrong["block_review"]["slots"]}
+    assert slots["s0"]["correct"] is True and slots["s1"]["correct"] is False
+    assert slots["s1"]["placed"] == "오답블록"
+    # 잠금 — 오답 문항의 정답 블록·완성 코드는 지워진다(§8.7.4)
+    assert "answer" not in slots["s1"] and wrong["block_review"]["solution"] is None
+
+    right = review[by_key["diag-b-002"]]
+    assert right["correct"] is True
+    assert right["block_review"]["solution"]  # 맞힌 문항은 정답 코드 공개
+
+
+async def test_block_placement_requires_every_slot(client, db_session, diag_seeded):
+    await seed_assessments(db_session, banks=[copy.deepcopy(BLOCK_BANK)])
+    await db_session.commit()
+    doc = await _start_anon(client, scope="math", length=15)
+    payload = []
+    for i in doc["items"]:
+        if i["answer_format"] == "block_placement":
+            payload.append({"item_id": i["id"], "slot_values": {}})  # 빈칸 미채움
+        else:
+            payload.append({"item_id": i["id"], "option_id": ANSWER_PLAN[i["item_key"]]})
+    res = await client.post(
+        f"/diagnostics/sessions/{doc['session_id']}/responses",
+        json={"answers": payload}, headers={"X-Diagnostic-Token": doc["anon_token"]},
+    )
+    assert res.status_code == 422
+    assert res.json()["error"]["code"] == "ANSWERS_INVALID"
+
+
+async def test_sampling_spreads_across_item_types(client, db_session, diag_seeded):
+    """유형 층화 — 한 유형이 풀을 지배해도 다른 유형이 밀려나지 않는다(§8.7.2).
+
+    픽스처를 개념 확인 40문항으로 부풀린다. 장 층화만 하면 6문항이 전부 개념 확인으로
+    차지만, 유형 층화가 걸리면 원래 뱅크의 다른 유형들이 함께 나온다.
+    """
+    flood = {
+        "schema_version": "assessment.v1",
+        "items": [
+            {**_item(f"diag-f-{n:03d}", "concept_check", "a",
+                     binds="math.optimization", tags=["math.sgd"])}
+            for n in range(40)
+        ],
+    }
+    await seed_assessments(db_session, banks=[copy.deepcopy(BANK), copy.deepcopy(flood)])
+    await db_session.commit()
+
+    seen: set[str] = set()
+    for _ in range(5):
+        doc = await _start_anon(client, scope="math", length=15)
+        keys = _keys(doc)
+        # 개념 확인 40개가 풀의 85%인데도 다른 유형이 매번 섞여 나온다
+        assert keys - {f"diag-f-{n:03d}" for n in range(40)}, "다른 유형이 전혀 안 나왔다"
+        seen |= keys
+    assert len(seen) > 15  # 매번 같은 문항이 아니다(무작위)
+
+
 # ---------- ③ scoring 순수 단위 ----------
 
 def _score_items():
@@ -560,9 +701,14 @@ def _score_items():
     ]
 
 
+def _opts(m: dict[str, str]) -> dict[str, dict[str, str]]:
+    return {k: {"option_id": v} for k, v in m.items()}
+
+
 def test_scoring_deterministic_and_aggregates():
     items = _score_items()
-    answers = {"i1": "a", "i2": "a", "i3": "b"}  # 1/3 정답
+    # F-DIAG-002: 응답 원소는 {"option_id"} 또는 {"slot_values"} — 선택형은 전자.
+    answers = {k: {"option_id": v} for k, v in {"i1": "a", "i2": "a", "i3": "b"}.items()}  # 1/3 정답
     r1 = scoring.score_session(items, answers)
     r2 = scoring.score_session(items, answers)
     assert r1 == r2  # 결정론
@@ -589,11 +735,11 @@ def test_scoring_enforces_single_correct():
     items = _score_items()
     items[0]["options"][1]["correct"] = True  # 정답 2개 — 위반
     with pytest.raises(ValueError, match="정확히 1개"):
-        scoring.score_session(items, {"i1": "a", "i2": "b", "i3": "a"})
+        scoring.score_session(items, _opts({"i1": "a", "i2": "b", "i3": "a"}))
     items[0]["options"][0]["correct"] = False
     items[0]["options"][1]["correct"] = False  # 정답 0개 — 위반
     with pytest.raises(ValueError):
-        scoring.score_session(items, {"i1": "a", "i2": "b", "i3": "a"})
+        scoring.score_session(items, _opts({"i1": "a", "i2": "b", "i3": "a"}))
 
 
 # ---------- ④ 퍼널 이벤트 ----------

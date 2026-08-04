@@ -17,7 +17,11 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import type { DiagnosisResult, DiagnosticItemType } from "@/lib/types";
+import type {
+  DiagnosisBlockReview,
+  DiagnosisResult,
+  DiagnosticItemType,
+} from "@/lib/types";
 import { ApiError, getDiagnosisResult, postEvent } from "@/lib/api";
 import { BRAND } from "@/lib/assets";
 import { MarkdownKatex } from "@/components/concept/MarkdownKatex";
@@ -69,6 +73,66 @@ function LockNotice({ label, href = "/login" }: { label: string; href?: string }
       <Link href={href} className="font-semibold text-[#0B6E99] hover:text-[#EB5757]">
         로그인하고 보기 →
       </Link>
+    </div>
+  );
+}
+
+/**
+ * 블록 배치 문항의 리뷰 — 슬롯별로 "내가 놓은 블록 ↔ 정답 블록"을 나란히 본다.
+ * 잠금이면 서버가 `answer`·`solution`을 지웠으므로 정오 표시까지만 남는다(§8.7.4).
+ */
+function BlockReview({ review }: { review: DiagnosisBlockReview }) {
+  return (
+    <div className="mb-2.5">
+      <div className="mb-1.5 text-[13px] font-bold text-[#37352F]">빈칸별 채점</div>
+      <div className="flex flex-col gap-1.5">
+        {review.slots.map((s, i) => (
+          <div key={s.slot_id} className="flex items-start gap-2 text-[12.5px] leading-[1.6]">
+            <span
+              className={`mt-px inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[3px] text-[11px] font-bold ${
+                s.correct ? "bg-[#DDEDEA] text-[#0F7B6C]" : "bg-[#FBE4E4] text-[#E03E3E]"
+              }`}
+            >
+              {i + 1}
+            </span>
+            <div className="min-w-0 flex-1">
+              <code
+                className={`block break-all font-mono ${
+                  s.correct ? "text-[#0F7B6C]" : "text-[#E03E3E] line-through"
+                }`}
+              >
+                {s.placed || "(비어 있음)"}
+              </code>
+              {!s.correct && s.answer && (
+                <code className="mt-0.5 block break-all font-mono text-[#0F7B6C]">
+                  → {s.answer}
+                </code>
+              )}
+              {!s.correct && s.note && (
+                <span className="mt-0.5 block text-[#787774]">{s.note}</span>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      {review.solution && (
+        <details className="mt-2.5">
+          <summary className="cursor-pointer text-[12.5px] font-semibold text-[#0B6E99]">
+            정답 코드 전체 보기
+          </summary>
+          <pre className="mt-1.5 overflow-x-auto rounded-[4px] border border-[#E9E9E7] bg-white px-3.5 py-3 font-mono text-[12.5px] leading-[1.7]">
+            {review.solution}
+          </pre>
+          {review.static_output && (
+            <>
+              <p className="mb-1 mt-2 text-[12px] font-bold text-[#9B9A97]">실행 결과</p>
+              <pre className="overflow-x-auto rounded-[4px] border border-[#E9E9E7] bg-white px-3.5 py-3 font-mono text-[12.5px] leading-[1.7]">
+                {review.static_output}
+              </pre>
+            </>
+          )}
+        </details>
+      )}
     </div>
   );
 }
@@ -416,12 +480,16 @@ export default function DiagnosisResultView() {
                       <TypeChip itemType={r.item_type} label={areaLabel.get(r.item_type)} small />
                     </summary>
                     <div className="ml-0 mt-2.5 rounded-[6px] border border-[#E9E9E7] bg-white px-[18px] py-3.5 sm:ml-8">
-                      <div className="m-0 mb-2 text-[13.5px] leading-[1.6] text-[#0F7B6C]">
-                        <span className="font-bold">고른 답(정답)</span> —{" "}
-                        <span className="inline [&_.concept-prose]:inline [&_p]:inline">
-                          <MarkdownKatex body={r.chosen_option.body_md} inheritSize />
-                        </span>
-                      </div>
+                      {r.block_review ? (
+                        <BlockReview review={r.block_review} />
+                      ) : (
+                        <div className="m-0 mb-2 text-[13.5px] leading-[1.6] text-[#0F7B6C]">
+                          <span className="font-bold">고른 답(정답)</span> —{" "}
+                          <span className="inline [&_.concept-prose]:inline [&_p]:inline">
+                            <MarkdownKatex body={r.chosen_option.body_md} inheritSize />
+                          </span>
+                        </div>
+                      )}
                       {r.explanation_md && (
                         <div className="m-0 text-[13.5px] leading-[1.6] text-[#787774]">
                           <span className="font-bold text-[#37352F]">해설</span> —{" "}
@@ -449,12 +517,16 @@ export default function DiagnosisResultView() {
                     <TypeChip itemType={r.item_type} label={areaLabel.get(r.item_type)} small />
                   </div>
                   <div className="ml-0 mt-2.5 rounded-[6px] border border-[#E9E9E7] bg-[#F7F6F3] px-[18px] py-3.5 sm:ml-8">
-                    <div className="m-0 mb-2 text-[13.5px] leading-[1.6] text-[#787774]">
-                      <span className="font-bold text-[#E03E3E]">내가 고른 답</span> —{" "}
-                      <span className="inline [&_.concept-prose]:inline [&_p]:inline">
-                        <MarkdownKatex body={r.chosen_option.body_md} inheritSize />
-                      </span>
-                    </div>
+                    {r.block_review ? (
+                      <BlockReview review={r.block_review} />
+                    ) : (
+                      <div className="m-0 mb-2 text-[13.5px] leading-[1.6] text-[#787774]">
+                        <span className="font-bold text-[#E03E3E]">내가 고른 답</span> —{" "}
+                        <span className="inline [&_.concept-prose]:inline [&_p]:inline">
+                          <MarkdownKatex body={r.chosen_option.body_md} inheritSize />
+                        </span>
+                      </div>
+                    )}
                     {/* 잠금이면 서버가 해설·정답을 이미 지웠다 — 자리만 모자이크로 남긴다 */}
                     {r.chosen_option.explanation_md === undefined ? (
                       <div className="mb-2.5">
@@ -466,12 +538,15 @@ export default function DiagnosisResultView() {
                       </div>
                     ) : (
                       <>
-                        <div className="m-0 mb-2 text-[13.5px] leading-[1.6] text-[#37352F]">
-                          <span className="font-bold">왜 틀렸나</span> —{" "}
-                          <span className="inline [&_.concept-prose]:inline [&_p]:inline">
-                            <MarkdownKatex body={r.chosen_option.explanation_md} inheritSize />
-                          </span>
-                        </div>
+                        {/* 블록 배치는 "고른 보기"가 없어 이 해설이 비어 있다 — 빈 줄을 만들지 않는다 */}
+                        {r.chosen_option.explanation_md && (
+                          <div className="m-0 mb-2 text-[13.5px] leading-[1.6] text-[#37352F]">
+                            <span className="font-bold">왜 틀렸나</span> —{" "}
+                            <span className="inline [&_.concept-prose]:inline [&_p]:inline">
+                              <MarkdownKatex body={r.chosen_option.explanation_md} inheritSize />
+                            </span>
+                          </div>
+                        )}
                         {r.correct_option && (
                           <div className="m-0 mb-2 text-[13.5px] leading-[1.6] text-[#0F7B6C]">
                             <span className="font-bold">정답</span> —{" "}

@@ -47,9 +47,31 @@ def _pct(correct: int, total: int) -> int:
     return round(100 * correct / total) if total else 0
 
 
-def score_session(items: list[dict[str, Any]], answers: dict[str, str]) -> dict[str, Any]:
-    """items: 출제 순서의 문항 dict 목록(키: id, item_type, stem_md, options,
-    explanation_md, concept_tags, gap_tag?). answers: {item_id(str): option_id}.
+def grade_block_placement(
+    block_placement: dict[str, Any] | None, placed: dict[str, str]
+) -> tuple[bool, list[dict[str, Any]]]:
+    """블록 배치 채점 — 슬롯을 **전부** 정확히 맞혀야 정답(§8.7.7).
+
+    반환하는 슬롯 표는 결과 리뷰에서 "어느 자리를 어떻게 잘못 채웠나"를 보여 주는 데 쓴다.
+    """
+    slots = (block_placement or {}).get("slots") or []
+    detail = [
+        {
+            "slot_id": s.get("id"),
+            "placed": placed.get(s.get("id")),
+            "answer": s.get("answer") or "",
+            "note": s.get("note"),
+            "correct": placed.get(s.get("id")) == (s.get("answer") or ""),
+        }
+        for s in slots
+    ]
+    return (bool(detail) and all(d["correct"] for d in detail)), detail
+
+
+def score_session(items: list[dict[str, Any]], answers: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """items: 출제 순서의 문항 dict 목록(키: id, item_type, answer_format, stem_md,
+    options, block_placement, explanation_md, concept_tags, gap_tag?).
+    answers: {item_id(str): {"option_id"?: str, "slot_values"?: {slot_id: value}}}.
     전 문항의 답이 있어야 한다(검증은 service 소관 — 여기서는 KeyError로 방어).
     """
     area_counts = {t: {"correct": 0, "total": 0} for t in ITEM_TYPES}
@@ -60,11 +82,23 @@ def score_session(items: list[dict[str, Any]], answers: dict[str, str]) -> dict[
 
     for item in items:
         item_id = str(item["id"])
-        chosen_id = answers[item_id]
-        options = {o["id"]: o for o in (item.get("options") or [])}
-        chosen = options[chosen_id]
-        correct_opt = correct_option_of(item)
-        is_correct = chosen_id == correct_opt["id"]
+        given = answers[item_id]
+        is_block = item.get("answer_format") == "block_placement"
+
+        chosen: dict[str, Any]
+        correct_opt: dict[str, Any] | None
+        slot_detail: list[dict[str, Any]] | None = None
+        if is_block:
+            placed = given.get("slot_values") or {}
+            is_correct, slot_detail = grade_block_placement(item.get("block_placement"), placed)
+            correct_opt = None
+            chosen = {"id": "blocks", "body_md": ""}
+        else:
+            chosen_id = given["option_id"]
+            options = {o["id"]: o for o in (item.get("options") or [])}
+            chosen = options[chosen_id]
+            correct_opt = correct_option_of(item)
+            is_correct = chosen_id == correct_opt["id"]
 
         n_correct += is_correct
         # concept_check(레슨 점검 문항)은 6영역 어디에도 속하지 않는다 — 준비도에는
@@ -98,14 +132,29 @@ def score_session(items: list[dict[str, Any]], answers: dict[str, str]) -> dict[
             {
                 "item_id": item_id,
                 "item_type": item["item_type"],
+                "answer_format": item.get("answer_format") or "single_choice",
                 "stem_md": item["stem_md"],
                 "correct": is_correct,
                 "chosen_option": {
                     "id": chosen["id"],
-                    "body_md": chosen["body_md"],
+                    "body_md": chosen.get("body_md") or "",
                     "explanation_md": chosen.get("explanation_md") or "",
                 },
-                "correct_option": {"id": correct_opt["id"], "body_md": correct_opt["body_md"]},
+                # 블록 배치는 "고른 보기"가 없다 — 대신 슬롯별 배치·정답 표를 싣는다.
+                "block_review": (
+                    {
+                        "slots": slot_detail,
+                        "solution": (item.get("block_placement") or {}).get("full_solution") or "",
+                        "static_output": (item.get("block_placement") or {}).get("static_output"),
+                    }
+                    if is_block
+                    else None
+                ),
+                "correct_option": (
+                    {"id": correct_opt["id"], "body_md": correct_opt["body_md"]}
+                    if correct_opt
+                    else None
+                ),
                 "explanation_md": item.get("explanation_md") or "",
                 # 오답 문항의 뱅크 gap_tag 문안("행렬곱 shape" 등) — 부재 시 concept_tags[0]
                 # 폴백, 정답이면 null (api-spec §8.4)

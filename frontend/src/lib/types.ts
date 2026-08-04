@@ -833,6 +833,16 @@ export interface DiagnosisSubjectsResponse {    // GET /diagnostics/subjects
   full: { available: number; lengths: DiagnosisLength[] };
 }
 
+/** 정답을 지운 블록 배치(§8.7.7) — 세션 문항에 실려도 답이 새지 않는다.
+    `masked_solution`은 정답 자리가 `token`으로 치환된 코드이고, `blocks`는 정답·오답
+    블록을 서버가 섞어 합친 팔레트다(배열 순서로 정답을 유추할 수 없다). */
+export interface RedactedBlockPlacement {
+  masked_solution: string;
+  slots: { id: string; token: string; note?: string | null }[];
+  blocks: string[];
+  has_distractors: boolean;
+}
+
 export interface DiagnosisItem {                // 세션 시작 응답 문항(리댁션됨)
   id: string;                                   // diagnostic_items.id(UUID) — DiagnosisAnswer.item_id로 회신
   item_key: string;                             // assessment.v1 items[].id
@@ -840,7 +850,9 @@ export interface DiagnosisItem {                // 세션 시작 응답 문항(�
   difficulty: Difficulty;                       // "easy" | "medium" | "hard" (기존 타입 재사용)
   stem_md: string;                              // markdown+KaTeX $..$
   stimulus: { code: string; language: string; intentional_error?: boolean } | null;
+  answer_format: AnswerFormat;
   options: { id: string; body_md: string }[];   // correct·explanation_md 미포함(리댁션)
+  block_placement?: RedactedBlockPlacement | null;  // answer_format=block_placement일 때만
 }
 
 export interface DiagnosisSession {             // POST /diagnostics/sessions → 201
@@ -854,7 +866,10 @@ export interface DiagnosisSession {             // POST /diagnostics/sessions �
 
 export interface DiagnosisAnswer {              // POST …/responses 요청 원소(전 문항 일괄)
   item_id: string;
-  option_id: string;
+  /** 선택형(single_choice·true_false) */
+  option_id?: string;
+  /** 블록 배치 — 슬롯 id → 배치한 블록 문자열(§8.7.7) */
+  slot_values?: Record<string, string>;
 }
 
 export interface DiagnosisAreaScore {           // 6영역 고정(뱅크에 없는 유형은 total:0, pct:0)
@@ -865,11 +880,26 @@ export interface DiagnosisAreaScore {           // 6영역 고정(뱅크에 없�
   pct: number;                                  // round(100*correct/total)
 }
 
+/** 블록 배치 문항의 리뷰 — 슬롯별 배치·정오. 잠금 시 answer·note·solution이 빠진다. */
+export interface DiagnosisBlockReview {
+  slots: {
+    slot_id: string;
+    placed: string | null;
+    correct: boolean;
+    answer?: string;
+    note?: string;
+  }[];
+  solution: string | null;                      // 완성 코드(= 정답) — 잠금 시 null
+  static_output: string | null;
+}
+
 export interface DiagnosisReviewItem {          // 문항별 리뷰 — 해설 최초 노출 지점
   item_id: string;
   item_type: DiagnosticItemType;
+  answer_format: AnswerFormat;
   stem_md: string;
   correct: boolean;
+  block_review: DiagnosisBlockReview | null;    // 블록 배치 문항일 때만
   /** 오답이면 "왜 아닌지". 잠금(locked) 시 오답 문항은 explanation_md가 없다(서버 리댁션). */
   chosen_option: { id: string; body_md: string; explanation_md?: string };
   /** 잠금 시 오답 문항에서는 통째로 없다(서버 리댁션 — api-spec §8.7.4). */

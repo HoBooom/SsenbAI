@@ -393,8 +393,8 @@ rank 1~10을 정확히 한 번씩 포함한다. `original_url`은 HTTPS 공식 �
 
 - `scope`: `"full"`(5과목 종합) | 과목 key(`detail_enabled` 과목만 — `math`·`ml`). 그 외 → 422 `DIAG_SCOPE_INVALID`.
 - `length`: `15` | `30`. 그 외 → 422 `DIAG_LENGTH_INVALID`.
-- **출제 풀** = `status IN (서빙 게이트)` **AND** `answer_format IN ('single_choice','true_false')` **AND** `subject = …`. `usage`는 거르지 않는다 — 레슨 점검 문항과 진단 뱅크가 하나의 풀이다(사용자 확정: "전체 문제를 골고루 랜덤으로"). `block_placement`는 진단 화면에 캔버스가 없으므로 제외한다.
-- **표집 = 레슨 층화 라운드로빈**: 과목 몫을 `binds_lesson`(부재 시 `concept_tags[0]`) 그룹으로 나눠, 그룹 순서를 섞고 그룹당 1문항씩 돌아가며 뽑는다 — 한 장에서 몰려 나오지 않게 한다. 그룹 내 선택도 무작위. 최종 출제 순서도 섞는다.
+- **출제 풀** = `status IN (서빙 게이트)` **AND** `answer_format IN ('single_choice','true_false','block_placement')` **AND** `subject = …`. `usage`는 거르지 않는다 — 레슨 점검 문항과 진단 뱅크가 하나의 풀이다(사용자 확정: "전체 문제를 골고루 랜덤으로").
+- **표집 = 2단 층화 라운드로빈**(2026-08-05 사용자 지적 반영): 과목 몫을 **`item_type`별 통**으로 먼저 나눠 라운드로빈하고, 각 유형 통 안에서 다시 `binds_lesson`(부재 시 `concept_tags[0]`) 그룹을 라운드로빈한다. 장만 층화하면 풀 구성이 그대로 유형 분포가 되어(ml은 개념 확인 257 vs 수학-모델 연결 4) 개념 문항만 잔뜩 나온다. 최종 출제 순서는 섞는다.
 - **전체 진단 배분**: `length`를 문항이 있는 과목 수로 균등 분할하고 나머지는 풀이 큰 과목부터 1문항씩 얹는다. 어떤 과목의 실제 풀이 몫보다 작으면 그 부족분을 남은 과목에 재배분한다(총 문항 수 보장). 풀 총합이 `length`에 못 미치면 있는 만큼 출제하고 세션 `item_count`에 실제 수를 기록한다.
 - 세션은 `scope`·`item_count`를 함께 저장한다(이력 목록·결과 헤더 표기용).
 - **무료 1회 제한 폐지**(사용자 확정 2026-08-04): `DIAG_LIMIT_REACHED`·`DIAG_ALREADY_CLAIMED`는 더 이상 발생하지 않는다. 전환 지렛대는 응시 횟수가 아니라 §8.7.4 **열람 게이트**다. 로그인 사용자는 진단을 반복 응시하고 이력이 누적된다.
@@ -438,6 +438,34 @@ rank 1~10을 정확히 한 번씩 포함한다. `original_url`은 HTTPS 공식 �
 3. 오답 수 내림차순 → 동률이면 커리큘럼 순서(Track.position→Course.position→Lesson.position) 오름차순으로 정렬해 최대 5단계.
 4. `recommended_start` = 로드맵 1단계의 레슨(레슨 없는 덩어리만 남으면 `null`).
 5. 전부 정답이면 `roadmap: []`, `recommended_start: null`.
+
+#### 8.7.7 블록 배치 문항 (2026-08-05)
+
+진단도 실습과 같은 캔버스(CodeSkeleton + BlockPalette)로 코드 블록 배치를 출제한다.
+ml의 "코드 읽기" 189문항 중 188개가 블록 배치라, 이걸 빼면 유형 하나가 통째로 사라진다.
+
+**세션 문항 리댁션** — 실습은 `full_solution`에서 정답 문자열을 찾아 빈칸을 그리지만,
+진단에서 그 입력을 그대로 주면 devtools에 정답이 노출된다. 그래서 서버가 가려서 보낸다:
+
+```jsonc
+"answer_format": "block_placement",
+"block_placement": {
+  "masked_solution": "…정답 자리가 token으로 치환된 코드…",
+  "slots": [ { "id": "s1", "token": "<자리 표식>", "note": "…" } ],   // answer 없음
+  "blocks": ["…정답 블록과 오답 블록을 **서버가 섞어** 합친 팔레트…"],
+  "has_distractors": true
+}
+```
+
+프론트는 `token`을 `expected`로 넘겨 빈칸 위치를 찾는다(실습과 같은 순차 스캔).
+
+**응답·채점** — `answers[]` 원소가 `{item_id, slot_values: {slot_id: 배치한 블록}}`이 된다
+(선택형은 기존 `option_id`). 슬롯을 **전부** 정확히 맞혀야 정답이고, 하나라도 비면 422
+`ANSWERS_INVALID`. 즉시 채점하지 않는다 — 진단은 마지막에 일괄 채점한다.
+
+**리뷰** — `review[].block_review = {slots:[{slot_id, placed, correct, answer?, note?}],
+solution, static_output}`. 잠금(§8.7.4) 시 오답 문항에서는 `answer`·`note`·`solution`·
+`static_output`이 빠지고 슬롯별 정오만 남는다 — 맞힌 문항은 정답 코드를 공개한다.
 
 #### 8.7.4 열람 게이트 (모자이크 — 서버 리댁션)
 

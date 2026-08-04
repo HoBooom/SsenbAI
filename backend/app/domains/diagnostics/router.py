@@ -87,7 +87,10 @@ async def submit_responses(
 ):
     return await service.submit_answers(
         db, sid, user, x_diagnostic_token,
-        [{"item_id": a.item_id, "option_id": a.option_id} for a in body.answers],
+        [
+            {"item_id": a.item_id, "option_id": a.option_id, "slot_values": a.slot_values}
+            for a in body.answers
+        ],
     )
 
 

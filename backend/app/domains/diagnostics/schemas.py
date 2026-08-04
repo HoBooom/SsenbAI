@@ -81,6 +81,27 @@ class RedactedOption(BaseModel):
     body_md: str
 
 
+class RedactedSlot(BaseModel):
+    """빈칸 — `answer`가 없다. `token`은 masked_solution에서 이 빈칸의 자리 표식이다."""
+
+    id: str
+    token: str
+    note: str | None = None
+
+
+class RedactedBlockPlacement(BaseModel):
+    """정답을 지운 블록 배치(§8.7.7) — 세션 문항에 실려도 답이 새지 않는다.
+
+    `masked_solution`은 정답 자리를 `token`으로 바꾼 코드이고, `blocks`는 정답 블록과
+    오답 블록을 **서버가 섞어** 합친 팔레트다(배열 순서로 정답을 유추할 수 없다).
+    """
+
+    masked_solution: str
+    slots: list[RedactedSlot]
+    blocks: list[str]
+    has_distractors: bool
+
+
 class DiagnosisItemOut(BaseModel):
     id: str  # diagnostic_items.id(UUID) — answers.item_id로 회신
     item_key: str  # assessment.v1 items[].id
@@ -88,7 +109,9 @@ class DiagnosisItemOut(BaseModel):
     difficulty: Difficulty
     stem_md: str
     stimulus: StimulusOut | None
+    answer_format: AnswerFormat
     options: list[RedactedOption]
+    block_placement: RedactedBlockPlacement | None = None
 
 
 class DiagnosisSessionOut(BaseModel):
@@ -123,8 +146,11 @@ class DiagnosisSubjectsOut(BaseModel):
 # ---- 제출 ----
 
 class DiagnosisAnswer(BaseModel):
+    """선택형은 `option_id`, 블록 배치는 `slot_values`(슬롯 id → 배치한 블록) — §8.7.7."""
+
     item_id: str
-    option_id: str
+    option_id: str | None = None
+    slot_values: dict[str, str] | None = None
 
 
 class SubmitAnswersIn(BaseModel):
@@ -161,12 +187,41 @@ class LessonRefOut(BaseModel):
     title: str
 
 
+class BlockSlotReviewOut(BaseModel):
+    """슬롯별 채점 — 잠금 시 `answer`·`note`는 빠진다(정답이므로)."""
+
+    slot_id: str
+    placed: str | None
+    correct: bool
+    answer: str | None = None
+    note: str | None = None
+
+    @model_serializer
+    def _ser(self) -> dict:
+        doc: dict = {"slot_id": self.slot_id, "placed": self.placed, "correct": self.correct}
+        if self.answer is not None:
+            doc["answer"] = self.answer
+        if self.note is not None:
+            doc["note"] = self.note
+        return doc
+
+
+class BlockReviewOut(BaseModel):
+    """블록 배치 문항의 리뷰. `solution`은 잠금 시 null(완성 코드 = 정답)."""
+
+    slots: list[BlockSlotReviewOut]
+    solution: str | None = None
+    static_output: str | None = None
+
+
 class DiagnosisReviewItem(BaseModel):
     item_id: str
     item_type: DiagnosticItemType
+    answer_format: AnswerFormat = "single_choice"
     stem_md: str
     correct: bool
     chosen_option: ChosenOptionOut
+    block_review: BlockReviewOut | None = None
     # 잠금(비귀속) 세션의 오답 문항은 서버가 지운다 — 필드 자체가 빠진다(§8.7.4).
     correct_option: RedactedOption | None = None
     explanation_md: str | None = None  # 종합 해설
@@ -178,9 +233,11 @@ class DiagnosisReviewItem(BaseModel):
         doc: dict = {
             "item_id": self.item_id,
             "item_type": self.item_type,
+            "answer_format": self.answer_format,
             "stem_md": self.stem_md,
             "correct": self.correct,
             "chosen_option": self.chosen_option.model_dump(),
+            "block_review": self.block_review.model_dump() if self.block_review else None,
             "gap_tag": self.gap_tag,
             "recommended_lesson": (
                 self.recommended_lesson.model_dump() if self.recommended_lesson else None
