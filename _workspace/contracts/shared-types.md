@@ -207,9 +207,20 @@ type FunnelEventType =                          // POST /events — 명세 §9 �
   | "roadmap_visit" | "chapter_complete" | "pro_cta_click" | "payment";
 ```
 
-### 에러 코드 (진단 — api-spec §8.5 정본)
+### F-DIAG-002 확장 (api-spec §8.7, 2026-08-04)
 
-`DIAG_LIMIT_REACHED`(403) · `BANK_NOT_FOUND`/`SESSION_NOT_FOUND`(404 — 접근 불일치도 404 은닉) · `SESSION_ALREADY_COMPLETED`/`SESSION_NOT_COMPLETED`/`DIAG_ALREADY_CLAIMED`(409) · `ANSWERS_INVALID`(422) · `RATE_LIMITED`(429)
+위 `DiagnosisSession`·`DiagnosisResult`는 아래 필드를 갖도록 확장됐다. **정본은 `frontend/src/lib/types.ts`** — 여기서는 변경점만 적는다.
+
+- 신규 타입: `DiagnosisScope`(`"full" | 과목key`)·`DiagnosisLength`(15|30)·`DiagnosisSubjectKey`·`DiagnosisSubjectInfo`·`DiagnosisSubjectsResponse`·`DiagnosisSubjectScore`·`DiagnosisGroupScore`·`DiagnosisRoadmapStep`·`DiagnosisHistoryEntry`
+- `DiagnosisSession` += `scope`·`scope_label`·`item_count`
+- `DiagnosisResult` += `scope`·`scope_label`·`item_count`·`subjects`·`strengths`·`weaknesses`·`roadmap`·`locked`·`locked_fields`·`locked_counts`
+- `DiagnosisReviewItem`의 `correct_option`·`explanation_md`·`chosen_option.explanation_md`는 **optional**이 됐다 — 잠금(비귀속) 세션에서 오답 문항은 서버가 지우고 보낸다(§8.7.4). 프론트는 부재를 모자이크로 렌더한다.
+
+### 에러 코드 (진단 — api-spec §8.5·§8.7.6 정본)
+
+`BANK_NOT_FOUND`/`SESSION_NOT_FOUND`/`DIAG_POOL_EMPTY`(404 — 접근 불일치도 404 은닉) · `SESSION_ALREADY_COMPLETED`/`SESSION_NOT_COMPLETED`(409) · `ANSWERS_INVALID`/`DIAG_SCOPE_INVALID`/`DIAG_LENGTH_INVALID`(422) · `RATE_LIMITED`(429)
+
+폐지(F-DIAG-002): ~~`DIAG_LIMIT_REACHED`(403)~~ · ~~`DIAG_ALREADY_CLAIMED`(409)~~ — 무료 1회 제한 해제, 계정당 다중 세션 허용.
 
 ## 관리 콘솔 진단 문항 타입 (F-CONTENT-001 검수 큐 슬라이스 — api-spec §8.6, 2026-07-13)
 

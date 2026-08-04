@@ -30,8 +30,12 @@ import type {
   ContentStatus,
   Curriculum,
   DiagnosisAnswer,
+  DiagnosisHistoryEntry,
+  DiagnosisLength,
   DiagnosisResult,
+  DiagnosisScope,
   DiagnosisSession,
+  DiagnosisSubjectsResponse,
   DiagnosticItemType,
   Difficulty,
   FunnelEventType,
@@ -59,7 +63,7 @@ import type {
 import { verifyPlacement } from "./verify";
 import { resolveVariant } from "./cell";
 import { API_BASE_URL, DATA_SOURCE } from "./config";
-import { authFetch, getAccessToken } from "./auth";
+import { authFetch, getAccessToken, getStoredUser } from "./auth";
 
 import { LESSON_QUIZZES } from "@/content/lesson-quizzes";
 import curriculumJson from "@/content/curriculum.json";
@@ -1417,20 +1421,28 @@ export async function putNotebook(
 /* -------------------------------------------- diagnostics (F-DIAG-001, §8) */
 
 import {
-  MOCK_DIAG_BANK_SLUG,
-  MOCK_DIAG_ITEMS,
+  applyMockLock,
+  mockSubjectAvailability,
+  recallScope,
   scoreDiagnosis,
-  toSessionItems,
+  startMockDiagnosis,
 } from "@/content/assessments/diag-core-mock";
 
-/** mock 채점 결과 영속 키 — {session_id, result} (새로고침 후 결과 페이지 렌더용) */
+/** mock 채점 결과 영속 키 — {session_id, result}. 저장은 **전문**, 잠금은 읽을 때 건다. */
 const MOCK_DIAG_RESULT_KEY = "ssenbai:diag.mockResult";
+
+/** mock 잠금 판정 — 로그인 상태면 결과가 계정에 귀속된 것으로 본다(§8.7.4). */
+function mockClaimed(): boolean {
+  return getStoredUser() !== null;
+}
 
 function isDiagnosisSession(d: unknown): d is DiagnosisSession {
   return (
     isObj(d) &&
     typeof d.session_id === "string" &&
     (d.anon_token === null || typeof d.anon_token === "string") &&
+    typeof d.scope === "string" &&
+    typeof d.item_count === "number" &&
     Array.isArray(d.items)
   );
 }
@@ -1441,6 +1453,9 @@ function isDiagnosisResult(d: unknown): d is DiagnosisResult {
     typeof d.readiness_pct === "number" &&
     Array.isArray(d.areas) &&
     Array.isArray(d.review) &&
+    Array.isArray(d.subjects) &&
+    Array.isArray(d.roadmap) &&
+    typeof d.locked === "boolean" &&
     typeof d.claimed === "boolean" &&
     typeof d.completed_at === "string"
   );
@@ -1475,16 +1490,36 @@ function writeMockDiagResult(sessionId: string, result: DiagnosisResult): void {
 }
 
 /**
- * POST /diagnostics/sessions — 진단 세션 시작(익명 허용, 로그인 시 Bearer 자동 부착).
- * 403 DIAG_LIMIT_REACHED(Free 1회)·404 BANK_NOT_FOUND는 ApiError로 던진다.
- * mock: 정적 뱅크(diag-core-v1)로 리댁션 문항 세션을 로컬 생성 — 동일 shape.
+ * GET /diagnostics/subjects — 인트로 화면의 과목 카드·문항 수 버튼 가용성(§8.7.5).
+ * mock: 저작 파일 풀에서 같은 규칙으로 센다.
  */
-export async function startDiagnosis(bank?: string): Promise<DiagnosisSession> {
+export async function getDiagnosisSubjects(): Promise<DiagnosisSubjectsResponse> {
+  if (IS_API) {
+    const res = await fetch(`${API_BASE_URL}/diagnostics/subjects`);
+    if (!res.ok) throw await readApiError(res);
+    const data: unknown = await res.json();
+    if (!isObj(data) || !Array.isArray(data.subjects) || !isObj(data.full)) {
+      throw new Error("API 응답 shape 불일치: DiagnosisSubjectsResponse");
+    }
+    return data as unknown as DiagnosisSubjectsResponse;
+  }
+  return mockSubjectAvailability();
+}
+
+/**
+ * POST /diagnostics/sessions — 모드별 진단 세션 시작(익명 허용, 로그인 시 Bearer 자동 부착).
+ * 422 DIAG_SCOPE_INVALID·DIAG_LENGTH_INVALID, 404 DIAG_POOL_EMPTY는 ApiError로 던진다.
+ * mock: 저작 파일 풀에서 같은 층화 랜덤 규칙으로 출제 — 동일 shape(§8.7.2).
+ */
+export async function startDiagnosis(
+  scope: DiagnosisScope = "full",
+  length: DiagnosisLength = 15
+): Promise<DiagnosisSession> {
   if (IS_API) {
     const res = await authFetch(`${API_BASE_URL}/diagnostics/sessions`, {
       method: "POST",
       headers: JSON_HEADERS,
-      body: JSON.stringify({ bank: bank ?? MOCK_DIAG_BANK_SLUG }),
+      body: JSON.stringify({ scope, length }),
     });
     if (!res.ok) throw await readApiError(res);
     const data: unknown = await res.json();
@@ -1493,15 +1528,11 @@ export async function startDiagnosis(bank?: string): Promise<DiagnosisSession> {
     }
     return data;
   }
-  if (bank && bank !== MOCK_DIAG_BANK_SLUG) {
-    throw new ApiError(404, "BANK_NOT_FOUND", `존재하지 않는 뱅크: ${bank}`, null);
+  const session = startMockDiagnosis(scope, length);
+  if (session.item_count === 0) {
+    throw new ApiError(404, "DIAG_POOL_EMPTY", "출제할 수 있는 문항이 없습니다.", null);
   }
-  const rand = Math.random().toString(36).slice(2, 10);
-  return {
-    session_id: `mock-diag-${Date.now().toString(36)}-${rand}`,
-    anon_token: `dgmock_${rand}`,
-    items: toSessionItems(),
-  };
+  return session;
 }
 
 /**
@@ -1529,9 +1560,9 @@ export async function submitDiagnosisAnswers(
     return data;
   }
   try {
-    const result = scoreDiagnosis(answers);
-    writeMockDiagResult(sessionId, result);
-    return result;
+    const result = scoreDiagnosis(answers, recallScope(sessionId));
+    writeMockDiagResult(sessionId, result); // 저장은 전문
+    return applyMockLock(result, mockClaimed()); // 내보낼 때만 잠금
   } catch {
     throw new ApiError(422, "ANSWERS_INVALID", "문항 누락 또는 잘못된 응답입니다.", null);
   }
@@ -1561,7 +1592,7 @@ export async function getDiagnosisResult(
   if (!result) {
     throw new ApiError(404, "SESSION_NOT_FOUND", "진단 세션을 찾을 수 없습니다.", null);
   }
-  return result;
+  return applyMockLock(result, mockClaimed());
 }
 
 /**
@@ -1590,9 +1621,50 @@ export async function claimDiagnosis(
   if (!result) {
     throw new ApiError(404, "SESSION_NOT_FOUND", "진단 세션을 찾을 수 없습니다.", null);
   }
-  const claimed: DiagnosisResult = { ...result, claimed: true };
-  writeMockDiagResult(sessionId, claimed);
-  return claimed;
+  return applyMockLock(result, true); // 귀속 = 잠금 해제
+}
+
+/**
+ * GET /me/diagnoses 🔒 — 로그인 계정의 진단 이력(§8.7.5).
+ * mock: 로컬에 남은 마지막 결과 1건을 이력처럼 보여 준다(계정 저장소가 없다).
+ */
+export async function getMyDiagnoses(): Promise<DiagnosisHistoryEntry[]> {
+  if (IS_API) {
+    const res = await authFetch(`${API_BASE_URL}/me/diagnoses`);
+    if (!res.ok) throw await readApiError(res);
+    const data: unknown = await res.json();
+    if (!isObj(data) || !Array.isArray(data.items)) {
+      throw new Error("API 응답 shape 불일치: DiagnosisHistory (GET /me/diagnoses)");
+    }
+    return data.items as DiagnosisHistoryEntry[];
+  }
+  if (typeof window === "undefined" || !mockClaimed()) return [];
+  const raw = window.localStorage.getItem(MOCK_DIAG_RESULT_KEY);
+  if (!raw) return [];
+  try {
+    const data = JSON.parse(raw) as { session_id?: string; result?: unknown };
+    if (!data.session_id || !isDiagnosisResult(data.result)) return [];
+    const r = data.result;
+    const scored = r.subjects.filter((s) => s.total > 0);
+    const weakest = scored.length
+      ? scored.reduce((a, b) => (b.pct < a.pct ? b : a))
+      : null;
+    return [
+      {
+        session_id: data.session_id,
+        scope: r.scope,
+        scope_label: r.scope_label,
+        item_count: r.item_count,
+        readiness_pct: r.readiness_pct,
+        weakest_subject: weakest
+          ? { subject: weakest.subject, label: weakest.label, pct: weakest.pct }
+          : null,
+        completed_at: r.completed_at,
+      },
+    ];
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -1675,40 +1747,6 @@ function isAdminDiagItem(d: unknown): d is AdminDiagnosticItem {
 }
 
 /**
- * mock 뱅크(diag-core-v1) → 관리 항목 사상 — 검수 콘솔의 mock(읽기 전용) 목록.
- * 학습자용과 달리 correct·explanation_md를 포함(비리댁션). 실서비스 중인 뱅크이므로
- * status=published 고정, concept_tags는 mock 뱅크 미보유 필드라 빈 배열.
- */
-function mockAdminDiagItems(): AdminDiagnosticItem[] {
-  return MOCK_DIAG_ITEMS.map((it) => ({
-    id: it.id,
-    item_key: it.item_key,
-    item_type: it.item_type,
-    difficulty: it.difficulty,
-    status: "published" as const,
-    usage: ["diagnostic"],
-    concept_tags: [],
-    gap_tag: it.gap_tag,
-    binds_lesson: it.recommended_lesson?.lesson_id ?? null,
-    bound_section: null,
-    stem_md: it.stem_md,
-    stimulus: it.stimulus,
-    answer_format: "single_choice" as const,
-    options: it.options.map((o) => ({
-      id: o.id,
-      body_md: o.body_md,
-      correct: o.id === it.correct_option_id,
-      explanation_md: o.explanation_md,
-    })),
-    explanation_md: it.explanation_md,
-    hint_md: null,
-    viz_ref: null,
-    content_version: 1,
-    updated_at: "2026-07-12T00:00:00Z",
-  }));
-}
-
-/**
  * 레슨 퀴즈(assessment.json) → 관리 항목 사상 — mock 검수 콘솔용.
  *
  * 학습자 화면과 달리 **status 무관 전체**를 넘긴다: 검수 큐는 draft를 봐야 존재
@@ -1786,7 +1824,7 @@ export async function getAdminDiagItems(
     return data.items as AdminDiagnosticItem[];
   }
   const q = filters.q?.trim().toLowerCase();
-  return [...mockAdminDiagItems(), ...mockLessonQuizAdminItems()]
+  return mockLessonQuizAdminItems()
     .filter(
       (it) =>
         (!filters.status || it.status === filters.status) &&

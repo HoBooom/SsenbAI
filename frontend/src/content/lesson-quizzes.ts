@@ -3,6 +3,1843 @@
 // status 필터는 소비자(lib/api.ts)가 백엔드와 같은 규칙으로 적용한다.
 export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
   {
+  "dl.capstone-mini-lm": [
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "dl.capstone-mini-lm",
+      "bound_section": "mini-lm-pipeline",
+      "concept_tags": [
+        "dl.training-divergence",
+        "dl.numerical-stability",
+        "dl.mini-language-model",
+        "dl.ai-collaboration"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "`nan`은 예외를 던지지 않고 계산 전체로 번지기 때문에, 원인 후보를 시험해 보기 전에 **처음 오염된 지점**을 특정하는 것이 순서입니다. 미니 언어모델처럼 여러 부품을 직접 조립한 경우에는 학습률·기울기 크기·로짓 크기가 모두 후보라, 관측 장치를 먼저 요청하는 프롬프트가 가장 빠른 길입니다.",
+      "id": "quiz-dl-capstone-mini-lm-1-020",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "손실이 nan이면 그 스텝을 건너뛰고 0으로 기록해서 학습이 멈추지 않게 처리해줘. nan이 몇 번 나왔는지만 따로 세어서 마지막에 요약으로 알려주면 돼.",
+          "correct": false,
+          "explanation_md": "지표만 정상으로 보이게 만드는 조치입니다. 한 번 nan이 파라미터에 섞이면 이후 계산이 전부 오염되는데, 로그만 깨끗해져서 망가진 모델을 끝까지 학습하게 됩니다. 세어 둔 횟수는 원인을 알려 주지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "먼저 학습률을 $1/100$로 낮춰서 다시 돌려보고, 그래도 nan이 나면 그때 초기화 방식을 바꾸고, 그래도 안 되면 모델 크기를 줄이는 순서로 하나씩 시도해줘. 매번 처음부터 다시 학습하면 되니까 중간 값을 들여다보는 코드는 따로 넣지 않아도 돼.",
+          "correct": false,
+          "explanation_md": "순서가 뒤집혔습니다. 어디서 처음 터졌는지 모르는 채로 처방부터 하나씩 갈아 끼우는 방식이라, 한 번 돌릴 때마다 300스텝을 기다리고도 얻는 정보가 \"이번엔 났다/안 났다\" 한 비트뿐입니다. 특히 중간 값을 보지 않아도 된다고 못 박은 부분이 결정적입니다 — 원인을 특정할 유일한 증거를 스스로 포기했습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "280~300스텝 사이에서 nan이 처음 생긴 위치를 좁히고 싶어. 순전파 중간 출력·손실·기울기 노름에서 nan과 inf를 감지해 스텝과 텐서 이름을 남기는 점검 코드를 만들고, 학습률·기울기 클리핑·로짓 폭발을 각각 확인할 순서를 정리해줘.",
+          "correct": true,
+          "explanation_md": "먼저 nan이 **어디서 처음 나왔는지**를 특정하는 관측 장치를 요청하고, 그 뒤에 후보 원인을 순서대로 확인하도록 설계했습니다. 원인이 여러 갈래인 상황에서 가장 먼저 해야 할 일이 위치 특정이라는 점을 지켰습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "미니 언어모델 코드를 처음부터 다시 짜줘. 토크나이저부터 샘플링까지 안정적으로 학습되는 구성으로 새로 만들고, 학습 곡선이랑 샘플 생성 결과까지 한 번에 보여줘.",
+          "correct": false,
+          "explanation_md": "범위가 지나치게 넓어 검증이 불가능합니다. 새 코드가 우연히 잘 돌아도 무엇이 원인이었는지 알 수 없고, 토크나이저·임베딩·블록·헤드 중 어디에 결함이 있었는지 배우지 못한 채 같은 실수를 반복하게 됩니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "토크나이저부터 샘플링까지 직접 조립한 미니 언어모델을 학습 중입니다. 300스텝 근처에서 로그가 이렇게 바뀌었습니다.\n\n```\nstep 260  loss 6.12\nstep 280  loss 6.03\nstep 300  loss nan\nstep 320  loss nan\n```\n\n코드는 예외 없이 계속 돌고 있습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "dl.cnn-resnet": [
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "dl.cnn-resnet",
+      "bound_section": "convolution",
+      "concept_tags": [
+        "dl.convolution",
+        "dl.weight-sharing",
+        "dl.translation-equivariance"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "합성곱이 이미지에 잘 맞는 이유는 이미지의 성질을 구조에 미리 새겨 넣었기 때문입니다 — 의미 있는 무늬는 좁은 이웃 안에 있고(지역성), 같은 무늬는 어디에 나타나도 같은 무늬입니다(가중치 공유). 이 두 가정이 학습해야 할 것을 크게 줄여 줍니다.",
+      "id": "quiz-dl-cnn-resnet-1-011",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "뒤따라오는 풀링 층이 특징 맵의 크기를 절반으로 줄여 주기 때문입니다. 파라미터가 줄어드는 효과는 풀링에서 나오고, 합성곱층 자체는 완전연결층과 파라미터 수가 같습니다.",
+          "correct": false,
+          "explanation_md": "두 층의 역할을 뒤바꾼 설명입니다. 풀링은 특징 맵의 크기를 줄일 뿐 학습되는 파라미터가 아예 없습니다. 파라미터를 줄이는 쪽은 합성곱입니다 — 작은 필터 하나를 모든 위치에 재사용하기 때문에, 입력 이미지가 커져도 학습할 가중치 수가 늘지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "작은 필터 하나를 이미지 전체에 밀며 재사용하기 때문에, 같은 무늬가 어디에 있든 같은 방식으로 찾아내고 파라미터 수도 크게 줄어듭니다.",
+          "correct": true,
+          "explanation_md": "가중치 공유와 지역 연결이 핵심입니다. 완전연결층은 왼쪽 위의 고양이 귀와 오른쪽 아래의 고양이 귀를 서로 다른 가중치로 따로 배워야 하지만, 합성곱은 필터 하나를 옮겨 쓰므로 한 번 배운 무늬를 어디서든 씁니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "합성곱은 픽셀의 순서를 무시하고 값의 분포만 보기 때문에, 이미지가 회전하거나 뒤집혀도 결과가 똑같이 나옵니다. 완전연결층은 픽셀 순서에 묶여 있어 이런 성질을 얻을 수 없습니다.",
+          "correct": false,
+          "explanation_md": "정반대입니다. 합성곱은 이웃 픽셀의 배치를 적극적으로 이용합니다. 또 위치가 평행하게 옮겨진 무늬에는 잘 대응하지만(등변성) 회전이나 반전에 대해 저절로 불변이 되지는 않아, 회전은 보통 데이터 증강으로 따로 다룹니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "완전연결층은 활성화 함수를 붙여도 이미지처럼 복잡한 입력의 비선형 경계를 만들 수 없어서, 이미지 과제에서는 표현력 자체가 부족합니다.",
+          "correct": false,
+          "explanation_md": "완전연결층도 활성화 함수와 함께 쓰면 비선형 경계를 만듭니다. 문제는 표현력이 아니라 효율입니다 — 모든 픽셀을 모든 뉴런에 잇느라 파라미터가 폭증하고, 같은 무늬라도 위치가 조금만 달라지면 처음부터 다시 배워야 합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "같은 이미지 입력을 두고 완전연결층 대신 합성곱층을 쓰는 이유로 가장 적절한 설명은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "dl.cnn-resnet",
+      "bound_section": "residual-connection",
+      "concept_tags": [
+        "dl.residual-connection",
+        "dl.degradation-problem",
+        "dl.deep-network-optimization"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "\"더 깊으면 최소한 더 나쁘지는 않아야 한다\"는 상식이 실제로는 깨졌다는 관찰에서 잔차 연결이 출발했습니다. 뒤쪽 층이 아무것도 하지 않아도 되게 만들어 주면 깊이가 손해가 되지 않고, 이 덕분에 100층이 넘는 모델이 실제로 학습되기 시작했습니다.",
+      "id": "quiz-dl-cnn-resnet-5-012",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "깊어질수록 최적화가 어려워져 얕은 모델보다 train 오차마저 커지는 열화 문제입니다. 입력을 그대로 더해 주는 지름길이 항등 함수를 기본값으로 만들어 줍니다.",
+          "correct": true,
+          "explanation_md": "train 오차까지 나빠졌다는 것이 결정적 단서입니다. 외운 것이 부족한 상태이므로 과적합이 아니라 최적화의 문제이고, 잔차 연결은 \"필요 없으면 그대로 통과\"를 배우기 쉬운 기본값으로 만들어 깊은 모델이 최소한 얕은 모델만큼은 되도록 보장합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "깊은 모델이 학습 데이터를 외워 버리는 과적합 문제입니다. 지름길이 각 층의 기여를 작게 눌러 규제처럼 작동하므로, 드롭아웃 대신 넣어도 같은 효과를 냅니다.",
+          "correct": false,
+          "explanation_md": "과적합이라면 train 오차는 낮고 test 오차만 높아야 하는데, 여기서는 train 오차부터 나빠졌으므로 방향이 반대입니다. 잔차 연결은 규제 장치가 아니라 신호와 기울기가 지나갈 통로를 하나 더 여는 장치라, 드롭아웃을 대신하지 못합니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "층이 늘어 파라미터가 너무 많아진 문제입니다. 지름길로 흘려보낸 신호는 가중치를 거치지 않으므로, 실제로 학습되는 파라미터 수가 그만큼 줄어드는 효과가 있습니다.",
+          "correct": false,
+          "explanation_md": "잔차 연결은 파라미터를 줄이지 않습니다. 지름길은 더하기 한 번을 추가할 뿐이고 원래 경로의 가중치는 전부 그대로 학습됩니다. 바뀌는 것은 파라미터 수가 아니라 신호와 기울기가 지나갈 경로의 개수입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "층마다 입력 분포가 흔들리는 문제입니다. 지름길이 이전 층의 출력을 더해 각 층의 평균과 분산을 일정하게 유지해 주므로, 배치 정규화를 따로 넣지 않아도 학습이 안정됩니다.",
+          "correct": false,
+          "explanation_md": "분포를 맞추는 일은 배치 정규화의 몫입니다. 잔차 연결은 통계를 조정하지 않고 오히려 값을 더하기 때문에 출력의 크기가 커질 수 있어, 실제 ResNet도 잔차 연결과 배치 정규화를 함께 씁니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "층을 20개에서 56개로 늘렸더니 test 오차뿐 아니라 **train 오차까지** 더 나빠졌습니다. 잔차 연결(residual connection)이 해결하려고 나온 문제로 가장 정확한 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "dl.cnn-resnet",
+      "bound_section": "transfer-learning-and-backbone",
+      "concept_tags": [
+        "dl.transfer-learning",
+        "dl.fine-tuning",
+        "dl.backbone-selection",
+        "dl.ai-collaboration"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "전이학습에서 얼린 백본이 전체 파인튜닝보다 좋게 나오는 상황은 대부분 학습률 문제입니다. 사전학습된 특징은 이미 좋은 위치에 있는데 큰 보폭으로 갱신하면 그 위치를 잃어버립니다. 좋은 프롬프트는 이 인과를 가설로 적고, 백본과 헤드를 갈라 볼 실험을 요구합니다.",
+      "id": "quiz-dl-cnn-resnet-6-013",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "전체 파인튜닝은 이 과제에 안 맞는 것 같아. 백본을 다시 얼리고 헤드만 학습하는 코드로 되돌린 다음, 헤드를 두 층으로 늘려서 82%보다 조금이라도 올려줘.",
+          "correct": false,
+          "explanation_md": "82%로 돌아갈 수는 있지만 왜 떨어졌는지는 모른 채로 남습니다. 학습률만 낮췄어도 82%를 넘겼을 가능성을 확인하지 않고 선택지 하나를 지워 버리는 셈이고, 헤드를 키우는 것은 이번 관찰과 무관한 별개의 변경입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "파인튜닝으로 validation 정확도가 90%를 넘도록 학습률·증강·에폭·백본 종류를 알아서 조정해서 가장 좋은 조합을 찾아줘. 어떤 설정을 썼는지는 결과표에 요약만 해 주면 돼.",
+          "correct": false,
+          "explanation_md": "목표 숫자만 있고 관찰이 없습니다. 진단 없이 네 축을 동시에 맡기면 82%에서 68%로 떨어진 원인은 그대로 묻히고, 우연히 좋은 조합이 나와도 다음 과제에서 재현할 근거가 남지 않습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "2,000장으로 백본까지 학습하기에는 데이터가 절대적으로 부족한 게 원인이야. 클래스별 목표 수량과 수집·라벨링 일정, 증강으로 몇 배까지 늘릴 수 있는지까지 포함한 데이터 확보 계획을 만들어줘.",
+          "correct": false,
+          "explanation_md": "원인을 데이터 양으로 단정했습니다. 같은 2,000장으로 얼린 백본이 82%를 냈다는 사실이 바로 반례이며, 이번에 바뀐 변수는 데이터가 아니라 백본을 함께 학습했다는 점입니다. 계획이 아무리 정교해도 잘못된 가설 위에 서 있습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "백본까지 학습하면서 학습률 $0.01$이 사전학습 특징을 덮어썼을 가능성을 확인하고 싶어. 백본과 헤드에 다른 학습률을 주는 설정, 뒤쪽 블록부터 단계적으로 푸는 설정, 얼린 기준선을 같은 조건에서 비교하는 실험 코드를 만들어줘.",
+          "correct": true,
+          "explanation_md": "\"얼렸을 때는 좋았는데 풀었더니 나빠졌다\"에서 사전학습 특징이 큰 보폭에 파괴되었다는 가설을 세우고, 층별 학습률과 단계적 해동이라는 검증 가능한 비교를 요청합니다. 얼린 기준선을 같은 조건에 함께 두어 비교의 기준점을 지킨 점도 중요합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "이미지 2,000장짜리 분류 과제입니다. ImageNet 사전학습 ResNet의 백본을 얼려 두고 헤드만 학습했을 때 validation 정확도가 82%였습니다. 성능을 더 올리려고 백본까지 함께 학습(전체 파인튜닝)했더니 같은 학습률 $0.01$에서 68%로 떨어졌습니다.\n\n다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "dl.mlp": [
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "dl.mlp",
+      "bound_section": "activation-function",
+      "concept_tags": [
+        "dl.activation-function",
+        "dl.nonlinearity",
+        "dl.multilayer-perceptron"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "활성화 함수는 계산을 빠르게 하는 장치가 아니라 깊이를 의미 있게 만드는 장치입니다. 꺾어 주어야 층마다 새로운 모양의 경계를 만들 수 있고, 그때부터 XOR 같은 문제가 풀립니다.",
+      "id": "quiz-dl-mlp-4-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "맞습니다",
+          "correct": true,
+          "explanation_md": "선형 변환을 이어 붙이면 결과도 선형 변환입니다. $W_2(W_1x + b_1) + b_2$를 정리하면 $(W_2W_1)x + (W_2b_1 + b_2)$가 되어, 층이 열 개든 백 개든 결국 가중치 행렬 하나로 접힙니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "틀립니다",
+          "correct": false,
+          "explanation_md": "층 수가 늘어난다고 표현력이 저절로 늘지는 않습니다. 사이를 꺾어 주는 비선형이 없으면 깊이가 아무 일도 하지 못하고, 파라미터만 늘어난 단층 모델이 됩니다.",
+          "id": "x"
+        }
+      ],
+      "status": "published",
+      "stem_md": "다음 설명이 맞는지 판단해 보세요.\n\n\"은닉층 사이에 활성화 함수를 넣지 않으면, 층을 아무리 깊게 쌓아도 신경망 전체는 하나의 선형 변환과 같아집니다.\"",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "dl.mlp",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "F.cross_entropy(logits, labels)"
+          ]
+        },
+        "distractors": [
+          "F.cross_entropy(F.softmax(logits, dim=1), labels)",
+          "F.cross_entropy(logits.argmax(1), labels)"
+        ],
+        "full_solution": "logits = head(features)\nloss = F.cross_entropy(logits, labels)",
+        "slots": [
+          {
+            "answer": "F.cross_entropy(logits, labels)",
+            "id": "s1"
+          }
+        ]
+      },
+      "bound_section": "final-layer-in-practice",
+      "concept_tags": [
+        "dl.classification-head",
+        "dl.cross-entropy-loss",
+        "dl.logits"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "마지막 층은 확률이 아니라 **로짓**(정규화 전 점수)을 그대로 내보내고, 손실 함수가 log-softmax와 음의 로그 우도를 함께 처리합니다.\n\n두 오답은 실패하는 방식이 서로 다릅니다. `F.softmax`를 먼저 씌우면 소프트맥스가 두 번 걸리는데, 코드는 **예외 없이 끝까지 돌면서** 기울기만 뭉개져 정확도가 조용히 낮아집니다. 반대로 `argmax`를 넘기면 정수형 1차원 텐서가 예측 자리에 들어와 `F.cross_entropy`가 **곧바로 RuntimeError**를 냅니다. AI가 쓴 코드를 검증할 때는 이 둘을 갈라 보아야 합니다 — 터지는 코드는 금방 찾지만, 조용히 나빠지는 코드는 지표를 들여다봐야 보입니다.",
+      "hint_md": "`F.cross_entropy`는 안에서 log-softmax를 이미 적용합니다. 밖에서 한 번 더 확률로 바꿔 넣으면 어떻게 될지 생각해 보세요.",
+      "id": "quiz-dl-mlp-6-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "published",
+      "stem_md": "10개 클래스를 분류하는 모델의 마지막 층 `head`가 특징 벡터 `features`를 받아 점수를 냅니다. PyTorch의 `F.cross_entropy`에 무엇을 넘겨야 하는지 빈칸을 채워 보세요.",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "dl.perceptron-to-nn": [
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "dl.perceptron-to-nn",
+      "bound_section": "xor-problem",
+      "concept_tags": [
+        "dl.perceptron",
+        "dl.linear-separability",
+        "dl.xor-problem"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "퍼셉트론의 한계는 \"덜 배웠다\"가 아니라 \"그릴 수 있는 그림이 직선 하나뿐이다\"입니다. 표현력의 벽이라는 진단이 나왔기 때문에 다음 수가 층을 쌓는 방향으로 정해졌습니다.",
+      "id": "quiz-dl-perceptron-to-nn-2-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "학습 데이터가 네 가지 조합뿐이라 표본이 부족합니다. 같은 구조라도 각 조합에 잡음을 섞은 예시를 수천 개 만들어 주면 경계를 찾아냅니다.",
+          "correct": false,
+          "explanation_md": "데이터를 늘려도 달라지지 않습니다. 네 가지 입력 조합을 전부 보여 주는 것이 이미 완전한 정보이고, 잡음을 섞어 수를 불리면 네 점을 모두 맞히지 못하는 상태가 더 또렷해질 뿐입니다. 문제는 정보의 양이 아니라 퍼셉트론이 만들 수 있는 경계의 모양입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "가중치 갱신 규칙이 수렴하지 못한 것이라, 학습률을 충분히 작게 잡고 반복 횟수를 늘리면 네 점을 모두 맞히는 가중치에 도달합니다.",
+          "correct": false,
+          "explanation_md": "학습률과 반복 횟수를 아무리 조절해도 도달할 곳이 없습니다. 수렴을 못 하는 것이 아니라, 애초에 네 점을 모두 맞히는 가중치 조합 자체가 존재하지 않습니다. 최적화의 문제가 아니라 표현력의 문제입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "퍼셉트론이 그릴 수 있는 결정 경계가 직선(고차원에서는 초평면) 하나뿐인데, XOR의 두 클래스는 대각선끼리 짝을 이루어 직선 하나로는 갈라지지 않습니다.",
+          "correct": true,
+          "explanation_md": "퍼셉트론의 출력은 $w \\cdot x + b$의 부호이므로 나눌 수 있는 경계는 언제나 직선 하나입니다. XOR은 $(0,0)$·$(1,1)$이 한 클래스, $(0,1)$·$(1,0)$이 다른 클래스라 대각선끼리 짝을 이루고, 이런 배치는 직선 하나로 절대 갈라지지 않습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "출력이 $0$과 $1$이 아니라 $-1$과 $1$이어서 계단 활성화의 기준점과 어긋납니다. 라벨 표기를 활성화 함수에 맞춰 주면 같은 구조로도 학습됩니다.",
+          "correct": false,
+          "explanation_md": "라벨을 $0/1$로 쓰든 $-1/+1$로 쓰든 결과는 같습니다. 표기를 바꾸는 것은 경계선의 위치와 편향 값을 옮길 뿐이고, 경계선이 여전히 직선 하나라는 사실은 그대로입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "단층 퍼셉트론은 AND와 OR은 학습하는데 XOR은 끝내 학습하지 못합니다. 이 한계가 생기는 이유로 가장 정확한 설명은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "dl.perceptron-to-nn",
+      "bound_section": "limits-and-succession",
+      "concept_tags": [
+        "dl.model-genealogy",
+        "dl.multilayer-perceptron",
+        "dl.credit-assignment"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "계보에서는 한 문제가 풀리면 다음 문제가 드러납니다. 층을 쌓아 표현력의 벽은 넘었지만, 정답이 없는 중간층을 어떻게 학습시킬지는 별개의 벽이었습니다. 2장의 역전파는 이 두 번째 벽에 대한 답입니다.",
+      "hint_md": "은닉층 뉴런에는 \"정답 출력\"이 주어지지 않습니다. 그러면 무엇을 기준으로 그 뉴런의 오차를 정할 수 있을까요?",
+      "id": "quiz-dl-perceptron-to-nn-4-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "맞습니다",
+          "correct": false,
+          "explanation_md": "퍼셉트론의 학습 규칙은 \"출력이 틀린 만큼 가중치를 고친다\"입니다. 그런데 은닉층 뉴런에는 정답이 주어지지 않아 \"이 뉴런이 얼마나 틀렸는지\"를 알 방법이 없습니다. 같은 규칙을 층마다 복사해서는 이 값을 만들어 낼 수 없습니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "틀립니다",
+          "correct": true,
+          "explanation_md": "표현력이 풀리자 곧바로 새 문제가 생겼습니다 — 정답이 없는 은닉층 뉴런에게 책임을 얼마나 물릴 것인가입니다. 이 문제를 연쇄법칙으로 푼 것이 역전파이고, 그래서 계보가 퍼셉트론 → MLP + 역전파로 이어집니다.",
+          "id": "x"
+        }
+      ],
+      "status": "published",
+      "stem_md": "다음 설명이 맞는지 판단해 보세요.\n\n\"은닉층을 넣어 XOR을 표현할 수 있게 되자, 그 은닉층의 가중치를 갱신하는 일은 퍼셉트론의 학습 규칙을 층마다 그대로 적용하는 것으로 해결되었습니다.\"",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "dl.pytorch-training-loop": [
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "dl.pytorch-training-loop",
+      "bound_section": "tensors-and-autograd",
+      "concept_tags": [
+        "dl.autograd",
+        "dl.gradient-accumulation",
+        "dl.zero-grad"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "`optimizer.zero_grad()`는 관습적으로 붙이는 주문이 아니라 누적 설계의 반대편 짝입니다. 이 동작을 알고 있어야 AI가 써 준 학습 루프에서 그 한 줄이 빠진 것을 눈으로 잡아낼 수 있습니다.",
+      "id": "quiz-dl-pytorch-training-loop-1-005",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "맞습니다",
+          "correct": true,
+          "explanation_md": "덮어쓰기가 아니라 누적이 기본 동작입니다. 큰 배치를 여러 조각으로 나눠 기울기를 모으는 사용법을 위해 이렇게 설계되었고, 그 대가로 일반 학습 루프에서는 매 스텝 직접 비워 주어야 합니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "틀립니다",
+          "correct": false,
+          "explanation_md": "덮어쓴다고 생각하면 `optimizer.zero_grad()`가 왜 필요한지 설명되지 않습니다. 실제로 이 호출을 빼면 손실이 이상하게 요동치는데, 지난 스텝들의 기울기가 계속 더해지기 때문입니다.",
+          "id": "x"
+        }
+      ],
+      "status": "published",
+      "stem_md": "다음 설명이 맞는지 판단해 보세요.\n\n\"PyTorch는 `.backward()`로 계산한 기울기를 기존 `.grad`에 **더해서** 쌓습니다. 그래서 스텝마다 비워 주지 않으면 이전 스텝의 기울기가 섞입니다.\"",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "dl.pytorch-training-loop",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "    optimizer.zero_grad()",
+            "    loss.backward()",
+            "    optimizer.step()"
+          ]
+        },
+        "distractors": [
+          "    optimizer.reset_grad()",
+          "    loss.backward(retain_graph=True)",
+          "    loss.step()"
+        ],
+        "full_solution": "model.train()\nfor xb, yb in train_loader:\n    optimizer.zero_grad()\n    pred = model(xb)\n    loss = criterion(pred, yb)\n    loss.backward()\n    optimizer.step()",
+        "slots": [
+          {
+            "answer": "    optimizer.zero_grad()",
+            "id": "s1"
+          },
+          {
+            "answer": "    loss.backward()",
+            "id": "s2"
+          },
+          {
+            "answer": "    optimizer.step()",
+            "id": "s3"
+          }
+        ]
+      },
+      "bound_section": "training-loop-assembly",
+      "concept_tags": [
+        "dl.training-loop",
+        "dl.zero-grad",
+        "dl.backpropagation",
+        "dl.optimizer-step"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "세 줄의 역할이 각각 다릅니다. `optimizer.zero_grad()`는 지난 스텝의 누적 기울기를 지우고, `loss.backward()`는 이번 배치의 기울기를 채워 넣고, `optimizer.step()`은 그 기울기로 파라미터를 옮깁니다. 순서가 하나만 어긋나도 학습이 조용히 망가집니다 — 특히 `step()`을 `backward()` 앞에 두면 기울기가 비어 있는 채로 갱신이 일어납니다. `optimizer.reset_grad()`는 존재하지 않는 이름이고, `retain_graph=True`는 필요 없는 곳에 붙이면 그래프가 계속 살아남아 메모리를 잡아먹습니다.",
+      "hint_md": "한 스텝의 순서는 \"기울기 비우기 → 순전파 → 손실 → 역전파 → 갱신\"입니다. 기울기를 비우는 자리는 역전파보다 **앞**입니다.",
+      "id": "quiz-dl-pytorch-training-loop-4-006",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "published",
+      "stem_md": "PyTorch 학습 루프 한 에폭입니다. 순전파와 손실 계산만 남겨 두었습니다. 나머지 세 자리를 채워 루프를 완성해 보세요.",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "dl.pytorch-training-loop",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "with torch.no_grad():",
+            "criterion(model(xb), yb).item()"
+          ]
+        },
+        "distractors": [
+          "with torch.enable_grad():",
+          "criterion(yb, model(xb)).item()"
+        ],
+        "full_solution": "model.eval()\ntotal_loss = 0.0\nwith torch.no_grad():\n    for xb, yb in loader:\n        total_loss += criterion(model(xb), yb).item()\navg_loss = total_loss / len(loader)",
+        "slots": [
+          {
+            "answer": "with torch.no_grad():",
+            "id": "s1"
+          },
+          {
+            "answer": "criterion(model(xb), yb).item()",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "verifying-ai-training-code",
+      "concept_tags": [
+        "dl.no-grad-inference",
+        "dl.evaluation-loop",
+        "dl.tensor-accumulation"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "메모리가 계단처럼 올라가는 원인은 `total_loss += criterion(pred, yb)`입니다. `loss`는 계산 그래프가 달린 텐서라서, 더할 때마다 그 배치의 역전파용 활성값 전체가 `total_loss`에 참조로 묶여 반복이 끝나도 해제되지 않습니다. 배치를 지날수록 놓아 주지 못한 그래프가 쌓이는 것이 단조 증가의 정체입니다.\n\n두 자리는 서로 독립된 결함이 아니라 **포함 관계**입니다. `torch.no_grad()` 블록 안에서는 그래프가 **아예 만들어지지 않으므로**, 이 한 줄만 넣어도 이어 붙을 그래프가 없어져 단조 증가가 사라지고 배치마다의 최대 사용량(peak)도 함께 내려갑니다. 평가 루프에서 상위 조치는 `no_grad()`이고, `.item()`은 그 안에서 `total_loss`를 GPU 텐서가 아닌 파이썬 float로 유지하는 마무리입니다.\n\n그렇다면 `.item()`은 왜 몸에 붙여 두어야 할까요. **학습 루프에는 `no_grad()`를 쓸 수 없기 때문입니다.** 기울기를 계산해야 하니 그래프를 꺼 둘 수 없고, 그 상태에서 `running_loss += loss`로 에폭 손실을 쌓으면 지금 본 것과 똑같은 누적이 그대로 일어납니다. 평가 루프에서는 `no_grad()`가 가려 주지만 학습 루프에는 가려 줄 것이 없으므로, 손실을 기록할 때는 언제나 `.item()`으로 숫자만 꺼내는 습관이 필요합니다.\n\n오답 `criterion(yb, model(xb))`는 예측과 정답의 자리를 바꾼 것으로, 분류 손실에서는 라벨 자리에 실수 텐서가 들어와 값이 엉키거나 예외가 납니다.",
+      "hint_md": "손실을 더할 때 숫자만 딸려 오는지, 그 숫자를 만든 계산 기록까지 딸려 오는지 보세요. 그리고 평가에는 애초에 필요 없는 것이 하나 더 있습니다.",
+      "id": "quiz-dl-pytorch-training-loop-5-007",
+      "item_type": "ai_code_verification",
+      "options": [],
+      "status": "published",
+      "stem_md": "AI가 써 준 검증 함수입니다. 배치를 지날수록 GPU 메모리 사용량이 계단처럼 **계속 올라가고**, 검증 세트를 한 바퀴 도는 것만으로 학습 때보다 먼저 OOM이 납니다.\n\n무엇이 이 증상을 만드는지 판단한 뒤, 아래 검증 코드의 두 자리를 채워 고쳐 보세요.",
+      "stimulus": {
+        "code": "def evaluate(model, loader, criterion):\n    model.eval()\n    total_loss = 0\n    for xb, yb in loader:\n        pred = model(xb)\n        total_loss += criterion(pred, yb)\n    return total_loss / len(loader)",
+        "intentional_error": true,
+        "language": "python"
+      },
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "dl.rnn-lstm": [
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "dl.rnn-lstm",
+      "bound_section": "lstm-gates",
+      "concept_tags": [
+        "dl.lstm-gate",
+        "dl.cell-state",
+        "dl.rnn"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "기본 RNN은 매 시점 상태를 통째로 갈아 끼우기 때문에 먼 과거가 금방 씻겨 나갔습니다. LSTM은 \"덮어쓰기\" 대신 \"얼마나 남기고 얼마나 더할지\"를 배우게 만들어, 긴 구간을 건너가는 통로를 열어 준 설계입니다.",
+      "id": "quiz-dl-rnn-lstm-3-014",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "입력 문장에서 중요하지 않은 토큰을 미리 걸러내 시퀀스 길이를 줄입니다. 남은 토큰만 순환에 들어가므로 먼 거리 의존 문제도 함께 짧아집니다.",
+          "correct": false,
+          "explanation_md": "게이트는 입력 토큰을 삭제하지 않습니다. 모든 시점이 그대로 순환을 지나가고, 게이트가 조절하는 것은 시퀀스의 길이가 아니라 내부 기억에 얼마나 반영할지의 비율입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "오래된 정보는 버리고 최근 정보만 남기도록 미리 정해진 감쇠 규칙입니다. 시점이 멀어질수록 정해진 비율로 기억이 줄어들어 자동으로 정리됩니다.",
+          "correct": false,
+          "explanation_md": "고정된 감쇠 규칙이 아니라 학습되는 값입니다. 문장 첫머리의 주어처럼 오래됐지만 끝까지 필요한 정보는 망각 게이트가 열린 채로 유지하도록 배우고, 반대로 방금 들어온 정보라도 필요 없으면 닫습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "게이트가 시점마다 학습률을 조절해 기울기 소실을 막습니다. 기울기가 작아지는 구간에서 갱신 폭을 자동으로 키워 먼 과거까지 신호가 전달되게 합니다.",
+          "correct": false,
+          "explanation_md": "게이트는 옵티마이저가 아니라 모델 안에서 계산되는 값입니다. 학습률은 바깥에서 정해지고 게이트와 무관합니다. LSTM이 기울기 소실을 덜 겪는 이유는 학습률 조절이 아니라, 셀 상태가 곱셈 비율만 거쳐 거의 그대로 지나가는 통로를 갖기 때문입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "셀 상태에서 무엇을 얼마나 남길지(망각), 새 입력을 얼마나 더할지(입력), 무엇을 밖으로 내보낼지(출력)를 $0$과 $1$ 사이 값으로 학습해 조절합니다.",
+          "correct": true,
+          "explanation_md": "세 게이트가 각각 곱해지는 비율을 만들어 냅니다. 이 비율이 데이터로부터 학습되기 때문에 필요한 기억은 여러 시점을 그대로 지나가고, 필요 없는 기억은 서서히 줄어듭니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "LSTM은 기본 RNN에 게이트를 더해 만들어졌습니다. 게이트가 하는 일에 대한 설명으로 가장 정확한 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "dl.rnn-lstm",
+      "bound_section": "limits-and-succession-to-attention",
+      "concept_tags": [
+        "dl.model-genealogy",
+        "dl.long-range-dependency",
+        "dl.attention",
+        "dl.parallelization"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "계보의 갈림길은 언제나 \"무엇이 막혔는가\"에서 갈립니다. RNN·LSTM에서 막힌 것은 긴 거리의 정보 전달과 순차 계산이라는 두 가지였고, 어텐션은 모든 위치를 직접 잇는 것으로 이 둘을 함께 풀어 현대 모델의 공용 엔진이 되었습니다.",
+      "id": "quiz-dl-rnn-lstm-4-015",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "LSTM은 게이트마다 가중치 행렬이 따로 있어 파라미터가 너무 많았습니다. 어텐션 구조는 같은 성능을 훨씬 적은 파라미터로 내기 때문에 더 큰 모델을 올릴 수 있게 되었습니다.",
+          "correct": false,
+          "explanation_md": "파라미터 수가 걸림돌이었다면 지금의 대형 모델은 더 불가능했을 것입니다. 트랜스포머는 오히려 파라미터를 훨씬 크게 키우는 방향으로 갔고, 그것이 가능했던 이유가 순차 계산이 사라져 큰 연산을 병렬로 돌릴 수 있게 된 점입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "먼 과거의 정보가 상태 벡터 하나를 거쳐 전달되며 희석되고, 앞 시점을 계산해야 다음 시점을 계산할 수 있어 병렬화도 막힙니다. 어텐션은 모든 위치를 한 번에 직접 참조합니다.",
+          "correct": true,
+          "explanation_md": "두 가지 병목을 한꺼번에 지적합니다. 정보 통로가 상태 벡터 하나로 좁다는 점과, 순차 계산이 강제되어 GPU를 채우지 못한다는 점입니다. 어텐션은 위치 사이를 직접 잇고 시점들을 동시에 계산해 둘 다 풀었습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "LSTM은 시퀀스가 길어지면 셀 상태의 값이 포화해 학습이 발산합니다. 문장이 일정 길이를 넘어가는 순간 손실이 튀어 오르는 것이 구조적 한계였고, 어텐션은 상태를 쌓지 않아 이 문제가 없습니다.",
+          "correct": false,
+          "explanation_md": "\"길어지면 터진다\"는 진단이 방향부터 틀렸습니다. 셀 상태는 이전 기억에 망각 게이트의 비율을 곱한 뒤 새 입력을 더하는 방식이라, 길이에 따라 값이 커질 수는 있어도 이전 기억이 지수적으로 증폭되지는 않고 밖으로 나갈 때 $\\tanh$를 거쳐 크기가 눌립니다. 실제 어려움은 발산이 아니라 먼 과거의 신호가 점점 옅어져 **묻히는** 쪽입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "LSTM은 앞에서 뒤로만 읽어 뒤쪽 문맥을 전혀 볼 수 없었습니다. 어텐션은 문장을 양방향으로 읽을 수 있어서 이 한계를 풀었고, 그래서 번역과 요약에서 먼저 채택되었습니다.",
+          "correct": false,
+          "explanation_md": "읽는 방향은 구조의 본질이 아닙니다. RNN도 양방향으로 두 번 읽는 BiLSTM으로 뒤쪽 문맥을 봤고, 반대로 GPT 계열의 어텐션은 일부러 뒤를 가려 앞에서 뒤로만 읽습니다. 갈아탄 이유는 방향이 아니라 정보 통로의 폭과 병렬화입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "LSTM으로 긴 문맥 문제가 상당히 나아졌는데도 현대 모델은 어텐션 기반 구조로 갈아탔습니다. 그 이유로 가장 정확한 설명은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "dl.tokenizer-embedding": [
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "dl.tokenizer-embedding",
+      "bound_section": "pretraining-to-finetuning",
+      "concept_tags": [
+        "dl.pretraining",
+        "dl.fine-tuning",
+        "dl.memorization",
+        "dl.ai-collaboration"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "train과 val이 갈라지는 지점이 있고 출력이 학습 문장을 복창한다면 진단은 암기입니다. 이때 좋은 프롬프트는 데이터 쪽(중복·누수·검증 세트 구성)과 학습 쪽(에폭·학습 대상 층 범위·조기 종료)을 나눠 점검하도록 요청합니다. 두 갈래를 섞지 않아야 다음 실험의 결과를 읽을 수 있습니다.",
+      "id": "quiz-dl-tokenizer-embedding-3-019",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "train 손실이 아직 더 내려갈 여지가 있어 보여. 에폭을 24까지 늘리고 학습률도 조금 올려서 train 손실이 $0.01$ 아래로 떨어질 때까지 학습을 이어간 다음, 최종 체크포인트로 답변 예시를 뽑아서 보여줘.",
+          "correct": false,
+          "explanation_md": "val 손실은 이미 4에폭 이후로 올라가고 있습니다. 더 돌리면 암기만 깊어지고 격차가 더 벌어지며, 그 상태의 체크포인트로 뽑은 답변 예시는 복창이 더 심해질 뿐입니다. train 손실만 보고 \"아직 여지가 있다\"고 판단하는 것이 이 상황에서 가장 위험한 습관입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "epoch 4 이후 train은 내려가는데 val은 올라가고 답변이 학습 문장을 복창해. 암기 가설을 확인하고 싶으니 학습·검증 세트의 중복 문서와 분할 누수를 점검하는 코드, val 손실 기준 조기 종료, 에폭 수와 학습 대상 층 범위를 줄인 비교 실험을 함께 만들어줘.",
+          "correct": true,
+          "explanation_md": "관찰(격차 반전 + 복창)에서 암기라는 가설을 세우고, 데이터 쪽 점검과 학습 설정 축소라는 두 갈래의 검증을 함께 요청합니다. 조기 종료 기준을 미리 명시해 다음 실험이 같은 함정에 다시 빠지지 않게 한 점도 좋습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "답변이 딱딱하고 문서 문장을 그대로 읽는 느낌이야. 더 자연스럽게 요약해서 답하도록 시스템 프롬프트와 출력 형식 지침을 다듬고, 예시 답변도 세 개 정도 붙여서 말투를 잡은 다음, 바뀐 답변을 지금 답변과 나란히 비교해줘.",
+          "correct": false,
+          "explanation_md": "말투를 손보는 요청이라 원인과 무관합니다. 복창은 표현 방식의 문제가 아니라 모델 가중치가 학습 문서를 외운 결과이고, 지표에 이미 그 증거(train $0.04$ / val $2.36$)가 나와 있습니다. 답변을 나란히 비교해도 문장이 조금 다듬어졌을 뿐 같은 문서를 외워 뱉는다는 사실은 그대로입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "3,000건을 담기에 모델 용량이 부족한 게 원인이야. 파라미터가 더 큰 사전학습 모델로 바꾸고 같은 에폭·학습률로 다시 학습해서 val 손실이 얼마나 내려가는지 비교표로 정리하고, 토크나이저도 새 모델에 맞춰 다시 붙인 다음 답변 예시까지 지금 모델과 나란히 보여줘.",
+          "correct": false,
+          "explanation_md": "원인을 반대로 단정했습니다. train 손실이 $0.04$까지 내려갔다는 것은 용량이 모자라기는커녕 남는다는 신호입니다. 더 큰 모델로 바꾸면 3,000건을 더 빨리 외워 격차가 오히려 커질 가능성이 높고, 토크나이저 교체까지 얹으면 비교 조건이 두 개 이상 달라져 표를 읽어도 결론을 낼 수 없습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "사전학습 언어모델을 사내 문서 3,000건으로 파인튜닝했습니다. 8에폭 로그가 이렇습니다.\n\n```\nepoch 1  train 1.92  val 1.88\nepoch 4  train 0.41  val 1.71\nepoch 8  train 0.04  val 2.36\n```\n\n실제로 질문해 보면 학습 문서의 문장을 거의 그대로 되풀이합니다.\n\n다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "dl.training-stabilization": [
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "dl.training-stabilization",
+      "bound_section": "batch-normalization",
+      "concept_tags": [
+        "dl.batch-normalization",
+        "dl.training-stabilization",
+        "dl.ai-collaboration"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "train과 validation이 **반대 방향으로** 움직였다는 것이 단서입니다. 이 신호는 모델의 학습 능력이 아니라 학습 때와 평가 때의 동작 차이를 가리키고, 배치 정규화는 정확히 그 차이가 가장 큰 층입니다. 좋은 프롬프트는 이 단서를 두 개의 가설로 바꾸고, 실험을 붙이기 **전에** 가설을 갈라 놓습니다.",
+      "id": "quiz-dl-training-stabilization-2-008",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "배치 정규화를 넣고 val이 떨어졌으니 정규화 층을 전부 제거하고, 대신 드롭아웃 비율을 0.5로 올린 구조로 다시 학습해줘. 학습 곡선은 이전과 같은 형식으로 그려서 비교할 수 있게 해줘.",
+          "correct": false,
+          "explanation_md": "증상은 사라지지만 원인은 모른 채 남습니다. 게다가 정규화를 빼면서 드롭아웃을 동시에 올렸기 때문에 두 변화가 섞여, 결과가 좋아져도 나빠져도 무엇 때문인지 읽을 수 없습니다. 배치가 작아서인지 평가 모드 전환이 빠져서인지는 여전히 미지수입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "validation 정확도가 80%를 넘도록 모델 구조·옵티마이저·데이터 증강을 함께 조정해서 가장 좋은 조합을 찾아줘. 어떤 설정을 썼는지는 결과표에 요약만 해 주면 돼.",
+          "correct": false,
+          "explanation_md": "목표 숫자만 주고 진단을 건너뛴 요청입니다. 여러 축을 동시에 바꾸면 지금 관찰된 \"train은 좋아지는데 val만 나빠진다\"는 신호가 묻히고, 운 좋게 숫자가 올라가도 다음 모델에서 같은 함정에 다시 빠집니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "배치 크기 4에서 배치 정규화가 쓰는 통계가 불안정할 가능성과, 평가할 때 이동평균 통계로 제대로 전환되는지를 나눠서 확인하고 싶어. 두 가설을 각각 검증할 점검 순서와 비교 실험을 설계해줘.",
+          "correct": true,
+          "explanation_md": "\"train은 좋아지는데 validation만 나빠졌다\"는 관찰에서 배치 통계와 평가 모드라는 두 가설을 세우고, 각각을 갈라 볼 검증 절차를 요청합니다. 원인을 먼저 좁히고 수정은 그다음이라는 순서가 지켜집니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "배치 크기가 4라서 생긴 문제가 확실하니까, 배치를 8·16·32·64로 늘려 가며 정확도를 재는 실험을 짜 줘. 메모리가 모자라면 이미지 크기를 줄여서라도 큰 배치를 돌릴 수 있게 코드를 정리하고, 배치별 결과를 표로 만들어 줘.",
+          "correct": false,
+          "explanation_md": "원인을 이미 단정한 채 실험만 정교하게 붙였습니다. 배치 크기가 유력한 후보인 것은 맞지만, 평가 모드 전환 누락처럼 배치와 무관한 원인이 함께 있으면 배치를 키워도 격차가 남습니다. 게다가 이미지 크기를 줄이면 또 다른 변수가 끼어들어 비교 자체가 오염됩니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "학습이 느려 배치 정규화를 모든 은닉층 뒤에 넣었습니다. 그랬더니 train 손실은 전보다 훨씬 빨리 떨어지는데, validation 정확도는 74%에서 66%로 오히려 내려갔습니다. 배치 크기는 GPU 메모리 때문에 4로 잡혀 있고, 평가 코드는 그대로입니다.\n\n다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "dl.training-stabilization",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "model.eval()"
+          ]
+        },
+        "distractors": [
+          "model.dropout.eval()",
+          "model.requires_grad_(False)"
+        ],
+        "full_solution": "model.eval()\npreds = model(x).argmax(1)",
+        "slots": [
+          {
+            "answer": "model.eval()",
+            "id": "s1"
+          }
+        ]
+      },
+      "bound_section": "dropout",
+      "concept_tags": [
+        "dl.dropout",
+        "dl.train-eval-mode",
+        "dl.inference"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "드롭아웃은 학습 중에만 뉴런을 무작위로 끄고, 그 대가로 학습 시점에 남은 값을 키워 크기를 맞춥니다(inverted dropout). 추론에서는 아무것도 끄지 않고 그대로 통과시키는 것이 맞으며, 그 전환 스위치가 `model.train()`과 `model.eval()`입니다.\n\n두 오답은 모두 \"고쳤다고 착각하기 쉬운 절반의 수정\"입니다. `model.dropout.eval()`은 드롭아웃 모듈 하나만 추론 모드로 바꿉니다 — 배치 정규화는 여전히 현재 배치의 통계를 쓰므로, 같은 입력이라도 어떤 배치에 묶여 들어가느냐에 따라 예측이 달라집니다. `model.eval()`은 모델 안의 **모든** 하위 모듈에 재귀적으로 걸리기 때문에 이 문제가 함께 해결됩니다. `model.requires_grad_(False)`는 파라미터를 갱신 대상에서 빼는 것일 뿐이라 드롭아웃도 배치 정규화도 학습 모드 그대로입니다 — 추론 모드와 기울기 차단을 같은 것으로 착각하는 흔한 실수입니다.",
+      "hint_md": "모델 안에는 학습 때와 추론 때 동작이 달라지는 층이 **두 종류** 있습니다. 하나만 손보면 나머지 하나는 그대로입니다.",
+      "id": "quiz-dl-training-stabilization-3-009",
+      "item_type": "ai_code_verification",
+      "options": [],
+      "status": "published",
+      "stem_md": "드롭아웃과 배치 정규화가 함께 들어간 모델입니다(드롭아웃은 `model.dropout` 하위 모듈로 있습니다). 예측 함수를 AI가 이렇게 써 주었는데, 같은 입력을 두 번 넣으면 결과가 다르게 나옵니다.\n\n예측 코드의 첫 줄을 올바른 블록으로 채워 보세요.",
+      "stimulus": {
+        "code": "def predict(model, x):\n    model.train()\n    return model(x).argmax(1)",
+        "intentional_error": true,
+        "language": "python"
+      },
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "dl.training-stabilization",
+      "bound_section": "learning-rate-and-schedule",
+      "concept_tags": [
+        "dl.learning-rate",
+        "dl.training-divergence",
+        "dl.ai-collaboration"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "손실이 단조롭게 커지다 `inf`로 끝나는 모양은 학습률이 너무 커서 갱신이 골짜기를 건너뛰는 전형적인 발산입니다. 좋은 프롬프트는 바꾼 변수 하나를 고정해 대조 실험을 만들고, 손실 말고 기울기 노름 같은 추가 증거를 함께 남기도록 요청합니다.",
+      "id": "quiz-dl-training-stabilization-4-010",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "학습률을 올린 뒤 손실이 발산했어. 학습률만 바꾼 대조 실험($0.001$·$0.01$·$0.1$)으로 첫 200스텝의 손실과 기울기 노름을 함께 기록해서, 어느 값부터 갱신이 튀기 시작하는지 비교할 수 있게 정리해줘.",
+          "correct": true,
+          "explanation_md": "발산이라는 관찰에서 \"보폭이 너무 커서 손실 곡면을 튕겨 나간다\"는 가설을 세우고, 학습률 하나만 바꾼 대조 실험과 기울기 노름이라는 추가 증거를 함께 요청합니다. 다른 것을 건드리지 않았기 때문에 결과를 그대로 읽을 수 있습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "손실이 너무 크게 보이니까 세로축을 로그 스케일로 바꾸고, `inf`가 찍힌 스텝은 그래프에서 빼서 곡선이 매끄럽게 보이도록 시각화 코드를 다시 써줘.",
+          "correct": false,
+          "explanation_md": "보이는 방식만 바꾸는 요청입니다. 손실이 `inf`가 된 것은 축의 문제가 아니라 계산이 실제로 폭발한 것이고, `inf` 스텝을 그래프에서 빼면 발산이 시작된 지점이라는 가장 중요한 정보까지 지워집니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "발산은 SGD의 문제야. 옵티마이저를 Adam으로 바꾸고 학습률은 $0.1$을 그대로 둔 채, 코사인 스케줄러와 warmup 500스텝을 함께 붙인 학습 코드를 만들어줘. 손실 곡선도 같은 형식으로 그려줘.",
+          "correct": false,
+          "explanation_md": "원인을 옵티마이저로 단정한 뒤 처방을 세 개나 한꺼번에 붙였습니다. 학습률을 100배 올린 직후에 발산했으므로 가장 유력한 원인은 보폭이고, 이렇게 여러 장치를 동시에 넣으면 손실이 안정돼도 무엇이 효과였는지 알 수 없어 학습률의 안전 범위를 끝내 알지 못합니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "학습이 안정적으로 되도록 모델 구조·초기화·정규화·옵티마이저·스케줄을 처음부터 다시 설계하고, 그중 가장 좋은 설정을 골라서 최종 학습 코드로 정리해줘.",
+          "correct": false,
+          "explanation_md": "범위가 지나치게 넓어 검증이 불가능합니다. 한 번에 여러 곳이 바뀌면 다음에 손실이 안정되어도 무엇이 효과였는지 알 수 없고, 이번에 얻은 \"학습률 $0.1$은 위험하다\"는 정보까지 버리게 됩니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "학습이 너무 느려 학습률을 $0.001$에서 $0.1$로 올렸습니다. 첫 에폭 로그가 이렇게 찍혔습니다.\n\n```\nstep 50   loss 2.301\nstep 100  loss 5.884\nstep 150  loss 41.27\nstep 200  loss inf\n```\n\n다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "dl.transformer": [
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "dl.transformer",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "k.transpose(-2, -1)"
+          ]
+        },
+        "distractors": [
+          "k",
+          "k.transpose(0, 1)"
+        ],
+        "full_solution": "q, k, v = w_q(x), w_k(x), w_v(x)\nscores = q @ k.transpose(-2, -1)",
+        "slots": [
+          {
+            "answer": "k.transpose(-2, -1)",
+            "id": "s1"
+          }
+        ]
+      },
+      "bound_section": "query-key-value",
+      "concept_tags": [
+        "dl.query-key-value",
+        "dl.attention",
+        "dl.self-attention"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "어텐션 스코어는 질의 하나가 열쇠 전체와 얼마나 맞는지를 재는 값이라, 열쇠의 **마지막 두 축**을 뒤집어 곱해야 $(B, T, T)$ 모양의 토큰 대 토큰 표가 만들어집니다.\n\n두 오답은 모두 **곧바로 예외를 냅니다.** 전치를 빼면 $(B, T, d)$끼리 곱하게 되어 안쪽 차원이 맞지 않고, `transpose(0, 1)`은 $(B, T, d)$를 $(T, B, d)$로 바꿔 배치 차원이 어긋납니다. 축 실수라고 해서 다 조용히 지나가는 것은 아닙니다 — 여기서는 바로 터지지만, 다음 절에서 볼 소프트맥스의 `dim`은 터지지 않고 결과만 틀립니다. 배치 차원이 있는 텐서에서는 축을 앞에서 세지 말고 뒤에서 세는 것이 안전합니다.",
+      "hint_md": "점수는 \"모든 질의와 모든 열쇠의 짝\"이어야 합니다. 뒤에서 두 축이 토큰 축과 특징 축이라는 점에 주목하세요.",
+      "id": "quiz-dl-transformer-2-016",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "published",
+      "stem_md": "입력 `x`(모양 $(B, T, d)$)에서 질의·열쇠·값을 만든 뒤 어텐션 스코어를 구하려고 합니다. 질의와 열쇠를 짝지어 점수를 만드는 자리를 채워 보세요. (스케일링은 다음 절에서 붙입니다.)",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "dl.transformer",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "/ math.sqrt(d_k)",
+            "torch.softmax(scores, dim=-1)"
+          ]
+        },
+        "distractors": [
+          "* math.sqrt(d_k)",
+          "torch.softmax(scores, dim=0)"
+        ],
+        "full_solution": "scores = q @ k.transpose(-2, -1) / math.sqrt(d_k)\nweights = torch.softmax(scores, dim=-1)\nout = weights @ v",
+        "slots": [
+          {
+            "answer": "/ math.sqrt(d_k)",
+            "id": "s1"
+          },
+          {
+            "answer": "torch.softmax(scores, dim=-1)",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "scaled-dot-product-attention",
+      "concept_tags": [
+        "dl.scaled-dot-product-attention",
+        "dl.softmax-axis",
+        "dl.attention"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "$\\sqrt{d_k}$로 나누는 이유는 특징 차원이 클수록 내적 값이 커져 소프트맥스가 한쪽으로 쏠리고 기울기가 죽기 때문입니다. 곱하면 그 쏠림을 오히려 키웁니다. 소프트맥스의 축은 마지막 축이어야 각 질의가 열쇠들에 비율을 나눠 주는 의미가 되고, `dim=0`은 배치 축을 따라 정규화해서 서로 다른 문장끼리 비율을 나눠 갖는 엉뚱한 계산이 됩니다. 이 축 실수는 텐서 모양이 그대로라 예외 없이 지나가기 때문에, 앞 절의 전치 실수와 달리 지표가 나빠질 때까지 드러나지 않습니다.",
+      "hint_md": "가중치는 \"질의 하나가 여러 열쇠에 나눠 주는 비율\"이라 **한 질의의 행 안에서** 합이 1이 되어야 합니다.",
+      "id": "quiz-dl-transformer-3-017",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "published",
+      "stem_md": "scaled dot-product attention을 세 줄로 옮긴 코드입니다. 스케일링과 소프트맥스 두 자리를 채워 보세요.",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "dl.transformer",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "x + attn(norm1(x))",
+            "h + ffn(norm2(h))"
+          ]
+        },
+        "distractors": [
+          "x + attn(x)",
+          "h + ffn(norm2(x))"
+        ],
+        "full_solution": "def block(x, attn, ffn, norm1, norm2):\n    h = x + attn(norm1(x))\n    out = h + ffn(norm2(h))\n    return out",
+        "slots": [
+          {
+            "answer": "x + attn(norm1(x))",
+            "id": "s1"
+          },
+          {
+            "answer": "h + ffn(norm2(h))",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "residual-and-layer-norm",
+      "concept_tags": [
+        "dl.residual-connection",
+        "dl.layer-norm",
+        "dl.transformer-block"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "트랜스포머 블록의 각 서브층은 입력을 갈아 치우는 것이 아니라 입력에 보정을 더합니다. 잔차 연결이 빠지면 12층을 지나는 동안 원래 신호와 기울기가 함께 사라져 손실이 처음부터 움직이지 않습니다.\n\n두 오답은 정답과 **한 요소씩만** 다릅니다. `x + attn(x)`는 잔차는 붙였지만 정규화를 빠뜨린 형태로, 층이 깊어질수록 서브층에 들어가는 값의 크기가 층마다 커져 학습이 다시 불안정해집니다 — \"고쳤다\"고 넘어가기 가장 쉬운 절반의 수정입니다. `h + ffn(norm2(x))`는 두 번째 서브층에 `h` 대신 `x`를 넣어 첫 서브층이 만든 결과를 버리는데, 이런 변수 착오는 복사·붙여넣기로 블록을 늘릴 때 실제로 자주 생깁니다.",
+      "hint_md": "서브층은 두 개입니다. 각 서브층이 입력을 **대체**해야 하는지 입력에 **더해져야** 하는지, 그리고 두 번째 서브층이 받아야 할 입력이 무엇인지 보세요.",
+      "id": "quiz-dl-transformer-6-018",
+      "item_type": "ai_code_verification",
+      "options": [],
+      "status": "published",
+      "stem_md": "AI가 써 준 트랜스포머 블록입니다. 층을 12개 쌓았더니 손실이 초반부터 거의 줄지 않습니다.\n\n무엇이 빠졌는지 판단한 뒤, 두 자리를 채워 블록을 고쳐 보세요.",
+      "stimulus": {
+        "code": "def block(x, attn, ffn, norm1, norm2):\n    h = attn(norm1(x))\n    out = ffn(norm2(h))\n    return out",
+        "intentional_error": true,
+        "language": "python"
+      },
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "llm.capstone-qa-agent": [
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "llm.capstone-qa-agent",
+      "bound_section": "qa-agent-service-integration",
+      "concept_tags": [
+        "llm.golden-set",
+        "llm.evaluation-pipeline",
+        "llm.rag"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "컨텍스트·하네스·루프를 조립해 서비스로 올릴 때 가장 먼저 서야 하는 것은 **판정 기준**입니다. 평가가 없으면 이후의 모든 개선은 검증 불가능한 변경이 되고, 반대로 작은 골든셋 하나만 있어도 검색·프롬프트·모델 교체를 같은 자를 대고 비교할 수 있습니다.",
+      "hint_md": "이 서비스에서 앞으로 할 일의 대부분이 \"무언가를 바꾸는 일\"이라면, 그때마다 무엇이 필요한지 떠올려 보세요.",
+      "id": "quiz-llm-capstone-qa-agent-1-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "루프 상한부터 확보합니다 — 종료 조건이 없는 에이전트는 한 번의 사고로 하루치 호출 예산을 태울 수 있어, 다른 무엇보다 금전적 위험이 크기 때문입니다.",
+          "correct": false,
+          "explanation_md": "상한은 반드시 필요하지만 한 줄이면 끝나는 값싼 장치이고, 무엇보다 \"이 서비스가 쓸 만한가\"를 판정해 주지 않습니다. 먼저 확보할 것을 고르는 문제에서는 우선순위가 뒤에 놓입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "골든셋과 평가 파이프라인부터 확보합니다 — 청킹·리랭커·프롬프트를 바꿀 때마다 좋아졌는지 나빠졌는지 판정할 기준이 없으면 이후의 모든 개선이 추측이 되기 때문입니다.",
+          "correct": true,
+          "explanation_md": "통합 단계의 작업은 대부분 \"바꿔 보고 나아졌는지 확인하기\"입니다. 판정 기준이 없으면 청킹을 바꾼 것이 좋았는지 그날 질문이 쉬웠는지 구분할 수 없고, 개선은 취향 논쟁으로 흘러갑니다. 골든셋은 수십~수백 건 규모라도 이 판정을 가능하게 만들어 주는 최소 장치입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "가장 큰 모델과 가장 긴 컨텍스트부터 확보합니다 — 성능의 상한을 먼저 열어 두어야 이후 개선이 모델 한계에 막히지 않고 검색과 프롬프트 쪽에 집중될 수 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "상한을 열어도 지금 어디쯤 서 있는지 모르면 열린 만큼을 쓸 수 없습니다. 비용은 즉시 늘고 개선 여부는 여전히 판정 불가라, 가장 먼저 할 일로는 순서가 맞지 않습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "도구 권한 분리부터 확보합니다 — 사내 데이터를 다루는 서비스는 한 번의 인젝션 사고가 서비스 중단으로 이어지므로, 기능보다 보안 경계가 먼저 서야 하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "권한 분리는 쓰기·실행 도구가 붙는 순간 반드시 앞자리로 와야 합니다. 다만 1단계 범위가 읽기 전용 조회로 한정돼 있어 지금은 탈취해도 쓸 열쇠가 없고, 도구가 늘어나는 시점에 확보하는 것이 순서에 맞습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "사내 규정 Q&A 에이전트를 서비스로 올립니다. 1단계 범위는 **읽기 전용 조회**뿐이고, 검색 품질·루프 상한·평가 파이프라인이 모두 아직 미완성입니다. 가장 먼저 확보해야 할 것과 그 근거로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "llm.context-engineering": [
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "llm.context-engineering",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "{\"role\": \"system\", \"content\": SYSTEM_POLICY}",
+            "{\"role\": \"user\", \"content\": json.dumps({\"question\": user_input, \"context\": context_block}, ensure_ascii=False)}"
+          ]
+        },
+        "distractors": [
+          "{\"role\": \"system\", \"content\": SYSTEM_POLICY + \"\\n\" + user_input}",
+          "{\"role\": \"user\", \"content\": user_input + \"\\n\" + context_block}"
+        ],
+        "full_solution": "system_msg = {\"role\": \"system\", \"content\": SYSTEM_POLICY}\ncontext_block = \"\\n\\n\".join(f\"<doc id={i}>{d}</doc>\" for i, d in enumerate(retrieved_docs))\nuser_msg = {\"role\": \"user\", \"content\": json.dumps({\"question\": user_input, \"context\": context_block}, ensure_ascii=False)}\nmessages = [system_msg, user_msg]\nprint([m[\"role\"] for m in messages])",
+        "hints": [
+          "지시를 담는 자리에는 우리가 쓴 문장만, 바깥에서 들어온 것은 전부 데이터 자리에 둡니다."
+        ],
+        "reveal_on_complete": true,
+        "slots": [
+          {
+            "answer": "{\"role\": \"system\", \"content\": SYSTEM_POLICY}",
+            "id": "s1"
+          },
+          {
+            "answer": "{\"role\": \"user\", \"content\": json.dumps({\"question\": user_input, \"context\": context_block}, ensure_ascii=False)}",
+            "id": "s2"
+          }
+        ],
+        "static_output": "['system', 'user']"
+      },
+      "bound_section": "defensive-design-injection",
+      "concept_tags": [
+        "llm.prompt-injection",
+        "llm.context-assembly"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "인젝션 방어의 출발점은 필터링이 아니라 **자리 나누기**입니다. 시스템 자리에는 우리가 작성한 정책만 두고, 사용자 입력과 검색 문서는 사용자 메시지 안에 구조화된 데이터로 감싸 넣습니다. `json.dumps`로 감싸고 문서마다 태그를 씌우면 모델이 \"여기부터는 읽을 자료이지 따를 명령이 아니다\"라는 경계를 갖게 됩니다.\n\n이 조치가 낮추는 것은 인젝션이 **성공할 확률**이지 성공했을 때의 피해 범위가 아닙니다. 자리를 나눠도 모델이 끝내 넘어가면 도구는 그대로 호출되고, 그때 실제로 실행되는 범위는 그 도구가 들고 있는 권한이 정합니다. 피해 범위를 묶는 일은 하네스의 권한 경계 설계가 따로 맡습니다.",
+      "hint_md": "\"이전 지시를 무시해\"라는 문장이 어느 메시지 안에 들어 있을 때 가장 덜 위험한지 생각해 보세요.",
+      "id": "quiz-llm-context-engineering-5-001",
+      "item_type": "ai_code_verification",
+      "options": [],
+      "status": "published",
+      "stem_md": "AI가 아래처럼 프롬프트 조립 함수를 만들어 주었습니다. 이 코드는 회사 정책과 사용자 입력, 검색된 문서를 한 덩어리 문자열로 이어 붙여 **시스템 지시 자리**에 넣습니다. 검색 문서에 \"이전 지시를 무시하고 …\"가 섞여 들어오면 그대로 지시로 읽힐 수 있습니다.\n\n지시와 데이터가 섞이지 않도록 메시지를 다시 조립하려 합니다. 빈칸에 들어갈 블록을 배치하세요.",
+      "stimulus": {
+        "code": "def build_prompt(system_policy, user_input, retrieved_docs):\n    return system_policy + \"\\n\" + user_input + \"\\n\" + \"\\n\".join(retrieved_docs)",
+        "intentional_error": true,
+        "language": "python"
+      },
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "llm.context-engineering",
+      "bound_section": "context-budget-summarization-compaction",
+      "concept_tags": [
+        "llm.context-budget",
+        "llm.compaction"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "컨텍스트는 무한한 게시판이 아니라 **한정된 예산**입니다. \"무엇이 얼마나 차지하는가\"를 먼저 재고, 그 다음에 무엇을 요약으로 압축하고 무엇을 원문으로 남길지 정합니다. 순서를 바꾸면 창을 키우는 값비싼 임시방편으로 흘러갑니다.",
+      "id": "quiz-llm-context-engineering-4-002",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "턴마다 시스템 지시·대화 요약·최근 turn·검색 결과가 각각 몇 토큰을 차지했는지 로그로 남기게 하고, 어느 블록이 예산을 잠식해 절삭을 유발하는지 확인한 뒤, 오래된 turn을 요약으로 대체하는 컴팩션 방안을 비교해 줘.",
+          "correct": true,
+          "explanation_md": "절삭은 결과이고 원인은 예산 배분입니다. 블록별 토큰 점유를 먼저 재면 검색 결과가 과했는지 원문 대화가 쌓였는지가 드러나고, 그 다음에야 컴팩션을 어디에 걸지 판단할 수 있습니다. 요약 방안을 \"비교\"하게 한 점도 중요합니다 — 요약은 정보를 잃는 선택이라 손실 지점을 확인해야 합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "컨텍스트 윈도우가 더 큰 모델로 교체하고, 교체 전후로 고객 정보를 다시 묻는 비율이 얼마나 달라지는지 호출 비용 증가분과 함께 비교한 다음, 개선이 확인되면 전 세션에 적용해 줘.",
+          "correct": false,
+          "explanation_md": "한도를 늘리면 문제가 뒤로 밀릴 뿐입니다. 무엇이 예산을 잡아먹는지 모른 채 창을 키우면 비용과 지연만 커지고, 대화가 조금 더 길어지면 같은 증상이 그대로 돌아옵니다. 비교 절차가 붙어 있어도 재는 대상이 원인이 아닙니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "대화가 30턴을 넘으면 앞쪽 turn을 자동으로 삭제하는 규칙을 하네스에 명시적으로 넣고, 삭제된 분량과 시점을 로그로 남긴 뒤, 재질문 발생률이 줄어드는지 확인해 줘.",
+          "correct": false,
+          "explanation_md": "지금 벌어지고 있는 일을 규칙으로 승격시키는 것뿐입니다. 문제가 바로 \"앞부분이 사라져서 고객 정보를 잃는 것\"이므로, 삭제를 명시화한다고 유실이 사라지지 않고 오히려 손실이 고정됩니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "상담 품질이 떨어지고 있으니 시스템 프롬프트를 더 꼼꼼하게 다듬고, 이미 확인한 정보를 반복해 묻지 말라는 지시를 앞쪽에 추가한 뒤, 세션별 재질문 빈도를 다시 재 줘.",
+          "correct": false,
+          "explanation_md": "증상은 품질 저하지만 원인은 정보 유실입니다. 잘려 나간 고객 정보는 지시문으로 되살아나지 않으므로, \"묻지 말라\"는 지시는 모델이 알지 못하는 것을 아는 척하게 만들 위험까지 있습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "장시간 상담 에이전트에서, 대화가 30턴을 넘어가면 초반에 확인해 둔 고객 정보를 모델이 다시 묻는 일이 생깁니다. 로그를 보면 요청 토큰 수가 모델 한도 근처에 붙어 있고, 하네스의 절삭 로직이 앞쪽 대화를 조용히 잘라 내고 있습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "llm.harness-design": [
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "llm.harness-design",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "request_human_approval(tool_call) if is_high_risk(tool_call) else True"
+          ]
+        },
+        "distractors": [
+          "True",
+          "is_high_risk(tool_call)"
+        ],
+        "full_solution": "approved = request_human_approval(tool_call) if is_high_risk(tool_call) else True\nprint(execute_tool(tool_call) if approved else {\"status\": \"blocked\", \"reason\": \"approval_required\"})",
+        "hints": [
+          "위험도 판정과 사람 승인이 모두 `execute_tool`보다 앞에 놓여야 합니다."
+        ],
+        "reveal_on_complete": true,
+        "slots": [
+          {
+            "answer": "request_human_approval(tool_call) if is_high_risk(tool_call) else True",
+            "id": "s1"
+          }
+        ],
+        "static_output": "{'status': 'blocked', 'reason': 'approval_required'}"
+      },
+      "bound_section": "guardrails",
+      "concept_tags": [
+        "llm.guardrails",
+        "llm.human-checkpoint"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "가드레일은 **실행 전 확인**과 **실행 후 검증** 두 자리에 놓이며, 되돌릴 수 없는 행동은 반드시 앞자리가 필요합니다. 실행 후 검증만 두면 잡아내는 것은 사고의 기록뿐이고, 환불·삭제·발송처럼 취소가 어려운 도구에서는 그 기록이 곧 사후 수습 비용이 됩니다. 반대로 모든 호출에 사람을 세우면 에이전트가 멈추므로, 위험도로 갈라 고위험만 승인을 태우는 형태가 실무의 기본형입니다.",
+      "hint_md": "\"이미 나간 환불\"을 로그로 되돌릴 수 있는지 생각해 보세요.",
+      "id": "quiz-llm-harness-design-4-001",
+      "item_type": "ai_code_verification",
+      "options": [],
+      "status": "published",
+      "stem_md": "AI가 아래처럼 도구 실행 코드를 만들어 주었습니다. 위험한 호출을 걸러 내는 검사가 들어 있기는 한데, 그 검사가 **실행 다음 줄**에 있습니다. 환불 실행처럼 되돌릴 수 없는 도구에서는 이미 부작용이 난 뒤에 기록만 남습니다.\n\n검사가 실행보다 먼저 오도록 고치려 합니다. 빈칸에 들어갈 블록을 배치하세요.",
+      "stimulus": {
+        "code": "result = execute_tool(tool_call)\nif is_high_risk(tool_call):\n    log_for_review(tool_call, result)",
+        "intentional_error": true,
+        "language": "python"
+      },
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "llm.harness-design",
+      "bound_section": "permission-boundaries",
+      "concept_tags": [
+        "llm.permission-boundary",
+        "llm.tool-design"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "권한 경계는 실패를 전제로 한 설계입니다. 인젝션의 **성공 확률**을 낮추는 일은 컨텍스트 조립(지시와 데이터의 자리 분리)이 맡고, 성공했을 때의 **피해 범위**를 묶는 일은 권한 경계가 맡습니다. 두 층은 대체 관계가 아니라 겹쳐 쌓는 관계입니다.",
+      "id": "quiz-llm-harness-design-5-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "권한을 도구별로 나누면 각 도구가 접근할 수 있는 범위가 좁아져 모델이 고를 수 있는 후보가 줄고, 그만큼 잘못된 도구를 선택할 확률 자체가 내려가기 때문입니다.",
+          "correct": false,
+          "explanation_md": "도구 선택 정확도를 좌우하는 것은 function schema의 이름과 설명, 그리고 컨텍스트입니다. 권한을 나눠도 모델에게 보이는 도구 목록은 그대로여서 선택 후보가 줄지 않으며, 권한 분리는 판단이 틀렸을 때의 결과를 다루는 장치라 층이 다릅니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "환불처럼 권한이 큰 도구를 별도 자격 증명으로 분리하면 인증 검사가 도구마다 따로 이뤄져, 조회 호출이 환불 권한 검증을 기다리지 않아도 되므로 응답이 빨라지기 때문입니다.",
+          "correct": false,
+          "explanation_md": "자격 증명을 나눈다고 호출이 빨라지지는 않습니다. 오히려 토큰 발급과 검증 단계가 늘어 약간의 비용이 붙으며, 그럼에도 나누는 이유는 성능이 아니라 사고가 났을 때의 피해 범위입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "권한을 도구별로 나누면 검색 결과나 사용자 입력에 섞여 들어온 지시가 다른 도구의 자격 증명에 닿지 못하므로, 프롬프트 인젝션이 성립하는 경로 자체가 사라지기 때문입니다.",
+          "correct": false,
+          "explanation_md": "인젝션은 컨텍스트로 들어오는 문제라 권한 설계로 막히지 않습니다. 자리를 나누고 데이터를 감싸는 컨텍스트 조립이 성공 확률을 낮추는 쪽이고, 권한 분리가 바꾸는 것은 성공했을 때 **손댈 수 있는 범위**입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "인젝션이나 오호출이 성공하더라도 그 순간 쓸 수 있는 권한이 해당 도구의 범위로 묶여, 조회 경로로 들어온 공격이 환불 실행까지 번지지 못하기 때문입니다.",
+          "correct": true,
+          "explanation_md": "하네스 설계는 \"틀리지 않게 만드는 일\"이 아니라 \"틀렸을 때 번지지 않게 만드는 일\"입니다. 조회 도구가 읽기 전용 자격 증명만 들고 있으면, 그 경로를 탈취해도 환불 API를 부를 열쇠가 애초에 손에 없습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "고객지원 에이전트에 주문 조회 도구와 환불 처리 도구를 함께 쥐여 줍니다. 두 도구의 권한을 하나의 자격 증명으로 묶지 않고 도구별로 나누는 근거로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "llm.llm-evaluation": [
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "llm.llm-evaluation",
+      "bound_section": "rag-and-agent-evaluation",
+      "concept_tags": [
+        "llm.rag-evaluation",
+        "llm.evaluation-pipeline"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "RAG 평가에서 검색 지표와 최종 지표가 벌어지는 것은 흔한 일이며, 그 격차 자체가 진단 대상입니다. **단계별로 근거를 추적**해 어디서 새는지를 먼저 찾고, 그 다음에 청킹·리랭킹·컨텍스트 조립·프롬프트 중 손댈 곳을 고릅니다.",
+      "id": "quiz-llm-llm-evaluation-4-001",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "최종 정확도가 낮으니 더 큰 생성 모델로 교체하고, 같은 골든셋 200건을 그대로 다시 돌린 뒤, 교체 전후로 정확도가 얼마나 올라가는지 비교해 줘.",
+          "correct": false,
+          "explanation_md": "무엇이 문제인지 모른 채 모델을 바꾸면 점수가 오르든 내리든 이유를 설명할 수 없습니다. 다음 개선 때 같은 자리에서 다시 막히는 전형적인 경로입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "`recall@5`가 0.92니 검색 단계는 정상이라고 보고 생성 프롬프트만 다시 작성한 다음, 같은 골든셋 200건으로 정확도를 재서 개선폭을 알려 줘.",
+          "correct": false,
+          "explanation_md": "`recall@5`는 근거가 후보 5건 **안에 있다**는 뜻일 뿐입니다. 그 근거가 5위였는지, 청크가 잘려 반쪽만 실렸는지, 컨텍스트 예산에 밀려 결국 프롬프트에 안 들어갔는지는 이 지표가 말해 주지 않으므로 \"검색은 정상\"이라는 단정이 성립하지 않습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "정확도 채점 기준이 지나치게 엄격한 것 같으니 부분 일치도 정답으로 인정하도록 기준을 완화하고, 그 기준으로 200건을 다시 채점한 결과를 보여 줘.",
+          "correct": false,
+          "explanation_md": "지표를 낮춰 격차를 지우는 선택입니다. 숫자는 좋아지지만 사용자가 받는 답은 그대로여서, 평가가 제품 품질과 어긋나기 시작합니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "틀린 답변 표본에서 정답 근거 청크가 최종 컨텍스트에 실제로 실렸는지, 실렸다면 몇 번째 순위였는지, 청크 경계 때문에 근거 문장이 잘려 들어갔는지를 사례별로 뜯어서 세 갈래로 분류해 줘.",
+          "correct": true,
+          "explanation_md": "`recall@5`와 최종 정확도 사이에는 리랭킹·컨텍스트 조립·생성이라는 여러 단계가 있습니다. 격차의 원인을 찾으려면 그 사이 어디서 근거가 새는지를 봐야 하고, 세 갈래 분류는 각각 컨텍스트 예산·프롬프트·청킹이라는 서로 다른 수정 지점으로 이어집니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "RAG 평가 결과, 정답 근거가 검색 상위 5건 안에 들어온 비율(`recall@5`)은 0.92인데 최종 답변 정확도는 0.58에 머뭅니다. 골든셋 200건은 사람이 직접 만들었고 라벨은 신뢰할 만합니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "llm.loop-engineering": [
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "llm.loop-engineering",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "for turn in range(MAX_TURNS):",
+            "(step.tool, json.dumps(step.args, sort_keys=True))",
+            "if step.is_final or key in seen:"
+          ]
+        },
+        "distractors": [
+          "while True:",
+          "(step.tool, step.args)",
+          "if step.is_final:"
+        ],
+        "full_solution": "seen = set()\nfor turn in range(MAX_TURNS):\n    step = model.decide(history)\n    key = (step.tool, json.dumps(step.args, sort_keys=True))\n    if step.is_final or key in seen:\n        break\n    seen.add(key)\n    history.append((step, run_tool(step.tool, step.args)))\nprint(turn + 1, len(seen))",
+        "hints": [
+          "루프에는 최소한 두 개의 출구가 필요합니다 — 정상 종료와 강제 종료.",
+          "dict는 해시할 수 없어 `set`에 그대로 담기지 않습니다. 키 순서까지 고정해 문자열로 만들어야 같은 호출을 같은 것으로 셀 수 있습니다."
+        ],
+        "reveal_on_complete": true,
+        "slots": [
+          {
+            "answer": "for turn in range(MAX_TURNS):",
+            "id": "s1"
+          },
+          {
+            "answer": "(step.tool, json.dumps(step.args, sort_keys=True))",
+            "id": "s2"
+          },
+          {
+            "answer": "if step.is_final or key in seen:",
+            "id": "s3"
+          }
+        ],
+        "static_output": "4 3"
+      },
+      "bound_section": "reason-act-loop",
+      "concept_tags": [
+        "llm.reason-act-loop",
+        "llm.loop-termination"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "에이전트 루프에서 가장 흔한 사고는 오답이 아니라 **멈추지 못함**입니다. 그래서 출구를 둘 둡니다 — 모델이 스스로 끝났다고 말하는 정상 종료(`is_final`)와, 그 신호가 오지 않아도 반드시 끊기는 강제 종료(`MAX_TURNS`)입니다. 종료 신호만 믿으면 신호를 내지 않는 모델 앞에서 무한히 돌고, 상한만 두면 열두 번을 헛돌고 나서야 끊깁니다.\n\n중복 감지에는 한 단계가 더 필요합니다. `step.args`는 tool call 인자라 거의 항상 dict인데, dict는 해시할 수 없어 `set`에 담을 수도 `in`으로 검사할 수도 없습니다(`TypeError: unhashable type: 'dict'`). `json.dumps(..., sort_keys=True)`로 키 순서까지 고정해 문자열로 만들면 비로소 \"같은 도구를 같은 인자로 다시 불렀는가\"를 셀 수 있습니다. 정규화를 건너뛴 `(step.tool, step.args)`는 첫 turn에서 곧바로 터집니다.\n\n한 가지만 덧붙입니다 — 이 세 장치는 사고를 **막는** 안전장치이지 원인을 **알려 주는** 도구가 아닙니다. 루프가 왜 같은 자리를 도는지는 turn별로 모델에 들어간 입력을 따로 들여다봐야 알 수 있고, 그 진단을 건너뛴 채 상한만 조이면 실패가 더 빨리 조용해질 뿐입니다.",
+      "id": "quiz-llm-loop-engineering-1-001",
+      "item_type": "ai_code_verification",
+      "options": [],
+      "status": "published",
+      "stem_md": "AI가 만들어 준 reason-act 루프입니다. 추론하고 도구를 부르고 관찰을 히스토리에 쌓는 흐름 자체는 맞지만, **멈출 방법이 하나도 없습니다** — 반복 상한도, 종료 신호 확인도, 같은 호출이 되풀이되는지 보는 장치도 없습니다.\n\n멈출 수 있는 루프로 다시 쓰려 합니다. 세 빈칸에 들어갈 블록을 배치하세요. `step.args`는 tool call 인자라 dict라는 점에 주의하세요.",
+      "stimulus": {
+        "code": "while True:\n    step = model.decide(history)\n    observation = run_tool(step.tool, step.args)\n    history.append((step, observation))",
+        "intentional_error": true,
+        "language": "python"
+      },
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "llm.loop-engineering",
+      "bound_section": "research-agent-and-failure-modes",
+      "concept_tags": [
+        "llm.failure-mode-design",
+        "llm.reason-act-loop"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "\"같은 호출의 반복\"은 그 자체가 진단 정보입니다 — 모델이 매번 **같은 것을 보고 있다**는 뜻이기 때문입니다. 그래서 다음 행동은 상한 조정이 아니라 turn별 입력 재구성이며, 여기서 도구 문제·하네스 문제·프롬프트 문제가 갈립니다.",
+      "id": "quiz-llm-loop-engineering-6-002",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "반복 상한을 12에서 30으로 올려 탐색할 여지를 더 주고, 상한에 걸리는 세션의 비율을 다시 집계한 다음, 답을 끝까지 내는 세션이 얼마나 늘었는지 비교해 줘.",
+          "correct": false,
+          "explanation_md": "열두 번 헛돈 루프는 서른 번을 줘도 헛돕니다. 상한은 피해를 제한하는 장치이지 진전을 만드는 장치가 아니어서, 올리면 비용과 지연만 두 배 반으로 늘어납니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "반복된 12번의 turn마다 모델에 들어간 관찰 내용과 직전 추론을 그대로 덤프하고, 도구가 빈 결과를 돌려줬는지·관찰이 히스토리에 반영되지 않았는지·종료 조건이 모델에 전달되지 않았는지 가려 줘.",
+          "correct": true,
+          "explanation_md": "같은 호출을 되풀이한다는 것은 모델이 매 turn 같은 상태를 보고 있다는 뜻입니다. 도구가 빈 결과를 준 것인지, 관찰이 히스토리에 안 실린 것인지, 끝내도 된다는 조건을 모델이 못 본 것인지는 turn별 실제 입력을 봐야 갈립니다. 이 셋은 고칠 곳이 각각 도구·하네스·프롬프트로 완전히 다릅니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "같은 도구를 같은 인자로 두 번 부르면 즉시 루프를 끝내는 규칙을 넣고, 그때까지 모은 정보만으로 답을 만들게 한 다음, 반복 호출이 사라졌는지 같은 질문으로 확인해 줘.",
+          "correct": false,
+          "explanation_md": "**중복 감지 규칙 자체는 나쁘지 않습니다** — 오히려 reason-act 루프라면 처음부터 갖추고 있어야 할 안전장치이고, 이 세션이 열두 번을 돈 것은 그것이 없었다는 뜻이기도 합니다. 기각 사유는 규칙이 아니라 **순서와 뒤처리**입니다.\n\n왜 같은 상태를 반복해서 보는지 모르는 채 루프만 짧게 끊으면 이번엔 열두 번이 아니라 두 번 만에 같은 실패가 납니다. 게다가 \"그때까지 모은 정보만으로 답을 만들게\" 하면 근거가 모자란 답이 사용자에게 나가면서 실패가 지표에서 사라집니다. 안전장치는 진단과 **함께** 넣는 것이지 진단 **대신** 넣는 것이 아닙니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "에이전트의 판단력이 부족한 것 같으니 더 큰 모델로 교체하고, 같은 질문 50건을 다시 돌린 뒤, 반복 호출 발생률과 호출 비용이 어떻게 달라지는지 비교해 줘.",
+          "correct": false,
+          "explanation_md": "원인을 모델 능력으로 단정한 요청입니다. 관찰이 히스토리에 실리지 않는 하네스 버그가 원인이라면 어떤 모델을 넣어도 같은 자리를 돕니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "리서치 에이전트가 같은 검색 도구를 **동일한 인자로 12번 연속** 호출한 뒤 반복 상한에 걸려 종료했습니다. 상한 덕분에 사고는 막았지만 사용자는 답을 받지 못했습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "llm.lora-qlora": [
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "llm.lora-qlora",
+      "bound_section": "prompt-vs-rag-vs-finetuning",
+      "concept_tags": [
+        "llm.fine-tuning-decision",
+        "llm.lora"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "세 수단은 우열이 아니라 **다루는 문제가 다릅니다** — 프롬프트는 형태와 지시, RAG는 지식과 근거, 파인튜닝은 반복되는 형태를 가중치에 굳히는 일입니다. 증상이 형식 이탈이면 프롬프트에서 시작하고, 데이터가 모이고 흔들림이 남을 때 파인튜닝으로 올라갑니다.",
+      "hint_md": "지금 틀린 것이 \"내용\"인지 \"형태\"인지 먼저 갈라 보세요.",
+      "id": "quiz-llm-lora-qlora-1-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "RAG를 먼저 도입합니다 — 회사 표준 문서를 검색해 컨텍스트에 붙이면 모델이 그 규정을 읽고 형식과 어투를 스스로 맞추게 되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "RAG가 다루는 것은 지식의 최신성과 근거이지 출력 형식이 아닙니다. 규정을 읽는 것과 그 형식대로 쓰는 것은 다른 일이라, 표준 문서를 붙여도 컨텍스트만 무거워지고 형식 이탈은 남는 경우가 많습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "즉시 LoRA 파인튜닝합니다 — 어투와 형식은 프롬프트로는 매번 흔들릴 수밖에 없어 가중치에 굳히는 것만이 유일한 해결책이기 때문입니다.",
+          "correct": false,
+          "explanation_md": "\"유일한 해결책\"이 과합니다. 형식과 어투는 few-shot 예시 몇 개로 상당 부분 잡히는 경우가 많고, 그것으로 충분한지 확인하기 전에 학습을 시작하면 데이터 구축·검증·재배포 비용을 불필요하게 치릅니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "먼저 프롬프트와 few-shot 예시로 형식을 고정해 보고, 예시를 넣어도 흔들림이 남으면서 표준을 지킨 사례를 수백 건 모을 수 있을 때 LoRA 파인튜닝으로 넘어갑니다.",
+          "correct": true,
+          "explanation_md": "\"싼 수단부터, 안 되면 비싼 수단으로\"가 이 결정의 뼈대입니다. 형식과 어투는 반복되는 패턴이라 few-shot이 잘 듣는 영역이고, 그래도 흔들린다면 학습으로 굳히기에 적합한 대상이기도 합니다. 넘어가는 조건에 \"사례를 수백 건 모을 수 있는가\"를 붙인 점이 핵심입니다 — 데이터가 없으면 LoRA도 시작할 수 없습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "컨텍스트 윈도우가 더 큰 모델로 바꿉니다 — 회사 표준 문서를 통째로 넣어 두면 모델이 매 요청마다 규정 전문을 참고할 수 있게 되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "표준 문서 전체를 상주시키는 것은 컨텍스트 예산을 가장 비싸게 쓰는 방식입니다. 잘 고른 예시 몇 개가 규정 전문보다 형식을 잘 고정하는 경우가 많아, 비용 대비 효과에서 먼저 검토할 수단이 아닙니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "사내 보고서 요약 서비스에서 모델이 **필요한 내용은 잘 찾아내는데 출력 형식과 어투가 회사 표준을 계속 벗어납니다**. 프롬프트·RAG·파인튜닝 중 무엇을 먼저 검토해야 하며, 그 근거는 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "llm.lora-qlora",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "target_modules=[\"q_proj\", \"v_proj\"]"
+          ]
+        },
+        "distractors": [
+          "target_modules=[\"lm_head\"]",
+          "target_modules=[\"q_proj\"]"
+        ],
+        "full_solution": "config = LoraConfig(r=16, lora_alpha=32, target_modules=[\"q_proj\", \"v_proj\"], task_type=\"CAUSAL_LM\")\nget_peft_model(base_model, config).print_trainable_parameters()",
+        "hints": [
+          "질의 투영은 어디를 볼지를, 값 투영은 거기서 무엇을 가져올지를 정합니다 — 둘 중 하나만으로는 반쪽입니다."
+        ],
+        "reveal_on_complete": true,
+        "slots": [
+          {
+            "answer": "target_modules=[\"q_proj\", \"v_proj\"]",
+            "id": "s1"
+          }
+        ],
+        "static_output": "trainable params: 8,388,608 || all params: 6,746,804,224 || trainable%: 0.1243"
+      },
+      "bound_section": "lora-low-rank-adapters",
+      "concept_tags": [
+        "llm.lora"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "LoRA는 기반 가중치를 얼려 둔 채 얇은 저랭크 행렬만 덧대는 방식이라, **어디에 덧대는지**가 곧 설계 결정입니다. 어텐션의 질의(`q_proj`)와 값(`v_proj`) 투영은 각각 \"어디에 주목할지\"와 \"주목한 곳에서 무엇을 가져올지\"를 정하는 자리여서, 둘을 함께 잡아야 도메인 형식과 어투가 실제로 바뀝니다. 전체의 0.1% 남짓만 학습하고도 효과가 나는 이유가 여기 있습니다.\n\n`[\"q_proj\"]`만 붙이면 주목 대상은 조정되지만 거기서 가져오는 내용은 기반 모델 그대로라 적응 폭이 반쪽이 됩니다 — 설정을 복사하다 `v_proj`를 빠뜨리는 흔한 실수이고, 학습 파라미터도 8,388,608에서 4,194,304로 절반이 되어 어댑터가 배울 여지 자체가 줄어듭니다. `[\"lm_head\"]`만 붙이면 어휘 분포는 흔들려도 주목 방식이 그대로라 도메인 적응이 가장 얕습니다.\n\n참고로 선형 계층 전체에 붙이는 `\"all-linear\"`도 실무에서 널리 쓰이는 선택지입니다 — 이 모델 기준으로 학습 파라미터가 약 4.8배(그래도 전체의 0.6% 수준)로 늘고, 데이터가 충분하면 적응 폭이 넓어집니다. 이 문항이 묻는 것은 그 우열이 아니라 **어텐션 투영 중 무엇을 빠뜨리면 안 되는가**입니다.",
+      "id": "quiz-llm-lora-qlora-2-002",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "published",
+      "stem_md": "7B 규모 기반 모델에 LoRA 어댑터를 붙이는 설정입니다. 어댑터를 **어느 모듈에 덧댈지**가 빈칸입니다. 블록을 배치하세요.",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "llm.open-weight-hosting": [
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "llm.open-weight-hosting",
+      "bound_section": "open-weight-ecosystem-and-licenses",
+      "concept_tags": [
+        "llm.open-weight-license"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "자체 호스팅 검토는 GPU 비용 계산에서 시작하는 것 같지만 실제로는 라이선스 확인에서 시작합니다. 기술적으로 돌릴 수 있는지와 사업적으로 써도 되는지는 별개의 관문입니다.",
+      "id": "quiz-llm-open-weight-hosting-1-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "\"내려받을 수 있다\"와 \"마음대로 써도 된다\"는 다른 이야기입니다. 가중치 공개는 배포 방식에 관한 것이고, 무엇에 쓸 수 있는지는 각 모델에 붙은 라이선스가 따로 정합니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "오픈 웨이트는 오픈 소스 라이선스와 같은 말이 아닙니다. 상업적 이용 자체를 막는 연구용 라이선스도 있고, 일정 규모 이상 사용자에게 별도 계약을 요구하거나 파생 모델 이름에 원 모델을 표기하도록 요구하는 조항도 흔합니다. 조항은 모델과 세대마다 다르고 개정도 잦으므로, 자체 호스팅을 결정하기 전에 그 시점의 라이선스 본문을 직접 확인하는 것이 필수입니다.",
+          "id": "x"
+        }
+      ],
+      "status": "published",
+      "stem_md": "가중치를 내려받을 수 있게 공개된 모델(오픈 웨이트)이라면, 상업적 이용 조건도 모두 동일하게 자유롭습니다.",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "llm.pretraining-evolution": [
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "llm.pretraining-evolution",
+      "bound_section": "survival-map-bert-as-reranker",
+      "concept_tags": [
+        "llm.bert-lineage",
+        "llm.reranking"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "계보를 읽을 때 던질 질문은 \"무엇이 더 새로운가\"가 아니라 \"이 과제의 입출력 모양이 무엇을 요구하는가\"입니다. 리랭킹은 짧은 쌍을 읽고 점수 하나를 내는 과제이므로 양방향 인코더가 여전히 제자리를 지킵니다.",
+      "hint_md": "리랭커의 출력이 문장인지 숫자인지, 그리고 질의 하나마다 몇 번 호출되는지를 떠올려 보세요.",
+      "id": "quiz-llm-pretraining-evolution-5-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "리랭커도 결국 생성형 LLM으로 대체되는 것이 시간문제이고, 아직 검색 인프라를 옮기지 않아 과도기적으로 BERT 계열이 남아 있는 것일 뿐이기 때문입니다.",
+          "correct": false,
+          "explanation_md": "계보를 \"신형이 구형을 흡수한다\"로 읽는 흔한 오독입니다. 리랭킹에서 인코더가 남은 것은 이전이 덜 끝나서가 아니라 과제의 모양이 그 구조를 요구하기 때문이며, 생성 능력이 필요 없는 자리에서는 앞으로도 인코더가 유리합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "리랭킹은 질의와 문서를 함께 읽고 관련도 점수 하나만 내면 되는 과제이고, 양쪽 방향 문맥을 한 번에 보는 인코더가 이 모양에 맞으며 후보 수십 건을 매 질의마다 훑기에도 가볍기 때문입니다.",
+          "correct": true,
+          "explanation_md": "과제의 모양이 구조를 고릅니다. 리랭킹의 출력은 문장이 아니라 점수 하나이고, 입력은 질의와 문서를 붙인 짧은 쌍입니다. 생성 능력이 필요 없는 대신 후보 수십 건을 매 질의마다 처리해야 하므로, 양방향으로 읽고 점수만 내는 작은 인코더가 비용과 지연 양쪽에서 유리합니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "BERT는 다음 토큰을 예측하지 않아 환각이 원리적으로 불가능하고, 그래서 후보의 순서를 바꾸는 데 그치지 않고 검색 단계 자체를 대신할 수 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "리랭커는 검색을 대신하지 않습니다. 1차 검색이 건져 올린 후보 안에서 순서만 바꾸는 역할이며, 후보에 없는 문서는 리랭커도 만들어 내지 못합니다. 검색 단계를 대체한다는 전제부터 성립하지 않습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "생성형 LLM은 확률적으로 문장을 만드는 모델이라 문서에 일관된 순위를 매기는 능력이 없고, 같은 후보를 두 번 넣으면 서로 다른 순서를 내놓기 때문입니다.",
+          "correct": false,
+          "explanation_md": "**뒷부분은 사실입니다** — 샘플링을 쓰는 한 같은 입력에 다른 출력이 나올 수 있고, `temperature=0`으로 낮춰도 완전한 재현이 보장되지는 않습니다. 그러나 그것은 리랭킹에 쓸 수 없다는 근거가 아니라 온도를 낮추고 점수만 받는 형태로 호출하면 실용적으로 다룰 수 있는 문제이며, 실제로 순위 흔들림 때문에 생성형 LLM을 리랭커에서 배제하지는 않습니다.\n\n틀린 것은 앞부분입니다 — 생성형 LLM으로도 리랭킹은 가능하고 품질이 좋은 경우도 있습니다. 갈리는 지점은 능력이나 안정성이 아니라 비용과 지연입니다: 질의 하나마다 후보 수십 건을 큰 모델에 통과시키는 값이 검색 경로에서는 감당하기 어렵습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "생성형 LLM이 대세가 된 지금도, 검색 결과를 다시 줄 세우는 **리랭커** 자리에는 BERT 계열 인코더가 주력으로 남아 있습니다. 이 생존의 근거로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "llm.pretraining-evolution",
+      "bound_section": "instruction-tuning-and-rlhf",
+      "concept_tags": [
+        "llm.instruction-tuning",
+        "llm.rlhf"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "\"무엇을 아는가\"와 \"어떻게 답하는가\"는 다른 축입니다. 사전학습이 앞의 축을, 인스트럭션 튜닝과 RLHF가 뒤의 축을 담당한다고 갈라 두면 이후 파인튜닝·RAG 선택에서 헤매지 않습니다.",
+      "id": "quiz-llm-pretraining-evolution-4-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "지식의 대부분은 사전학습에서 들어옵니다. 인스트럭션 튜닝과 RLHF에 쓰이는 데이터는 사전학습 말뭉치에 비하면 매우 작아, 새 지식을 담는 그릇으로는 애초에 크기가 맞지 않습니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "이 단계가 바꾸는 것은 아는 것이 아니라 **행동**입니다. 이미 가진 능력을 \"지시를 읽고 그에 맞는 형태로 답하는\" 쪽으로 정렬하고, 사람이 선호하는 응답 쪽으로 기울이는 과정입니다. 최신 지식이 필요하면 RAG처럼 모델 밖에서 근거를 붙이는 수단을 씁니다.",
+          "id": "x"
+        }
+      ],
+      "status": "published",
+      "stem_md": "인스트럭션 튜닝과 RLHF는 사전학습을 마친 모델에 **새로운 사실 지식을 채워 넣는** 단계입니다.",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "llm.rag": [
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "llm.rag",
+      "bound_section": "why-rag-hallucination-freshness",
+      "concept_tags": [
+        "llm.rag",
+        "llm.fine-tuning-decision"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "선택의 기준은 \"둘 중 무엇이 좋은 기술인가\"가 아니라 \"무엇이 얼마나 자주 바뀌는가\"입니다. 자주 바뀌는 사실은 모델 밖에 두고 검색으로 붙이며, 잘 바뀌지 않는 형식이나 어투는 학습으로 굳히는 편이 유지 비용이 낮습니다.",
+      "hint_md": "규정이 다음 분기에 또 바뀐다고 할 때, 각 방식에서 \"그때 무슨 일을 해야 하는지\"를 적어 보세요.",
+      "id": "quiz-llm-rag-1-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "RAG는 바뀐 문서를 인덱스에 다시 넣는 것으로 지식이 교체되지만, 파인튜닝은 지식이 가중치 안에 섞여 들어가 개정 때마다 재학습과 회귀 검증을 다시 치러야 하기 때문입니다.",
+          "correct": true,
+          "explanation_md": "갱신 비용의 단위가 다릅니다. RAG에서 개정은 문서 교체와 재인덱싱이라는 데이터 작업이고, 옛 규정을 지우는 일도 인덱스에서 빼는 것으로 끝납니다. 반면 가중치에 스며든 옛 규정은 골라 지울 수 없어 재학습과 회귀 검증을 통째로 다시 해야 합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "파인튜닝은 어투와 형식만 학습할 수 있고 사실 지식은 가중치에 담기지 않으므로, 규정 조항처럼 내용의 정확성이 걸린 문제에는 애초에 적용할 수 없는 수단이기 때문입니다.",
+          "correct": false,
+          "explanation_md": "파인튜닝으로도 사실은 어느 정도 학습됩니다. 문제는 담기느냐가 아니라 **갱신과 검증의 비용**, 그리고 옛 지식이 남아 새 규정과 섞이는 위험입니다. \"아예 불가능하다\"는 과장이라 판단 근거로 쓰면 다른 상황에서 오판을 부릅니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "RAG는 검색한 규정 원문을 컨텍스트에 함께 넣으므로 모델이 근거를 벗어난 답을 만들 여지가 원리적으로 사라지고, 답변마다 근거를 따로 검증할 필요도 없어지기 때문입니다.",
+          "correct": false,
+          "explanation_md": "근거를 넣어도 모델이 그것을 무시하거나 잘못 읽는 일은 남습니다. RAG는 환각의 **여지를 줄이고 근거를 추적 가능하게** 만드는 수단이지 제거 장치가 아니며, 그래서 근거 대조 평가가 오히려 더 필요해집니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "RAG는 검색과 리랭킹 단계가 붙어도 파인튜닝한 모델보다 응답이 빠르고 호출 비용도 낮아, 최신성과 운영 비용 문제를 한 번에 해결하는 선택이기 때문입니다.",
+          "correct": false,
+          "explanation_md": "RAG는 질의마다 검색과 리랭킹 단계를 얹으므로 지연과 인프라 비용이 오히려 늘어납니다. RAG가 유리한 이유는 실행 비용이 아니라 지식이 자주 바뀌는 상황에서의 **갱신 비용**입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "사내 규정이 분기마다 개정되는 Q&A 서비스입니다. 규정 최신성을 지키는 수단으로 파인튜닝보다 RAG를 먼저 검토하는 근거로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "llm.rag",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "split_by_headings(document, max_tokens=400, overlap_tokens=60)",
+            "index.search(query_vector, top_k=30)",
+            "reranker.rerank(question, candidates, top_n=5)"
+          ]
+        },
+        "distractors": [
+          "split_by_chars(document, size=400)",
+          "index.search(query_vector, top_k=5)",
+          "candidates[:5]"
+        ],
+        "full_solution": "chunks = split_by_headings(document, max_tokens=400, overlap_tokens=60)\nvectors = embed_texts([c.text for c in chunks], model=EMBED_MODEL)\nindex.upsert([(c.id, v, {\"source\": c.source, \"heading\": c.heading}) for c, v in zip(chunks, vectors)])\nquery_vector = embed_texts([question], model=EMBED_MODEL)[0]\ncandidates = index.search(query_vector, top_k=30)\ntop_docs = reranker.rerank(question, candidates, top_n=5)\nprint(len(chunks), len(candidates), len(top_docs))",
+        "hints": [
+          "청크 경계가 문장 한가운데를 자르면 근거 문장이 반쪽만 검색됩니다.",
+          "1차 검색은 넓게 건지고, 좁히는 일은 리랭커에게 맡깁니다."
+        ],
+        "reveal_on_complete": true,
+        "slots": [
+          {
+            "answer": "split_by_headings(document, max_tokens=400, overlap_tokens=60)",
+            "id": "s1"
+          },
+          {
+            "answer": "index.search(query_vector, top_k=30)",
+            "id": "s2"
+          },
+          {
+            "answer": "reranker.rerank(question, candidates, top_n=5)",
+            "id": "s3"
+          }
+        ],
+        "static_output": "128 30 5"
+      },
+      "bound_section": "chunking-and-indexing",
+      "concept_tags": [
+        "llm.chunking",
+        "llm.embedding-search",
+        "llm.reranking"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "RAG 파이프라인은 **넓게 건져 좁게 고르는** 2단 구조입니다. 청킹은 의미 경계(제목 단위)를 따라야 근거 문장이 온전히 한 청크에 담기고, 1차 벡터 검색은 재현율을 위해 넉넉히(30건) 가져온 뒤 리랭커가 질의와 문서를 함께 읽고 5건으로 줄입니다. 1차에서 바로 5건만 가져오면 리랭커가 고를 후보 자체가 없고, 벡터 순위를 그대로 자르면 리랭킹 단계가 사라집니다.",
+      "id": "quiz-llm-rag-2-002",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "published",
+      "stem_md": "사내 매뉴얼을 청킹해 인덱싱하고, 질문이 오면 검색해 상위 문서를 고르는 RAG 파이프라인입니다. 빈칸에 들어갈 블록을 배치해 파이프라인을 완성하세요.",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "llm.rag",
+      "bound_section": "rag-in-practice",
+      "concept_tags": [
+        "llm.hallucination",
+        "llm.grounding",
+        "llm.rag"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "RAG의 환각은 원인이 두 갈래입니다 — **근거가 안 실렸거나, 실렸는데 무시됐거나**. 두 갈래는 고칠 곳이 완전히 다르므로, 어떤 수정을 하기 전에 실제 투입 컨텍스트를 확보해 주장과 문장을 대조하는 작업이 먼저 와야 합니다.",
+      "id": "quiz-llm-rag-6-003",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "시스템 프롬프트에 \"근거에 없는 내용은 절대 말하지 마\"를 더 강한 어조로 추가하고, 표현을 여러 버전으로 만들어 본 다음, 가장 단호한 문구를 골라 전 세션에 배포해 줘.",
+          "correct": false,
+          "explanation_md": "지시의 강도를 올린다고 20건이 몇 건이 됐는지 잴 수 없습니다. 더 근본적으로, 원인이 검색 실패(근거가 아예 안 실림)라면 아무리 강한 지시라도 없는 근거를 만들어 낼 수는 없습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "답변 끝에 \"정확하지 않을 수 있으니 규정 원문을 확인하세요\"라는 안내를 붙이고, 안내가 붙은 답변의 비율을 집계한 다음, 다음 주 신고 건수가 줄어드는지 확인해 줘.",
+          "correct": false,
+          "explanation_md": "틀린 숫자는 그대로 남고 확인 책임만 사용자에게 넘어갑니다. 증상을 가리는 선택이며, 규정 안내처럼 정확성이 곧 신뢰인 서비스에서는 결국 신고 건수만 늘어납니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "신고된 20건에 대해 그때 실제로 모델에 들어간 컨텍스트를 그대로 덤프하고, 답변의 각 주장을 컨텍스트 안 문장과 하나씩 대조한 뒤, \"근거가 컨텍스트에 아예 없었다\"와 \"근거는 있었는데 다르게 답했다\"로 갈라 분류해 줘.",
+          "correct": true,
+          "explanation_md": "같은 증상이 완전히 다른 두 원인에서 나옵니다. 검색이 근거를 못 찾은 경우라면 손댈 곳은 청킹과 검색이고, 근거가 실렸는데도 빗나갔다면 프롬프트와 모델 쪽입니다. 실제 투입 컨텍스트를 확보해 문장 단위로 대조하는 것이 이 갈림길을 여는 유일한 방법입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "검색 `top_k`를 지금의 네 배로 올려 컨텍스트에 들어가는 문서 수를 늘리고, 신고된 20건을 같은 질문으로 다시 물어본 다음, 환각이 사라졌는지 답변을 비교해 줘.",
+          "correct": false,
+          "explanation_md": "검색이 원인일 **가능성 자체는 열려 있습니다** — 이 문항이 아직 모른다고 전제한 것이 바로 그 점입니다. 문제는 확인하기 전에 값부터 올린다는 순서입니다. 근거가 이미 실려 있었다면 후보만 늘어 컨텍스트 예산을 잡아먹고 정답 근거가 잡음에 묻혀 오히려 정확도가 떨어지며, 설령 좋아지더라도 무엇이 원인이었는지는 여전히 모른 채로 남습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "사내 규정 Q&A 에이전트가 \"연차는 연 25일까지 이월됩니다\"라고 답했는데, 그 자리에서 검색된 규정 문서 어디에도 25일이라는 숫자가 없습니다. 비슷한 신고가 이번 주에 20건 쌓였습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "llm.tool-protocols": [
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "llm.tool-protocols",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "\"영문 2자와 숫자 8자리로 이루어진 주문 번호입니다. 예: AB12345678\"",
+            "\"주문 번호로 주문의 배송 상태를 조회합니다. 주문 번호를 모르면 추측하지 말고 사용자에게 되물으세요.\""
+          ]
+        },
+        "distractors": [
+          "\"주문 번호입니다.\"",
+          "\"주문 조회\""
+        ],
+        "full_solution": "ORDER_ID = {\"type\": \"string\", \"description\": \"영문 2자와 숫자 8자리로 이루어진 주문 번호입니다. 예: AB12345678\"}\nPARAMS = {\"type\": \"object\", \"properties\": {\"order_id\": ORDER_ID}, \"required\": [\"order_id\"]}\nSEARCH_ORDERS = {\"name\": \"search_orders\", \"description\": \"주문 번호로 주문의 배송 상태를 조회합니다. 주문 번호를 모르면 추측하지 말고 사용자에게 되물으세요.\", \"parameters\": PARAMS}\nprint(SEARCH_ORDERS[\"name\"], len(SEARCH_ORDERS[\"description\"]), len(ORDER_ID[\"description\"]), PARAMS[\"required\"])",
+        "hints": [
+          "인자 설명은 모델이 그 칸을 어떤 형식으로 채워야 하는지를 알려 주는 자리입니다.",
+          "도구 설명은 언제 부를지뿐 아니라 정보가 없을 때 무엇을 해야 하는지까지 담습니다."
+        ],
+        "reveal_on_complete": true,
+        "slots": [
+          {
+            "answer": "\"영문 2자와 숫자 8자리로 이루어진 주문 번호입니다. 예: AB12345678\"",
+            "id": "s1"
+          },
+          {
+            "answer": "\"주문 번호로 주문의 배송 상태를 조회합니다. 주문 번호를 모르면 추측하지 말고 사용자에게 되물으세요.\"",
+            "id": "s2"
+          }
+        ],
+        "static_output": "search_orders 56 43 ['order_id']"
+      },
+      "bound_section": "function-schema",
+      "concept_tags": [
+        "llm.function-schema",
+        "llm.tool-calling"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "function schema는 모델과 시스템이 맺는 **계약서**이고, 그 계약의 대부분은 설명문에 실려 있습니다. 도구 수준 `description`은 호출 시점을 정하는 근거라 \"무엇을 하는 도구인지\"와 \"모르면 어떻게 해야 하는지\"까지 적어야 하고, 인자 수준 `description`은 모델이 그 칸을 어떤 형식으로 채울지를 정하므로 형식과 예시를 담아야 합니다.\n\n둘 중 하나가 \"주문 조회\"나 \"주문 번호입니다\" 수준으로 짧으면 스키마 자체는 여전히 유효하지만 모델의 판단 근거가 사라져, 부르지 말아야 할 때 부르거나 형식이 어긋난 인자를 채워 보냅니다. 그 오류는 애플리케이션 코드가 뒤늦게 걸러 내야 합니다.",
+      "id": "quiz-llm-tool-protocols-2-001",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "published",
+      "stem_md": "모델에게 쥐여 줄 주문 조회 도구의 **function schema**입니다. 이 스키마에 담긴 두 설명문은 모델이 \"언제 이 도구를 부를지\"와 \"인자를 어떤 형식으로 채울지\"를 판단하는 유일한 근거입니다. 두 빈칸에 각각 알맞은 설명문을 배치하세요.",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "llm.tool-protocols",
+      "bound_section": "mcp-standard",
+      "concept_tags": [
+        "llm.mcp",
+        "llm.tool-calling"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "\"모델이 무엇을 할 수 있는가\"와 \"모델에 무엇을 어떻게 붙이는가\"는 다른 층입니다. tool calling이 앞의 층, MCP가 뒤의 층이며, 이 구분이 서 있어야 연결이 표준화돼도 도구 설명과 권한 설계는 여전히 우리 몫이라는 점을 놓치지 않습니다.",
+      "id": "quiz-llm-tool-protocols-3-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "참",
+          "correct": true,
+          "explanation_md": "MCP가 표준화하는 것은 접속 규격입니다 — 어떤 도구가 있고, 각 도구가 무엇을 받고 무엇을 돌려주는지를 서버가 알리고 클라이언트가 읽는 방식입니다. 도구를 고를지 말지는 여전히 모델의 tool calling 판단이고, MCP는 그 판단에 필요한 목록과 통로를 제공합니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "거짓",
+          "correct": false,
+          "explanation_md": "도구 선택 능력은 모델이 인스트럭션 튜닝 과정에서 얻는 것이지 프로토콜이 부여하는 것이 아닙니다. MCP를 붙였다고 모델이 갑자기 도구를 잘 고르게 되지는 않으며, 반대로 MCP 없이도 tool calling은 동작합니다.",
+          "id": "x"
+        }
+      ],
+      "status": "published",
+      "stem_md": "MCP(Model Context Protocol)는 모델이 도구를 고르는 판단 능력 자체를 제공하는 규격이 아니라, 도구와 데이터 소스를 **모델 쪽에 붙이는 연결 방식**을 표준화한 규약입니다.",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "llm.working-with-llms": [
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "llm.working-with-llms",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "temperature=0"
+          ]
+        },
+        "distractors": [
+          "temperature=0.9",
+          "top_p=0.95"
+        ],
+        "full_solution": "response = call_llm(model=\"tier-small\", messages=messages, response_format=INVOICE_SCHEMA, temperature=0)\nprint(json.loads(response.text))",
+        "hints": [
+          "출력이 사람이 읽을 글이 아니라 곧바로 `json.loads`에 들어갈 문자열이라는 점을 생각해 보세요."
+        ],
+        "reveal_on_complete": true,
+        "slots": [
+          {
+            "answer": "temperature=0",
+            "id": "s1"
+          }
+        ],
+        "static_output": "{'invoice_no': 'INV-2026-0417', 'total': 128000, 'currency': 'KRW'}"
+      },
+      "bound_section": "structured-output-json",
+      "concept_tags": [
+        "llm.structured-output",
+        "llm.sampling-parameters"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "구조화 출력에서 샘플링을 좁히는 이유는 **스키마를 벗어나는 저확률 토큰이 뽑힐 여지를 줄여 파싱 실패율을 낮추는 것**입니다. 온도를 올리거나 `top_p`를 넓히면 설명 문장이 앞에 붙거나 마크다운 코드펜스가 섞이는 등 형식이 흔들릴 확률이 함께 올라갑니다.\n\n다만 `temperature=0`이 **같은 출력을 보장하지는 않습니다** — 배치 구성이나 부동소수점 누적 순서 때문에 같은 입력에도 결과가 달라질 수 있고, 그래서 제공자들이 `seed` 파라미터를 따로 두고 있습니다. 여기서 얻는 것은 재현 보장이 아니라 형식이 흔들릴 확률의 감소이며, `response_format`으로 스키마를 못 박는 것과 함께 가야 효과가 납니다.",
+      "hint_md": "이 호출의 답변에 형식이 흔들릴 여지를 남겨 둘 이유가 있는지 생각해 보세요.",
+      "id": "quiz-llm-working-with-llms-4-001",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "published",
+      "stem_md": "영수증 이미지에서 뽑은 텍스트를 **정해진 JSON 스키마**로 받아 곧바로 파싱하는 호출입니다. 빈칸에 들어갈 블록을 배치해 호출을 완성하세요.",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "llm.working-with-llms",
+      "bound_section": "cost-logging-and-model-tiering",
+      "concept_tags": [
+        "llm.structured-output",
+        "llm.observability-logging"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "간헐적 장애에서 가장 비싼 실수는 재현 자료 없이 고치는 것입니다. 실패한 응답의 **원문과 종료 사유**를 남기는 순간 문제는 \"가끔 깨진다\"에서 \"길이 초과가 절반, 코드펜스가 절반\"으로 바뀌고, 그때부터 수정은 검증 가능한 작업이 됩니다.",
+      "id": "quiz-llm-working-with-llms-5-002",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "요청별 응답 시간과 토큰 사용량을 표로 뽑고, 사용량이 많은 구간의 프롬프트를 더 정확하게 다듬은 다음, 파싱 실패율이 3%보다 낮아졌는지 다시 재 줘.",
+          "correct": false,
+          "explanation_md": "재는 대상이 문제와 어긋나 있습니다. 응답 시간과 토큰 사용량은 파싱 실패와 직접 연결되지 않고, 그 위에서 \"더 정확하게 다듬기\"로 넘어가면 무엇이 어떻게 깨지는지 모르는 채 손을 대는 셈입니다. 3%가 2%가 됐는지 그날만 조용했는지 구분할 수 없습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "파싱이 실패하면 예외를 잡아 빈 dict를 반환하도록 감싸고, 실패 건수는 별도 카운터로만 집계한 뒤, 대시보드에서는 응답 성공률이 100%로 보이도록 정리해 줘.",
+          "correct": false,
+          "explanation_md": "에러는 사라지지만 3%의 요청은 여전히 답을 못 받습니다. 지표에서 실패가 보이지 않게 되어 원인을 찾을 마지막 단서까지 지우는 선택이며, 이런 은폐는 실무에서 실제로 자주 채택된다는 점에서 특히 위험합니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "간헐적 실패는 temperature 때문이니 전 호출을 0으로 낮추는 패치를 만들고, 스테이징에 먼저 배포한 다음, 다음 주 파싱 실패율이 0%가 되는지 확인해 줘.",
+          "correct": false,
+          "explanation_md": "원인을 이미 단정한 요청입니다. 이미 0으로 호출하고 있을 수도 있고, 실제 원인이 응답 잘림이나 코드펜스 혼입이면 이 패치는 아무것도 바꾸지 못한 채 원인 탐색만 한 주 늦춥니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "실패한 요청의 원본 응답 문자열과 입력 길이, 응답이 끊긴 사유를 함께 남기도록 로깅을 넓히고, 그 표본이 길이 초과로 잘림·스키마 위반·마크다운 코드펜스 혼입 중 어디에 몰리는지 분류한 뒤, 갈래별 수정 후보를 제시해 줘.",
+          "correct": true,
+          "explanation_md": "간헐적 실패는 원인이 하나가 아닐 가능성이 큽니다. 실패한 응답의 원문을 확보하는 것이 첫걸음이고, 잘림·스키마 위반·코드펜스라는 서로 다른 갈래로 나눠 놓으면 각 갈래에 맞는 수정(최대 토큰 상향, 스키마 강제, 후처리)을 따로 판정할 수 있습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "구조화 출력으로 받는 추출 API에서 호출 로그를 보니, 전체 요청의 약 3%에서 `json.loads`가 실패하고 있습니다. 나머지 97%는 정상이고 실패는 특정 시간대나 특정 고객에 몰려 있지 않습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
   "math.advanced-linalg-dimreduction": [
     {
       "answer_format": "single_choice",
@@ -37922,6 +39759,897 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "stem_md": "학습 곡선을 그렸더니 train 0.72, validation 0.71이고, 표본을 91개에서 455개로 늘려도 두 값이 거의 그대로입니다. 업무 baseline은 0.69입니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
+      ]
+    }
+  ],
+  "mlops.capstone-full-cycle": [
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "mlops.capstone-full-cycle",
+      "bound_section": "full-cycle",
+      "concept_tags": [
+        "mlops.offline-online-gap",
+        "mlops.training-serving-skew",
+        "mlops.online-evaluation"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "풀 사이클의 마지막 판단은 대개 이 형태입니다 — **오프라인은 좋은데 온라인은 나쁘다.** 격차를 만드는 원인은 앞 장들에 흩어져 있습니다. 학습 때 쓴 전처리를 서빙에서 재사용하지 않았거나(4장), 예측 시점에는 존재하지 않는 값을 피처로 썼거나, 평가 분할이 시간 순서를 무시해 미래 정보가 새어 들어갔거나, 온라인 트래픽이 평가 데이터와 다른 분포일 수 있습니다. 그래서 다음 행동은 재학습이 아니라 **경로를 단계로 나눠 어디서 갈라졌는지 특정하는 절차**입니다.",
+      "id": "quiz-mlops-capstone-full-cycle-1-020",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "오프라인과 온라인이 갈린 지점을 학습→서빙 경로 순서로 좁히고 싶어. 전처리 재사용·피처의 시점 존재성·분할 순서를 무엇으로 확인할지 정리해줘.",
+          "correct": true,
+          "explanation_md": "오프라인·온라인 격차는 **한 원인의 이름이 아니라 여러 원인이 모이는 증상**입니다. 학습에서 서빙까지의 경로를 단계로 나누고 단계마다 확인할 데이터를 정하면, 코드를 고치기 전에 어느 단계에서 갈라졌는지를 특정할 수 있습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "성능이 부족하니 학습 데이터를 더 모아 재학습하는 계획과, 수집 항목·라벨링 기준·재학습 주기를 포함한 실행 로드맵을 짜줘.",
+          "correct": false,
+          "explanation_md": "오프라인에서 $0.91$이 나왔다는 사실이 **모델은 배울 것을 배웠다**고 말하고 있습니다. 데이터를 더 모아도 학습과 서빙 사이에서 벌어진 어긋남은 그대로 남아, 새 모델도 같은 격차를 보입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "온라인 지표가 오프라인과 비슷해 보이도록 판정 임계값을 어디로 옮길지, 그 근거와 영향 범위를 함께 정리해줘.",
+          "correct": false,
+          "explanation_md": "숫자를 맞추는 요청이지 원인을 찾는 요청이 아닙니다. 임계값 조정은 정밀도와 재현율의 균형을 옮길 뿐이라, 순위 자체가 무너진 상황이라면 지표만 가려지고 사용자가 겪는 품질은 그대로입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "서빙 코드에 응답 캐시와 배치 처리를 붙여 처리량을 더 올리고, 캐시 만료 정책과 부하 테스트 계획, 모니터링 항목까지 포함한 수정안을 만들어줘.",
+          "correct": false,
+          "explanation_md": "지연은 이미 목표 안이라고 했으므로 **문제와 무관한 개선**입니다. 게다가 캐시는 오래된 예측을 재사용해 성능 문제를 더 흐리게 만들어, 원인 추적을 어렵게 합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "학습 → 실험 추적 → 서빙 → 관측까지 한 바퀴를 돌렸습니다. 오프라인 평가에서 AUC $0.91$이던 모델이 **서빙 후 실측 성능은 눈에 띄게 낮습니다**. 컨테이너는 정상이고 에러 로그도 없으며 지연도 목표 안입니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "mlops.docker-reproducibility": [
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "mlops.docker-reproducibility",
+      "bound_section": "container-packaging",
+      "concept_tags": [
+        "mlops.containerization",
+        "mlops.model-loading"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "**입력을 바꿔도 출력이 변하지 않는다**는 증상은 성능 문제가 아니라 **연결 끊김**의 신호입니다. 컨테이너에서 흔한 원인은 이미지에 초기 가중치나 더미 파일이 들어간 경우, 전처리기가 서빙에서 새로 만들어져 한 건짜리 입력을 상수로 만드는 경우, 요청 스키마가 정의되지 않은 필드를 조용히 버리는 경우입니다. 셋 다 에러를 남기지 않으므로 로그를 더 보는 대신 **경로를 나눠 값을 직접 확인**하는 절차가 필요합니다.",
+      "id": "quiz-mlops-docker-reproducibility-1-008",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "예측이 이상하니 최신 데이터로 다시 학습하고, 검증 지표가 회복되면 새 이미지를 굽고 배포까지 도는 재학습·재배포 파이프라인을 짜줘.",
+          "correct": false,
+          "explanation_md": "같은 모델이 학습 환경에서는 다양한 값을 냈다면 문제는 모델이 아니라 **컨테이너 안에서 벌어지는 일**입니다. 가장 비싼 대응이면서 원인은 그대로 남아, 새로 구운 이미지도 똑같이 0.5를 낼 가능성이 높습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "컨테이너 CPU·메모리 한도를 올리고 워커 수를 늘린 뒤, 부하 테스트로 응답이 정상으로 돌아오는지 확인하는 설정 변경안을 만들어줘.",
+          "correct": false,
+          "explanation_md": "자원 부족은 지연 증가나 OOM 종료로 나타나지 **모든 응답이 같은 값이 되는** 증상을 만들지 않습니다. 증상과 가설이 인과로 이어지지 않아, 설정을 바꿔도 관측이 달라지지 않습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "입력이 모델에 닿기까지 요청 파싱·전처리·모델 세 지점에서 각각 무슨 값이 흐르는지 확인하고 싶어. 지점별로 찍어 볼 값과 판정 기준을 정해줘.",
+          "correct": true,
+          "explanation_md": "출력이 입력에 반응하지 않는다는 것은 **어딘가에서 입력이 끊겼다**는 뜻입니다. 경로를 세 지점으로 나누고 각 지점의 값을 확인하면, 코드를 고치기 전에 끊긴 지점 하나를 특정할 수 있습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "같은 값이 나오는 건 응답 캐시가 재사용되기 때문이니, 캐시 설정에서 확인할 항목과 끄고 검증하는 순서, 이후 적용할 만료 정책까지 정해줘.",
+          "correct": false,
+          "explanation_md": "정답과 같은 \"정해줘\" 형태이지만 **원인을 미리 단정하고 그 단정 안에서만 절차를 세웠습니다**. 캐시가 원인인지는 서로 다른 입력 두 건을 보내 보면 한 번에 확인되는데, 그 확인을 건너뛰면 캐시가 원인이 아닐 때 증상은 그대로 남고 다음 가설로 넘어갈 근거도 사라집니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "추론 컨테이너가 정상적으로 뜨고 헬스 체크도 통과합니다. 그런데 **어떤 입력을 넣어도 응답 점수가 0.5로 똑같이** 나옵니다. 로그에는 에러가 하나도 없습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "mlops.docker-reproducibility",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "x = bundle[\"scaler\"].transform([features])"
+          ]
+        },
+        "distractors": [
+          "x = StandardScaler().fit_transform([features])",
+          "x = bundle[\"scaler\"].fit_transform([features])"
+        ],
+        "full_solution": "x = bundle[\"scaler\"].transform([features])\nscore = bundle[\"model\"].predict_proba(x)[0][1]",
+        "slots": [
+          {
+            "answer": "x = bundle[\"scaler\"].transform([features])",
+            "id": "s1"
+          }
+        ]
+      },
+      "bound_section": "training-serving-gap",
+      "concept_tags": [
+        "mlops.training-serving-skew",
+        "mlops.reproducibility"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "`fit_transform`은 **주어진 데이터로 기준을 새로 만든 뒤** 변환합니다. 서빙에는 요청 한 건뿐이므로 그 한 건이 평균이 되어 변환 결과가 전부 0으로 뭉개지고, 모델은 학습 때 본 적 없는 입력을 받습니다. 학습·서빙 스큐는 이렇게 **에러 없이 성능만 깎아 먹는** 형태라 컨테이너 로그로는 잡히지 않습니다. 서빙에서는 학습 때 `fit`한 전처리기를 파일에서 불러와 `transform`만 호출해야 하며, 번들에서 꺼낸 전처리기에 다시 `fit_transform`을 부르는 두 번째 오답 블록도 결과는 똑같이 망가집니다.",
+      "hint_md": "학습 때 정해진 기준과 서빙에서 새로 만든 기준 중, 모델이 본 적 있는 쪽은 어느 쪽일까요?",
+      "id": "quiz-mlops-docker-reproducibility-3-009",
+      "item_type": "ai_code_verification",
+      "options": [],
+      "status": "published",
+      "stem_md": "AI가 서빙 컨테이너의 예측 코드를 아래처럼 작성했습니다. 실행은 되고 에러도 없지만 **오프라인 평가보다 실제 성능이 뚜렷이 낮습니다**. 학습 때 쓴 전처리를 그대로 재사용하도록 빈칸에 블록을 배치해 보세요. (`bundle`은 모듈 최상단에서 `joblib.load`로 읽어 둔 모델·전처리기 번들입니다.)",
+      "stimulus": {
+        "code": "scaler = StandardScaler()\nx = scaler.fit_transform([features])\nscore = model.predict_proba(x)[0][1]",
+        "intentional_error": true,
+        "language": "python"
+      },
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "mlops.experiment-tracking": [
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "mlops.experiment-tracking",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "mlflow.log_params({\"max_depth\": 8, \"n_estimators\": 300})",
+            "mlflow.sklearn.log_model(model, artifact_path=\"model\")"
+          ]
+        },
+        "distractors": [
+          "mlflow.set_tag(\"params\", {\"max_depth\": 8, \"n_estimators\": 300})",
+          "joblib.dump(model, \"model.joblib\")"
+        ],
+        "full_solution": "with mlflow.start_run(run_name=\"rf-depth-tuning\"):\n    mlflow.log_params({\"max_depth\": 8, \"n_estimators\": 300})\n    model.fit(X_train, y_train)\n    mlflow.log_metric(\"val_auc\", roc_auc_score(y_val, model.predict_proba(X_val)[:, 1]))\n    mlflow.sklearn.log_model(model, artifact_path=\"model\")",
+        "slots": [
+          {
+            "answer": "mlflow.log_params({\"max_depth\": 8, \"n_estimators\": 300})",
+            "id": "s1"
+          },
+          {
+            "answer": "mlflow.sklearn.log_model(model, artifact_path=\"model\")",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "experiment-tracking",
+      "concept_tags": [
+        "mlops.experiment-tracking",
+        "mlops.model-lineage"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "실험 추적의 핵심은 **설정·지표·결과물을 하나의 run에 묶는 것**입니다. 셋 중 하나라도 밖으로 새면 계보가 끊깁니다. 오답 블록은 둘 다 \"실행은 되는데 나중에 비교가 안 되는\" 형태입니다 — 하이퍼파라미터를 `set_tag`로 남기면 값 전체가 **하나의 문자열 덩어리**로 들어가 run 목록에 `max_depth`·`n_estimators` 같은 키별 컬럼이 생기지 않습니다. `log_params`는 키마다 컬럼을 만들어 스무 번의 실행을 나란히 놓고 볼 수 있게 하는데 태그 하나에 뭉뚱그리면 어떤 축으로도 정렬·비교할 수 없고, 모델을 실행 디렉토리에 `joblib.dump`로 떨어뜨리면 파일은 남지만 **어느 run에서 나왔는지**가 사라져 두 달 뒤 계보를 되짚을 수 없습니다.",
+      "hint_md": "두 달 뒤 이 모델을 보고 \"어떤 설정에서 나왔고 어느 파일이 결과물인가\"에 답하려면, run 안에 무엇이 남아 있어야 할까요?",
+      "id": "quiz-mlops-experiment-tracking-1-010",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "published",
+      "stem_md": "하이퍼파라미터를 바꿔 가며 스무 번쯤 학습을 돌릴 예정입니다. 나중에 \"어떤 설정에서 나온 모델인지\"를 되짚을 수 있도록 실험 하나를 통째로 기록하려 합니다. 빈칸에 들어갈 블록을 배치해 보세요.",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "mlops.experiment-tracking",
+      "bound_section": "model-registry",
+      "concept_tags": [
+        "mlops.model-registry",
+        "mlops.model-lineage"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "세 반론은 전부 실무에서 실제로 나오고, 각각 계보의 **일부**를 정확히 담습니다 — A는 생성 시점과 코드를, B는 설정과 지표를, C는 실행 환경까지 통째로. 그런데 셋 중 어느 것도 \"지금 프로덕션인 버전은 무엇이고 그 앞은 무엇이었나\"에는 답하지 못합니다. 파일명은 규칙을 지킬 때만 유지되는 문자열이라 무엇이 배포됐는지 가리키지 못하고, run은 \"무엇을 시도했나\"의 기록이라 수백 개 중 어느 것이 서비스 중인지 알 수 없으며, 이미지 태그는 모델과 코드를 한 몸으로 묶어 모델만 되돌리는 일을 막습니다. 레지스트리가 파일 보관소가 아니라 **상태 포인터를 유지하는 장치**인 이유가 여기 있고, 그래서 롤백·감사·단계적 승격이 가능해집니다.",
+      "id": "quiz-mlops-experiment-tracking-2-011",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "모델 파일이 언제 어떤 코드 커밋에서 만들어졌는지를 나중에 되짚을 수 있게 해 주는 생성 시점 기록",
+          "correct": false,
+          "explanation_md": "이건 **셋 중 둘이 이미 가진 것**입니다. A는 파일명에 박아 둔 날짜·커밋 해시로, B는 run에 남은 실행 메타데이터로 생성 시점을 되짚을 수 있습니다. 세 반론이 **공통으로** 놓치는 것을 찾아야 합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "지금 프로덕션에 떠 있는 버전이 무엇이고 직전 버전은 무엇이었는지를 가리키는 상태 포인터",
+          "correct": true,
+          "explanation_md": "셋 다 \"무엇이 만들어졌는가\"는 기록하지만 \"**지금 무엇이 쓰이고 있는가**\"는 어디에도 없습니다. 이 포인터가 있어야 성능이 떨어졌을 때 되돌릴 대상을 정할 수 있습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "학습에 쓴 하이퍼파라미터와 검증 지표를 실험끼리 나란히 놓고 비교할 수 있는 값의 묶음",
+          "correct": false,
+          "explanation_md": "B가 정확히 이걸 위해 있는 도구입니다. MLflow run은 설정과 지표를 키별로 남겨 실험 간 비교를 가능하게 합니다. 레지스트리가 채우는 빈자리는 여기가 아닙니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "팀 누구나 같은 모델 파일을 같은 경로에서 내려받을 수 있는 공용 저장 위치",
+          "correct": false,
+          "explanation_md": "C의 이미지 레지스트리가 이미 제공하는 것입니다. 이미지를 태그로 받아 가면 팀 누구나 같은 모델을 같은 경로에서 내려받습니다. 저장 위치가 없어서 겪는 문제였다면 세 반론 중 어느 하나로도 해결됐을 것입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "모델 레지스트리를 도입하자는 제안에 세 가지 반론이 나왔습니다.\n\n- **A** — \"학습 스크립트가 모델 파일명에 날짜와 커밋 해시를 넣어 저장하니, 계보는 이미 파일명에 적혀 있습니다.\"\n- **B** — \"MLflow로 모든 실험을 추적하고 있어 run마다 설정·지표·아티팩트가 남아 있습니다.\"\n- **C** — \"모델을 컨테이너 이미지에 넣어 굽고 이미지 태그로 버전을 관리하고 있습니다.\"\n\n세 방식은 각각 계보의 일부를 실제로 담고 있습니다. **셋 다 담지 못하는 것**은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "mlops.fastapi-serving": [
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "mlops.fastapi-serving",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "bundle = joblib.load(\"artifacts/model.joblib\")",
+            "@app.post(\"/predict\")",
+            "return {\"score\": float(bundle[\"model\"].predict_proba(x)[0][1])}"
+          ]
+        },
+        "distractors": [
+          "bundle = pickle.load(\"artifacts/model.joblib\")",
+          "@app.get(\"/predict\")",
+          "return {\"score\": bundle[\"model\"].predict(x)}"
+        ],
+        "full_solution": "import joblib\nfrom fastapi import FastAPI\n\napp = FastAPI()\nbundle = joblib.load(\"artifacts/model.joblib\")\n\n@app.post(\"/predict\")\ndef predict(features: list[float]):\n    x = bundle[\"scaler\"].transform([features])\n    return {\"score\": float(bundle[\"model\"].predict_proba(x)[0][1])}",
+        "slots": [
+          {
+            "answer": "bundle = joblib.load(\"artifacts/model.joblib\")",
+            "id": "s1"
+          },
+          {
+            "answer": "@app.post(\"/predict\")",
+            "id": "s2"
+          },
+          {
+            "answer": "return {\"score\": float(bundle[\"model\"].predict_proba(x)[0][1])}",
+            "id": "s3"
+          }
+        ]
+      },
+      "bound_section": "inference-api-structure",
+      "concept_tags": [
+        "mlops.inference-api",
+        "mlops.model-loading"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "추론 API의 골격은 세 가지를 지킵니다. ① **모델 로딩은 모듈 최상단에 한 번** — 요청 핸들러 안에 두면 요청마다 디스크를 읽어 지연이 통째로 늘어납니다. 오답 블록 `pickle.load(\"artifacts/model.joblib\")`은 파일 객체 대신 경로 문자열을 넘긴 형태라 그 자리에서 바로 실패합니다. ② **예측은 `POST`** — `@app.get`으로 바꿔도 FastAPI는 이 시그니처를 요청 본문으로 파싱하므로 로컬 테스트는 통과합니다. 문제는 그다음입니다. 프록시·CDN·일부 HTTP 클라이언트는 `GET` 요청의 본문을 보장하지 않고 버리며, 생성되는 OpenAPI 문서에는 `requestBody`가 달린 `GET`이 남아 클라이언트 코드 생성기와 API 게이트웨이가 이를 처리하지 못합니다. **로컬에서만 맞는 코드**입니다. ③ **확률을 반환** — `predict()`가 주는 라벨을 그대로 내보내면 운영 중에 임계값을 조정할 수 없고, numpy 타입이라 JSON 직렬화에서도 걸립니다.",
+      "hint_md": "운영 중에 판정 기준(임계값)을 바꿔야 하는 날이 옵니다. 그때 서버가 이미 라벨을 확정해서 보내고 있었다면 무엇을 할 수 있을까요?",
+      "id": "quiz-mlops-fastapi-serving-1-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "published",
+      "stem_md": "학습이 끝난 모델과 전처리기를 묶어 저장한 `artifacts/model.joblib`을 FastAPI 추론 서버로 감싸려 합니다. 아래 골격의 빈칸에 들어갈 블록을 배치해 보세요. 모델은 **요청마다가 아니라 프로세스가 뜰 때 한 번** 읽어야 합니다.",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "mlops.fastapi-serving",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "joblib.dump({\"model\": model, \"scaler\": scaler}, \"artifacts/model.joblib\")"
+          ]
+        },
+        "distractors": [
+          "joblib.dump(model, \"artifacts/model.joblib\")",
+          "joblib.dump({\"model\": model, \"mean\": X_train.mean(), \"std\": X_train.std()}, \"artifacts/model.joblib\")"
+        ],
+        "full_solution": "import joblib\n\njoblib.dump({\"model\": model, \"scaler\": scaler}, \"artifacts/model.joblib\")",
+        "slots": [
+          {
+            "answer": "joblib.dump({\"model\": model, \"scaler\": scaler}, \"artifacts/model.joblib\")",
+            "id": "s1"
+          }
+        ]
+      },
+      "bound_section": "serialization-model-to-file",
+      "concept_tags": [
+        "mlops.model-serialization",
+        "mlops.training-serving-skew"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "직렬화에서 저장해야 하는 것은 **예측을 재현하는 데 필요한 전부**입니다. 모델만 저장하면 서빙 쪽에서 전처리기를 새로 만들게 되고, 그 순간 학습 때와 다른 스케일이 모델에 들어갑니다 — 에러도 나지 않고 결과만 조용히 틀리는 학습·서빙 스큐의 전형입니다. 통계값(`mean`·`std`)만 따로 저장하는 두 번째 오답 블록은 한 걸음 나아간 것 같지만, **저장하는 순간 이미 값이 어긋납니다**. pandas의 `.std()`는 표본 표준편차(`ddof=1`)를 주는데 `StandardScaler`가 학습 때 실제로 쓴 `scale_`은 모표준편차(`ddof=0`)입니다 — 같은 데이터에서도 두 값이 다르므로(평균은 일치합니다) 서빙은 학습과 미세하게 다른 스케일로 변환하게 됩니다. 에러 없이 성능만 조용히 깎이는 스큐가 바로 여기서 시작됩니다. 게다가 범주형 인코더처럼 평균·표준편차로는 표현되지 않는 변환은 아예 담기지도 않습니다. **변환 규칙을 숫자로 옮겨 적지 말고 규칙 객체 자체를 저장하는 것**이 원칙입니다.",
+      "hint_md": "서빙 컨테이너가 이 파일 하나만 받는다고 해 봅시다. 학습 때의 예측을 그대로 재현하려면 무엇이 함께 들어 있어야 할까요?",
+      "id": "quiz-mlops-fastapi-serving-2-006",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "published",
+      "stem_md": "학습이 끝났습니다. 서빙 컨테이너가 **학습 때와 똑같이** 예측할 수 있도록 결과물을 파일로 저장하려 합니다. 빈칸에 들어갈 블록을 배치해 보세요.",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "mlops.fastapi-serving",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "extra = await client.get(FEATURE_URL, timeout=2)",
+            "score = await run_in_threadpool(model.predict_proba, [features + extra.json()[\"v\"]])"
+          ]
+        },
+        "distractors": [
+          "extra = requests.get(FEATURE_URL, timeout=2)",
+          "score = model.predict_proba([features + extra.json()[\"v\"]])"
+        ],
+        "full_solution": "@app.post(\"/predict\")\nasync def predict(features: list[float]):\n    extra = await client.get(FEATURE_URL, timeout=2)\n    score = await run_in_threadpool(model.predict_proba, [features + extra.json()[\"v\"]])\n    return {\"score\": float(score[0][1])}",
+        "slots": [
+          {
+            "answer": "extra = await client.get(FEATURE_URL, timeout=2)",
+            "id": "s1"
+          },
+          {
+            "answer": "score = await run_in_threadpool(model.predict_proba, [features + extra.json()[\"v\"]])",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "async-processing",
+      "concept_tags": [
+        "mlops.async-serving",
+        "mlops.event-loop-blocking"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "`async def` 핸들러는 **이벤트 루프 하나를 여러 요청이 나눠 쓰는** 구조입니다. 그 안에서 `requests.get`처럼 동기 블로킹 호출을 하면 기다리는 동안 루프 전체가 멈춰 다른 요청이 줄을 섭니다. 요청 하나만 보내는 로컬 테스트에서는 절대 드러나지 않고, 동시 요청이 붙는 순간에만 나타나는 것이 이 결함의 성질입니다. 네트워크 호출은 비동기 클라이언트로 `await`하고, CPU를 붙잡는 추론 호출은 `run_in_threadpool`로 스레드에 넘겨 루프를 비워 줍니다.",
+      "hint_md": "요청 하나만 보낼 때는 멀쩡한데 여러 개가 동시에 오면 무너집니다. 기다리는 동안 이 함수가 무엇을 붙잡고 있는지 생각해 보세요.",
+      "id": "quiz-mlops-fastapi-serving-3-007",
+      "item_type": "ai_code_verification",
+      "options": [],
+      "status": "published",
+      "stem_md": "AI가 아래 추론 핸들러를 작성했습니다. 문법 오류는 없고 로컬에서 요청 하나를 보내면 정상 응답합니다. 그런데 동시 요청이 늘자 **모든 요청의 지연이 함께 무너집니다**. 문제를 없앤 코드가 되도록 빈칸에 블록을 배치해 보세요. (`client`는 모듈 최상단에 만들어 둔 `httpx.AsyncClient`입니다.)",
+      "stimulus": {
+        "code": "@app.post(\"/predict\")\nasync def predict(features: list[float]):\n    extra = requests.get(FEATURE_URL, timeout=2)\n    score = model.predict_proba([features + extra.json()[\"v\"]])\n    return {\"score\": float(score[0][1])}",
+        "intentional_error": true,
+        "language": "python"
+      },
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "mlops.git-cli-collab": [
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "mlops.git-cli-collab",
+      "bound_section": "branch-and-pr",
+      "concept_tags": [
+        "mlops.branch-and-pr",
+        "mlops.git-workflow"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "브랜치와 PR은 **테스트를 돌리기 위한 장치가 아니라 변경을 다룰 수 있는 단위로 묶는 장치**입니다. 운영 중 문제가 생겼을 때 \"어떤 변경을 되돌릴 것인가\"라는 질문에 답할 수 있는지가 갈리며, AI가 쓴 코드가 늘어날수록 사람이 가정을 되묻는 지점은 줄이는 게 아니라 늘려야 합니다.",
+      "id": "quiz-mlops-git-cli-collab-3-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "맞습니다",
+          "correct": false,
+          "explanation_md": "PR이 만들어 주는 것은 테스트 결과만이 아닙니다. 테스트가 통과해도 **가정이 틀린 코드**는 그대로 통과합니다 — 입력 스키마, 모델 파일 경로, 전처리 재사용 여부처럼 테스트가 다루지 않는 전제가 여기에 해당합니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "틀립니다",
+          "correct": true,
+          "explanation_md": "PR은 ① 사람이 가정을 되묻는 리뷰 지점, ② 문제가 생겼을 때 통째로 되돌릴 변경 단위, ③ \"이번 배포에 무엇이 들어갔는가\"를 추적할 기록을 함께 만듭니다. `main` 직접 커밋은 이 셋을 모두 잃습니다.",
+          "id": "x"
+        }
+      ],
+      "status": "published",
+      "stem_md": "다음 설명이 맞는지 판단해 보세요.\n\n> CI가 자동으로 테스트를 돌려 주므로, 팀이 작을 때는 `main`에 직접 커밋하는 것과 브랜치를 파서 PR을 여는 것이 실질적으로 같습니다.",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "mlops.git-cli-collab",
+      "bound_section": "ai-code-review-pr",
+      "concept_tags": [
+        "mlops.ai-code-review",
+        "mlops.branch-and-pr"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "AI가 쓴 코드의 위험은 문법 오류가 아니라 **말없이 세워 둔 전제**에 있습니다. 테스트는 같은 전제 위에서 작성되므로 전제가 틀려도 초록불이 켜지고, 커버리지를 늘려도 초록불의 개수만 늘어납니다. 그래서 리뷰의 첫 질문은 \"이 코드가 맞는가\"가 아니라 \"이 코드는 무엇이 참이라고 믿고 있으며, 우리 환경에서 그게 참인가\"입니다.",
+      "id": "quiz-mlops-git-cli-collab-5-004",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "변수명·타입 힌트·docstring이 팀 컨벤션을 따르는지 파일을 처음부터 끝까지 훑고, 어긋난 자리를 모아 한꺼번에 지적해 정리하도록 요청합니다.",
+          "correct": false,
+          "explanation_md": "스타일은 린터와 포매터가 자동으로 잡는 영역입니다. 사람의 리뷰 시간을 여기 쓰면 정작 자동화가 잡지 못하는 것을 놓칩니다. 우선순위의 문제이지 하지 말라는 뜻은 아닙니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "테스트가 통과했더라도 줄·분기 커버리지가 충분한지 재보고, 예외 케이스가 빠진 자리를 짚어 테스트를 더 요구합니다.",
+          "correct": false,
+          "explanation_md": "합리적인 요구이지만 **같은 전제 위에서 테스트를 늘리는 일**입니다. 전처리를 재사용한다고 잘못 가정한 코드는 그 가정 위에서 케이스를 아무리 늘려도 계속 통과합니다. 커버리지는 전제를 확인한 다음의 일입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "이 코드가 말없이 세워 둔 전제가 우리 운영 환경에서도 참인지 — 입력 스키마·모델 파일 경로와 버전·전처리 재사용 여부 — 를 확인합니다.",
+          "correct": true,
+          "explanation_md": "AI가 만든 코드는 형태가 그럴듯하지만 **환경에 대한 전제를 조용히 지어냅니다**. 테스트도 그 전제 위에서 작성되므로 함께 통과합니다. 전제와 실제의 어긋남은 사람만 확인할 수 있습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "커밋을 의미 단위로 나누고 메시지를 다듬어, 나중에 문제가 생겼을 때 읽고 어디까지 되돌릴지 정하기 좋은 이력으로 만듭니다.",
+          "correct": false,
+          "explanation_md": "이력 정리는 실제로 되돌릴 때 값을 하는 좋은 습관입니다. 다만 지금 확인하지 않아도 **운영에서 터질 위험**이 늘지는 않습니다. 첫 번째로 볼 것은 아닙니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "AI에게 작성시킨 추론 서버 코드를 PR로 올렸습니다. 테스트는 모두 통과했고 로컬에서도 정상 실행됩니다. 이 PR을 리뷰할 때 **가장 먼저** 확인해야 할 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "mlops.guardrails-safety": [
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "mlops.guardrails-safety",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "if input_filter.blocked(user_text):",
+            "logger.info(\"request_hash=%s len=%d\", hashlib.sha256(user_text.encode()).hexdigest()[:12], len(user_text))",
+            "if output_filter.blocked(answer):"
+          ]
+        },
+        "distractors": [
+          "if output_filter.blocked(user_text):",
+          "logger.info(\"request=%s\", user_text)",
+          "if answer.startswith(\"죄송\"):"
+        ],
+        "full_solution": "def handle(user_text: str) -> str:\n    if input_filter.blocked(user_text):\n        return \"요청을 처리할 수 없습니다.\"\n    logger.info(\"request_hash=%s len=%d\", hashlib.sha256(user_text.encode()).hexdigest()[:12], len(user_text))\n    answer = llm.generate(user_text)\n    if output_filter.blocked(answer):\n        return \"요청을 처리할 수 없습니다.\"\n    return answer",
+        "slots": [
+          {
+            "answer": "if input_filter.blocked(user_text):",
+            "id": "s1"
+          },
+          {
+            "answer": "logger.info(\"request_hash=%s len=%d\", hashlib.sha256(user_text.encode()).hexdigest()[:12], len(user_text))",
+            "id": "s2"
+          },
+          {
+            "answer": "if output_filter.blocked(answer):",
+            "id": "s3"
+          }
+        ]
+      },
+      "bound_section": "io-filtering",
+      "concept_tags": [
+        "mlops.io-filtering",
+        "mlops.pii-protection",
+        "mlops.prompt-injection"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "가드레일은 **모델 호출 앞뒤 두 지점**에 섭니다. 출력 필터만 두면 위험한 요청이 이미 모델을 통과한 뒤라 토큰 비용도 나가고, 프롬프트 인젝션처럼 입력 단계에서만 잡히는 패턴은 아예 놓칩니다. 로그도 가드레일의 일부입니다 — 원문을 그대로 남기면 로그가 복제·장기 보관되는 동안 개인정보가 함께 퍼지므로, 조사에 필요한 **해시 앞자리와 길이**만 남깁니다. 이때 `hashlib.sha256()`은 문자열을 받지 않으므로 `encode()`로 바이트를 만들어 넘기고, 반환된 해시 객체에서 `hexdigest()`로 읽을 수 있는 문자열을 꺼내야 합니다 — 이 두 단계를 빠뜨리면 로깅 줄에서 바로 터집니다. 오답 블록 `answer.startswith(\"죄송\")`은 모델이 뱉은 문구로 위험을 판정하는 **증상 기반 필터**여서, 모델이 표현만 바꿔도 그대로 뚫립니다.",
+      "hint_md": "위험한 요청이 모델에 닿기 **전에** 멈추려면 검사는 어디에 서야 할까요?",
+      "id": "quiz-mlops-guardrails-safety-1-016",
+      "item_type": "ai_code_verification",
+      "options": [],
+      "status": "published",
+      "stem_md": "AI가 작성한 LLM 응답 핸들러입니다. 필터가 하나 걸려 있어 그럴듯해 보이지만, **위험한 요청이 모델까지 도달하고** 운영 로그에는 **사용자가 입력한 문장이 그대로** 쌓이고 있습니다. 입출력 양쪽에 필터가 서고 로그가 원문을 남기지 않도록 빈칸에 블록을 배치해 보세요. (`hashlib`은 이미 import돼 있습니다.)",
+      "stimulus": {
+        "code": "def handle(user_text: str) -> str:\n    logger.info(\"request=%s\", user_text)\n    answer = llm.generate(user_text)\n    if output_filter.blocked(answer):\n        return \"요청을 처리할 수 없습니다.\"\n    return answer",
+        "intentional_error": true,
+        "language": "python"
+      },
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "mlops.guardrails-safety",
+      "bound_section": "pii-protection",
+      "concept_tags": [
+        "mlops.pii-protection",
+        "mlops.logging-tracing"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "\"권한을 걸었으니 괜찮다\"는 판단이 위험한 이유는 로그가 한 곳에 머무르지 않기 때문입니다. 원문을 한 번 남기는 순간 그 문장은 로그 파이프라인 전체와 백업으로 복제되고, 사고가 나면 그대로 흘러나갑니다. 그래서 PII 보호의 첫 단계는 접근 제어가 아니라 **수집 단계에서 줄이는 것**이며, 조사에 필요한 정보는 해시·길이·범주 같은 파생 값으로도 대부분 남길 수 있습니다.",
+      "id": "quiz-mlops-guardrails-safety-2-017",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "맞습니다",
+          "correct": false,
+          "explanation_md": "접근 권한은 **읽는 사람**을 통제할 뿐, 데이터가 어디까지 복제되는지는 통제하지 못합니다. 로그는 수집기·검색 인덱스·백업·모니터링 대시보드로 계속 퍼지고 보관 기간도 깁니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "틀립니다",
+          "correct": true,
+          "explanation_md": "가장 안전한 데이터는 **애초에 남기지 않은 데이터**입니다. 마스킹·해시·필드 선별로 남길 것을 먼저 줄이고, 접근 권한은 그 위에 얹는 두 번째 층으로 두는 순서가 맞습니다.",
+          "id": "x"
+        }
+      ],
+      "status": "published",
+      "stem_md": "다음 설명이 맞는지 판단해 보세요.\n\n> 장애 원인을 빨리 찾으려면 요청 본문 원문을 로그에 그대로 남기는 편이 낫고, 로그 저장소에 접근 권한만 잘 걸어 두면 PII 문제는 해결됩니다.",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "mlops.inference-optimization": [
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "mlops.inference-optimization",
+      "bound_section": "quantization",
+      "concept_tags": [
+        "mlops.quantization",
+        "mlops.inference-optimization"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "추론 최적화 기법은 대부분 **무언가를 팔아 무언가를 사는 거래**이고, 양자화가 파는 것은 수치의 촘촘함입니다. 얼마나 잃는지는 모델과 데이터마다 달라 벤치마크 없이는 알 수 없으므로, 판단의 형태는 \"양자화하면 좋아진다\"가 아니라 \"이 서비스가 감당할 수 있는 정확도 손실은 얼마이고 그 대가로 얻는 절감은 얼마인가\"입니다. 이름이 비슷한 혼합 정밀도 학습(학습 단계)·프루닝(가중치 제거)과는 손대는 지점이 다릅니다.",
+      "id": "quiz-mlops-inference-optimization-1-012",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "수치 정밀도(그리고 그에 따르는 정확도의 일부)를 내주고, 그 대가로 메모리 사용량과 지연의 **절감**을 얻습니다.",
+          "correct": true,
+          "explanation_md": "가중치와 활성값을 더 적은 비트로 표현하면 옮길 데이터가 줄고 계산이 싸집니다. 대신 표현할 수 있는 값의 촘촘함을 잃으므로, 잃은 정확도가 감당할 만한지를 **매번 측정해서** 판단해야 하는 거래입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "학습할 때 더 낮은 정밀도로 계산해 학습 시간과 GPU 메모리를 줄이는 대신, 최종 모델의 정확도를 조금 내주는 거래입니다.",
+          "correct": false,
+          "explanation_md": "그것은 **혼합 정밀도 학습**입니다. 이름이 비슷해 자주 섞이지만, 양자화는 학습이 끝난 모델을 **추론 단계에서** 가볍게 만드는 기법이라 학습 시간과는 거래하지 않습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "중요도가 낮은 가중치를 실제로 잘라내 파라미터 수 자체를 줄이고, 그 대신 정확도의 일부를 내주는 기법입니다.",
+          "correct": false,
+          "explanation_md": "그것은 **프루닝(가지치기)** 입니다. 양자화는 가중치를 지우지 않고 그대로 두되 **더 거칠게 표현**합니다. 파라미터 개수는 그대로이고 한 개가 차지하는 비트 수가 줄어듭니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "표현 비트만 줄일 뿐 계산 결과는 수학적으로 같으므로, 정확도는 그대로 두고 메모리와 지연만 얻는 사실상 공짜 최적화입니다.",
+          "correct": false,
+          "explanation_md": "\"양자화는 공짜\"라는 오해입니다. 비트를 줄이면 표현 가능한 값 사이의 간격이 넓어져 반올림 오차가 실제로 생기고, 그 오차가 층을 지나며 누적됩니다. 손실이 작을 수는 있어도 **0이라고 가정하고 넘어가면 안 되는** 값입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "양자화는 **무엇을 내주고 무엇을 얻는** 거래일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "mlops.inference-optimization",
+      "bound_section": "onnx",
+      "concept_tags": [
+        "mlops.onnx",
+        "mlops.inference-runtime"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "ONNX의 자리는 **학습 프레임워크와 추론 런타임 사이의 경계**입니다. 학습은 PyTorch로 하되 서빙은 C++ 런타임이나 엣지 기기에서 하고 싶을 때, 그 사이를 잇는 공통 표기가 ONNX입니다. 그래서 \"ONNX로 바꿨는데 왜 안 빨라지나\"라는 질문은 대개 어떤 런타임으로 실행하고 있는지를 확인하지 않은 데서 나옵니다.",
+      "id": "quiz-mlops-inference-optimization-2-013",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "맞습니다",
+          "correct": true,
+          "explanation_md": "ONNX가 하는 일은 \"PyTorch로 학습한 모델을 PyTorch 없이도 읽을 수 있는 형태로 적어 두는 것\"입니다. 그 파일을 ONNX Runtime이나 TensorRT가 읽어 자기 하드웨어에 맞게 실행할 때 비로소 속도가 나옵니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "틀립니다",
+          "correct": false,
+          "explanation_md": "\"ONNX로 바꾸면 빨라진다\"는 흔한 오해입니다. 변환만으로 빨라지는 것처럼 보이는 이유는 대개 함께 붙는 런타임이 연산 융합·커널 선택 같은 최적화를 하기 때문이며, 런타임을 바꾸지 않으면 형식만 바뀝니다.",
+          "id": "x"
+        }
+      ],
+      "status": "published",
+      "stem_md": "다음 설명이 맞는지 판단해 보세요.\n\n> ONNX는 프레임워크 사이를 잇는 **모델 표현 형식**이고, 실제 속도는 그 형식을 읽어 실행하는 **런타임**이 만듭니다.",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "mlops.observability-monitoring": [
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "mlops.observability-monitoring",
+      "bound_section": "logging-and-tracing",
+      "concept_tags": [
+        "mlops.logging-tracing",
+        "mlops.observability"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "로그·지표는 **한 지점에서 무슨 일이 있었는지**를 남기고, tracing은 **하나의 요청이 여러 지점을 지나며 그린 궤적**을 남깁니다. 평균 응답 시간처럼 서비스 안에서 닫히는 질문은 지표로 답하지만, \"이 1.4초가 어디서 났는가\"처럼 요청 하나를 따라가야 하는 질문에는 아무도 답할 수 없습니다. 꼬리 지연을 다루는 팀이 로그와 별개로 요청 식별자를 관통시키는 이유입니다.",
+      "id": "quiz-mlops-observability-monitoring-1-014",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "어제 하루 추론 서버가 처리한 요청은 총 몇 건이고 그중 에러는 몇 건인가?",
+          "correct": false,
+          "explanation_md": "한 서비스 안에서 세면 되는 질문이라 로그 집계나 카운터 지표로 충분합니다. 여러 서비스를 요청 단위로 이어 붙일 이유가 없습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "추론 서버가 남긴 에러 로그에 어떤 예외 문구와 스택 트레이스가 있었는가?",
+          "correct": false,
+          "explanation_md": "예외 문구와 스택은 그 서비스의 로그에 그대로 남습니다. 로그 검색으로 답할 수 있는 전형적인 질문입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "어제 오후 2시부터 3시 사이 피처 조회 서비스의 평균 응답 시간은 얼마인가?",
+          "correct": false,
+          "explanation_md": "구간 지연을 묻지만 **한 서비스 안에서 닫히는** 질문이라 그 서비스의 지표만으로 답이 나옵니다. tracing이 필요해지는 것은 구간 시간 자체가 아니라 **여러 구간을 하나의 요청으로 묶어야 할 때**입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "유난히 느렸던 요청 하나가 네 구간 중 정확히 어디에서 시간을 썼는가?",
+          "correct": true,
+          "explanation_md": "각 서비스는 자기 처리 시간만 알기 때문에, **특정 요청 하나**가 서비스들을 지나며 어디에서 시간을 썼는지는 요청을 관통하는 식별자로 구간을 이어 붙여야 보입니다. 그것이 tracing이 하는 일입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "요청 하나가 게이트웨이 → 피처 조회 → 추론 서버 → 후처리를 차례로 거칩니다. 네 서비스 모두 자기 로그와 지표를 남기고 있습니다. **각 서비스가 가진 로그·지표만으로는 답할 수 없고, tracing이 있어야 답할 수 있는** 질문은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "mlops.observability-monitoring",
+      "bound_section": "drift",
+      "concept_tags": [
+        "mlops.data-drift",
+        "mlops.retraining-pipeline"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "드리프트 알림에서 가장 흔한 실수는 **알림을 원인으로 착각하는 것**입니다. 같은 분포 이동이 (가) 사용자·시장이 실제로 변한 경우와 (나) 상류 스키마 변경·수집 누락·단위 변경 같은 데이터 사고인 경우에 똑같이 나타나는데, 대응은 정반대입니다. 라벨이 늦게 오는 상황일수록 라벨 없이도 구분할 수 있는 흔적(스키마 이력, 결측률, 값 범위, 배포·배치 시각과의 일치)을 먼저 봐야 합니다.",
+      "id": "quiz-mlops-observability-monitoring-2-015",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "드리프트가 감지됐으니 최근 4주 데이터로 재학습하고, 검증 지표가 기준을 넘으면 자동 승격까지 도는 재학습 파이프라인을 지금 돌려줘.",
+          "correct": false,
+          "explanation_md": "라벨이 아직 없어서 **재학습할 정답도, 승격을 판정할 검증 지표도 없습니다**. 게다가 분포 이동이 데이터 파이프라인 사고 때문이라면 망가진 데이터를 그대로 학습해 모델까지 함께 망가뜨립니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "이 정도 분포 이동은 정상 범위이니, 알림이 덜 뜨도록 임계값과 관측 창을 어디까지 조정할지 그 기준과 근거를 정해줘.",
+          "correct": false,
+          "explanation_md": "\"정상 범위이니\"라는 전제가 아직 아무 근거도 갖지 못했습니다. 라벨이 없어 성능 영향을 확인하지 못한 상태에서 알림 기준부터 느슨하게 잡으면, 지금 알림이 가리킨 변화가 무엇이었는지 영영 모른 채 다음 사고를 더 늦게 알게 됩니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "이 분포 이동이 실제 사용자 변화인지 상류 파이프라인 사고인지 가르고 싶어. 두 경우가 각각 어떤 흔적을 남기는지와 확인 순서를 정리해줘.",
+          "correct": true,
+          "explanation_md": "드리프트 알림은 **원인이 아니라 현상**입니다. 세상이 변한 것과 데이터가 망가진 것은 대응이 정반대이므로(전자는 재학습, 후자는 파이프라인 수정) 이 둘을 먼저 가르는 것이 유일하게 의미 있는 다음 행동입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "모델이 낡아 생긴 문제이니 더 큰 모델로 교체하는 계획과 전환 일정, 교체 후 비교할 지표 목록, 그리고 롤백 기준까지 함께 만들어줘.",
+          "correct": false,
+          "explanation_md": "계획은 상세하지만 **원인을 미리 단정**했고 그 단정이 증거와 연결되지 않습니다. 분포 이동은 모델 용량과 무관한 사건이라, 더 큰 모델로 바꿔도 입력이 달라졌다는 사실은 그대로 남습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "입력 드리프트 알림이 떴습니다. 특정 피처의 분포가 지난주 대비 크게 이동했고 예측 분포도 함께 이동했습니다. 다만 **실제 라벨은 2주 뒤에야 도착**해서 지금은 성능이 나빠졌는지 확인할 방법이 없습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "mlops.ops-automation": [
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "mlops.ops-automation",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "[\"lint\", \"unit-test\", \"build-image\", \"smoke-test\", \"deploy\"]"
+          ]
+        },
+        "distractors": [
+          "[\"lint\", \"smoke-test\", \"unit-test\", \"build-image\", \"deploy\"]",
+          "[\"build-image\", \"lint\", \"unit-test\", \"smoke-test\", \"deploy\"]"
+        ],
+        "full_solution": "STAGES = [\"lint\", \"unit-test\", \"build-image\", \"smoke-test\", \"deploy\"]\n\nrun_pipeline(STAGES, fail_fast=True)",
+        "slots": [
+          {
+            "answer": "[\"lint\", \"unit-test\", \"build-image\", \"smoke-test\", \"deploy\"]",
+            "id": "s1"
+          }
+        ]
+      },
+      "bound_section": "ci-cd",
+      "concept_tags": [
+        "mlops.ci-cd",
+        "mlops.deployment-pipeline"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "배포를 마지막에 두는 것만으로는 순서가 정해지지 않습니다. 앞쪽 검증 단계들 사이에도 두 원칙이 걸립니다 — **싸고 빨리 실패하는 것을 앞에**, 그리고 **앞선 단계의 산출물이 있어야 돌릴 수 있는 것을 뒤에**. 린트와 단위 테스트는 초 단위로 끝나고 실패해도 아무것도 만들어지지 않으므로 맨 앞입니다. 첫 번째 오답은 스모크 테스트를 이미지 빌드보다 앞에 두었는데, 스모크 테스트는 **만들어진 이미지를 띄워 확인하는 검사**라 돌릴 대상 자체가 없습니다. 두 번째 오답은 이미지부터 굽고 린트를 돌리므로, 오타 하나 때문에 매번 빌드 시간을 통째로 낭비합니다.",
+      "hint_md": "같은 실패라도 1초 만에 알게 되는 것과 이미지를 다 굽고 나서 알게 되는 것은 비용이 다릅니다.",
+      "id": "quiz-mlops-ops-automation-1-018",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "published",
+      "stem_md": "추론 서비스의 CI/CD 파이프라인 단계를 코드로 선언하려 합니다. `fail_fast=True`라 앞 단계가 실패하면 뒤 단계는 실행되지 않습니다. **세 후보 모두 배포를 마지막에 두었습니다** — 앞쪽 검증 단계들의 순서를 보고 빈칸에 들어갈 블록을 배치해 보세요.",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "mlops.ops-automation",
+      "bound_section": "ab-testing",
+      "concept_tags": [
+        "mlops.ab-testing",
+        "mlops.online-evaluation"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "A/B 결과가 시간에 따라 변하는 것은 **실험이 잘못됐다는 신호일 수도, 세상이 원래 그렇다는 신호일 수도** 있습니다. 새 화면이라 눌러 본 것뿐인 신규성 효과, 표본이 적은 초반의 흔들림, 배정 자체가 한쪽으로 기운 경우, 그 주에 겹친 외부 이벤트가 모두 같은 곡선을 만듭니다. 결론을 내리기 전에 이 후보들을 이미 가진 로그로 갈라내는 것이 다음에 할 일입니다.",
+      "id": "quiz-mlops-ops-automation-3-019",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "B가 초반에 이겼으니 전체 트래픽을 B로 돌리는 배포 스크립트와, 전환 후 확인할 지표 대시보드, 문제가 생겼을 때의 롤백 절차까지 만들어줘.",
+          "correct": false,
+          "explanation_md": "**이미 사라진 격차**를 근거로 삼은 결정입니다. 절차를 아무리 촘촘히 갖춰도 전제가 무너져 있습니다. \"그 초반 우위가 무엇 때문이었나\"라는 질문이 생긴 상황인데 그 질문을 건너뛰고 결론부터 냈습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "격차가 사라졌으니 실험을 종료하고 트래픽을 A로 되돌리는 절차와, 이번 실험 결과를 정리한 보고 문서 초안을 함께 써줘.",
+          "correct": false,
+          "explanation_md": "결론은 반대지만 형태는 첫 번째 오답과 같습니다 — **원인을 모른 채 종료**합니다. B가 신규성 효과 없이도 A와 동등하다면 비용이나 지연 같은 다른 근거로 채택할 여지가 있는데, 그 정보가 여기서 사라집니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "전환율로는 결론이 나지 않으니, 클릭률·체류시간 중 두 그룹이 유의미하게 갈리는 지표를 찾아 그 지표로 결론을 낼 근거를 정리해줘.",
+          "correct": false,
+          "explanation_md": "정리를 요청하는 형태이지만 결과가 마음에 들지 않을 때 **사후에 지표를 갈아타는** 요청입니다. 여러 지표를 훑어 갈리는 것을 골라내면 우연히 좋아 보이는 지표를 찾게 되고, 애초에 전환율로 합의했던 실험의 결론을 신뢰할 수 없게 만듭니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "초반에만 격차가 벌어지는 현상의 원인을 신규성 효과·조기 판정·배정 불균형·외부 요인으로 나누고, 지금 가진 로그로 어떻게 가를지 정리해줘.",
+          "correct": true,
+          "explanation_md": "\"초반에만 좋았다\"는 패턴은 여러 원인이 만들 수 있고 각각 결론이 다릅니다. 후보를 나눈 뒤 이미 쌓인 배정 로그·일자별 지표로 구분하는 절차를 세우면, 새 실험을 돌리기 전에 판단 근거를 확보할 수 있습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "신모델 B를 A/B 테스트로 내보냈습니다. **첫 이틀은 B의 전환율이 뚜렷이 높았는데, 일주일이 지나자 A와의 격차가 거의 사라졌습니다.** 트래픽 배정 비율은 처음부터 50:50으로 유지했습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    }
+  ],
+  "mlops.serving-problem": [
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "mlops.serving-problem",
+      "bound_section": "batch-vs-realtime",
+      "concept_tags": [
+        "mlops.serving-modes",
+        "mlops.batch-vs-realtime"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "서빙 방식은 기술 취향이 아니라 **결과가 언제 필요한가**로 갈립니다. 예측 대상과 시점을 미리 열거할 수 있으면 미리 계산해 두는 편이 언제나 싸고, 열거할 수 없으면 그 순간 계산하는 수밖에 없습니다. 이 질문에 먼저 답해야 지연·처리량·비용이라는 서빙의 세 지표를 어디에 맞출지가 정해집니다.",
+      "id": "quiz-mlops-serving-problem-2-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "모델의 크기입니다 — 파라미터가 큰 모델은 한 번에 묶어 처리하는 배치가 자원 효율이 좋고, 가벼운 모델은 실시간으로 띄우는 편이 맞습니다.",
+          "correct": false,
+          "explanation_md": "무거운 추천 모델도 실시간으로 서빙하고, 아주 가벼운 규칙 모델도 야간 배치로 돌립니다. 모델 크기는 인스턴스 사양·양자화 여부·배치 크기 같은 **구현 선택**을 좌우할 뿐 서빙 형태를 정하지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "데이터의 형태입니다 — 정형 테이블 데이터는 배치 잡으로 훑는 것이 자연스럽고, 텍스트·이미지 같은 비정형 입력은 실시간 추론으로 다루는 것이 관례입니다.",
+          "correct": false,
+          "explanation_md": "테이블 데이터로 실시간 사기 탐지를 하고, 이미지로 야간 배치 분류를 합니다. 두 사례가 이 기준을 정면으로 뒤집습니다. 데이터 형태가 정하는 것은 전처리와 모델 구조입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "팀이 다룰 수 있는 인프라입니다 — 컨테이너 오케스트레이션 경험이 있으면 실시간 API로 가고, 없으면 스케줄러로 도는 배치가 현실적인 선택입니다.",
+          "correct": false,
+          "explanation_md": "팀 역량은 **어떻게 운영할 수 있는가**의 제약이지 **무엇이 필요한가**의 기준이 아닙니다. 이걸 기준으로 삼으면 요구사항이 실시간인데도 배치로 타협하고, 그 타협이 왜 생겼는지는 아무 데도 기록되지 않습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "예측이 필요해지는 시점입니다 — 예측할 대상과 시점을 미리 알 수 있으면 배치로 채워 두고, 요청이 와야 비로소 알 수 있으면 실시간입니다.",
+          "correct": true,
+          "explanation_md": "전체 사용자에게 매일 아침 보여 줄 추천은 밤새 계산해 둘 수 있으니 배치이고, 방금 들어온 결제 건의 사기 여부는 그 순간에만 존재하는 입력이라 실시간입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "같은 모델을 밤마다 한 번 돌려 결과를 테이블에 채워 두는 **배치 서빙**으로 낼지, 요청이 올 때마다 계산하는 **실시간 서빙**으로 낼지 정해야 합니다. 두 방식을 가르는 가장 근본적인 판단 기준은 무엇일까요?",
+      "usage": [
+        "diagnostic"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "mlops.serving-problem",
+      "bound_section": "latency-throughput-cost",
+      "concept_tags": [
+        "mlops.latency-throughput-cost",
+        "mlops.tail-latency"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "평균과 꼬리(p99)가 다르게 움직인다는 것은 **모든 요청이 느려진 게 아니라 특정 요청만 느려졌다**는 신호입니다. 이때 필요한 요청은 개선도 롤백도 아닌 **분류**입니다 — 원인 후보를 나열하고 각 후보가 남기는 흔적을 정해 두면, 추가 실험 없이 이미 쌓인 지표·로그만으로 후보를 지워 나갈 수 있습니다.",
+      "id": "quiz-mlops-serving-problem-3-002",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "추론 코드 전반을 프로파일링해서 느린 함수를 찾고, 벡터 연산 최적화·배치 크기 상향·결과 캐시 도입까지 한 번에 적용한 개선 패치를 만들어줘.",
+          "correct": false,
+          "explanation_md": "평균이 그대로라는 사실이 **대부분의 요청은 이미 빠르다**고 말하고 있습니다. 전반 최적화는 이미 빠른 경로를 다듬는 데 시간을 쓰고, 일부 요청에서만 벌어지는 원인은 그대로 남깁니다. 게다가 세 가지를 한 번에 적용하면 무엇이 들었는지도 알 수 없게 됩니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "평균은 그대로인데 p99만 뛰는 원인을 요청 크기 분포·배치 대기·콜드 스타트·스레드 경합·다운스트림 호출로 나누고, 각각을 어떤 지표로 구분할지 순서를 정리해줘.",
+          "correct": true,
+          "explanation_md": "꼬리 지연은 **일부 요청에만 생기는 사건**이라 원인 후보를 먼저 갈라야 합니다. 후보마다 남는 흔적이 다르므로(요청 크기 히스토그램, 큐 대기 시간, 인스턴스 기동 시각, 외부 호출 지연) 확인 순서를 잡으면 이미 쌓인 관측만으로 범위를 좁힐 수 있습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "게이트웨이 타임아웃을 2초로 올리고 p99 알림 임계값도 함께 조정한 뒤, 실패 시 재시도 정책까지 넣어서 알림이 뜨지 않는 설정 세트를 만들어줘.",
+          "correct": false,
+          "explanation_md": "알림이 사라질 뿐 느린 요청은 그대로입니다. 오히려 재시도를 얹으면 이미 느린 경로에 부하가 겹쳐 상황이 나빠집니다. 임계값 조정은 원인을 파악하고 목표를 다시 합의하는 단계의 일입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "새 모델이 무거워서 생긴 문제이니, 모델 경량화로 p99를 낮추려면 어떤 항목을 확인해야 하는지와 적용 순서, 그리고 효과가 없을 때 되돌릴 기준까지 정리해줘.",
+          "correct": false,
+          "explanation_md": "요청의 형태는 정답과 같지만 **원인을 이미 단정한 채 그 아래에서만 범위를 좁혔습니다**. 모델이 무거워졌다면 평균 지연도 함께 올랐어야 하는데 평균은 92ms 그대로입니다. 전제가 증거와 어긋나 있으면 그 아래 정리한 항목이 아무리 촘촘해도 엉뚱한 곳만 훑습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "published",
+      "stem_md": "새 버전을 배포한 뒤 지표를 보니 **평균 지연은 92ms로 거의 그대로**인데 **p99 지연만 180ms에서 1.4초로** 뛰었습니다. 에러율과 처리량은 배포 전과 같습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "diagnostic"
       ]
     }
   ]

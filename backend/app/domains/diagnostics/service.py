@@ -1,7 +1,9 @@
-"""F-DIAG-001 진단 서비스 — 세션 생성·일괄 제출(결정론 채점)·결과·claim·퍼널 이벤트.
+"""F-DIAG-001·F-DIAG-002 진단 서비스 — 세션 생성·일괄 제출(결정론 채점)·결과·claim·퍼널 이벤트.
 
-계약: api-spec §8 · db-schema 0010 · shared-types 진단 타입.
+계약: api-spec §8·§8.7 · db-schema 0010·0023 · shared-types 진단 타입.
 접근 규칙: 소유 user 또는 X-Diagnostic-Token 해시 일치 — 불일치는 404 은닉.
+출제는 과목 풀에서 모드별 랜덤(§8.7.2), 결과는 규칙 기반(LLM 0), 오답 해설·로드맵은
+비귀속 세션에서 서버가 지운다(§8.7.4).
 """
 
 from __future__ import annotations
@@ -9,19 +11,22 @@ from __future__ import annotations
 import json
 import logging
 import os
+import random
 import tempfile
+from collections import defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.security import new_diagnostic_token, verify_diagnostic_token
 from app.domains.curriculum.models import Course, Lesson, Track
 from app.domains.diagnostics import scoring
+from app.domains.diagnostics import subjects as subject_registry
 from app.domains.diagnostics.models import (
     DiagnosticItem,
     DiagnosticResponse,
@@ -35,9 +40,8 @@ from app.shared.errors import ApiError
 
 logger = logging.getLogger(__name__)
 
-# 뱅크 레지스트리 — diagnostic_items에 bank 컬럼이 없어(계약 DDL) MVP 단일 뱅크는
-# "usage에 diagnostic 포함 + published 문항 전체"로 정의한다(_workspace/backend/notes.md 참조).
-KNOWN_BANKS = {"diag-core-v1"}
+# [F-DIAG-002] 뱅크 개념은 과목(subject) 풀로 대체됐다 — api-spec §8.7.1·subjects.py.
+# bank_slug 컬럼에는 scope를 그대로 적어 과거 데이터와 형태를 맞춘다.
 
 
 def _not_found() -> ApiError:
@@ -55,40 +59,137 @@ def _servable_statuses() -> tuple[str, ...]:
     return ("published",)
 
 
+# ---------- 출제 풀·표집 (F-DIAG-002 §8.7.2) ----------
+
+async def _pool_rows(db: AsyncSession) -> list[tuple[str, str, str | None, list[str]]]:
+    """출제 후보의 최소 컬럼만 — (id, subject, binds_lesson, concept_tags).
+
+    표집은 그룹만 알면 되므로 stem·options까지 끌어오지 않는다(풀이 900건대다).
+    `usage`는 거르지 않는다 — 레슨 점검 문항과 진단 뱅크가 하나의 풀이다(§8.7.2).
+    """
+    rows = (
+        await db.execute(
+            select(
+                DiagnosticItem.id,
+                DiagnosticItem.subject,
+                DiagnosticItem.binds_lesson,
+                DiagnosticItem.concept_tags,
+            ).where(
+                DiagnosticItem.status.in_(_servable_statuses()),
+                DiagnosticItem.subject.in_(subject_registry.SUBJECT_KEYS),
+                DiagnosticItem.answer_format.in_(subject_registry.CHOICE_FORMATS),
+            )
+        )
+    ).all()
+    return [(str(r[0]), r[1], r[2], r[3] or []) for r in rows]
+
+
+def _allocate(length: int, sizes: dict[str, int]) -> dict[str, int]:
+    """전체 진단의 과목별 몫 — 균등 분할 후 나머지는 풀이 큰 과목부터(§8.7.2).
+
+    몫이 실제 풀보다 크면 그 부족분을 여유 있는 과목에 되돌려, 총 문항 수를 지킨다.
+    """
+    subs = [k for k in subject_registry.SUBJECT_KEYS if sizes.get(k, 0) > 0]
+    if not subs:
+        return {}
+    base, rem = divmod(length, len(subs))
+    quota = {k: base for k in subs}
+    for k in sorted(subs, key=lambda k: -sizes[k])[:rem]:
+        quota[k] += 1
+
+    deficit = 0
+    for k in subs:
+        if quota[k] > sizes[k]:
+            deficit += quota[k] - sizes[k]
+            quota[k] = sizes[k]
+    while deficit > 0:
+        room = [k for k in subs if quota[k] < sizes[k]]
+        if not room:
+            break  # 풀 총합이 length에 못 미친다 — 있는 만큼만 출제
+        for k in sorted(room, key=lambda k: -(sizes[k] - quota[k])):
+            quota[k] += 1
+            deficit -= 1
+            if deficit == 0:
+                break
+    return {k: v for k, v in quota.items() if v > 0}
+
+
+def _sample_stratified(
+    rows: list[tuple[str, str, str | None, list[str]]], n: int
+) -> list[str]:
+    """장(레슨) 층화 라운드로빈 — 한 장에서 몰려 나오지 않게 골고루 뽑는다(§8.7.2)."""
+    groups: dict[str, list[str]] = defaultdict(list)
+    for item_id, subject, binds, tags in rows:
+        key = binds or (tags[0] if tags else subject)
+        groups[key].append(item_id)
+
+    buckets = list(groups.values())
+    random.shuffle(buckets)
+    for bucket in buckets:
+        random.shuffle(bucket)
+
+    picked: list[str] = []
+    while len(picked) < n and buckets:
+        for bucket in list(buckets):
+            if not bucket:
+                buckets.remove(bucket)
+                continue
+            picked.append(bucket.pop())
+            if len(picked) == n:
+                break
+    return picked
+
+
+async def _items_by_ids(db: AsyncSession, item_ids: list[str]) -> list[DiagnosticItem]:
+    return list(
+        (
+            await db.scalars(
+                select(DiagnosticItem).where(
+                    DiagnosticItem.id.in_([UUID(i) for i in item_ids])
+                )
+            )
+        ).all()
+    )
+
+
 # ---------- 세션 시작 ----------
 
 async def start_session(
-    db: AsyncSession, user: User | None, bank: str
+    db: AsyncSession, user: User | None, scope: str, length: int
 ) -> dict[str, Any]:
-    if bank not in KNOWN_BANKS:
-        raise ApiError(404, "BANK_NOT_FOUND", f"진단 뱅크가 없습니다: {bank}")
-
-    if user is not None:
-        blocked = await db.scalar(
-            select(DiagnosticSession.id).where(
-                DiagnosticSession.user_id == user.id,
-                (DiagnosticSession.status == "completed")
-                | (DiagnosticSession.claimed_at.is_not(None)),
-            )
+    """모드별 랜덤 출제 세션 생성. 무료 1회 제한은 폐지됐다(§8.7.2 — 전환 지렛대는 §8.7.4 열람 게이트)."""
+    if length not in subject_registry.ALLOWED_LENGTHS:
+        raise ApiError(
+            422,
+            "DIAG_LENGTH_INVALID",
+            f"문항 수는 {' 또는 '.join(map(str, subject_registry.ALLOWED_LENGTHS))}개만 가능합니다",
         )
-        if blocked is not None:
+    if scope != subject_registry.FULL_SCOPE:
+        entry = subject_registry.BY_KEY.get(scope)
+        if entry is None or not entry.detail_enabled:
             raise ApiError(
-                403, "DIAG_LIMIT_REACHED", "무료 진단은 1회입니다 (재진단은 Pro 예정)"
+                422, "DIAG_SCOPE_INVALID", f"상세 진단을 제공하지 않는 과목입니다: {scope}"
             )
 
-    servable = _servable_statuses()
-    items = (
-        await db.scalars(
-            select(DiagnosticItem)
-            .where(
-                DiagnosticItem.status.in_(servable),
-                DiagnosticItem.usage.contains(["diagnostic"]),
-            )
-            .order_by(DiagnosticItem.item_key)
-        )
-    ).all()
-    if not items:
-        raise ApiError(404, "BANK_NOT_FOUND", f"진단 뱅크에 발행된 문항이 없습니다: {bank}")
+    pool = await _pool_rows(db)
+    by_subject: dict[str, list[tuple[str, str, str | None, list[str]]]] = defaultdict(list)
+    for row in pool:
+        by_subject[row[1]].append(row)
+
+    if scope == subject_registry.FULL_SCOPE:
+        quotas = _allocate(length, {k: len(v) for k, v in by_subject.items()})
+    else:
+        quotas = {scope: min(length, len(by_subject.get(scope, [])))}
+
+    item_ids: list[str] = []
+    for subject, quota in quotas.items():
+        item_ids.extend(_sample_stratified(by_subject[subject], quota))
+    if not item_ids:
+        raise ApiError(404, "DIAG_POOL_EMPTY", "출제할 수 있는 문항이 없습니다")
+    random.shuffle(item_ids)  # 과목이 뭉쳐 나오지 않게 최종 순서도 섞는다
+
+    ordered = {str(i.id): i for i in await _items_by_ids(db, item_ids)}
+    items = [ordered[i] for i in item_ids if i in ordered]
 
     anon_token = anon_hash = None
     if user is None:
@@ -97,7 +198,9 @@ async def start_session(
     session = DiagnosticSession(
         user_id=user.id if user else None,
         anon_token_hash=anon_hash,
-        bank_slug=bank,
+        bank_slug=scope,
+        scope=scope,
+        item_count=len(items),
         item_ids=[str(i.id) for i in items],
         status="active",
     )
@@ -107,6 +210,9 @@ async def start_session(
     return {
         "session_id": str(session.id),
         "anon_token": anon_token,  # 비로그인만 1회 발급 — 재조회 불가
+        "scope": scope,
+        "scope_label": subject_registry.scope_label(scope),
+        "item_count": len(items),
         "items": [
             {
                 "id": str(i.id),
@@ -232,6 +338,8 @@ async def submit_answers(
                 "id": str(i.id),
                 "item_key": i.item_key,
                 "item_type": i.item_type,
+                "subject": i.subject,
+                "binds_lesson": i.binds_lesson,
                 "stem_md": i.stem_md,
                 "options": i.options,
                 "explanation_md": i.explanation_md,
@@ -243,34 +351,34 @@ async def submit_answers(
         answer_map,
     )
 
-    # 추천 매핑 — review[].recommended_lesson + recommended_start(오답 중 커리큘럼 최선두)
+    # 추천 매핑 — review[].recommended_lesson + 로드맵(오답 묶음) + recommended_start
     ordered = await _curriculum_order(db)
     by_key = {e["lesson_id"]: e for e in ordered}
     order_index = {e["lesson_id"]: idx for idx, e in enumerate(ordered)}
 
-    wrong_candidates: list[dict[str, Any]] = []
     for entry, item in zip(core["review"], items):
         resolved = _resolve_lesson(item, ordered, by_key)
         entry["recommended_lesson"] = (
             {"lesson_id": resolved["lesson_id"], "title": resolved["title"]} if resolved else None
         )
-        if not entry["correct"] and resolved is not None:
-            wrong_candidates.append(resolved)
 
-    recommended_start = None
-    if wrong_candidates:
-        first = min(wrong_candidates, key=lambda e: order_index[e["lesson_id"]])
-        recommended_start = {
-            "lesson_id": first["lesson_id"],
-            "title": first["title"],
-            "track": first["track"],
-            "level": first["level"],
-        }
+    groups = core.pop("groups")
+    _label_groups(groups, by_key)
+    strengths, weaknesses = scoring.split_groups(groups)
+    roadmap = _build_roadmap(core["review"], items, ordered, by_key, order_index)
+    recommended_start = _start_from_roadmap(roadmap, by_key)
 
     now = datetime.now(UTC)
+    scope = session.scope or subject_registry.FULL_SCOPE
     result = {
         **core,
+        "strengths": strengths,
+        "weaknesses": weaknesses,
+        "roadmap": roadmap,
         "recommended_start": recommended_start,
+        "scope": scope,
+        "scope_label": subject_registry.scope_label(scope),
+        "item_count": len(items),
         "claimed": session.user_id is not None,
         "completed_at": now.isoformat().replace("+00:00", "Z"),
     }
@@ -286,9 +394,152 @@ async def submit_answers(
         )
     session.status = "completed"
     session.completed_at = now
-    session.result = result
+    session.result = result  # 저장은 항상 전문 — 잠금은 내보낼 때만 건다
     await db.commit()
-    return result
+    return _apply_lock(result, session.user_id is not None)
+
+
+# ---------- 로드맵·강약점 (규칙 기반 — LLM 0, api-spec §8.7.3) ----------
+
+def _label_groups(groups: list[dict[str, Any]], by_key: dict[str, dict[str, Any]]) -> None:
+    """묶음 라벨 — 레슨이면 그 제목, 아니면 과목명(레슨 미저작 과목)."""
+    for g in groups:
+        lesson = by_key.get(g["key"])
+        g["label"] = lesson["title"] if lesson else subject_registry.label_for(g["subject"])
+        g.pop("gap_tags", None)  # 강·약점 카드에는 태그를 싣지 않는다(로드맵이 그 자리)
+
+
+def _build_roadmap(
+    review: list[dict[str, Any]],
+    items: list[DiagnosticItem],
+    ordered: list[dict[str, Any]],
+    by_key: dict[str, dict[str, Any]],
+    order_index: dict[str, int],
+) -> list[dict[str, Any]]:
+    """오답을 학습 단위로 묶어 순서를 매긴다.
+
+    묶음 기준은 추천 레슨(§8.4 규칙 그대로)이고, 매칭되는 학습 가능 레슨이 없는 오답
+    (dl·llm·mlops)은 과목 단위 한 덩어리로 둔다 — 프론트가 /curriculum 폴백을 건다.
+    정렬은 오답 수 내림차순 → 커리큘럼 순서 오름차순, 최대 5단계.
+    """
+    buckets: dict[str, dict[str, Any]] = {}
+    for entry, item in zip(review, items):
+        if entry["correct"]:
+            continue
+        lesson = entry.get("recommended_lesson")
+        key = lesson["lesson_id"] if lesson else (item.subject or "etc")
+        bucket = buckets.setdefault(
+            key,
+            {
+                "lesson_id": lesson["lesson_id"] if lesson else None,
+                "title": lesson["title"] if lesson else subject_registry.label_for(item.subject or ""),
+                "subject": item.subject,
+                "wrong_count": 0,
+                "gap_tags": [],
+            },
+        )
+        bucket["wrong_count"] += 1
+        tag = entry.get("gap_tag")
+        if tag and tag not in bucket["gap_tags"]:
+            bucket["gap_tags"].append(tag)
+
+    def rank(b: dict[str, Any]) -> tuple[int, int]:
+        lid = b["lesson_id"]
+        # 레슨이 없는 덩어리는 학습 경로가 없으니 뒤로 민다.
+        return (-b["wrong_count"], order_index.get(lid, len(ordered) + 1) if lid else 10**6)
+
+    roadmap: list[dict[str, Any]] = []
+    for step, b in enumerate(sorted(buckets.values(), key=rank)[:5], start=1):
+        meta = by_key.get(b["lesson_id"] or "")
+        tags = b["gap_tags"][:3]
+        reason = f"오답 {b['wrong_count']}개가 이 장의 개념에서 나왔습니다"
+        if tags:
+            reason += " — " + ", ".join(tags)
+        if b["lesson_id"] is None:
+            reason = (
+                f"오답 {b['wrong_count']}개가 이 과목에서 나왔습니다"
+                + (" — " + ", ".join(tags) if tags else "")
+                + " (학습 콘텐츠 준비 중)"
+            )
+        roadmap.append(
+            {
+                "step": step,
+                "lesson_id": b["lesson_id"],
+                "title": b["title"],
+                "track": meta["track"] if meta else None,
+                "subject": b["subject"],
+                "level": meta["level"] if meta else None,
+                "wrong_count": b["wrong_count"],
+                "gap_tags": tags,
+                "reason": reason,
+            }
+        )
+    return roadmap
+
+
+def _start_from_roadmap(
+    roadmap: list[dict[str, Any]], by_key: dict[str, dict[str, Any]]
+) -> dict[str, Any] | None:
+    """추천 시작점 = 로드맵에서 실제로 학습할 수 있는 첫 단계(§8.7.3-4)."""
+    for step in roadmap:
+        meta = by_key.get(step["lesson_id"] or "")
+        if meta:
+            return {
+                "lesson_id": meta["lesson_id"],
+                "title": meta["title"],
+                "track": meta["track"],
+                "level": meta["level"],
+            }
+    return None
+
+
+# ---------- 열람 게이트 (§8.7.4 — 서버 리댁션) ----------
+
+def _apply_lock(result: dict[str, Any], claimed: bool) -> dict[str, Any]:
+    """비귀속 세션이면 오답 해설·로드맵을 **지우고** 가려진 개수만 알려 준다.
+
+    프론트 블러만으로는 devtools에서 그대로 읽힌다 — 게이트는 서버가 건다.
+    맞힌 문항의 해설은 잠금 대상이 아니다(무료로 가져갈 값).
+    """
+    if claimed:
+        return {
+            **result,
+            "claimed": True,
+            "locked": False,
+            "locked_fields": [],
+            "locked_counts": {"explanations": 0, "roadmap_steps": 0},
+        }
+
+    review = []
+    hidden = 0
+    for entry in result.get("review", []):
+        if entry.get("correct"):
+            review.append(entry)
+            continue
+        hidden += 1
+        chosen = dict(entry.get("chosen_option") or {})
+        chosen.pop("explanation_md", None)
+        masked = {k: v for k, v in entry.items() if k not in ("correct_option", "explanation_md")}
+        masked["chosen_option"] = chosen
+        review.append(masked)
+
+    return {
+        **result,
+        "review": review,
+        "roadmap": [],
+        "recommended_start": None,
+        "claimed": False,
+        "locked": True,
+        "locked_fields": [
+            "review.wrong.explanation",
+            "review.wrong.correct_option",
+            "roadmap",
+        ],
+        "locked_counts": {
+            "explanations": hidden,
+            "roadmap_steps": len(result.get("roadmap") or []),
+        },
+    }
 
 
 # ---------- 결과 조회 ----------
@@ -300,7 +551,7 @@ async def get_result(
     if session.status != "completed" or session.result is None:
         raise ApiError(409, "SESSION_NOT_COMPLETED", "아직 완료되지 않은 세션입니다")
     # claimed는 세션 현재 상태 기준(저장 시점 값 아님 — claim 후 정합)
-    return {**session.result, "claimed": session.user_id is not None}
+    return _apply_lock(session.result, session.user_id is not None)
 
 
 # ---------- claim (가입 귀속) ----------
@@ -308,15 +559,19 @@ async def get_result(
 async def claim_session(
     db: AsyncSession, sid: UUID, user: User, anon_token: str
 ) -> dict[str, Any]:
+    """익명 세션을 계정에 귀속 — 이 시점에 §8.7.4 잠금이 풀린다.
+
+    계정당 1세션 제한은 폐지됐다(§8.7.2) — 이력이 쌓이는 것이 정상 동작이다.
+    """
     session = await db.get(DiagnosticSession, sid)
     if session is None:
         raise _not_found()
 
-    existing = await db.scalar(
-        select(DiagnosticSession.id).where(DiagnosticSession.user_id == user.id)
-    )
-    if existing is not None:
-        raise ApiError(409, "DIAG_ALREADY_CLAIMED", "이미 진단 세션을 보유하고 있습니다")
+    if session.user_id is not None:
+        # 이미 귀속된 세션 — 본인 것이면 그대로 돌려주고(재시도 멱등), 남의 것이면 은닉.
+        if session.user_id == user.id and session.result is not None:
+            return _apply_lock(session.result, True)
+        raise _not_found()
 
     if not session.anon_token_hash or not verify_diagnostic_token(
         anon_token, session.anon_token_hash
@@ -330,7 +585,90 @@ async def claim_session(
     session.claimed_at = datetime.now(UTC)
     session.anon_token_hash = None  # 익명 토큰 무효화
     await db.commit()
-    return {**session.result, "claimed": True}
+    return _apply_lock(session.result, True)
+
+
+# ---------- 과목 가용성 · 계정 이력 (§8.7.5) ----------
+
+async def subject_availability(db: AsyncSession) -> dict[str, Any]:
+    """인트로 화면이 카드·길이 버튼을 켤지 끌지 판단할 근거."""
+    rows = (
+        await db.execute(
+            select(DiagnosticItem.subject, func.count())
+            .where(
+                DiagnosticItem.status.in_(_servable_statuses()),
+                DiagnosticItem.subject.in_(subject_registry.SUBJECT_KEYS),
+                DiagnosticItem.answer_format.in_(subject_registry.CHOICE_FORMATS),
+            )
+            .group_by(DiagnosticItem.subject)
+        )
+    ).all()
+    counts = {subject: n for subject, n in rows}
+
+    def lengths(available: int) -> list[int]:
+        return [n for n in subject_registry.ALLOWED_LENGTHS if available >= n]
+
+    return {
+        "subjects": [
+            {
+                "subject": s.key,
+                "label": s.label,
+                "detail_enabled": s.detail_enabled,
+                "available": counts.get(s.key, 0),
+                "lengths": lengths(counts.get(s.key, 0)) if s.detail_enabled else [],
+            }
+            for s in subject_registry.SUBJECTS
+        ],
+        "full": {
+            "available": sum(counts.values()),
+            "lengths": lengths(sum(counts.values())),
+        },
+    }
+
+
+async def list_user_diagnoses(db: AsyncSession, user: User) -> dict[str, Any]:
+    """GET /me/diagnoses — 완료 세션 최신순. 결과 전문 대신 요약만 싣는다."""
+    sessions = (
+        await db.scalars(
+            select(DiagnosticSession)
+            .where(
+                DiagnosticSession.user_id == user.id,
+                DiagnosticSession.status == "completed",
+            )
+            .order_by(DiagnosticSession.completed_at.desc())
+        )
+    ).all()
+
+    items = []
+    for s in sessions:
+        result = s.result or {}
+        scored = [x for x in (result.get("subjects") or []) if x.get("total")]
+        weakest = min(scored, key=lambda x: x["pct"]) if scored else None
+        scope = s.scope or subject_registry.FULL_SCOPE
+        items.append(
+            {
+                "session_id": str(s.id),
+                "scope": scope,
+                "scope_label": subject_registry.scope_label(scope),
+                "item_count": s.item_count or len(s.item_ids or []),
+                "readiness_pct": result.get("readiness_pct", 0),
+                "weakest_subject": (
+                    {
+                        "subject": weakest["subject"],
+                        "label": weakest["label"],
+                        "pct": weakest["pct"],
+                    }
+                    if weakest
+                    else None
+                ),
+                "completed_at": (
+                    s.completed_at.isoformat().replace("+00:00", "Z")
+                    if s.completed_at
+                    else None
+                ),
+            }
+        )
+    return {"items": items, "total": len(items)}
 
 
 # ---------- 관리 콘솔: 문항 검수·발행 (F-CONTENT-001 슬라이스 — api-spec §8.6) ----------

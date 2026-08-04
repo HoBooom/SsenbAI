@@ -47,8 +47,17 @@ AssessmentUsage = Literal["diagnostic", "lesson_quiz"]
 
 # ---- 세션 시작 ----
 
+DiagnosisScope = str  # "full" | 과목 key — 유효성은 service가 레지스트리로 판정(§8.7.2)
+
+SubjectKey = Literal["math", "ml", "dl", "llm", "mlops"]
+
+
 class StartSessionIn(BaseModel):
-    bank: str = "diag-core-v1"
+    """F-DIAG-002 — 모드 선택. `bank`은 구 계약 하위호환으로 받되 쓰지 않는다."""
+
+    scope: str = "full"
+    length: int = 15
+    bank: str | None = None
 
 
 class StimulusOut(BaseModel):
@@ -85,7 +94,30 @@ class DiagnosisItemOut(BaseModel):
 class DiagnosisSessionOut(BaseModel):
     session_id: str
     anon_token: str | None  # 비로그인만 1회 발급 — 로그인 세션은 null
+    scope: str
+    scope_label: str
+    item_count: int  # 실제 출제 수(풀 부족 시 요청 length보다 작을 수 있다)
     items: list[DiagnosisItemOut]
+
+
+# ---- 과목 가용성 (GET /diagnostics/subjects — §8.7.5) ----
+
+class SubjectInfoOut(BaseModel):
+    subject: SubjectKey
+    label: str
+    detail_enabled: bool  # = MVP 학습 가능 교과목
+    available: int
+    lengths: list[int]  # 풀이 감당하는 길이만 — 그 외 버튼은 프론트에서 비활성
+
+
+class FullScopeInfoOut(BaseModel):
+    available: int
+    lengths: list[int]
+
+
+class DiagnosisSubjectsOut(BaseModel):
+    subjects: list[SubjectInfoOut]
+    full: FullScopeInfoOut
 
 
 # ---- 제출 ----
@@ -110,9 +142,18 @@ class DiagnosisAreaScore(BaseModel):
 
 
 class ChosenOptionOut(BaseModel):
+    """고른 보기. 잠금 세션의 오답 문항은 explanation_md가 **없다**(§8.7.4 리댁션)."""
+
     id: str
     body_md: str
-    explanation_md: str  # 오답이면 "왜 아닌지"
+    explanation_md: str | None = None  # 오답이면 "왜 아닌지"
+
+    @model_serializer
+    def _ser(self) -> dict:
+        doc: dict = {"id": self.id, "body_md": self.body_md}
+        if self.explanation_md is not None:
+            doc["explanation_md"] = self.explanation_md
+        return doc
 
 
 class LessonRefOut(BaseModel):
@@ -126,10 +167,31 @@ class DiagnosisReviewItem(BaseModel):
     stem_md: str
     correct: bool
     chosen_option: ChosenOptionOut
-    correct_option: RedactedOption
-    explanation_md: str  # 종합 해설
+    # 잠금(비귀속) 세션의 오답 문항은 서버가 지운다 — 필드 자체가 빠진다(§8.7.4).
+    correct_option: RedactedOption | None = None
+    explanation_md: str | None = None  # 종합 해설
     gap_tag: str | None  # 오답 문항의 concept_tags[0], 정답이면 null
     recommended_lesson: LessonRefOut | None
+
+    @model_serializer
+    def _ser(self) -> dict:
+        doc: dict = {
+            "item_id": self.item_id,
+            "item_type": self.item_type,
+            "stem_md": self.stem_md,
+            "correct": self.correct,
+            "chosen_option": self.chosen_option.model_dump(),
+            "gap_tag": self.gap_tag,
+            "recommended_lesson": (
+                self.recommended_lesson.model_dump() if self.recommended_lesson else None
+            ),
+        }
+        # 잠긴 필드는 null이 아니라 **부재**로 나간다 — 프론트가 모자이크 분기의 근거로 쓴다.
+        if self.correct_option is not None:
+            doc["correct_option"] = self.correct_option.model_dump()
+        if self.explanation_md is not None:
+            doc["explanation_md"] = self.explanation_md
+        return doc
 
 
 class RecommendedStartOut(BaseModel):
@@ -139,6 +201,44 @@ class RecommendedStartOut(BaseModel):
     level: str
 
 
+# ---- F-DIAG-002 결과 확장 (api-spec §8.7.3) ----
+
+class DiagnosisSubjectScoreOut(BaseModel):
+    subject: SubjectKey
+    label: str
+    correct: int
+    total: int
+    pct: int
+
+
+class DiagnosisGroupScoreOut(BaseModel):
+    """장(레슨) 단위 강·약점 묶음. 레슨이 없는 과목은 과목 자체가 한 묶음이다."""
+
+    key: str
+    label: str
+    subject: SubjectKey
+    correct: int
+    total: int
+    pct: int
+
+
+class DiagnosisRoadmapStepOut(BaseModel):
+    step: int
+    lesson_id: str | None  # null = 학습 콘텐츠 미저작(프론트 /curriculum 폴백)
+    title: str
+    track: str | None
+    subject: SubjectKey
+    level: str | None
+    wrong_count: int
+    gap_tags: list[str]
+    reason: str
+
+
+class LockedCountsOut(BaseModel):
+    explanations: int
+    roadmap_steps: int
+
+
 class DiagnosisResultOut(BaseModel):
     readiness_pct: int
     areas: list[DiagnosisAreaScore]  # 항상 6원소 고정
@@ -146,6 +246,40 @@ class DiagnosisResultOut(BaseModel):
     recommended_start: RecommendedStartOut | None
     claimed: bool
     completed_at: str
+    # ---- F-DIAG-002 확장 ----
+    scope: str
+    scope_label: str
+    item_count: int
+    subjects: list[DiagnosisSubjectScoreOut]
+    strengths: list[DiagnosisGroupScoreOut]
+    weaknesses: list[DiagnosisGroupScoreOut]
+    roadmap: list[DiagnosisRoadmapStepOut]  # 잠금 시 []
+    locked: bool
+    locked_fields: list[str]
+    locked_counts: LockedCountsOut
+
+
+# ---- 계정별 진단 이력 (GET /me/diagnoses — §8.7.5) ----
+
+class WeakestSubjectOut(BaseModel):
+    subject: SubjectKey
+    label: str
+    pct: int
+
+
+class DiagnosisHistoryItemOut(BaseModel):
+    session_id: str
+    scope: str
+    scope_label: str
+    item_count: int
+    readiness_pct: int
+    weakest_subject: WeakestSubjectOut | None
+    completed_at: str | None
+
+
+class DiagnosisHistoryOut(BaseModel):
+    items: list[DiagnosisHistoryItemOut]
+    total: int
 
 
 # ---- claim ----

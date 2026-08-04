@@ -4,10 +4,10 @@
   "_warning": "AUTO-GENERATED — gen-views.py로 재생성. 직접 편집 금지. 소스: phase-*.json",
   "discipline": "frontend",
   "summary": {
-    "not_started": 13,
+    "not_started": 12,
     "in_progress": 0,
     "blocked": 0,
-    "passing": 11,
+    "passing": 12,
     "total": 24
   },
   "tasks": [
@@ -177,24 +177,33 @@
     },
     {
       "feature_id": "F-DIAG-001",
-      "title": "실력 진단 퍼널 — 문항 뱅크·진단 세션·결과 페이지 (MVP Beta 핵심)",
+      "title": "실력 진단 퍼널 — 과목 풀 랜덤 출제·규칙기반 결과·로그인 열람 게이트",
       "priority": 12,
       "phase": "P1",
-      "feature_status": "not_started",
+      "feature_status": "passing",
       "depends_on": [
         "F-DATA-001",
         "F-AUTH-001"
       ],
       "tags": [],
       "layer": {
-        "status": "not_started",
-        "scope": "진단 시작(로드맵/홈 CTA 연결)·문항 풀이 화면(진행률·영역 구분·예상 소요시간)·결과 페이지(영역별 준비도 시각화·몰랐던 개념 카드·추천 시작 챕터 딥링크 CTA·가입 유도). Paper & Ink 정합.",
+        "status": "passing",
+        "scope": "진단 인트로(전체/과목별 모드 카드 × 15·30문항 선택, MVP 학습 가능 교과목 명시)·문항 풀이(A~D/OX)·결과 페이지(과목별 점수·잘한 부분/부족한 부분·문항별 리뷰·추천 학습 로드맵)·잠금 모자이크와 로그인 유도·마이페이지 활동 탭 진단 이력. mock 모드는 저작 파일 풀로 동일 규칙 재현.",
         "verification": [
-          "[ ] 1. 비회원 진단 완주 e2e",
-          "[ ] 2. 결과 페이지 → 추천 챕터 딥링크 진입",
-          "[ ] 3. 결과 저장 시점 가입 요구(진단 시작 전 ✗)"
+          "✅ [2026-08-04] 1. 비회원 진단 완주 e2e",
+          "✅ [2026-08-04] 2. 결과 페이지 → 추천 챕터 딥링크 진입",
+          "✅ [2026-08-04] 3. 오답 해설·로드맵 모자이크 → 로그인 시 열람",
+          "✅ [2026-08-04] 4. 계정별 진단 이력 노출",
+          "✅ [2026-08-04] 5. mock/api 동형(같은 풀·같은 규칙)"
         ],
-        "evidence": []
+        "evidence": [
+          "frontend/src/components/diagnosis/{DiagnosisFlow,DiagnosisResultView}.tsx, src/components/account/AccountV2.tsx, src/lib/{api,types}.ts, src/content/assessments/diag-core-mock.ts",
+          "tsc --noEmit 통과",
+          "api 모드 실측(3130): 인트로 전체 진단 + 과목별 카드(수학 201·기계학습 464), 전체/15 응시 → 결과 \"전체 진단 · 15문항\", 과목별 점수 5과목 각 3문항, 오답 13건 전부 \"🔒 로그인하면 열립니다\" + 로드맵 5단계 모자이크",
+          "api 모드 로그인(learner@ssenbai.dev) → 자동 claim → locked 해제: 로드맵 5단계(1 배포·운영/2 딥러닝/3 LLM 에이전트는 \"학습 콘텐츠 준비 중\", 4 함수와 미분/5 확률과 통계는 \"학습 시작 →\"), 오답 문항에 \"왜 틀렸나/정답/해설\" 복원",
+          "/me 활동 탭 진단 기록 4건(전체 진단 15문항 13%, 기계학습 상세 30문항 50%, 수학 상세 30문항 50%, 전체 15문항 53%) — 모드·문항 수·최약 과목 표기",
+          "mock 모드 실측(3120): 같은 인트로·전체/15 응시 → 과목별 점수 5과목 각 3문항, 잠금 모자이크 10곳 — api와 동형"
+        ]
       }
     },
     {

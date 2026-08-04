@@ -4,10 +4,10 @@
   "_warning": "AUTO-GENERATED — gen-views.py로 재생성. 직접 편집 금지. 소스: phase-*.json",
   "discipline": "backend",
   "summary": {
-    "not_started": 21,
+    "not_started": 20,
     "in_progress": 1,
     "blocked": 0,
-    "passing": 13,
+    "passing": 14,
     "total": 35
   },
   "tasks": [
@@ -246,25 +246,35 @@
     },
     {
       "feature_id": "F-DIAG-001",
-      "title": "실력 진단 퍼널 — 문항 뱅크·진단 세션·결과 페이지 (MVP Beta 핵심)",
+      "title": "실력 진단 퍼널 — 과목 풀 랜덤 출제·규칙기반 결과·로그인 열람 게이트",
       "priority": 12,
       "phase": "P1",
-      "feature_status": "not_started",
+      "feature_status": "passing",
       "depends_on": [
         "F-DATA-001",
         "F-AUTH-001"
       ],
       "tags": [],
       "layer": {
-        "status": "not_started",
-        "scope": "POST /diagnostics/sessions(비회원 허용)·/responses(결정론 채점, LLM 0)·GET /result(요약 Free/상세 Pro 게이트)·POST /claim(가입 귀속)·POST /events(퍼널). 결과 = concept_tags 기반 부족 개념→추천 챕터 매핑. 명세서 §2.5·§10 정합.",
+        "status": "passing",
+        "scope": "POST /diagnostics/sessions(scope×length 모드별 층화 랜덤 출제, 무료 1회 제한 폐지)·/responses(결정론 채점, LLM 0)·GET /result(비귀속 세션은 오답 해설·정답·로드맵 서버 리댁션)·POST /claim(가입 귀속=잠금 해제)·GET /diagnostics/subjects(가용성)·GET /me/diagnoses(이력)·POST /events. 결과 = 과목별 점수 + 장 단위 강·약점 + 규칙기반 추천 로드맵. 계약 api-spec §8·§8.7.",
         "verification": [
-          "[ ] 1. 채점 결정론(<100ms)·정답 유일성",
-          "[ ] 2. 비회원 세션 시작→가입 귀속 e2e",
-          "[ ] 3. 결과의 추천 챕터가 concept_tags와 정합",
-          "[ ] 4. 퍼널 이벤트(진단 시작/완료/가입) 적재"
+          "✅ [2026-08-04] 1. 채점 결정론·정답 유일성",
+          "✅ [2026-08-04] 2. 비회원 세션 시작→가입 귀속 e2e",
+          "✅ [2026-08-04] 3. 결과의 추천 챕터·로드맵이 concept_tags·커리큘럼 순서와 정합",
+          "✅ [2026-08-04] 4. 퍼널 이벤트 적재",
+          "✅ [2026-08-04] 5. 모드 가드(scope/length)·과목별 출제 범위",
+          "✅ [2026-08-04] 6. 잠금 리댁션 — 비귀속 세션 응답에 오답 해설·정답·로드맵 부재",
+          "✅ [2026-08-04] 7. 반복 응시·계정 이력 누적"
         ],
-        "evidence": []
+        "evidence": [
+          "backend/app/domains/diagnostics/{subjects,service,scoring,schemas,router}.py, backend/app/main.py(me_router)",
+          "pytest backend/tests/test_diagnostics.py → 21 passed (2026-08-04)",
+          "드라이런(scratchpad/diag_smoke.py, 시드 DB): 전체/15 과목분포 {ml:3, math:3, llm:3, dl:3, mlops:3} · 세션 리댁션 누출 0건 · 익명 locked=True(가려진 해설 7·로드맵 4) · claim 후 locked=False에서 로드맵 4단계·추천시작점 math.generative-ai-math 복원",
+          "가드: scope=dl → DIAG_SCOPE_INVALID, length=20 → DIAG_LENGTH_INVALID",
+          "랜덤·층화: math/15 두 세션 겹침 2/15, 11개 장 전부에 분산(분포 [2,2,2,2,1,1,1,1,1,1,1])",
+          "GET /diagnostics/subjects(curl) → math 201·ml 464(detail_enabled) / dl·llm·mlops 13(detail 미제공) / full 704"
+        ]
       }
     },
     {

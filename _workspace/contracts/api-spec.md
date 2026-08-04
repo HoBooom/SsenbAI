@@ -372,6 +372,101 @@ rank 1~10을 정확히 한 번씩 포함한다. `original_url`은 HTTPS 공식 �
 
 **에러 코드 (§8.6)**: `ITEM_NOT_FOUND`(404 — 미존재 item_key) · `INVALID_STATUS_TRANSITION`(409) · `CONTENT_EXPORT_FAILED`(507)
 
+### 8.7 진단 재설계 — 모드·랜덤 출제·로드맵·로그인 게이트 (F-DIAG-002, 2026-08-04 사용자 확정)
+
+§8.1~§8.6의 익명 토큰·엔드포인트 골격은 그대로 두고, **출제 방식·결과 shape·열람 게이트**를 확장한다. 아래가 충돌 시 정본이다.
+
+#### 8.7.1 과목 레지스트리 (backend 정본 — `diagnostics/subjects.py`)
+
+| key | label | 상세 진단 | 문항 출처 |
+|---|---|---|---|
+| `math` | 수학 for 인공지능 | ✅ | `_workspace/content/math/*/assessment.json` |
+| `ml` | 기계학습 | ✅ | `_workspace/content/ml/*/assessment.json` |
+| `dl` | 딥러닝 | ✗ | `assessments/mvp-subjects/deep-learning.json` |
+| `llm` | LLM 에이전트 | ✗ | `assessments/mvp-subjects/llm-agent.json` |
+| `mlops` | 배포·운영 | ✗ | `assessments/mvp-subjects/mlops.json` |
+
+- **MVP 학습 가능 교과목 = `math`·`ml`**(레슨 본문이 저작된 트랙). `detail_enabled=true`인 과목만 과목별 상세 진단을 제공한다. 나머지 3과목은 전체 진단에서만 출제된다.
+- 문항의 `subject`는 시드 시각에 산출해 `diagnostic_items.subject`에 적재한다 — `binds_lesson`의 트랙 접두사, 부재 시 `concept_tags[0]`의 접두사.
+
+#### 8.7.2 진단 모드 (`scope` × `length`)
+
+- `scope`: `"full"`(5과목 종합) | 과목 key(`detail_enabled` 과목만 — `math`·`ml`). 그 외 → 422 `DIAG_SCOPE_INVALID`.
+- `length`: `15` | `30`. 그 외 → 422 `DIAG_LENGTH_INVALID`.
+- **출제 풀** = `status IN (서빙 게이트)` **AND** `answer_format IN ('single_choice','true_false')` **AND** `subject = …`. `usage`는 거르지 않는다 — 레슨 점검 문항과 진단 뱅크가 하나의 풀이다(사용자 확정: "전체 문제를 골고루 랜덤으로"). `block_placement`는 진단 화면에 캔버스가 없으므로 제외한다.
+- **표집 = 레슨 층화 라운드로빈**: 과목 몫을 `binds_lesson`(부재 시 `concept_tags[0]`) 그룹으로 나눠, 그룹 순서를 섞고 그룹당 1문항씩 돌아가며 뽑는다 — 한 장에서 몰려 나오지 않게 한다. 그룹 내 선택도 무작위. 최종 출제 순서도 섞는다.
+- **전체 진단 배분**: `length`를 문항이 있는 과목 수로 균등 분할하고 나머지는 풀이 큰 과목부터 1문항씩 얹는다. 어떤 과목의 실제 풀이 몫보다 작으면 그 부족분을 남은 과목에 재배분한다(총 문항 수 보장). 풀 총합이 `length`에 못 미치면 있는 만큼 출제하고 세션 `item_count`에 실제 수를 기록한다.
+- 세션은 `scope`·`item_count`를 함께 저장한다(이력 목록·결과 헤더 표기용).
+- **무료 1회 제한 폐지**(사용자 확정 2026-08-04): `DIAG_LIMIT_REACHED`·`DIAG_ALREADY_CLAIMED`는 더 이상 발생하지 않는다. 전환 지렛대는 응시 횟수가 아니라 §8.7.4 **열람 게이트**다. 로그인 사용자는 진단을 반복 응시하고 이력이 누적된다.
+
+#### 8.7.3 결과 확장 필드 (§8.3 shape에 추가 — 기존 필드 전부 유지)
+
+```jsonc
+{
+  "…": "readiness_pct·areas·review·recommended_start·claimed·completed_at (§8.3 그대로)",
+  "scope": "full",                  // 진단 모드
+  "scope_label": "전체 진단",
+  "item_count": 15,
+  "subjects": [                     // 과목별 점수(출제된 과목만, 레지스트리 순서)
+    { "subject": "math", "label": "수학 for 인공지능", "correct": 2, "total": 3, "pct": 67 }
+  ],
+  "strengths": [                    // 잘한 부분 — 그룹 pct ≥ 70 & total ≥ 2, pct 내림차순 최대 4
+    { "key": "math.optimization", "label": "최적화", "subject": "math",
+      "correct": 3, "total": 3, "pct": 100 }
+  ],
+  "weaknesses": [                   // 부족한 부분 — 그룹 pct < 70, pct 오름차순 최대 5(동률은 오답 수 우선)
+    { "key": "ml.splits-baselines-leakage", "label": "분할·기준선·누수", "subject": "ml",
+      "correct": 0, "total": 2, "pct": 0 }
+  ],
+  "roadmap": [                      // 추천 학습 로드맵(규칙 기반, LLM 0) — 최대 5단계
+    { "step": 1, "lesson_id": "math.data-representation", "title": "데이터의 수학적 표현",
+      "track": "math", "subject": "math", "level": "L1", "wrong_count": 2,
+      "gap_tags": ["행렬곱 shape", "cosine similarity"],
+      "reason": "오답 2개가 이 장의 개념에서 나왔습니다 — 행렬곱 shape, cosine similarity" }
+  ],
+  "locked": true,                   // 비귀속(익명) 세션이면 true — 아래 필드가 가려져 있음
+  "locked_fields": ["review.wrong.explanation", "review.wrong.correct_option", "roadmap"],
+  "locked_counts": { "explanations": 6, "roadmap_steps": 3 }  // 모자이크 자리 수(잠금일 때만)
+}
+```
+
+**그룹 라벨(`strengths`/`weaknesses`/`roadmap`)** — 그룹 키가 실존 레슨이면 그 레슨 제목, 아니면 `gap_tag`·`concept_tags[0]`의 뒷마디를 사람이 읽는 문안으로 쓴다.
+
+**로드맵 산출 규칙(결정론)**
+1. 오답 문항을 `recommended_lesson`(§8.4 규칙 그대로 — 학습 가능한 레슨만)으로 묶는다.
+2. 매칭 레슨이 없는 오답(예: `dl`·`llm`·`mlops`)은 `subject` 단위로 한 덩어리로 묶고 `lesson_id: null`로 둔다 — 프론트는 `/curriculum` 폴백 + "학습 콘텐츠 준비 중" 표기.
+3. 오답 수 내림차순 → 동률이면 커리큘럼 순서(Track.position→Course.position→Lesson.position) 오름차순으로 정렬해 최대 5단계.
+4. `recommended_start` = 로드맵 1단계의 레슨(레슨 없는 덩어리만 남으면 `null`).
+5. 전부 정답이면 `roadmap: []`, `recommended_start: null`.
+
+#### 8.7.4 열람 게이트 (모자이크 — 서버 리댁션)
+
+- 게이트 기준은 **세션 귀속 여부**(`claimed` = `user_id IS NOT NULL`). 비로그인 세션은 잠금, 로그인 상태로 시작했거나 claim한 세션은 해제.
+- **잠금 시 서버가 지운다**(프론트 블러만으로는 devtools에서 보인다):
+  - `review[].correct == false` 항목의 `chosen_option.explanation_md`·`explanation_md`·`correct_option` → 제거
+  - `roadmap` → `[]`, `recommended_start` → `null`
+- **잠금 시에도 공개**: `readiness_pct`·`areas`·`subjects`·`strengths`·`weaknesses`·문항별 정오답(`correct`)·`stem_md`·`chosen_option.body_md`·`gap_tag`. 정답 문항의 해설은 공개한다(맞힌 것의 근거는 무료 가치).
+- `locked_counts`로 프론트가 **가려진 개수만큼** 모자이크 자리를 렌더한다.
+- claim 성공 응답과 이후 결과 조회는 잠금 해제된 전체 shape이다.
+
+#### 8.7.5 추가 엔드포인트
+
+| 메서드/경로 | 설명 |
+|---|---|
+| `GET /diagnostics/subjects` | 인트로 화면용 풀 가용성. 비인증. 200 `{"subjects":[{"subject","label","detail_enabled","available":int,"lengths":[15,30]}],"full":{"available":int,"lengths":[15,30]}}`. `lengths`는 풀이 감당 가능한 길이만(부족하면 제외 — 프론트는 해당 버튼 비활성). |
+| `POST /diagnostics/sessions` | body `{scope?: "full", length?: 15}`(기본 `full`/`15`). `bank`은 하위호환으로 받되 무시. 201 shape에 `scope`·`item_count` 추가. |
+| `GET /me/diagnoses` 🔒 | 로그인 계정의 진단 이력. 완료 세션만, `completed_at` 내림차순. 200 `{"items":[{"session_id","scope","scope_label","item_count","readiness_pct","weakest_subject":{"subject","label","pct"}|null,"completed_at"}],"total":int}`. |
+
+#### 8.7.6 에러 코드 (§8.5 갱신)
+
+| 코드 | HTTP | 조건 |
+|---|---|---|
+| `DIAG_SCOPE_INVALID` | 422 | 미등록 scope 또는 `detail_enabled=false` 과목의 상세 진단 요청 |
+| `DIAG_LENGTH_INVALID` | 422 | `length ∉ {15, 30}` |
+| `DIAG_POOL_EMPTY` | 404 | 해당 scope의 출제 가능 문항이 0개 |
+| ~~`DIAG_LIMIT_REACHED`~~ | — | **폐지**(무료 1회 제한 해제) |
+| ~~`DIAG_ALREADY_CLAIMED`~~ | — | **폐지**(계정당 다중 세션 허용) |
+
 ## 9. Paper 경향 (F-PAPER-001)
 
 `GET /papers` — 비인증 공개 읽기. 과제 분석용 `POST /analysis/competition`(F-RAG-001)과 별도다.
