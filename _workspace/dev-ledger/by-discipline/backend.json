@@ -432,14 +432,18 @@
       "tags": [],
       "layer": {
         "status": "passing",
-        "scope": "코드 변경 없음 — 기존 계약(/auth/register·/auth/login·/me·/me/activity·/me/progress·/me/diagnoses)이 정상 동작함을 실측으로 확인.",
+        "scope": "users.activity_summary — last_learned_at과 일일 히트맵이 셀(UserCellState) 기록만 보고 있어, 개념 전용 레슨(현재 수학 11개 전부)만 공부한 학습자는 '아직 없음' + 빈 히트맵으로 남았다. UserSectionState를 함께 집계하도록 고쳤다(last=두 소스의 max, 히트맵=두 소스 union_all 후 일자 합산). 그 외 계정 API는 코드 변경 없이 실측 확인.",
         "verification": [
           "✅ [2026-08-05] 4. 가입→토큰→GET /me→/me/activity→/me/progress 전 구간 200/204",
-          "✅ [2026-08-05] 5. PUT /me/progress — 발행된 ml.linear-regression=204, 폐기된 cv=404 LESSON_NOT_FOUND"
+          "✅ [2026-08-05] 5. PUT /me/progress — 발행된 ml.linear-regression=204, 폐기된 cv=404 LESSON_NOT_FOUND",
+          "✅ [2026-08-05] 12. 절 진도만 있는 계정의 /me/activity — last_learned_at 채워짐, daily=[{2026-08-04, count 3}]",
+          "✅ [2026-08-05] 13. pytest tests/test_account.py tests/test_account2.py → 17 passed"
         ],
         "evidence": [
           "curl POST /auth/register(phone 필수 확인) → access_token 발급 → GET /me 200",
-          "PUT /me/progress {ml.linear-regression, mse-least-squares} → 204 / {cv.image-classifier-cnn} → 404"
+          "PUT /me/progress {ml.linear-regression, mse-least-squares} → 204 / {cv.image-classifier-cnn} → 404",
+          "backend/app/domains/users/service.py activity_summary — UserSectionState 합산",
+          "curl GET /me/activity → last_learned_at=2026-08-04T17:16:03Z, daily 1일 3건"
         ]
       }
     },

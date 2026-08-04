@@ -75,20 +75,30 @@
       "area": "infra",
       "title": "CI/CD·배포 파이프라인",
       "user_visible_behavior": "커밋 → 테스트 통과 → 스테이징/프로덕션 배포가 자동화된다.",
-      "status": "not_started",
+      "status": "in_progress",
       "depends_on": [],
       "layers": {
         "cloud": {
-          "status": "not_started",
-          "scope": "Docker 빌드, 린트/테스트 게이트, 스테이징↔프로덕션 분리. 콘텐츠 CI(content-pipeline assets/content-ci.yml)와 분리 정렬.",
+          "status": "in_progress",
+          "scope": "배포 준비 코드 정리(1차) — SSENBAI_ENV=production 부팅 가드(개발 기본 secret_key·32자 미만·로컬 DB·로컬 CORS·in_review 서빙 플래그 검출 시 기동 거부), seed.py --profile {dev,production} 분리(운영은 데모 계정 대신 로그인 불가 시스템 계정만), dev 프로파일의 원격 DB 실행 거부 가드(seed.py + init.sh), docs/배포-체크리스트.md. 미착수: Render/Vercel 서비스 생성, CI 파이프라인, 휴대폰 인증(SENS) 연동.",
           "verification": [
-            "[ ] 1. PR 파이프라인이 백엔드/프론트 빌드·테스트 실행",
-            "[ ] 2. 스테이징 배포 잡 성공"
+            "✅ [2026-08-05] 1. SSENBAI_ENV=production + 개발 기본값 → create_app() RuntimeError로 기동 거부",
+            "✅ [2026-08-05] 2. 올바른 운영 환경변수 조합 → create_app() 정상 통과",
+            "✅ [2026-08-05] 3. seed.py dev 프로파일 + 원격 host → SystemExit로 거부",
+            "✅ [2026-08-05] 4. seed.py 기본(dev) 로컬 실행 정상 — roundtrip deep-diff=0",
+            "✅ [2026-08-05] 5. Supabase 형식 URL이 SQLAlchemy make_url·설정·alembic에 정상 주입",
+            "☐ 6. Render/Vercel 실제 배포 — 미착수"
           ],
-          "evidence": []
+          "evidence": [
+            "backend/app/core/config.py — production_violations()·database_host()·LOCAL_DB_HOSTS",
+            "backend/app/main.py — create_app() 프로덕션 가드",
+            "backend/scripts/seed.py — --profile, seed_system_publisher, _guard_profile",
+            "init.sh — 원격 DATABASE_URL 거부 가드 + 로컬 전용 명시",
+            "docs/배포-체크리스트.md — Supabase→Redis→엔진→백엔드→마이그레이션→Vercel→DNS→OAuth 순서"
+          ]
         }
       },
-      "notes": "초기엔 최소 파이프라인(빌드+테스트)부터. IaC는 후속."
+      "notes": "2026-08-05 배포 준비 1차. init.sh는 docker·venv·npm run dev를 돌리는 로컬 전용 스크립트라 '프로덕션용 분리' 대신 원격 DB 실행을 거부하는 가드를 넣었다 — 배포는 Render/Vercel의 빌드·기동 명령을 쓰므로 이 파일을 실행하지 않는다. Supabase는 Transaction pooler(6543)가 prepared statement 미지원이라 반드시 Session pooler(5432)를 써야 한다(체크리스트에 기록). 휴대폰 인증(NAVER SENS)은 백엔드 미구현 — 콘솔 설정만으로는 동작하지 않는다."
     },
     {
       "id": "F-CORE-002",

@@ -22,6 +22,18 @@ from app.shared.errors import api_error_handler, validation_error_handler
 
 def create_app() -> FastAPI:
     settings = get_settings()
+
+    # SSENBAI_ENV=production이면 운영 안전 조건을 부팅 시점에 강제한다.
+    # 조용히 뜨는 쪽이 훨씬 위험하다 — 개발 기본 secret_key로 서비스가 살아 있으면
+    # 서명 키가 공개된 셈이라 아무나 임의 사용자의 토큰을 만들 수 있다.
+    if settings.is_production:
+        violations = settings.production_violations()
+        if violations:
+            raise RuntimeError(
+                "프로덕션 설정 점검 실패 — 다음을 환경변수로 바로잡아야 기동됩니다:\n  - "
+                + "\n  - ".join(violations)
+            )
+
     app = FastAPI(title="SsenbAI Core API", version="0.1.0")
 
     app.add_middleware(

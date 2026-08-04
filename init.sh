@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# SsenbAI 원클릭 로컬 실행 스크립트
+# SsenbAI 원클릭 **로컬 개발** 실행 스크립트 — 프로덕션에서는 쓰지 않는다.
+#
+# 이 스크립트는 docker compose로 DB를 띄우고 venv를 만들고 `npm run dev`를 돌린다.
+# 배포(Render/Vercel)는 각 플랫폼의 빌드·기동 명령을 쓰므로 이 파일을 실행하지 않는다.
+# 운영 절차는 docs/배포-체크리스트.md를 따른다.
 #
 #   ./init.sh          # 인프라(docker) + 마이그레이션 + 시드 + 서버 3종(엔진/백엔드/프론트) 기동
 #   ./init.sh --stop   # docker 컨테이너까지 내리고 종료
@@ -20,6 +24,18 @@ if [[ "${1:-}" == "--stop" ]]; then
   log "docker 컨테이너 정지"
   docker compose down
   exit 0
+fi
+
+# ---- 로컬 전용 가드 ----
+# 원격 DB를 향한 채로 이 스크립트를 돌리면 비밀번호가 공개된 데모 계정이 그 DB에 생긴다.
+# seed.py에도 같은 가드가 있지만, 여기서 먼저 끊어야 docker·venv 준비까지 헛돌지 않는다.
+if [[ -n "${SSENBAI_DATABASE_URL:-}" ]]; then
+  db_host=$(printf '%s' "${SSENBAI_DATABASE_URL#*://}" | sed -E 's#^[^@]*@##; s#[:/?].*$##')
+  case "$db_host" in
+    localhost|127.0.0.1|::1|db|postgres) ;;
+    *) fail "init.sh는 로컬 개발 전용입니다 — SSENBAI_DATABASE_URL이 원격($db_host)을 가리킵니다.
+       운영 절차는 docs/배포-체크리스트.md를 따르세요." ;;
+  esac
 fi
 
 command -v docker >/dev/null || fail "docker가 필요합니다 (https://docs.docker.com/desktop/)"

@@ -645,7 +645,7 @@
       "phase": "P1",
       "area": "learner-web",
       "title": "MVP 배포 준비 — 계정·진도 사용화, 수학·머신러닝 발행, 데모 레슨 폐기",
-      "user_visible_behavior": "로그인 계정으로 계정 설정(이름·전화·학교·비밀번호·알림·삭제)과 일일 활동 기록(히트맵·완료 레슨·최근 학습일·진단 기록)이 실데이터로 동작한다. 내비 [내 학습 진도]가 커리큘럼이 아니라 계정의 활동 탭을 연다. 수학 11개·머신러닝 15개 레슨이 발행돼 실제로 열리고 진도가 쌓인다. 임시 데모였던 cv 레슨은 폐기돼 열리지 않는다.",
+      "user_visible_behavior": "로그인 계정으로 계정 설정(이름·전화·학교·비밀번호·알림·삭제)과 일일 활동 기록(히트맵·완료 레슨·최근 학습일·진단 기록)이 실데이터로 동작한다. 내비 [내 학습 진도]가 커리큘럼이 아니라 계정의 활동 탭을 연다. 수학 11개·머신러닝 15개 레슨이 발행돼 실제로 열리고 진도가 쌓인다. 임시 데모였던 cv 레슨은 폐기돼 열리지 않는다. 개념 전용 레슨만 공부해도 최근 학습일과 활동 히트맵이 채워지고, 계정의 [이어서 학습하기]가 내비와 같은 마지막 학습 지점으로 간다.",
       "status": "passing",
       "depends_on": [
         "F-AUTH-001",
@@ -669,26 +669,32 @@
         },
         "backend": {
           "status": "passing",
-          "scope": "코드 변경 없음 — 기존 계약(/auth/register·/auth/login·/me·/me/activity·/me/progress·/me/diagnoses)이 정상 동작함을 실측으로 확인.",
+          "scope": "users.activity_summary — last_learned_at과 일일 히트맵이 셀(UserCellState) 기록만 보고 있어, 개념 전용 레슨(현재 수학 11개 전부)만 공부한 학습자는 '아직 없음' + 빈 히트맵으로 남았다. UserSectionState를 함께 집계하도록 고쳤다(last=두 소스의 max, 히트맵=두 소스 union_all 후 일자 합산). 그 외 계정 API는 코드 변경 없이 실측 확인.",
           "verification": [
             "✅ [2026-08-05] 4. 가입→토큰→GET /me→/me/activity→/me/progress 전 구간 200/204",
-            "✅ [2026-08-05] 5. PUT /me/progress — 발행된 ml.linear-regression=204, 폐기된 cv=404 LESSON_NOT_FOUND"
+            "✅ [2026-08-05] 5. PUT /me/progress — 발행된 ml.linear-regression=204, 폐기된 cv=404 LESSON_NOT_FOUND",
+            "✅ [2026-08-05] 12. 절 진도만 있는 계정의 /me/activity — last_learned_at 채워짐, daily=[{2026-08-04, count 3}]",
+            "✅ [2026-08-05] 13. pytest tests/test_account.py tests/test_account2.py → 17 passed"
           ],
           "evidence": [
             "curl POST /auth/register(phone 필수 확인) → access_token 발급 → GET /me 200",
-            "PUT /me/progress {ml.linear-regression, mse-least-squares} → 204 / {cv.image-classifier-cnn} → 404"
+            "PUT /me/progress {ml.linear-regression, mse-least-squares} → 204 / {cv.image-classifier-cnn} → 404",
+            "backend/app/domains/users/service.py activity_summary — UserSectionState 합산",
+            "curl GET /me/activity → last_learned_at=2026-08-04T17:16:03Z, daily 1일 3건"
           ]
         },
         "frontend": {
           "status": "passing",
-          "scope": "AccountV2 ?tab= 딥링크 + ACTIVITY_TAB_HREF 정본 export. GlobalNav [내 학습 진도] 데스크톱·모바일 목적지를 /me?tab=activity로 교체. 폐기된 cv 레슨 진입점 정리 — SideRail MODEL_LESSON→/curriculum, LessonView ComingSoon의 [데모 레슨 열기] 제거, generateStaticParams 비움. math lesson.json 3건의 cv related_lessons 죽은 링크 제거.",
+          "scope": "AccountV2 ?tab= 딥링크 + ACTIVITY_TAB_HREF 정본 export. GlobalNav [내 학습 진도] 데스크톱·모바일 목적지를 /me?tab=activity로 교체. 폐기된 cv 레슨 진입점 정리 — SideRail MODEL_LESSON→/curriculum, LessonView ComingSoon의 [데모 레슨 열기] 제거, generateStaticParams 비움. math lesson.json 3건의 cv related_lessons 죽은 링크 제거. 계정 [이어서 학습하기]도 resumeHrefFrom 기반으로 교체 — 내비의 동명 버튼과 목적지 일치. '나의 학습'의 난이도 졸업 안내 문구 제거(행은 justify-end로 전환).",
           "verification": [
             "✅ [2026-08-05] 6. api 모드 실로그인 — 계정 관리 탭 전 항목 렌더(에러 없음)",
             "✅ [2026-08-05] 7. /me?tab=activity 진입 시 활동 탭 aria-selected=true, 히트맵·나의 학습 렌더",
             "✅ [2026-08-05] 8. 계정 메뉴 [내 학습 진도] href=/me?tab=activity",
             "✅ [2026-08-05] 9. [학습하기] 진도 없음→/curriculum, 진도 기록 후→/lessons/ml.linear-regression/s/1",
             "✅ [2026-08-05] 10. /lessons/ml.linear-regression/s/1 본문 렌더(18k자), cv는 '준비 중' + 데모 버튼 부재",
-            "✅ [2026-08-05] 11. tsc --noEmit 무오류 · next build 성공"
+            "✅ [2026-08-05] 11. tsc --noEmit 무오류 · next build 성공",
+            "✅ [2026-08-05] 14. 계정 [이어서 학습하기] href=/lessons/ml.linear-regression/s/1 (내비와 동일)",
+            "✅ [2026-08-05] 15. '난이도는 easy→…' 문구 제거, 히트맵 칸 착색·'연속 1일 학습 중' 표시"
           ],
           "evidence": [
             "frontend/src/components/account/AccountV2.tsx(ACTIVITY_TAB_HREF·?tab 딥링크) · components/nav/GlobalNav.tsx",
@@ -697,7 +703,7 @@
           ]
         }
       },
-      "notes": "사용자 확정 2026-08-05: 수학·머신러닝 발행, cv 데모 레슨 폐기. cv는 status=draft로 내려 학습자 노출을 끊었고 UI 진입점 4곳을 정리했다 — 픽스처 파일과 seed.py의 LESSON_DIR(cv 번들 로더), mock 모드 정적 import는 남아 있다(왕복 검증의 기준 번들이라 같은 변경에서 걷어내면 품질 게이트가 흔들린다). 소스 완전 삭제는 후속 정리 대상. 프로그래밍·데이터 10개는 MVP 범위 밖이라 in_review로 남겼다(F-MVP-SCOPE-001과 정합)."
+      "notes": "사용자 확정 2026-08-05: 수학·머신러닝 발행, cv 데모 레슨 폐기. cv는 status=draft로 내려 학습자 노출을 끊었고 UI 진입점 4곳을 정리했다 — 픽스처 파일과 seed.py의 LESSON_DIR(cv 번들 로더), mock 모드 정적 import는 남아 있다(왕복 검증의 기준 번들이라 같은 변경에서 걷어내면 품질 게이트가 흔들린다). 소스 완전 삭제는 후속 정리 대상. 프로그래밍·데이터 10개는 MVP 범위 밖이라 in_review로 남겼다(F-MVP-SCOPE-001과 정합). 발행 상태 전환이 백엔드 테스트 9→21건을 깨뜨렸다(기준 레슨이 cv=published·math=in_review를 하드코딩). 기준을 옮겨 고쳤다 — 발행+노트북=ml.linear-regression, 미발행=programming.ai-era-coding, 편집 잠금=math.data-representation. _exported_path는 slug 인자를 없애고 lesson_id에서 파생하도록 바꿔 다음 전환에서 또 깨지지 않게 했다."
     }
   ]
 }

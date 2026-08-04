@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import copy
 import json
@@ -35,7 +36,7 @@ from sqlalchemy import delete, select  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 from sqlalchemy.orm import selectinload  # noqa: E402
 
-from app.core.config import get_settings  # noqa: E402
+from app.core.config import LOCAL_DB_HOSTS, database_host, get_settings  # noqa: E402
 from app.core.db import get_sessionmaker  # noqa: E402
 from app.core.redis import get_redis  # noqa: E402
 from app.core.security import hash_password  # noqa: E402
@@ -87,11 +88,18 @@ NEWS_PUBLIC_FIELDS = (
     "source_published_at",
 )
 
+# 개발용 데모 계정 — 비밀번호가 settings.seed_password로 고정이라
+# **운영 DB에는 절대 들어가면 안 된다**(profile=production에서 생성하지 않는다).
 SEED_USERS = (
     ("learner@ssenbai.dev", "learner"),
     ("instructor@ssenbai.dev", "instructor"),
     ("admin@ssenbai.dev", "super_admin"),
 )
+
+#: 운영 시드가 만드는 유일한 계정 — 논문 콘텐츠의 reviewer/publisher 귀속에
+#: 사용자 행이 필요해서 둔다. **비밀번호 identity를 만들지 않으므로 로그인 불가**이며,
+#: 운영자는 정식 가입 후 역할을 올려 쓴다.
+SYSTEM_PUBLISHER_EMAIL = "system@ssenbai.local"
 
 
 # ---------- 픽스처 로드 ----------
@@ -404,6 +412,18 @@ def public_news_doc(doc: dict[str, Any]) -> dict[str, Any]:
 
 
 # ---------- 시드 (멱등 upsert) ----------
+
+async def seed_system_publisher(db: AsyncSession) -> User:
+    """운영 프로파일 — 로그인 불가한 발행 귀속 계정만 보장한다."""
+    user = await db.scalar(select(User).where(User.email == SYSTEM_PUBLISHER_EMAIL))
+    if user is None:
+        user = User(email=SYSTEM_PUBLISHER_EMAIL, name="SsenbAI System", role="super_admin")
+        db.add(user)
+        await db.flush()
+    else:
+        user.role = "super_admin"
+    return user
+
 
 async def seed_users(db: AsyncSession) -> None:
     pw_hash = hash_password(get_settings().seed_password)
@@ -869,9 +889,31 @@ async def seed_all(
     fixtures: dict[str, Any] | None = None,
     *,
     paper_cache_invalidator: PaperCacheInvalidator | None = None,
+    profile: str = "dev",
 ) -> dict[str, Any]:
+    """profile="dev"는 데모 계정까지, "production"은 콘텐츠와 시스템 계정만 적재한다."""
     fixtures = fixtures or load_fixtures()
-    await seed_users(db)
+    if profile == "production":
+        # 운영 DB에 데모 계정이 이미 있다면 과거에 dev 시드가 잘못 돌았다는 뜻이다.
+        # 비밀번호가 공개된 계정이므로 조용히 지나가지 않고 멈춘다.
+        leaked = (
+            await db.scalars(
+                select(User.email)
+                .join(AuthIdentity, AuthIdentity.user_id == User.id)
+                .where(
+                    User.email.in_([email for email, _ in SEED_USERS]),
+                    AuthIdentity.provider == "password",
+                )
+            )
+        ).all()
+        if leaked:
+            raise RuntimeError(
+                "운영 DB에 데모 계정이 있습니다 — 비밀번호가 공개된 계정이라 즉시 제거해야 "
+                f"합니다: {sorted(set(leaked))}"
+            )
+        await seed_system_publisher(db)
+    else:
+        await seed_users(db)
     await seed_curriculum(db, fixtures["curriculum"])
     for bundle in fixtures["content_lessons"]:
         await seed_content_lesson(db, bundle)
@@ -884,9 +926,14 @@ async def seed_all(
     if not isinstance(paper_catalog, PaperContentCatalog):
         raise RuntimeError("fixtures['papers']는 검증된 PaperContentCatalog여야 합니다")
     if paper_catalog.weekly or paper_catalog.rankings:
-        seed_admin = await db.scalar(select(User).where(User.email == "admin@ssenbai.dev"))
+        publisher_email = (
+            SYSTEM_PUBLISHER_EMAIL if profile == "production" else "admin@ssenbai.dev"
+        )
+        seed_admin = await db.scalar(select(User).where(User.email == publisher_email))
         if seed_admin is None:
-            raise RuntimeError("Paper content importer reviewer/publisher seed admin이 없습니다")
+            raise RuntimeError(
+                f"Paper content importer reviewer/publisher 계정이 없습니다: {publisher_email}"
+            )
         await import_paper_content(
             db,
             paper_catalog,
@@ -984,10 +1031,44 @@ async def verify_implementation_invariant(db: AsyncSession) -> list[str]:
     return diffs
 
 
-async def main() -> None:
+def _resolve_profile(argv: list[str]) -> str:
+    parser = argparse.ArgumentParser(description="SsenbAI 시드 — 콘텐츠 적재(멱등)")
+    parser.add_argument(
+        "--profile",
+        choices=("dev", "production"),
+        default="dev",
+        help=(
+            "dev: 데모 계정(learner/instructor/admin)까지 적재. "
+            "production: 콘텐츠 + 로그인 불가한 시스템 계정만 적재."
+        ),
+    )
+    return parser.parse_args(argv).profile
+
+
+def _guard_profile(profile: str) -> None:
+    """프로파일과 대상 DB가 어긋나면 멈춘다.
+
+    가장 위험한 사고는 로컬에서 쓰던 명령을 그대로 운영 DB에 대고 실행해
+    비밀번호가 공개된 데모 계정이 프로덕션에 생기는 것이다. 그래서 dev 프로파일은
+    로컬 호스트가 아니면 거부한다(반대로 production을 로컬에 돌리는 것은 무해하다).
+    """
+    host = database_host(get_settings().database_url)
+    if profile == "dev" and host not in LOCAL_DB_HOSTS:
+        raise SystemExit(
+            f"거부: dev 프로파일은 로컬 DB에서만 실행합니다 (대상 host={host!r}).\n"
+            "운영 DB라면 `python scripts/seed.py --profile production`을 쓰세요 — "
+            "데모 계정을 만들지 않습니다."
+        )
+    # production 프로파일은 어디서 돌려도 안전하다(데모 계정을 만들지 않는다).
+    # 로컬에서 미리 돌려 보는 것을 막지 않는 편이 배포 전 검증에 유리하다.
+
+
+async def main(argv: list[str] | None = None) -> None:
+    profile = _resolve_profile(sys.argv[1:] if argv is None else argv)
+    _guard_profile(profile)
     fixtures = load_fixtures()
     async with get_sessionmaker()() as db:
-        await seed_all(db, fixtures)
+        await seed_all(db, fixtures, profile=profile)
         diffs = await verify_roundtrip(db, fixtures)
         for d in diffs:
             print(f"DIFF {d}")
@@ -998,7 +1079,7 @@ async def main() -> None:
             for b in fixtures["content_lessons"]
         )
         print(
-            "seed OK — users=3, curriculum tracks="
+            f"seed OK [{profile}] — curriculum tracks="
             f"{len(fixtures['curriculum']['tracks'])}, "
             f"content lessons=[{lessons_summary}], "
             f"news items={len(fixtures['news']['items'])}, "
