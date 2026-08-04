@@ -172,6 +172,7 @@
             "invoices = lines.groupby(\"InvoiceNo\", as_index=False).agg(line_count=(\"StockCode\", \"size\"), revenue_gbp=(\"line_value_gbp\", \"sum\"))\n"
           ]
         },
+        "static_output": "InvoiceNo  line_count  revenue_gbp\n     1001           2         22.0\n     1002           1         21.0\ngrain: one row per InvoiceNo\n",
         "distractors": [
           "invoices[\"revenue_gbp\"] = invoices[\"Quantity\"] * invoices[\"UnitPrice\"]\n",
           "invoices = lines.groupby(\"InvoiceNo\").agg(line_count=(\"StockCode\", \"size\"), revenue_gbp=(\"line_value_gbp\", \"sum\"))\n",
@@ -218,6 +219,7 @@
             "key_duplicates = int(customers.duplicated([\"CustomerID\"]).sum())\nprint(\"customer key duplicates:\", key_duplicates)\nprint(\"rows before/after:\", len(orders), len(joined))\nprint(\"revenue preserved:\", joined[\"revenue_gbp\"].sum() == orders[\"revenue_gbp\"].sum())\n"
           ]
         },
+        "static_output": "customer key duplicates: 0\nrows before/after: 3 3\nrevenue preserved: True\n",
         "distractors": [
           "joined = orders.merge(customers, on=\"CustomerID\", validate=\"one_to_many\")\n",
           "joined = orders.merge(customers, on=\"CustomerID\", how=\"outer\")\n",
@@ -602,6 +604,7 @@
             "normalized = raw.replace(r\"^\\s*(\\?|NA|N/A)?\\s*$\", pd.NA, regex=True)\noriginal_missing = normalized.isna().sum()\n"
           ]
         },
+        "static_output": "passenger_count    2\nfare_amount        0\n",
         "distractors": [
           "original_missing = raw.isna().sum()\nnormalized = raw.replace(r\"^\\s*(\\?|NA|N/A)?\\s*$\", pd.NA, regex=True)\n",
           "normalized = raw.fillna(0)\noriginal_missing = normalized.isna().sum()\n",
@@ -642,6 +645,7 @@
             "report = pd.DataFrame({\n    \"original_missing\": original_missing,\n    \"parse_failed\": parsed.isna().sum() - original_missing,\n    \"valid\": parsed.notna().sum(),\n})\n"
           ]
         },
+        "static_output": "                 original_missing  parse_failed  valid\ncolumn                                                \npassenger_count                 2             0      2\nfare_amount                     0             1      3\n",
         "distractors": [
           "report = pd.DataFrame({\n    \"missing\": parsed.isna().sum(),\n    \"valid\": parsed.notna().sum(),\n})\n",
           "report = pd.DataFrame({\n    \"original_missing\": original_missing,\n    \"parse_failed\": parsed.isna().sum(),\n    \"valid\": parsed.notna().sum(),\n})\n",
@@ -861,6 +865,7 @@
             "exact_duplicate_rows = int(events.duplicated().sum())\ndeduplicated = events.drop_duplicates()\n"
           ]
         },
+        "static_output": "exact duplicate rows: 1\nrows after exact dedup: 4\n",
         "distractors": [
           "exact_duplicate_rows = int(events[\"event_id\"].duplicated().sum())\ndeduplicated = events.drop_duplicates()\n",
           "exact_duplicate_rows = int(events.duplicated().sum())\ndeduplicated = events.drop_duplicates(subset=[\"event_id\"])\n",
@@ -901,6 +906,7 @@
             "variation = deduplicated.groupby(\"event_id\").nunique(dropna=False)\nconflicting_keys = sorted(variation.index[variation.max(axis=1) > 1].tolist())\n"
           ]
         },
+        "static_output": "conflicting keys: ['E2']\n",
         "distractors": [
           "variation = deduplicated.groupby(\"event_id\").nunique()\nconflicting_keys = sorted(variation.index[variation.max(axis=1) > 1].tolist())\n",
           "conflicting_keys = sorted(deduplicated[deduplicated.duplicated([\"event_id\"], keep=False)][\"event_id\"].unique().tolist())\n",
@@ -1125,6 +1131,7 @@
             "print(f\"min={minimum} median={median:.1f} p90={p90:.1f} max={maximum}\")\nprint(f\"mean={counts.mean():.1f} max/median={maximum / median:.1f}\")\n"
           ]
         },
+        "static_output": "min=0 median=4.5 p90=33.3 max=144\nmean=20.1 max/median=32.0\n",
         "distractors": [
           "minimum = int(counts.min())\nmedian = float(counts.mean())\np90 = float(np.quantile(counts, 0.90))\nmaximum = int(counts.max())\n",
           "print(f\"mean={counts.mean():.1f} std={counts.std():.1f}\")\n",
@@ -1171,6 +1178,7 @@
             "rare_categories = sorted(counts[counts < 2].index.tolist())\n"
           ]
         },
+        "static_output": "weather\nclear    6\nmist     2\nrain     1\nstorm    1\nrare(<2): ['rain', 'storm']\n",
         "distractors": [
           "counts = weather.value_counts()\n",
           "rare_categories = sorted(counts[counts / counts.sum() < 0.15].index.tolist())\n",
@@ -1572,6 +1580,7 @@
             "annotations[\"unanimous\"] = annotations[label_cols].nunique(axis=1).eq(1)\n"
           ]
         },
+        "static_output": "message_id majority  unanimous\n        M1     spam       True\n        M2      ham      False\n        M3      ham       True\n        M4     spam      False\n        M5      ham       True\n        M6     spam      False\nneeds adjudication: 3\n",
         "distractors": [
           "annotations[\"majority\"] = annotations[\"ann_a\"]\n",
           "annotations = annotations[annotations[label_cols].nunique(axis=1).eq(1)]\n",
@@ -1618,6 +1627,7 @@
             "transitions = changed.groupby([\"label_v1\", \"label_v2\"]).size().sort_index()\n"
           ]
         },
+        "static_output": "changed ids: ['M2', 'M4']\nchange rate: 0.50\ntransitions: {'ham->spam': 1, 'spam->ham': 1}\n",
         "distractors": [
           "changed = labels[labels[\"reason_v2\"] != \"unchanged\"].copy()\n",
           "transitions = changed[\"label_v2\"].value_counts()\n",
@@ -1835,6 +1845,7 @@
             "zone_of = {\n    \"direct_identifier\": \"restricted\",\n    \"quasi_identifier\": \"restricted\",\n    \"protected_attribute\": \"audit_only\",\n    \"candidate_feature\": \"candidate_review\",\n    \"target\": \"target\",\n}\nregistry[\"zone\"] = registry[\"class\"].map(zone_of)\n"
           ]
         },
+        "static_output": "        column               class             zone\n         email   direct_identifier       restricted\n      zip_code    quasi_identifier       restricted\n          race protected_attribute       audit_only\n           sex protected_attribute       audit_only\n     education   candidate_feature candidate_review\nhours_per_week   candidate_feature candidate_review\n  income_label              target           target\n",
         "distractors": [
           "zone_of = {\n    \"direct_identifier\": \"restricted\",\n    \"quasi_identifier\": \"restricted\",\n    \"protected_attribute\": \"dropped\",\n    \"candidate_feature\": \"candidate_review\",\n    \"target\": \"target\",\n}\nregistry[\"zone\"] = registry[\"class\"].map(zone_of)\n",
           "zone_of = {\n    \"direct_identifier\": \"restricted\",\n    \"quasi_identifier\": \"candidate_review\",\n    \"protected_attribute\": \"candidate_review\",\n    \"candidate_feature\": \"candidate_review\",\n    \"target\": \"target\",\n}\nregistry[\"zone\"] = registry[\"class\"].map(zone_of)\n",
@@ -1875,6 +1886,7 @@
             "candidate_review = sorted(registry.loc[registry[\"zone\"] == \"candidate_review\", \"column\"])\n"
           ]
         },
+        "static_output": "candidate_review: ['education', 'hours_per_week']\n",
         "distractors": [
           "candidate_review = sorted(registry.loc[registry[\"zone\"] != \"restricted\", \"column\"])\n",
           "candidate_review = sorted(registry[\"column\"])\n",
@@ -2092,6 +2104,7 @@
             "    positives = group_rows[group_rows[\"actual\"] == 1]\n"
           ]
         },
+        "static_output": "  group  n  n_positive  selection_rate  tpr\nGroup-A  4           2            0.50  0.5\nGroup-B  4           2            0.25  0.5\n",
         "distractors": [
           "    positives = group_rows[group_rows[\"selected\"] == 1]\n",
           "    positives = audit[audit[\"actual\"] == 1]\n",
@@ -2132,6 +2145,7 @@
             "    rows.append({\n        \"group\": group_name,\n        \"n\": len(group_rows),\n        \"n_positive\": len(positives),\n        \"selection_rate\": round(group_rows[\"selected\"].mean(), 2),\n        \"tpr\": round(positives[\"selected\"].mean(), 2),\n    })\n"
           ]
         },
+        "static_output": "  group  n  n_positive  selection_rate  tpr\nGroup-A  4           2            0.50  0.5\nGroup-B  4           2            0.25  0.5\n주의: 각 셀의 분모가 4입니다 — 차이를 확정 짓기에는 너무 작습니다.\n",
         "distractors": [
           "    rows.append({\n        \"group\": group_name,\n        \"selection_rate\": round(group_rows[\"selected\"].mean(), 2),\n        \"tpr\": round(positives[\"selected\"].mean(), 2),\n    })\n",
           "    rows.append({\n        \"group\": group_name,\n        \"n\": len(group_rows),\n        \"n_positive\": len(positives),\n        \"selection_rate\": round(group_rows[\"selected\"].mean(), 2),\n        \"tpr\": round(group_rows[\"selected\"].mean(), 2),\n    })\n",
@@ -2479,6 +2493,7 @@
             "manifest = {\"artifact_id\": \"retail_fixture_v1\", \"bytes\": len(payload), \"sha256\": sha256, \"encoding\": \"utf-8\"}\n"
           ]
         },
+        "static_output": "bytes: 53\nsha256: a8fe385bceff8e57f9206f74d28aeb1d19337bd63404292c45c6db43c2ffeab5\n",
         "distractors": [
           "payload = fixture_csv.encode()\nsha256 = hashlib.sha256(payload).hexdigest()\n",
           "manifest = {\"artifact_id\": \"retail_fixture_v1\", \"path\": \"data/raw/retail.csv\", \"downloaded\": True}\n",
@@ -2519,6 +2534,7 @@
             "affected = {\"raw_v1\"}\nfor node in order:\n    if any(parent in affected for parent in parents[node]):\n        affected.add(node)\n"
           ]
         },
+        "static_output": "topological order: raw_v1 -> clean_v1 -> labels_v2 -> features_v1 -> dataset_v3\naffected by raw_v1: ['clean_v1', 'dataset_v3', 'features_v1', 'labels_v2']\n",
         "distractors": [
           "affected = {\"raw_v1\"}\nfor node in parents:\n    if any(parent in affected for parent in parents[node]):\n        affected.add(node)\n",
           "affected = {node for node, ps in parents.items() if \"raw_v1\" in ps}\n",

@@ -166,6 +166,7 @@
             "oob = np.where(counts == 0)[0]"
           ]
         },
+        "static_output": "sample: [5, 3, 4, 5, 3, 4]\ncounts: [0, 0, 0, 2, 2, 2]\noob: [0, 1, 2]\nsample size 6  unique rows 3  oob rows 3\n",
         "distractors": [
           "sample = rng.permutation(6)",
           "counts = np.bincount(np.unique(sample), minlength=6)",
@@ -219,6 +220,7 @@
             "oob_trees = (membership == 0).sum(axis=0)"
           ]
         },
+        "static_output": "tree=1 sample=[2, 3, 4, 5, 0, 0] oob=[1]\ntree=2 sample=[5, 1, 0, 1, 2, 4] oob=[3]\ntree=3 sample=[4, 0, 1, 1, 1, 4] oob=[2, 3, 5]\noob tree count per row: [0, 1, 1, 2, 0, 1]\n",
         "distractors": [
           "    sample = np.random.default_rng(seed).permutation(rows)",
           "    oob = np.setdiff1d(np.unique(sample), np.arange(rows))",
@@ -440,6 +442,7 @@
             "print(\"floor as T grows:\", [f\"{rho:.2f}\" for rho in correlations])"
           ]
         },
+        "static_output": "      rho=0.00  rho=0.25  rho=0.75\nT=1       1.00    1.0000    1.0000\nT=2       0.50    0.6250    0.8750\nT=5       0.20    0.4000    0.8000\nT=10      0.10    0.3250    0.7750\nT=20      0.05    0.2875    0.7625\nfloor as T grows: ['0.00', '0.25', '0.75']\n",
         "distractors": [
           "    return (1.0 / trees) * (1.0 - (trees - 1) * rho)",
           "    return rho / trees",
@@ -493,6 +496,7 @@
             "votes = (tree_probability >= 0.5).sum(axis=0)"
           ]
         },
+        "static_output": "votes: [0, 4, 4]\nmean: [0.25, 0.65, 0.75]\nclass: [0, 1, 1]\n",
         "distractors": [
           "mean_probability = tree_probability.mean(axis=1)",
           "soft_class = (tree_probability >= 0.5).mean(axis=0).astype(int)",
@@ -706,6 +710,7 @@
             "roots = [int(tree.tree_.feature[0]) for tree in forest.estimators_]"
           ]
         },
+        "static_output": "root features: [2, 3, 3, 4, 3, 1]\nunique roots: [1, 2, 3, 4]\n0    0\n1    1\n2    1\n3    3\n4    1\n5    0\n",
         "distractors": [
           "forest = RandomForestClassifier(\n    n_estimators=6, max_depth=2, max_features=None,\n    bootstrap=True, random_state=0, n_jobs=1\n)",
           "roots = [int(tree.tree_.feature[-1]) for tree in forest.estimators_]",
@@ -759,6 +764,7 @@
             "    mean_correlation = correlation[\n        np.triu_indices_from(correlation, k=1)\n    ].mean()"
           ]
         },
+        "static_output": "max_features=1 mean_tree_corr=0.407 train_accuracy=0.871\nmax_features=None mean_tree_corr=0.744 train_accuracy=0.892\n",
         "distractors": [
           "    tree_probability = np.vstack([\n        tree.predict(X) for tree in forest.estimators_\n    ])",
           "    correlation = np.corrcoef(tree_probability.T)",
@@ -978,6 +984,7 @@
             "head = pd.DataFrame({\n    \"row\": range(4),\n    \"oob_p1\": forest.oob_decision_function_[:4, 1].round(3),\n    \"y\": y[:4],\n})"
           ]
         },
+        "static_output": "train accuracy: 0.925\noob accuracy: 0.790\n row  oob_p1  y\n   0   0.757  1\n   1   0.255  0\n   2   0.288  1\n   3   0.563  1\n",
         "distractors": [
           "forest = RandomForestClassifier(\n    n_estimators=80, max_depth=4, oob_score=True,\n    bootstrap=False, random_state=0, n_jobs=1\n)",
           "print(\"oob accuracy:\", f\"{forest.score(X, y):.3f}\")",
@@ -1032,6 +1039,7 @@
             "    nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)"
           ]
         },
+        "static_output": " trees depth   oob  nodes\n    40     3 0.783    548\n    80     3 0.817   1102\n    80  None 0.858   5484\n",
         "distractors": [
           "for tree_count, depth in ((40, 3), (40, 3), (40, 3)):",
           "    forest = RandomForestClassifier(\n        n_estimators=tree_count, max_depth=depth,\n        random_state=2, n_jobs=1\n    )",
@@ -1250,6 +1258,7 @@
             "forest.fit(X_train, y_train)"
           ]
         },
+        "static_output": "  feature   mdi\n signal_1 0.580\n signal_0 0.205\n  noise_1 0.073\n  noise_0 0.072\nrandom_id 0.071\nheldout accuracy: 0.879\n",
         "distractors": [
           "noise_id = y.copy()",
           "X_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=0\n)",
@@ -1278,7 +1287,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "from sklearn.inspection import permutation_importance\n\n# 열 하나를 held-out에서 섞고 점수가 얼마나 떨어지는지 잽니다. 재학습은 하지 않습니다.\nresult = permutation_importance(\n    forest, X_test, y_test,\n    n_repeats=10, random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\nfor name, value in sorted(\n    zip(names, result.importances_mean),\n    key=lambda pair: pair[1], reverse=True\n):\n    print(f\"{name}: {value:.3f}\")\nprint(\"baseline accuracy:\", f\"{forest.score(X_test, y_test):.3f}\")\n# 반복 10회의 표준편차입니다. 이 폭 안에서 갈리는 순위는 순위라고 부르지 않습니다.\nprint(\"random_id: mdi\", f\"{forest.feature_importances_[4]:.3f}\",\n      \"perm\", f\"{result.importances_mean[4]:.3f}\",\n      \"+/-\", f\"{result.importances_std[4]:.3f}\")",
+        "full_solution": "# 앞 셀에서 준비한 학습 표와 숲입니다.\nimport numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(\n    n_samples=400, n_features=4, n_informative=2,\n    n_redundant=0, shuffle=False, random_state=0\n)\nrng = np.random.default_rng(0)\nnoise_id = rng.permutation(np.arange(X.shape[0]))\nX_augmented = np.column_stack([X, noise_id])\nnames = [\"signal_0\", \"signal_1\", \"noise_0\", \"noise_1\", \"random_id\"]\nX_train, X_test, y_train, y_test = train_test_split(\n    X_augmented, y, test_size=0.35, stratify=y, random_state=0\n)\nforest = RandomForestClassifier(\n    n_estimators=120, max_depth=None, random_state=0, n_jobs=1\n)\nforest.fit(X_train, y_train)\n\nfrom sklearn.inspection import permutation_importance\n\n# 열 하나를 held-out에서 섞고 점수가 얼마나 떨어지는지 잽니다. 재학습은 하지 않습니다.\nresult = permutation_importance(\n    forest, X_test, y_test,\n    n_repeats=10, random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\nfor name, value in sorted(\n    zip(names, result.importances_mean),\n    key=lambda pair: pair[1], reverse=True\n):\n    print(f\"{name}: {value:.3f}\")\nprint(\"baseline accuracy:\", f\"{forest.score(X_test, y_test):.3f}\")\n# 반복 10회의 표준편차입니다. 이 폭 안에서 갈리는 순위는 순위라고 부르지 않습니다.\nprint(\"random_id: mdi\", f\"{forest.feature_importances_[4]:.3f}\",\n      \"perm\", f\"{result.importances_mean[4]:.3f}\",\n      \"+/-\", f\"{result.importances_std[4]:.3f}\")",
         "slots": [
           {
             "id": "s1",
@@ -1297,6 +1306,7 @@
             "print(\"random_id: mdi\", f\"{forest.feature_importances_[4]:.3f}\",\n      \"perm\", f\"{result.importances_mean[4]:.3f}\",\n      \"+/-\", f\"{result.importances_std[4]:.3f}\")"
           ]
         },
+        "static_output": "signal_1: 0.359\nsignal_0: 0.072\nrandom_id: 0.006\nnoise_1: -0.001\nnoise_0: -0.003\nbaseline accuracy: 0.879\nrandom_id: mdi 0.071 perm 0.006 +/- 0.007\n",
         "distractors": [
           "result = permutation_importance(\n    forest, X_train, y_train,\n    n_repeats=10, random_state=0, n_jobs=1, scoring=\"accuracy\"\n)",
           "result = permutation_importance(\n    forest, X_test, y_test,\n    n_repeats=1, random_state=0, n_jobs=1, scoring=\"accuracy\"\n)",
@@ -1518,6 +1528,7 @@
             "print(\"latency_p95_ms: not measured here\")"
           ]
         },
+        "static_output": "candidate  accuracy  trees  nodes\n  compact     0.930     30    736\n    large     0.936    120   6290\nlatency_p95_ms: not measured here\n",
         "distractors": [
           "    nodes = len(forest.estimators_)",
           "    accuracy = forest.score(X_train, y_train)",
@@ -1545,7 +1556,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "import numpy as np\n\n# 서빙 입력 계약 — 열 이름·순서·dtype·단위 기준값\nrequired_names = [str(name) for name in dataset.feature_names[:6]]\nrequired_dtype = \"float64\"\nrequired_unit_system = \"WDBC_native\"\nforest_calls = 0\n\n\n# 계약 위반은 E1xx 코드로 즉시 거절\ndef validate_request(request: dict[str, object]) -> np.ndarray:\n    if request[\"feature_names\"] != required_names:\n        raise ValueError(\"E101 feature_names\")\n    values = np.asarray(request[\"values\"])\n    if str(values.dtype) != required_dtype:\n        raise ValueError(\"E102 dtype\")\n    if request[\"unit_system\"] != required_unit_system:\n        raise ValueError(\"E103 unit_system\")\n    if not np.isfinite(values).all():\n        raise ValueError(\"E104 missing_or_nonfinite\")\n    return values\n\n\n# 서빙 진입점 — forest 호출 횟수를 함께 기록\ndef predict_validated(request: dict[str, object]) -> np.ndarray:\n    global forest_calls\n    values = validate_request(request)\n    forest_calls += 1\n    return forest.predict_proba(values)[:, 1]",
+        "full_solution": "# 앞 셀에서 준비한 WDBC 학습 표와 서빙에 올릴 숲입니다.\nfrom sklearn.datasets import load_breast_cancer\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import train_test_split\n\ndataset = load_breast_cancer()\nX, y = dataset.data[:, :6], dataset.target\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=5\n)\nforest = RandomForestClassifier(\n    n_estimators=60, max_depth=5, random_state=8, n_jobs=1\n)\nforest.fit(X_train, y_train)\n\nimport numpy as np\n\n# 서빙 입력 계약 — 열 이름·순서·dtype·단위 기준값\nrequired_names = [str(name) for name in dataset.feature_names[:6]]\nrequired_dtype = \"float64\"\nrequired_unit_system = \"WDBC_native\"\nforest_calls = 0\n\n\n# 계약 위반은 E1xx 코드로 즉시 거절\ndef validate_request(request: dict[str, object]) -> np.ndarray:\n    if request[\"feature_names\"] != required_names:\n        raise ValueError(\"E101 feature_names\")\n    values = np.asarray(request[\"values\"])\n    if str(values.dtype) != required_dtype:\n        raise ValueError(\"E102 dtype\")\n    if request[\"unit_system\"] != required_unit_system:\n        raise ValueError(\"E103 unit_system\")\n    if not np.isfinite(values).all():\n        raise ValueError(\"E104 missing_or_nonfinite\")\n    return values\n\n\n# 서빙 진입점 — forest 호출 횟수를 함께 기록\ndef predict_validated(request: dict[str, object]) -> np.ndarray:\n    global forest_calls\n    values = validate_request(request)\n    forest_calls += 1\n    return forest.predict_proba(values)[:, 1]\n\n# 원본 셀에서 이어받은 검증용 요청 재료\nfixture = X_test[:8]\nmissing_value = fixture[:1].copy()\nmissing_value[0, 0] = np.nan\n\n# 계약 위반 요청 다섯 건을 흘려 보내 게이트가 어디서 막는지 확인합니다\nbad_requests = [\n    (\"missing_feature\", {\"feature_names\": required_names[:-1], \"values\": fixture[:1, :5], \"unit_system\": \"WDBC_native\"}),\n    (\"reordered_feature\", {\"feature_names\": required_names[::-1], \"values\": fixture[:1, ::-1], \"unit_system\": \"WDBC_native\"}),\n    (\"wrong_dtype\", {\"feature_names\": required_names, \"values\": fixture[:1].astype(\"float32\"), \"unit_system\": \"WDBC_native\"}),\n    (\"wrong_unit\", {\"feature_names\": required_names, \"values\": fixture[:1], \"unit_system\": \"centimeter\"}),\n    (\"missing_value\", {\"feature_names\": required_names, \"values\": missing_value, \"unit_system\": \"WDBC_native\"}),\n]\nfor name, request in bad_requests:\n    try:\n        predict_validated(request)\n        verdict = \"PASS\"\n    except ValueError as failure:\n        verdict = f\"REJECT {failure}\"\n    print(\"schema\", name, verdict)\nprint(\"forest_calls\", forest_calls)\n",
         "slots": [
           {
             "id": "s1",
@@ -1574,7 +1585,8 @@
           "    if set(request[\"feature_names\"]) != set(required_names):\n        raise ValueError(\"E101 feature_names\")",
           "    if np.isnan(values).any():\n        raise ValueError(\"E104 missing_or_nonfinite\")",
           "    values = np.asarray(request[\"values\"], dtype=\"float64\")"
-        ]
+        ],
+        "static_output": "schema missing_feature REJECT E101 feature_names\nschema reordered_feature REJECT E101 feature_names\nschema wrong_dtype REJECT E102 dtype\nschema wrong_unit REJECT E103 unit_system\nschema missing_value REJECT E104 missing_or_nonfinite\nforest_calls 0\n"
       },
       "explanation_md": "`set` 비교는 **순서를 보지 않으므로** 열이 뒤바뀐 요청을 통과시키고, 트리는 열 인덱스로 분기하므로 조용히 틀린 답이 나갑니다. `np.isnan`만 보면 `inf`가 통과하고, `predict_validated`에서 검증을 건너뛰고 배열만 만들면 게이트 자체가 무력화됩니다 — 게다가 `dtype`을 강제로 맞추면 거절되어야 할 요청이 조용히 통과합니다.",
       "status": "published",

@@ -923,12 +923,19 @@ export interface QuizItem {
   viz_ref: string | null;
 }
 
-/** 문항용 블록 배치 — notebook.v1 변형의 부분집합(출력·reveal은 문항에 없다). */
+/** 문항용 블록 배치 — notebook.v1 변형의 부분집합. */
 export interface QuizBlockPlacement {
   full_solution: string;
   slots: Slot[];
   block_split: BlockSplit;
   distractors?: string[];
+  /**
+   * [additive] 정답 코드를 실제로 실행한 출력. 채점 후 정답 코드 아래에 함께 보여 준다.
+   * 실습(study→problem)이 하던 "빈칸을 채우면 실행 결과가 열린다"를 점검 문제가 흡수하기
+   * 위한 필드다. 코드가 단독 실행되지 않아 출력을 확정할 수 없으면 비워 둔다 —
+   * 실행하지 않은 값을 지어내 붙이면 학습자가 틀린 결과를 외운다.
+   */
+  static_output?: string;
 }
 
 /** GET /lessons/{id}/quiz — 발행분만. 문항 없는 섹션은 키 자체가 없다. */

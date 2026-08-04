@@ -142,7 +142,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "species = np.array([row[\"species\"] for row in rows], dtype=str)\nX = np.array(\n    [[float(row[name]) for name in REQUIRED_COLUMNS[1:]] for row in rows],\n    dtype=float,\n)\n\n# 단위가 다른 네 축을 같은 거리 척도로 바꿉니다.\nZ = StandardScaler().fit_transform(X)\nmodel = KMeans(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(Z)\n\n# 군집을 만든 뒤에만 species와 비교해 작은 표본을 감사합니다.\ntruth_map = {name: idx for idx, name in enumerate(sorted(set(species)))}\ny_audit = np.array([truth_map[name] for name in species])\n\nprint(\"cluster_counts\", np.bincount(model.labels_).tolist())\nprint(\"silhouette\", f\"{silhouette_score(Z, model.labels_):.4f}\")\nprint(\"species_used_for_fit\", False)\nprint(\"posthoc_ari\", f\"{adjusted_rand_score(y_audit, model.labels_):.4f}\")",
+        "full_solution": "# 앞 셀에서 읽어 둔 Palmer 실제 12행입니다.\nimport csv\nfrom pathlib import Path\n\nimport numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score, silhouette_score\nfrom sklearn.preprocessing import StandardScaler\n\nREQUIRED_COLUMNS = [\n    \"species\", \"bill_length_mm\", \"bill_depth_mm\", \"flipper_length_mm\", \"body_mass_g\"\n]\nwith Path(\"data/palmer_penguins_12.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\n\nspecies = np.array([row[\"species\"] for row in rows], dtype=str)\nX = np.array(\n    [[float(row[name]) for name in REQUIRED_COLUMNS[1:]] for row in rows],\n    dtype=float,\n)\n\n# 단위가 다른 네 축을 같은 거리 척도로 바꿉니다.\nZ = StandardScaler().fit_transform(X)\nmodel = KMeans(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(Z)\n\n# 군집을 만든 뒤에만 species와 비교해 작은 표본을 감사합니다.\ntruth_map = {name: idx for idx, name in enumerate(sorted(set(species)))}\ny_audit = np.array([truth_map[name] for name in species])\n\nprint(\"cluster_counts\", np.bincount(model.labels_).tolist())\nprint(\"silhouette\", f\"{silhouette_score(Z, model.labels_):.4f}\")\nprint(\"species_used_for_fit\", False)\nprint(\"posthoc_ari\", f\"{adjusted_rand_score(y_audit, model.labels_):.4f}\")",
         "slots": [
           {
             "id": "s1",
@@ -167,6 +167,7 @@
             "print(\"posthoc_ari\", f\"{adjusted_rand_score(y_audit, model.labels_):.4f}\")"
           ]
         },
+        "static_output": "cluster_counts [4, 4, 4]\nsilhouette 0.4892\nspecies_used_for_fit False\nposthoc_ari 1.0000\n",
         "distractors": [
           "Z = StandardScaler().fit_transform(np.c_[X, y_audit])",
           "model = KMeans(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(np.c_[Z, y_audit])",
@@ -195,7 +196,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "X = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\n# 데이터와 k는 고정하고 초기화 seed만 바꿉니다.\na = KMeans(3, init=\"random\", n_init=1, random_state=2).fit_predict(X)\nb = KMeans(3, init=\"random\", n_init=1, random_state=5).fit_predict(X)\n\n# 번호가 아니라 어떤 점 쌍이 함께 묶였는지를 비교합니다.\nsame_pairs_a = a[:, None] == a[None, :]\nsame_pairs_b = b[:, None] == b[None, :]\nprint(\"raw_labels_equal\", np.array_equal(a, b))\nprint(\"partition_ari\", f\"{adjusted_rand_score(a, b):.1f}\")\nprint(\"co_membership_equal\", np.array_equal(same_pairs_a, same_pairs_b))\n\n# 분할 안정성과 행동 효과는 다른 증거이므로 승인을 닫아 둡니다.\nprint(\"action_ready\", False)",
+        "full_solution": "# 앞 셀에서 읽어 둔 label permutation fixture 9행입니다.\nimport csv\nfrom pathlib import Path\n\nimport numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score\n\nwith Path(\"data/label_permutation_points_9.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\n\nX = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\n# 데이터와 k는 고정하고 초기화 seed만 바꿉니다.\na = KMeans(3, init=\"random\", n_init=1, random_state=2).fit_predict(X)\nb = KMeans(3, init=\"random\", n_init=1, random_state=5).fit_predict(X)\n\n# 번호가 아니라 어떤 점 쌍이 함께 묶였는지를 비교합니다.\nsame_pairs_a = a[:, None] == a[None, :]\nsame_pairs_b = b[:, None] == b[None, :]\nprint(\"raw_labels_equal\", np.array_equal(a, b))\nprint(\"partition_ari\", f\"{adjusted_rand_score(a, b):.1f}\")\nprint(\"co_membership_equal\", np.array_equal(same_pairs_a, same_pairs_b))\n\n# 분할 안정성과 행동 효과는 다른 증거이므로 승인을 닫아 둡니다.\nprint(\"action_ready\", False)",
         "slots": [
           {
             "id": "s1",
@@ -220,6 +221,7 @@
             "print(\"action_ready\", False)"
           ]
         },
+        "static_output": "raw_labels_equal False\npartition_ari 1.0\nco_membership_equal True\naction_ready False\n",
         "distractors": [
           "same_pairs_a = np.sort(a) == np.sort(b)",
           "print(\"partition_ari\", f\"{(a == b).mean():.1f}\")",
@@ -413,7 +415,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "X = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\ncenters = np.array([[0.0, 0.0], [8.0, 8.0]])\n\n# 한 반복을 거리→할당→평균→inertia 순서로 드러냅니다.\ndef step(points, current_centers):\n    squared = ((points[:, None, :] - current_centers[None, :, :]) ** 2).sum(axis=2)\n    # 각 점은 현재 가장 가까운 중심 하나를 고릅니다.\n    labels = squared.argmin(axis=1)\n    # 할당된 점의 평균이 다음 중심을 결정합니다.\n    updated = np.vstack([points[labels == j].mean(axis=0) for j in range(2)])\n    inertia = ((points - updated[labels]) ** 2).sum()\n    return labels, updated, inertia\n\nlabels_1, centers_1, inertia_1 = step(X, centers)\nlabels_2, centers_2, inertia_2 = step(X, centers_1)\nprint(\"centers_1\", np.round(centers_1, 3).tolist())\nprint(\"inertia_1\", f\"{inertia_1:.3f}\")\nprint(\"centers_stable\", np.allclose(centers_1, centers_2))",
+        "full_solution": "# 앞 셀에서 읽어 둔 k-means 반복 fixture 6행입니다.\nimport csv\nfrom pathlib import Path\n\nimport numpy as np\n\nwith Path(\"data/kmeans_iteration_points_6.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\n\nX = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\ncenters = np.array([[0.0, 0.0], [8.0, 8.0]])\n\n# 한 반복을 거리→할당→평균→inertia 순서로 드러냅니다.\ndef step(points, current_centers):\n    squared = ((points[:, None, :] - current_centers[None, :, :]) ** 2).sum(axis=2)\n    # 각 점은 현재 가장 가까운 중심 하나를 고릅니다.\n    labels = squared.argmin(axis=1)\n    # 할당된 점의 평균이 다음 중심을 결정합니다.\n    updated = np.vstack([points[labels == j].mean(axis=0) for j in range(2)])\n    inertia = ((points - updated[labels]) ** 2).sum()\n    return labels, updated, inertia\n\nlabels_1, centers_1, inertia_1 = step(X, centers)\nlabels_2, centers_2, inertia_2 = step(X, centers_1)\nprint(\"centers_1\", np.round(centers_1, 3).tolist())\nprint(\"inertia_1\", f\"{inertia_1:.3f}\")\nprint(\"centers_stable\", np.allclose(centers_1, centers_2))",
         "slots": [
           {
             "id": "s1",
@@ -438,6 +440,7 @@
             "print(\"centers_stable\", np.allclose(centers_1, centers_2))"
           ]
         },
+        "static_output": "centers_1 [[0.667, 0.667], [8.667, 8.667]]\ninertia_1 10.667\ncenters_stable True\n",
         "distractors": [
           "    labels = squared.argmax(axis=1)",
           "    updated = np.vstack([np.median(points[labels == j], axis=0) for j in range(2)])",
@@ -465,7 +468,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# k와 seed를 고정해 스케일만 원인으로 남깁니다.\nconfig = dict(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\")\n# 원단위 분할을 먼저 기준선으로 측정합니다.\nraw_labels = KMeans(**config).fit_predict(X)\n# 같은 네 축을 표준화한 뒤 동일 설정으로 다시 묶습니다.\nZ = StandardScaler().fit_transform(X)\nstd_labels = KMeans(**config).fit_predict(Z)\n\nprint(\"raw_counts\", np.bincount(raw_labels).tolist())\nprint(\"standardized_counts\", np.bincount(std_labels).tolist())\nprint(\"partition_ari\", f\"{adjusted_rand_score(raw_labels, std_labels):.4f}\")\nprint(\"feature_units\", [\"mm\", \"mm\", \"mm\", \"g\"])",
+        "full_solution": "# 앞 셀에서 읽어 둔 Palmer 12행의 네 수치 열입니다.\nimport csv\nfrom pathlib import Path\n\nimport numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score\nfrom sklearn.preprocessing import StandardScaler\n\nREQUIRED_COLUMNS = [\n    \"species\", \"bill_length_mm\", \"bill_depth_mm\", \"flipper_length_mm\", \"body_mass_g\"\n]\nwith Path(\"data/palmer_penguins_12.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\nX = np.array(\n    [[float(row[name]) for name in REQUIRED_COLUMNS[1:]] for row in rows],\n    dtype=float,\n)\n\n# k와 seed를 고정해 스케일만 원인으로 남깁니다.\nconfig = dict(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\")\n# 원단위 분할을 먼저 기준선으로 측정합니다.\nraw_labels = KMeans(**config).fit_predict(X)\n# 같은 네 축을 표준화한 뒤 동일 설정으로 다시 묶습니다.\nZ = StandardScaler().fit_transform(X)\nstd_labels = KMeans(**config).fit_predict(Z)\n\nprint(\"raw_counts\", np.bincount(raw_labels).tolist())\nprint(\"standardized_counts\", np.bincount(std_labels).tolist())\nprint(\"partition_ari\", f\"{adjusted_rand_score(raw_labels, std_labels):.4f}\")\nprint(\"feature_units\", [\"mm\", \"mm\", \"mm\", \"g\"])",
         "slots": [
           {
             "id": "s1",
@@ -490,6 +493,7 @@
             "print(\"partition_ari\", f\"{adjusted_rand_score(raw_labels, std_labels):.4f}\")"
           ]
         },
+        "static_output": "raw_counts [2, 2, 8]\nstandardized_counts [4, 4, 4]\npartition_ari 0.3678\nfeature_units ['mm', 'mm', 'mm', 'g']\n",
         "distractors": [
           "config = dict(n_clusters=3, n_init=20, algorithm=\"lloyd\")",
           "Z = StandardScaler().fit_transform(raw_labels.reshape(-1, 1))",
@@ -685,7 +689,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "X = np.array([float(row[\"x\"]) for row in rows], dtype=float)\nmeans = np.array([0.0, 4.0])\nvariance = np.array([1.44, 1.44])\nweights = np.array([0.5, 0.5])\n\n# 각 성분이 각 점을 설명하는 Gaussian 밀도를 계산합니다.\ndensity = np.exp(-0.5 * (X[:, None] - means) ** 2 / variance)\ndensity /= np.sqrt(2 * np.pi * variance)\nweighted = density * weights\n\n# 행 합으로 나눠 두 성분의 상대 설명 몫을 1로 맞춥니다.\nresponsibility = weighted / weighted.sum(axis=1, keepdims=True)\neffective_count = responsibility.sum(axis=0)\n# 책임도를 점의 가중치로 써 다음 평균을 갱신합니다.\nupdated_means = (responsibility * X[:, None]).sum(axis=0) / effective_count\n\nprint(\"row_sums\", np.round(responsibility.sum(axis=1), 3).tolist())\nprint(\"updated_means\", np.round(updated_means, 3).tolist())",
+        "full_solution": "# 앞 셀에서 읽어 둔 1차원 EM fixture 7행입니다.\nimport csv\nfrom pathlib import Path\n\nimport numpy as np\n\nwith Path(\"data/manual_em_points_7.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\n\nX = np.array([float(row[\"x\"]) for row in rows], dtype=float)\nmeans = np.array([0.0, 4.0])\nvariance = np.array([1.44, 1.44])\nweights = np.array([0.5, 0.5])\n\n# 각 성분이 각 점을 설명하는 Gaussian 밀도를 계산합니다.\ndensity = np.exp(-0.5 * (X[:, None] - means) ** 2 / variance)\ndensity /= np.sqrt(2 * np.pi * variance)\nweighted = density * weights\n\n# 행 합으로 나눠 두 성분의 상대 설명 몫을 1로 맞춥니다.\nresponsibility = weighted / weighted.sum(axis=1, keepdims=True)\neffective_count = responsibility.sum(axis=0)\n# 책임도를 점의 가중치로 써 다음 평균을 갱신합니다.\nupdated_means = (responsibility * X[:, None]).sum(axis=0) / effective_count\n\nprint(\"row_sums\", np.round(responsibility.sum(axis=1), 3).tolist())\nprint(\"updated_means\", np.round(updated_means, 3).tolist())",
         "slots": [
           {
             "id": "s1",
@@ -710,6 +714,7 @@
             "updated_means = (responsibility * X[:, None]).sum(axis=0) / effective_count"
           ]
         },
+        "static_output": "row_sums [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]\nupdated_means [0.324, 3.676]\n",
         "distractors": [
           "responsibility = weighted / weighted.sum(axis=0, keepdims=True)",
           "effective_count = responsibility.sum(axis=1)",
@@ -737,7 +742,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "X = np.array([float(row[\"x\"]) for row in rows], dtype=float).reshape(-1, 1)\nmodel = GaussianMixture(\n    n_components=2, covariance_type=\"full\", reg_covar=1e-4,\n    n_init=10, random_state=12, max_iter=200,\n).fit(X)\n\n# hard label보다 먼저 행별 소속도 벡터를 보존합니다.\nprobability = model.predict_proba(X)\nhard = probability.argmax(axis=1)\n\nprint(\"converged\", model.converged_)\nprint(\"component_weights\", np.round(model.weights_, 3).tolist())\nprint(\"hard_counts\", np.bincount(hard).tolist())\nprint(\"ambiguous_count\", int((probability.max(axis=1) < 0.8).sum()))\nprint(\"probability_row_sums\", np.allclose(probability.sum(axis=1), 1.0))",
+        "full_solution": "# 앞 셀에서 읽어 둔 겹침 fixture 60행입니다.\nimport csv\nfrom pathlib import Path\n\nimport numpy as np\nfrom sklearn.mixture import GaussianMixture\n\nwith Path(\"data/gmm_overlap_points_60.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\n\nX = np.array([float(row[\"x\"]) for row in rows], dtype=float).reshape(-1, 1)\nmodel = GaussianMixture(\n    n_components=2, covariance_type=\"full\", reg_covar=1e-4,\n    n_init=10, random_state=12, max_iter=200,\n).fit(X)\n\n# hard label보다 먼저 행별 소속도 벡터를 보존합니다.\nprobability = model.predict_proba(X)\nhard = probability.argmax(axis=1)\n\nprint(\"converged\", model.converged_)\nprint(\"component_weights\", np.round(model.weights_, 3).tolist())\nprint(\"hard_counts\", np.bincount(hard).tolist())\nprint(\"ambiguous_count\", int((probability.max(axis=1) < 0.8).sum()))\nprint(\"probability_row_sums\", np.allclose(probability.sum(axis=1), 1.0))",
         "slots": [
           {
             "id": "s1",
@@ -762,6 +767,7 @@
             "print(\"probability_row_sums\", np.allclose(probability.sum(axis=1), 1.0))"
           ]
         },
+        "static_output": "converged True\ncomponent_weights [0.691, 0.309]\nhard_counts [41, 19]\nambiguous_count 14\nprobability_row_sums True\n",
         "distractors": [
           "probability = model.predict(X)",
           "print(\"ambiguous_count\", int((probability.max(axis=1) > 0.8).sum()))",
@@ -968,7 +974,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "X = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\n# 반경과 최소 이웃 수를 고정해 이웃 계약을 재현합니다.\nmodel = DBSCAN(\n    eps=0.25,\n    min_samples=3,\n    metric=\"euclidean\",\n    algorithm=\"brute\",\n).fit(X)\n\n# core와 noise를 별도 출력해 역할을 가치 판단과 분리합니다.\nprint(\"labels\", model.labels_.tolist())\nprint(\"core_indices\", model.core_sample_indices_.tolist())\nprint(\"cluster_count\", len(set(model.labels_) - {-1}))\nprint(\"noise_indices\", np.flatnonzero(model.labels_ == -1).tolist())\nprint(\"noise_is_value_judgment\", False)",
+        "full_solution": "# 앞 셀에서 읽어 둔 밀도 fixture 12행입니다.\nimport csv\nfrom pathlib import Path\n\nimport numpy as np\nfrom sklearn.cluster import DBSCAN\n\nwith Path(\"data/dbscan_points_12.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\n\nX = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\n# 반경과 최소 이웃 수를 고정해 이웃 계약을 재현합니다.\nmodel = DBSCAN(\n    eps=0.25,\n    min_samples=3,\n    metric=\"euclidean\",\n    algorithm=\"brute\",\n).fit(X)\n\n# core와 noise를 별도 출력해 역할을 가치 판단과 분리합니다.\nprint(\"labels\", model.labels_.tolist())\nprint(\"core_indices\", model.core_sample_indices_.tolist())\nprint(\"cluster_count\", len(set(model.labels_) - {-1}))\nprint(\"noise_indices\", np.flatnonzero(model.labels_ == -1).tolist())\nprint(\"noise_is_value_judgment\", False)",
         "slots": [
           {
             "id": "s1",
@@ -993,6 +999,7 @@
             "print(\"noise_indices\", np.flatnonzero(model.labels_ == -1).tolist())"
           ]
         },
+        "static_output": "labels [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, -1, -1]\ncore_indices [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]\ncluster_count 2\nnoise_indices [10, 11]\nnoise_is_value_judgment False\n",
         "distractors": [
           "    n_clusters=3,",
           "print(\"cluster_count\", len(set(model.labels_)))",
@@ -1019,7 +1026,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "X = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\n# 최소 군집 크기와 잡음 판정의 보수성을 분리해 명시합니다.\nmodel = HDBSCAN(\n    min_cluster_size=10,\n    min_samples=5,\n    cluster_selection_method=\"eom\",\n    metric=\"euclidean\",\n).fit(X)\n\n# 선택된 군집과 noise의 strength를 섞지 않고 계산합니다.\nclustered = model.labels_ >= 0\n\nprint(\"cluster_count\", len(set(model.labels_) - {-1}))\nprint(\"noise_count\", int((model.labels_ == -1).sum()))\nprint(\n    \"membership_quantiles\",\n    np.round(np.quantile(model.probabilities_[clustered], [0, 0.5, 1]), 3).tolist(),\n)\nprint(\"noise_probabilities\", np.round(model.probabilities_[~clustered], 3).tolist())",
+        "full_solution": "# 앞 셀에서 읽어 둔 밀도 fixture 63행입니다.\nimport csv\nfrom pathlib import Path\n\nimport numpy as np\nfrom sklearn.cluster import HDBSCAN\n\nwith Path(\"data/density_points_63.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\n\nX = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\n# 최소 군집 크기와 잡음 판정의 보수성을 분리해 명시합니다.\nmodel = HDBSCAN(\n    min_cluster_size=10,\n    min_samples=5,\n    cluster_selection_method=\"eom\",\n    metric=\"euclidean\",\n).fit(X)\n\n# 선택된 군집과 noise의 strength를 섞지 않고 계산합니다.\nclustered = model.labels_ >= 0\n\nprint(\"cluster_count\", len(set(model.labels_) - {-1}))\nprint(\"noise_count\", int((model.labels_ == -1).sum()))\nprint(\n    \"membership_quantiles\",\n    np.round(np.quantile(model.probabilities_[clustered], [0, 0.5, 1]), 3).tolist(),\n)\nprint(\"noise_probabilities\", np.round(model.probabilities_[~clustered], 3).tolist())",
         "slots": [
           {
             "id": "s1",
@@ -1044,6 +1051,7 @@
             "print(\"noise_probabilities\", np.round(model.probabilities_[~clustered], 3).tolist())"
           ]
         },
+        "static_output": "cluster_count 2\nnoise_count 3\nmembership_quantiles [0.325, 0.903, 1.0]\nnoise_probabilities [0.0, 0.0, 0.0]\n",
         "distractors": [
           "    min_samples=10,",
           "clustered = model.labels_ > 0",
@@ -1240,7 +1248,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "X = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\n# 데이터는 고정하고 초기화 seed만 네 값으로 흔듭니다.\nseeds = [1, 2, 3, 4]\nlabels = []\nfor seed in seeds:\n    model = KMeans(3, init=\"random\", n_init=1, random_state=seed, algorithm=\"lloyd\").fit(X)\n    labels.append(model.labels_)\n\n# 번호 치환에 불변인 ARI로 seed 쌍을 비교합니다.\npair_ari = [\n    adjusted_rand_score(labels[i], labels[j])\n    for i, j in itertools.combinations(range(len(seeds)), 2)\n]\n\n# 별도로 80% 부분표본을 만들어 데이터 구성 민감성을 봅니다.\nbase = KMeans(3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(X)\nkeep = np.arange(len(X)) % 5 != 0\nsubsample = KMeans(3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(X[keep])\n\nprint(\"seed_ari_min\", f\"{min(pair_ari):.3f}\")\nprint(\"subsample_prediction_ari\", f\"{adjusted_rand_score(base.labels_, subsample.predict(X)):.3f}\")\nprint(\"stability_is_action_effect\", False)",
+        "full_solution": "# 앞 셀에서 읽어 둔 안정성 fixture 90행입니다.\nimport csv\nimport itertools\nfrom pathlib import Path\n\nimport numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score\n\nwith Path(\"data/kmeans_stability_points_90.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\n\nX = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\n# 데이터는 고정하고 초기화 seed만 네 값으로 흔듭니다.\nseeds = [1, 2, 3, 4]\nlabels = []\nfor seed in seeds:\n    model = KMeans(3, init=\"random\", n_init=1, random_state=seed, algorithm=\"lloyd\").fit(X)\n    labels.append(model.labels_)\n\n# 번호 치환에 불변인 ARI로 seed 쌍을 비교합니다.\npair_ari = [\n    adjusted_rand_score(labels[i], labels[j])\n    for i, j in itertools.combinations(range(len(seeds)), 2)\n]\n\n# 별도로 80% 부분표본을 만들어 데이터 구성 민감성을 봅니다.\nbase = KMeans(3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(X)\nkeep = np.arange(len(X)) % 5 != 0\nsubsample = KMeans(3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(X[keep])\n\nprint(\"seed_ari_min\", f\"{min(pair_ari):.3f}\")\nprint(\"subsample_prediction_ari\", f\"{adjusted_rand_score(base.labels_, subsample.predict(X)):.3f}\")\nprint(\"stability_is_action_effect\", False)",
         "slots": [
           {
             "id": "s1",
@@ -1265,6 +1273,7 @@
             "print(\"stability_is_action_effect\", False)"
           ]
         },
+        "static_output": "seed_ari_min 0.869\nsubsample_prediction_ari 1.000\nstability_is_action_effect False\n",
         "distractors": [
           "    np.array_equal(labels[i], labels[j])",
           "subsample = KMeans(3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(X)",
@@ -1292,7 +1301,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "X = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\n# 다른 설정은 고정하고 ε만 세 후보로 바꿉니다.\neps_values = [0.12, 0.25, 0.45]\nlabels = [\n    DBSCAN(eps=eps, min_samples=5, metric=\"euclidean\", algorithm=\"brute\").fit_predict(X)\n    for eps in eps_values\n]\n\n# 후보마다 support와 noise를 같은 형식으로 측정합니다.\nfor eps, current in zip(eps_values, labels):\n    support = sorted(np.bincount(current[current >= 0]).tolist())\n    print(f\"eps={eps:.2f}\", \"clusters\", len(set(current) - {-1}),\n          \"noise\", int((current == -1).sum()), \"support\", support)\n\nadjacent = [adjusted_rand_score(labels[i], labels[i + 1]) for i in range(2)]\nprint(\"adjacent_ari\", [round(value, 3) for value in adjacent])\n\n# 안정 구간이 보여도 도메인 심의 전에는 자동 선택하지 않습니다.\nprint(\"chosen_eps\", None)\nprint(\"reason\", \"needs stability and domain review\")",
+        "full_solution": "# 앞 셀에서 읽어 둔 밀도 fixture 63행입니다.\nimport csv\nfrom pathlib import Path\n\nimport numpy as np\nfrom sklearn.cluster import DBSCAN\nfrom sklearn.metrics import adjusted_rand_score\n\nwith Path(\"data/density_points_63.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\n\nX = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\n# 다른 설정은 고정하고 ε만 세 후보로 바꿉니다.\neps_values = [0.12, 0.25, 0.45]\nlabels = [\n    DBSCAN(eps=eps, min_samples=5, metric=\"euclidean\", algorithm=\"brute\").fit_predict(X)\n    for eps in eps_values\n]\n\n# 후보마다 support와 noise를 같은 형식으로 측정합니다.\nfor eps, current in zip(eps_values, labels):\n    support = sorted(np.bincount(current[current >= 0]).tolist())\n    print(f\"eps={eps:.2f}\", \"clusters\", len(set(current) - {-1}),\n          \"noise\", int((current == -1).sum()), \"support\", support)\n\nadjacent = [adjusted_rand_score(labels[i], labels[i + 1]) for i in range(2)]\nprint(\"adjacent_ari\", [round(value, 3) for value in adjacent])\n\n# 안정 구간이 보여도 도메인 심의 전에는 자동 선택하지 않습니다.\nprint(\"chosen_eps\", None)\nprint(\"reason\", \"needs stability and domain review\")",
         "slots": [
           {
             "id": "s1",
@@ -1317,6 +1326,7 @@
             "print(\"chosen_eps\", None)"
           ]
         },
+        "static_output": "eps=0.12 clusters 2 noise 12 support [21, 30]\neps=0.25 clusters 2 noise 3 support [30, 30]\neps=0.45 clusters 2 noise 3 support [30, 30]\nadjacent_ari [0.772, 1.0]\nchosen_eps None\nreason needs stability and domain review\n",
         "distractors": [
           "    support = sorted(np.bincount(current + 1).tolist())",
           "adjacent = [adjusted_rand_score(labels[0], labels[i + 1]) for i in range(2)]",
@@ -1527,7 +1537,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 결함 조건은 겹칠 수 있으므로 각각 독립 계수합니다.\nprint(\"raw_rows\", len(rows))\nprint(\"cancel_prefix\", sum(row[0].upper().startswith(\"C\") for row in rows))\nprint(\"quantity_le_0\", sum(row[2] <= 0 for row in rows))\nprint(\"price_le_0\", sum(row[3] <= 0 for row in rows))\nprint(\"customer_id_missing\", sum(row[4] is None for row in rows))\n\n# 식별 가능한 양수 구매만 RFM 입력으로 보냅니다.\nvalid = [\n    row for row in rows\n    if not row[0].upper().startswith(\"C\")\n    and row[2] > 0\n    and row[3] > 0\n    and row[4] is not None\n]\nprint(\"valid_rows\", len(valid))\n\n# 실행일 대신 마지막 유효 거래 다음 날을 고정합니다.\nreference_date = date(2011, 12, 10)\naggregate = defaultdict(lambda: {\"last\": date.min, \"invoices\": set(), \"money\": 0.0})\nfor invoice, day, quantity, price, customer_id in valid:\n    current = aggregate[customer_id]\n    current[\"last\"] = max(current[\"last\"], date.fromisoformat(day))\n    current[\"invoices\"].add(invoice)\n    current[\"money\"] += quantity * price\nprint(\"currency\", \"GBP\")\nprint(\"reference_date\", reference_date.isoformat())",
+        "full_solution": "# 앞 셀에서 읽어 둔 UCI 거래 projection 14행입니다.\nimport csv\nfrom collections import defaultdict\nfrom datetime import date\nfrom pathlib import Path\n\nwith Path(\"data/online_retail_projection_14.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    records = list(csv.DictReader(handle))\nrows = [\n    (\n        row[\"invoice\"],\n        row[\"date\"],\n        int(row[\"quantity\"]),\n        float(row[\"unit_price_gbp\"]),\n        int(row[\"customer_id\"]) if row[\"customer_id\"] else None,\n    )\n    for row in records\n]\n\n# 결함 조건은 겹칠 수 있으므로 각각 독립 계수합니다.\nprint(\"raw_rows\", len(rows))\nprint(\"cancel_prefix\", sum(row[0].upper().startswith(\"C\") for row in rows))\nprint(\"quantity_le_0\", sum(row[2] <= 0 for row in rows))\nprint(\"price_le_0\", sum(row[3] <= 0 for row in rows))\nprint(\"customer_id_missing\", sum(row[4] is None for row in rows))\n\n# 식별 가능한 양수 구매만 RFM 입력으로 보냅니다.\nvalid = [\n    row for row in rows\n    if not row[0].upper().startswith(\"C\")\n    and row[2] > 0\n    and row[3] > 0\n    and row[4] is not None\n]\nprint(\"valid_rows\", len(valid))\n\n# 실행일 대신 마지막 유효 거래 다음 날을 고정합니다.\nreference_date = date(2011, 12, 10)\naggregate = defaultdict(lambda: {\"last\": date.min, \"invoices\": set(), \"money\": 0.0})\nfor invoice, day, quantity, price, customer_id in valid:\n    current = aggregate[customer_id]\n    current[\"last\"] = max(current[\"last\"], date.fromisoformat(day))\n    current[\"invoices\"].add(invoice)\n    current[\"money\"] += quantity * price\nprint(\"currency\", \"GBP\")\nprint(\"reference_date\", reference_date.isoformat())",
         "slots": [
           {
             "id": "s1",
@@ -1552,6 +1562,7 @@
             "    current[\"money\"] += quantity * price"
           ]
         },
+        "static_output": "raw_rows 14\ncancel_prefix 1\nquantity_le_0 2\nprice_le_0 1\ncustomer_id_missing 2\nvalid_rows 11\ncurrency GBP\nreference_date 2011-12-10\n",
         "distractors": [
           "print(\"quantity_le_0\", sum(row[2] <= 0 for row in valid))",
           "reference_date = date.today()",
@@ -1580,7 +1591,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "rfm = profiles[:, 1:]\n# 긴 꼬리를 완화한 뒤 세 축을 같은 거리 척도로 맞춥니다.\ntransformed = np.c_[rfm[:, 0], np.log1p(rfm[:, 1]), np.log1p(rfm[:, 2])]\nZ = StandardScaler().fit_transform(transformed)\nmodel = KMeans(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(Z)\n\n# 비서열 raw label을 원단위 centroid 기반 중립 ID로 바꿉니다.\nprofile_by_raw = {}\nfor raw_label in range(3):\n    center = rfm[model.labels_ == raw_label].mean(axis=0)\n    signature = \",\".join(f\"{value:.2f}\" for value in center)\n    profile_by_raw[raw_label] = \"profile_\" + hashlib.sha256(signature.encode()).hexdigest()[:8]\nprofile_ids = np.array([profile_by_raw[label] for label in model.labels_])\n\n# 사람 검토 흐름을 시험할 뿐 실제 승인·효과 증거가 아닙니다.\nknown_profiles = sorted(map(str, set(profile_ids)))\nprint(\"policy_complete\", set(known_profiles) == set(policy))\nprint(\"human_review_fixture\", True)\nprint(\"production_approval\", False)\nprint(\"holdout_required\", True)\nprint(\"automatic_value_name\", False)",
+        "full_solution": "# 앞 셀에서 읽어 둔 RFM 표본 15행과 검토용 정책 초안입니다.\nimport csv\nimport hashlib\nfrom pathlib import Path\n\nimport numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.preprocessing import StandardScaler\n\nREQUIRED_COLUMNS = [\"customer_id\", \"recency_days\", \"frequency\", \"monetary_gbp\"]\nwith Path(\"data/online_retail_rfm_sample_15.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\nprofiles = np.array(\n    [\n        [\n            int(row[\"customer_id\"]),\n            int(row[\"recency_days\"]),\n            int(row[\"frequency\"]),\n            float(row[\"monetary_gbp\"]),\n        ]\n        for row in rows\n    ],\n    dtype=float,\n)\npolicy = {\n    \"profile_f037864d\": \"message_A_holdout\",\n    \"profile_9cf78ad3\": \"message_B_holdout\",\n    \"profile_fb6189f8\": \"message_C_holdout\",\n}\n\nrfm = profiles[:, 1:]\n# 긴 꼬리를 완화한 뒤 세 축을 같은 거리 척도로 맞춥니다.\ntransformed = np.c_[rfm[:, 0], np.log1p(rfm[:, 1]), np.log1p(rfm[:, 2])]\nZ = StandardScaler().fit_transform(transformed)\nmodel = KMeans(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(Z)\n\n# 비서열 raw label을 원단위 centroid 기반 중립 ID로 바꿉니다.\nprofile_by_raw = {}\nfor raw_label in range(3):\n    center = rfm[model.labels_ == raw_label].mean(axis=0)\n    signature = \",\".join(f\"{value:.2f}\" for value in center)\n    profile_by_raw[raw_label] = \"profile_\" + hashlib.sha256(signature.encode()).hexdigest()[:8]\nprofile_ids = np.array([profile_by_raw[label] for label in model.labels_])\n\n# 사람 검토 흐름을 시험할 뿐 실제 승인·효과 증거가 아닙니다.\nknown_profiles = sorted(map(str, set(profile_ids)))\nprint(\"policy_complete\", set(known_profiles) == set(policy))\nprint(\"human_review_fixture\", True)\nprint(\"production_approval\", False)\nprint(\"holdout_required\", True)\nprint(\"automatic_value_name\", False)",
         "slots": [
           {
             "id": "s1",
@@ -1605,6 +1616,7 @@
             "print(\"production_approval\", False)"
           ]
         },
+        "static_output": "policy_complete True\nhuman_review_fixture True\nproduction_approval False\nholdout_required True\nautomatic_value_name False\n",
         "distractors": [
           "transformed = np.c_[np.log1p(rfm[:, 0]), rfm[:, 1], rfm[:, 2]]",
           "    profile_by_raw[raw_label] = f\"VIP_{raw_label}\"",

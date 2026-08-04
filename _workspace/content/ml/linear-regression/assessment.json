@@ -173,7 +173,8 @@
           "prediction = w * cement * b",
           "prediction = w + cement + b",
           "prediction = (w + b) * cement"
-        ]
+        ],
+        "static_output": "pred [74.8, 61.3, 62.68, 53.51, 44.36]\nshape (5, 1) -> (5,)\n"
       },
       "hint_md": "절편은 곱하는 값이었습니까, 더하는 값이었습니까?",
       "explanation_md": "한 행의 예측은 `입력 × 계수`에 절편을 **더한** 값입니다. 절편만 곱하지 않고 마지막에 한 번 더해지며, 다섯 입력은 다섯 예측이 됩니다.",
@@ -226,7 +227,8 @@
           "X, y = rows[:, 3], rows[:, :3]",
           "model = LinearRegression().fit(y, X)",
           "coef_table = pd.DataFrame({\"coef\": np.round(model.coef_, 4)})"
-        ]
+        ],
+        "static_output": "feature    coef\n cement  0.1435\n  water -0.6594\n    age  0.2016\nintercept 107.5126\n"
       },
       "hint_md": "`rows`의 마지막 열은 입력이었습니까, 타깃이었습니까?",
       "explanation_md": "입력을 자르는 한 줄이 열 순서를 확정하고, 그 순서가 그대로 계수 순서가 됩니다. 계수를 이름과 짝지어 찍지 않으면 어느 숫자가 어느 열의 것인지를 기억에 의존하게 됩니다.",
@@ -448,7 +450,8 @@
           "residual = prediction - y",
           "squared = np.abs(residual)",
           "print(\"rmse\", f\"{mse ** 2:.3f}\")"
-        ]
+        ],
+        "static_output": "mse 30.990\nrmse 5.567\n"
       },
       "hint_md": "이 장에서 잔차는 어느 쪽에서 어느 쪽을 뺐습니까?",
       "explanation_md": "이 장의 잔차는 `실제 - 예측` 순서이고, RMSE는 MSE에 **제곱근**을 씌워 단위를 MPa로 되돌린 값입니다. 절댓값을 씌우면 MSE가 아니라 MAE의 재료가 됩니다.",
@@ -495,7 +498,8 @@
           "predictions = {\"mean\": np.full_like(y, y.max()), \"cement_rule\": 10.0 + 0.12 * cement}",
           "    rmse = mean_squared_error(y, prediction)",
           "    rmse = mean_absolute_error(y, prediction) ** 0.5"
-        ]
+        ],
+        "static_output": "mean 13.963 15.618\ncement_rule 15.404 17.847\n"
       },
       "hint_md": "입력을 아예 보지 않는 기준선은 매 행에 어떤 값을 내놓습니까?",
       "explanation_md": "가장 게으른 기준선은 입력을 보지 않고 **평균**만 내놓는 모델입니다. 그리고 RMSE는 MSE에 제곱근을 씌워야 단위가 MPa로 돌아옵니다.",
@@ -727,7 +731,8 @@
           "xs = x / x.max()",
           "    w += lr * 2 * np.mean(error * xs)",
           "    b -= lr * 2 * np.mean(error * xs)"
-        ]
+        ],
+        "static_output": "0 w=0.0000 loss=1.0000\n1 w=0.1570 loss=0.9015\n5 w=0.3619 loss=0.8470\n"
       },
       "hint_md": "$b$에 대한 경사에도 입력 $x_i$가 곱해졌습니까?",
       "explanation_md": "표준화는 각 열에서 평균을 빼고 표준편차로 나누는 일입니다. 그리고 두 갱신식의 빼기 부호가 하강 방향을 정하며, 절편 쪽 경사에는 입력 $x$가 곱해지지 않습니다.",
@@ -780,7 +785,8 @@
           "X_train, X_test, y_train, y_test = train_test_split(StandardScaler().fit_transform(X), y, test_size=0.25, random_state=42)",
           "model = make_pipeline(StandardScaler(), LinearRegression()).fit(X, y)",
           "prediction = model.fit(X_test, y_test).predict(X_test)"
-        ]
+        ],
+        "static_output": "rmse 6.729\n"
       },
       "hint_md": "`StandardScaler`가 평균과 표준편차를 배우는 곳은 어디여야 합니까?",
       "explanation_md": "나누는 일이 학습보다 먼저이고, `fit`이 닿는 범위는 train으로 고정됩니다. 전처리를 분할 전에 전체 데이터로 적용하거나 test에 다시 `fit`하면 평가가 아니게 됩니다.",
@@ -1007,7 +1013,8 @@
           "residual = model.predict(age) - y",
           "    values = np.abs(residual[labels == label])",
           "    values = residual"
-        ]
+        ],
+        "static_output": "bucket  n  mean_res    mae\n  <=7d  5    -8.260 15.442\n 8-28d  9     4.837 15.625\n  29d+ 10    -0.224 11.175\noverall_mean 0.000000\n"
       },
       "hint_md": "구간별 평균 잔차가 $-8.260$처럼 음수로 나오려면 부호가 남아 있어야 합니까?",
       "explanation_md": "잔차는 `실제 - 예측` 순서로 만들고, 구간별 편향을 보려면 **부호를 남긴 채** 잘라야 합니다. 먼저 절댓값을 씌우면 어느 쪽으로 치우쳤는지가 사라져 `mean_res`가 전부 양수가 됩니다.",
@@ -1060,7 +1067,8 @@
           "cv = KFold(n_splits=4, shuffle=True)",
           "    \"quadratic_age\": make_pipeline(LinearRegression(), PolynomialFeatures(2, include_bias=False)),",
           "    rmse = cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\")"
-        ]
+        ],
+        "static_output": "linear_age [25.58, 14.655, 23.5, 11.849] 18.896\nquadratic_age [24.319, 12.882, 25.059, 11.028] 18.322\n"
       },
       "hint_md": "`random_state`를 빼면 두 모델이 같은 분할을 볼 수 있습니까?",
       "explanation_md": "두 모델이 **같은 fold**를 봐야 비교가 성립하므로 분할 객체를 먼저 하나로 고정합니다. Pipeline은 변환이 먼저이고 추정기가 뒤이며, `neg_` 점수는 부호를 뒤집어야 RMSE가 됩니다.",
@@ -1286,7 +1294,8 @@
           "scaled = make_pipeline(LinearRegression(), StandardScaler()).fit(X, y)",
           "                      \"std_coef\": np.round(scaled.coef_, 4)})",
           "                      \"std_coef\": np.round(raw.coef_ / X.std(axis=0), 4)})"
-        ]
+        ],
+        "static_output": "feature  raw_coef  std_coef\n cement    0.1178   12.3678\n  water   -0.6456  -12.5924\n    age    0.2276    8.4675\n"
       },
       "hint_md": "`coef_`는 Pipeline 자체가 갖고 있습니까, 안의 추정기가 갖고 있습니까?",
       "explanation_md": "Pipeline은 변환이 먼저이고 추정기가 뒤입니다. 계수는 Pipeline 객체가 아니라 마지막 단계의 추정기에 붙어 있으므로 `scaled[-1].coef_`로 꺼냅니다.",
@@ -1339,7 +1348,8 @@
           "binder = base.sum(axis=0, keepdims=True)",
           "print(\"rank\", np.linalg.matrix_rank(X_jitter), \"of\", X_exact.shape[1])",
           "print(\"prediction_shift_max\", f\"{np.max(np.abs(exact.coef_ - jitter.coef_)):.3f}\")"
-        ]
+        ],
+        "static_output": "rank 3 of 4\ncoef_exact [0.037, -0.006, 0.068, 0.098]\ncoef_jitter [1070.415, 1070.391, 1070.411, -1070.336]\nprediction_shift_max 9.611\n"
       },
       "hint_md": "`axis=0`으로 더하면 결과의 shape이 몇 행이 됩니까?",
       "explanation_md": "`binder`는 행마다 세 재료를 더한 값이므로 `axis=1`입니다. rank 결손은 교란 없는 행렬에서만 드러나고, 이 절이 확인하려는 것은 계수가 아니라 **예측** 쪽의 변화 폭입니다.",
@@ -1566,7 +1576,8 @@
           "    model = estimator.fit(X, y)",
           "    coef = model.coef_",
           "    coef = model[0].coef_"
-        ]
+        ],
+        "static_output": "OLS 7.493 8 21.373\nRidge 7.635 8 17.113\nLasso 9.365 6 13.009\nElasticNet 10.037 8 10.029\n"
       },
       "hint_md": "Pipeline의 0번 자리에는 무엇이 들어 있습니까?",
       "explanation_md": "`StandardScaler`가 Pipeline 안에 있어야 벌점이 단위에 끌리지 않습니다. 계수는 Pipeline 객체가 아니라 마지막 단계의 추정기에 붙어 있고, `[0]`은 스케일러입니다.",
@@ -1612,7 +1623,8 @@
         "distractors": [
           "    model = Lasso(alpha=alpha, max_iter=100000).fit(StandardScaler().fit_transform(X), y)",
           "    rmse = float(np.sqrt(np.mean((y - model.fit(X, y).predict(X)) ** 2)))"
-        ]
+        ],
+        "static_output": "0.1 10.963 8\n1.0 11.749 7\n2.0 12.82 6\n5.0 15.625 3\n"
       },
       "hint_md": "alpha를 고르는 근거는 train 오차였습니까, 검증 오차였습니까?",
       "explanation_md": "스케일러를 fold 밖에서 전체 데이터에 `fit`하면 매 fold마다 정보가 새어 나갑니다. Pipeline 전체를 `cross_val_score`에 넣어야 fold 안에서 전처리가 다시 학습되고, alpha는 train 오차가 아니라 검증 오차로 고릅니다.",
@@ -1847,7 +1859,8 @@
           "model = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(X_dev, y_dev)",
           "cal_abs = np.abs(y_test - model.predict(X_test))",
           "coverage = np.mean(np.abs(y_test - prediction) <= np.quantile(np.abs(y_test - prediction), 0.8))"
-        ]
+        ],
+        "static_output": "interval_half_width 24.210\ntest_coverage 0.833\n"
       },
       "hint_md": "calibration 행을 학습에 함께 쓰면 그 행의 잔차는 어떻게 됩니까?",
       "explanation_md": "학습은 train 13행에만 닿고, 폭은 calibration 5행에서만 정하며, test는 그 폭이 몇 건을 덮었는지 **세기만** 합니다. test를 보고 폭을 다시 정하면 평가가 아니라 튜닝이 됩니다.",
@@ -1894,7 +1907,8 @@
           "frame = pd.DataFrame([list(payload.values())])",
           "fixture_pass = bool(prediction > 0)",
           "fixture_pass = bool(frame.shape == (1, 8))"
-        ]
+        ],
+        "static_output": "prediction_mpa 52.437 approved_fixture True\n"
       },
       "hint_md": "shape만 확인하는 검사가 이미 통과했다는 사실을 떠올려 보세요.",
       "explanation_md": "열 순서는 dict의 키 순서가 아니라 `features` 목록이 정해야 합니다. 그리고 fixture는 shape이나 부호가 아니라 **승인된 예측값이 재현되는지**를 대조해야 값이 뒤섞인 요청을 잡아냅니다.",

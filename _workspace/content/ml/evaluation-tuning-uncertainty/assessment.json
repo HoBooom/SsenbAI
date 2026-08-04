@@ -170,6 +170,7 @@
             "print(f\"accuracy={(tp + tn) / len(y_true):.3f}\")"
           ]
         },
+        "static_output": "tn=62 fp=18 fn=8 tp=12\naccuracy=0.740\n",
         "distractors": [
           "tp, fp, fn, tn = confusion_matrix(y_true, y_pred).ravel()",
           "print(f\"accuracy={(tp + tn) / (tp + fp):.3f}\")"
@@ -216,6 +217,7 @@
             "y_pred = np.repeat([1, 1, 0, 0], [12, 18, 8, 62])"
           ]
         },
+        "static_output": "precision=0.400\nrecall=0.600\n",
         "distractors": [
           "y_true = np.repeat([1, 1, 0, 0], [12, 18, 8, 62])",
           "y_pred = np.repeat([1, 0, 1, 0], [12, 18, 8, 62])"
@@ -408,7 +410,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "from sklearn.metrics import confusion_matrix\n\n# FN 단가는 잃는 값 전액이 아닙니다. '연락했다면 붙잡았을 확률'까지 곱한 값입니다.\nvalue_lost, save_rate = 120_000, 0.25\ncost_fn = int(value_lost * save_rate)\ncost_fp = 3_000\n\nprediction = (probability >= threshold).astype(int)\ntn, fp, fn, tp = confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()\ncost = fp * cost_fp + fn * cost_fn\nprint(f\"t={threshold:.2f} contacts={prediction.sum():3d} cost={cost:>9,}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\nrng = np.random.default_rng(11)\ny_true = rng.binomial(1, 0.20, size=500)\nprobability = np.clip(rng.normal(0.30 + 0.42 * y_true, 0.12), 0.01, 0.99)\nthreshold = 0.55  # 앞 셀에서 훑어본 후보 임곗값 하나\n\nfrom sklearn.metrics import confusion_matrix\n\n# FN 단가는 잃는 값 전액이 아닙니다. '연락했다면 붙잡았을 확률'까지 곱한 값입니다.\nvalue_lost, save_rate = 120_000, 0.25\ncost_fn = int(value_lost * save_rate)\ncost_fp = 3_000\n\nprediction = (probability >= threshold).astype(int)\ntn, fp, fn, tp = confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()\ncost = fp * cost_fp + fn * cost_fn\nprint(f\"t={threshold:.2f} contacts={prediction.sum():3d} cost={cost:>9,}\")",
         "slots": [
           {
             "id": "s1",
@@ -427,6 +429,7 @@
             "cost = fp * cost_fp + fn * cost_fn"
           ]
         },
+        "static_output": "t=0.55 contacts= 99 cost=  183,000\n",
         "distractors": [
           "cost_fn = int(value_lost)",
           "cost = fp * cost_fn + fn * cost_fp"
@@ -453,7 +456,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "from sklearn.metrics import recall_score\n\nprediction = (probability >= threshold).astype(int)\nrecall = recall_score(y_true, prediction)\n\n# primary는 비용 하나, guardrail은 재현율과 연락량입니다.\n# 셋을 한 점수로 더하지 않아야 '무엇이 막았는지'가 기록에 남습니다.\nblocked = [\n    name\n    for name, ok in ((\"recall\", recall >= 0.75), (\"capacity\", prediction.sum() <= 100))\n    if not ok\n]\nprint(f\"t={threshold:.2f} contacts={prediction.sum():3d} recall={recall:.3f} blocked={blocked}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\nrng = np.random.default_rng(11)\ny_true = rng.binomial(1, 0.20, size=500)\nprobability = np.clip(rng.normal(0.30 + 0.42 * y_true, 0.12), 0.01, 0.99)\nthreshold = 0.55  # 앞 셀에서 훑어본 후보 임곗값 하나\n\nfrom sklearn.metrics import recall_score\n\nprediction = (probability >= threshold).astype(int)\nrecall = recall_score(y_true, prediction)\n\n# primary는 비용 하나, guardrail은 재현율과 연락량입니다.\n# 셋을 한 점수로 더하지 않아야 '무엇이 막았는지'가 기록에 남습니다.\nblocked = [\n    name\n    for name, ok in ((\"recall\", recall >= 0.75), (\"capacity\", prediction.sum() <= 100))\n    if not ok\n]\nprint(f\"t={threshold:.2f} contacts={prediction.sum():3d} recall={recall:.3f} blocked={blocked}\")",
         "slots": [
           {
             "id": "s1",
@@ -472,6 +475,7 @@
             "for name, ok in ((\"recall\", recall >= 0.75), (\"capacity\", prediction.sum() <= 100))"
           ]
         },
+        "static_output": "t=0.55 contacts= 99 recall=0.946 blocked=[]\n",
         "distractors": [
           "prediction = probability.astype(int)",
           "for name, ok in ((\"score\", 0.7 * recall + 0.3 * (1 - prediction.sum() / 100) >= 0.8),)"
@@ -677,7 +681,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\n# 소수 둘째 자리에서 끊어 같은 점수를 가진 행을 여럿 만듭니다.\nscore = np.round(probability, 2)\n\n# 계약에 동률 포함(>=)으로 못박아 두었습니다.\nprediction = (score >= 0.55).astype(int)\ntn, fp, fn, tp = confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()\nprint(f\"sum={tn + fp + fn + tp} contacts={int(prediction.sum())}\")\n\n# 경계에 정확히 걸린 행이 몇 건인지 세어 둡니다.\ntied = int((score == 0.55).sum())\nprint(f\"tie at 0.55: {tied} rows\")\nprint(f\">= rule: {int((score >= 0.55).sum())} | > rule: {int((score > 0.55).sum())}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\nrng = np.random.default_rng(11)\ny_true = rng.binomial(1, 0.20, size=500)\nprobability = np.clip(rng.normal(0.30 + 0.42 * y_true, 0.12), 0.01, 0.99)\n\nimport numpy as np\nfrom sklearn.metrics import confusion_matrix\n\n# 소수 둘째 자리에서 끊어 같은 점수를 가진 행을 여럿 만듭니다.\nscore = np.round(probability, 2)\n\n# 계약에 동률 포함(>=)으로 못박아 두었습니다.\nprediction = (score >= 0.55).astype(int)\ntn, fp, fn, tp = confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()\nprint(f\"sum={tn + fp + fn + tp} contacts={int(prediction.sum())}\")\n\n# 경계에 정확히 걸린 행이 몇 건인지 세어 둡니다.\ntied = int((score == 0.55).sum())\nprint(f\"tie at 0.55: {tied} rows\")\nprint(f\">= rule: {int((score >= 0.55).sum())} | > rule: {int((score > 0.55).sum())}\")",
         "slots": [
           {
             "id": "s1",
@@ -696,6 +700,7 @@
             "tied = int((score == 0.55).sum())"
           ]
         },
+        "static_output": "sum=500 contacts=103\ntie at 0.55: 7 rows\n>= rule: 103 | > rule: 96\n",
         "distractors": [
           "prediction = (score > 0.55).astype(int)",
           "tied = int((score >= 0.55).sum())"
@@ -722,7 +727,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "import numpy as np\n\ncapacity = 100\nthresholds = np.array([row[0] for row in rows])\ncontacts = np.array([row[1] for row in rows])\ncosts = np.array([row[2] for row in rows])\n\n# 실행 가능한 후보를 먼저 남기고, 그 안에서만 비용을 비교합니다.\nfeasible = contacts <= capacity\nglobal_best = int(np.argmin(costs))\nfeasible_best = int(np.flatnonzero(feasible)[np.argmin(costs[feasible])])\nprint(f\"global min : t={thresholds[global_best]:.2f} contacts={contacts[global_best]}\")\nprint(f\"feasible   : t={thresholds[feasible_best]:.2f} contacts={contacts[feasible_best]}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\nfrom sklearn.metrics import confusion_matrix\nrng = np.random.default_rng(11)\ny_true = rng.binomial(1, 0.20, size=500)\nprobability = np.clip(rng.normal(0.30 + 0.42 * y_true, 0.12), 0.01, 0.99)\ncost_fn, cost_fp, capacity = 30_000, 3_000, 100\ngrid = np.round(np.arange(0.35, 0.81, 0.05), 2)\nrows = []\nfor threshold in grid:\n    prediction = (probability >= threshold).astype(int)\n    tn, fp, fn, tp = confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()\n    rows.append((float(threshold), int(prediction.sum()), int(fp * cost_fp + fn * cost_fn)))\n\nimport numpy as np\n\ncapacity = 100\nthresholds = np.array([row[0] for row in rows])\ncontacts = np.array([row[1] for row in rows])\ncosts = np.array([row[2] for row in rows])\n\n# 실행 가능한 후보를 먼저 남기고, 그 안에서만 비용을 비교합니다.\nfeasible = contacts <= capacity\nglobal_best = int(np.argmin(costs))\nfeasible_best = int(np.flatnonzero(feasible)[np.argmin(costs[feasible])])\nprint(f\"global min : t={thresholds[global_best]:.2f} contacts={contacts[global_best]}\")\nprint(f\"feasible   : t={thresholds[feasible_best]:.2f} contacts={contacts[feasible_best]}\")",
         "slots": [
           {
             "id": "s1",
@@ -741,6 +746,7 @@
             "feasible_best = int(np.flatnonzero(feasible)[np.argmin(costs[feasible])])"
           ]
         },
+        "static_output": "global min : t=0.50 contacts=112\nfeasible   : t=0.55 contacts=99\n",
         "distractors": [
           "feasible = costs <= costs.min()",
           "feasible_best = int(np.argmin(costs))"
@@ -1112,7 +1118,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "import numpy as np\nfrom sklearn.metrics import average_precision_score, roc_auc_score, roc_curve\n\nfpr, tpr, _ = roc_curve(y_test, probability)\nprevalence = y_test.mean()\nprint(f\"roc_auc={roc_auc_score(y_test, probability):.3f}\")\n\n# PR의 무정보 기준선은 유병률입니다. 함께 적지 않으면 AP는 읽을 수 없습니다.\nprint(f\"average_precision={average_precision_score(y_test, probability):.3f} (baseline={prevalence:.3f})\")\n\n# 비율만 보면 안 되는 이유 — FPR 1%도 음성 모집단이 크면 큰 절대 건수가 됩니다.\nindex = int(np.searchsorted(fpr, 0.01, side=\"right\") - 1)\nprint(f\"at fpr={fpr[index]:.3f}: false_positives={round(fpr[index] * (1 - y_test).sum())}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom sklearn.datasets import make_classification\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nX, y = make_classification(\n    n_samples=2000, n_features=8, n_informative=4,\n    n_redundant=1, weights=[0.95, 0.05], random_state=7,\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.4, stratify=y, random_state=2\n)\nmodel = make_pipeline(StandardScaler(), LogisticRegression(max_iter=500, random_state=0))\nmodel.fit(X_train, y_train)\nprobability = model.predict_proba(X_test)[:, 1]\n\nimport numpy as np\nfrom sklearn.metrics import average_precision_score, roc_auc_score, roc_curve\n\nfpr, tpr, _ = roc_curve(y_test, probability)\nprevalence = y_test.mean()\nprint(f\"roc_auc={roc_auc_score(y_test, probability):.3f}\")\n\n# PR의 무정보 기준선은 유병률입니다. 함께 적지 않으면 AP는 읽을 수 없습니다.\nprint(f\"average_precision={average_precision_score(y_test, probability):.3f} (baseline={prevalence:.3f})\")\n\n# 비율만 보면 안 되는 이유 — FPR 1%도 음성 모집단이 크면 큰 절대 건수가 됩니다.\nindex = int(np.searchsorted(fpr, 0.01, side=\"right\") - 1)\nprint(f\"at fpr={fpr[index]:.3f}: false_positives={round(fpr[index] * (1 - y_test).sum())}\")",
         "slots": [
           {
             "id": "s1",
@@ -1131,6 +1137,7 @@
             "print(f\"at fpr={fpr[index]:.3f}: false_positives={round(fpr[index] * (1 - y_test).sum())}\")"
           ]
         },
+        "static_output": "roc_auc=0.879\naverage_precision=0.638 (baseline=0.055)\nat fpr=0.009: false_positives=7\n",
         "distractors": [
           "print(f\"average_precision={average_precision_score(y_test, probability):.3f}\")",
           "print(f\"at fpr={fpr[index]:.3f}: false_positives={round(fpr[index] * len(y_test))}\")"
@@ -1157,7 +1164,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "baseline = y_true.mean()\n\nfor k in (5, 10, 20):\n    captured = int(y_sorted[:k].sum())\n    # 분모 = 내가 고른 k명\n    precision_at_k = captured / k\n    # 분모 = 실제 양성 전체\n    gain = captured / y_true.sum()\n    # 분모 = 전체 유병률\n    lift = precision_at_k / baseline\n    print(f\"top={k:2d} precision={precision_at_k:.2f} gain={gain:.2f} lift={lift:.2f}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\npositive_rank = np.array([2, 5, 8, 11, 14, 17, 21, 25, 29, 33,\n                          38, 44, 50, 57, 63, 70, 76, 83, 90, 97])\ny_true = np.zeros(100, dtype=int)\ny_true[positive_rank - 1] = 1\nprobability = np.linspace(0.99, 0.01, 100)\norder = np.argsort(-probability, kind=\"stable\")\ny_sorted = y_true[order]\n\nbaseline = y_true.mean()\n\nfor k in (5, 10, 20):\n    captured = int(y_sorted[:k].sum())\n    # 분모 = 내가 고른 k명\n    precision_at_k = captured / k\n    # 분모 = 실제 양성 전체\n    gain = captured / y_true.sum()\n    # 분모 = 전체 유병률\n    lift = precision_at_k / baseline\n    print(f\"top={k:2d} precision={precision_at_k:.2f} gain={gain:.2f} lift={lift:.2f}\")",
         "slots": [
           {
             "id": "s1",
@@ -1176,6 +1183,7 @@
             "    lift = precision_at_k / baseline"
           ]
         },
+        "static_output": "top= 5 precision=0.40 gain=0.10 lift=2.00\ntop=10 precision=0.30 gain=0.15 lift=1.50\ntop=20 precision=0.30 gain=0.30 lift=1.50\n",
         "distractors": [
           "    gain = captured / k",
           "    lift = captured / baseline"
@@ -1425,7 +1433,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "from sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import KFold, StratifiedKFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# 스케일러를 Pipeline에 묶어야 fold마다 그 fold의 train에서만 fit됩니다.\nmodel = make_pipeline(StandardScaler(), LogisticRegression(max_iter=500, random_state=0))\n\n# 양성이 20%뿐이라 fold마다 클래스 비율을 맞춰 둡니다.\ncv = StratifiedKFold(n_splits=5, shuffle=True, random_state=3)\nscores = cross_val_score(model, X, y, cv=cv, scoring=\"average_precision\", n_jobs=1)\n\n# 평균 하나만 보고하면 배포를 막아야 할 정보가 사라집니다.\nprint(f\"mean={scores.mean():.3f} std={scores.std(ddof=1):.3f} min={scores.min():.3f}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom sklearn.datasets import make_classification\nX, y = make_classification(\n    n_samples=600, n_features=8, n_informative=4,\n    n_redundant=1, weights=[0.8, 0.2], random_state=12,\n)\n\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import KFold, StratifiedKFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# 스케일러를 Pipeline에 묶어야 fold마다 그 fold의 train에서만 fit됩니다.\nmodel = make_pipeline(StandardScaler(), LogisticRegression(max_iter=500, random_state=0))\n\n# 양성이 20%뿐이라 fold마다 클래스 비율을 맞춰 둡니다.\ncv = StratifiedKFold(n_splits=5, shuffle=True, random_state=3)\nscores = cross_val_score(model, X, y, cv=cv, scoring=\"average_precision\", n_jobs=1)\n\n# 평균 하나만 보고하면 배포를 막아야 할 정보가 사라집니다.\nprint(f\"mean={scores.mean():.3f} std={scores.std(ddof=1):.3f} min={scores.min():.3f}\")",
         "slots": [
           {
             "id": "s1",
@@ -1444,6 +1452,7 @@
             "print(f\"mean={scores.mean():.3f} std={scores.std(ddof=1):.3f} min={scores.min():.3f}\")"
           ]
         },
+        "static_output": "mean=0.877 std=0.054 min=0.802\n",
         "distractors": [
           "cv = KFold(n_splits=5, shuffle=True, random_state=3)",
           "print(f\"mean={scores.mean():.3f}\")"
@@ -1471,7 +1480,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "import numpy as np\nfrom sklearn.model_selection import GroupKFold, StratifiedKFold, cross_val_score\n\nn_customers, months = 200, 5\n\n# 같은 고객의 다섯 달이 하나의 group입니다.\ngroups = np.repeat(np.arange(n_customers), months)\n\nrow_cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)\ngroup_cv = GroupKFold(n_splits=5)\n\nrow_scores = cross_val_score(model, X, y, cv=row_cv, scoring=\"accuracy\", n_jobs=1)\ngroup_scores = cross_val_score(model, X, y, cv=group_cv, groups=groups, scoring=\"accuracy\", n_jobs=1)\nprint(f\"gap={row_scores.mean() - group_scores.mean():.3f} (true signal: none)\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\nfrom sklearn.ensemble import RandomForestClassifier\nrng = np.random.default_rng(4)\nn_customers, months = 200, 5\ncustomer_trait = rng.normal(size=n_customers)\nX = (np.repeat(customer_trait, months) + rng.normal(0, 0.001, n_customers * months)).reshape(-1, 1)\ny = np.repeat(rng.integers(0, 2, size=n_customers), months)\nmodel = RandomForestClassifier(n_estimators=100, random_state=0, n_jobs=1)\n\nimport numpy as np\nfrom sklearn.model_selection import GroupKFold, StratifiedKFold, cross_val_score\n\nn_customers, months = 200, 5\n\n# 같은 고객의 다섯 달이 하나의 group입니다.\ngroups = np.repeat(np.arange(n_customers), months)\n\nrow_cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)\ngroup_cv = GroupKFold(n_splits=5)\n\nrow_scores = cross_val_score(model, X, y, cv=row_cv, scoring=\"accuracy\", n_jobs=1)\ngroup_scores = cross_val_score(model, X, y, cv=group_cv, groups=groups, scoring=\"accuracy\", n_jobs=1)\nprint(f\"gap={row_scores.mean() - group_scores.mean():.3f} (true signal: none)\")",
         "slots": [
           {
             "id": "s1",
@@ -1490,6 +1499,7 @@
             "group_scores = cross_val_score(model, X, y, cv=group_cv, groups=groups, scoring=\"accuracy\", n_jobs=1)"
           ]
         },
+        "static_output": "gap=0.395 (true signal: none)\n",
         "distractors": [
           "groups = np.arange(n_customers * months)",
           "group_scores = cross_val_score(model, X, y, cv=group_cv, scoring=\"accuracy\", n_jobs=1)"
@@ -1738,7 +1748,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "from sklearn.model_selection import GridSearchCV, StratifiedKFold\n\nouter = StratifiedKFold(n_splits=4, shuffle=True, random_state=10)\nouter_scores, chosen = [], []\n\nfor train_index, valid_index in outer.split(X, y):\n    search = GridSearchCV(\n        pipeline, grid,\n        cv=StratifiedKFold(n_splits=3, shuffle=True, random_state=20),\n        scoring=\"roc_auc\", n_jobs=1,\n    )\n    # 고르는 자리 — outer train 안에서만 후보를 비교합니다.\n    search.fit(X[train_index], y[train_index])\n    # 채점하는 자리 — 치워 둔 outer fold에 고른 파이프라인을 한 번 적용합니다.\n    outer_scores.append(search.score(X[valid_index], y[valid_index]))\n    chosen.append(search.best_params_)",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\nfrom sklearn.feature_selection import SelectKBest, f_classif\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler\nrng = np.random.default_rng(0)\nX = rng.normal(size=(150, 40))\ny = rng.integers(0, 2, size=150)\ngrid = {\"select__k\": [2, 5, 10, 20], \"clf__C\": [0.01, 0.1, 1.0, 10.0, 100.0]}\npipeline = Pipeline([\n    (\"scale\", StandardScaler()),\n    (\"select\", SelectKBest(f_classif)),\n    (\"clf\", LogisticRegression(max_iter=500, random_state=0)),\n])\n\nfrom sklearn.model_selection import GridSearchCV, StratifiedKFold\n\nouter = StratifiedKFold(n_splits=4, shuffle=True, random_state=10)\nouter_scores, chosen = [], []\n\nfor train_index, valid_index in outer.split(X, y):\n    search = GridSearchCV(\n        pipeline, grid,\n        cv=StratifiedKFold(n_splits=3, shuffle=True, random_state=20),\n        scoring=\"roc_auc\", n_jobs=1,\n    )\n    # 고르는 자리 — outer train 안에서만 후보를 비교합니다.\n    search.fit(X[train_index], y[train_index])\n    # 채점하는 자리 — 치워 둔 outer fold에 고른 파이프라인을 한 번 적용합니다.\n    outer_scores.append(search.score(X[valid_index], y[valid_index]))\n    chosen.append(search.best_params_)\n\n# outer fold 점수와 고른 후보를 확인합니다\nprint(\"outer_scores\", [round(float(s), 4) for s in outer_scores])\nprint(\"mean\", round(sum(outer_scores) / len(outer_scores), 4))\nfor params in chosen:\n    print(\"chosen\", params)\n",
         "slots": [
           {
             "id": "s1",
@@ -1760,7 +1770,8 @@
         "distractors": [
           "    search.fit(X, y)",
           "    outer_scores.append(search.best_score_)"
-        ]
+        ],
+        "static_output": "outer_scores [0.5, 0.381, 0.5147, 0.5088]\nmean 0.4761\nchosen {'clf__C': 100.0, 'select__k': 20}\nchosen {'clf__C': 1.0, 'select__k': 2}\nchosen {'clf__C': 0.1, 'select__k': 2}\nchosen {'clf__C': 0.01, 'select__k': 2}\n"
       },
       "hint_md": "outer validation 행은 파라미터 선택에 한 번도 쓰이지 않아야 합니다.",
       "explanation_md": "`search.fit(X, y)`는 outer validation까지 선택에 써 버려 nested 구조를 무너뜨립니다. 그리고 `best_score_`는 inner에서 고를 때 쓴 최고점이라, 그것을 outer 점수로 기록하면 걷어내려던 낙관성을 그대로 다시 담게 됩니다.",
@@ -1784,7 +1795,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "from sklearn.metrics import roc_auc_score\nfrom sklearn.model_selection import GridSearchCV, train_test_split\n\n# test는 탐색이 시작되기 전에 먼저 떼어 잠급니다.\nX_development, X_test, y_development, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=5\n)\nsearch = GridSearchCV(model, parameter_grid, cv=inner, scoring=\"roc_auc\", n_jobs=1, refit=True)\nsearch.fit(X_development, y_development)\nprint(f\"inner roc_auc={search.best_score_:.3f}\")\n\n# 아래 한 줄이 이 스크립트의 유일한 test 접근입니다.\ntest_probability = search.predict_proba(X_test)[:, 1]\nprint(f\"final test roc_auc={roc_auc_score(y_test, test_probability):.3f}  (test_open_count=1)\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import (\n    GridSearchCV,\n    ParameterGrid,\n    StratifiedKFold,\n    train_test_split,\n)\nmodel = RandomForestClassifier(n_estimators=100, random_state=0, n_jobs=1)\nX, y = make_classification(\n    n_samples=300, n_features=12, n_informative=6,\n    n_redundant=2, random_state=13,\n)\nparameter_grid = {\"max_depth\": [2, 4, None], \"min_samples_leaf\": [2, 8]}\ninner = StratifiedKFold(n_splits=4, shuffle=True, random_state=2)\n\nfrom sklearn.metrics import roc_auc_score\nfrom sklearn.model_selection import GridSearchCV, train_test_split\n\n# test는 탐색이 시작되기 전에 먼저 떼어 잠급니다.\nX_development, X_test, y_development, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=5\n)\nsearch = GridSearchCV(model, parameter_grid, cv=inner, scoring=\"roc_auc\", n_jobs=1, refit=True)\nsearch.fit(X_development, y_development)\nprint(f\"inner roc_auc={search.best_score_:.3f}\")\n\n# 아래 한 줄이 이 스크립트의 유일한 test 접근입니다.\ntest_probability = search.predict_proba(X_test)[:, 1]\nprint(f\"final test roc_auc={roc_auc_score(y_test, test_probability):.3f}  (test_open_count=1)\")",
         "slots": [
           {
             "id": "s1",
@@ -1803,6 +1814,7 @@
             "test_probability = search.predict_proba(X_test)[:, 1]"
           ]
         },
+        "static_output": "inner roc_auc=0.871\nfinal test roc_auc=0.931  (test_open_count=1)\n",
         "distractors": [
           "search.fit(X, y)",
           "test_probability = search.predict_proba(X_development)[:, 1]"
@@ -2050,7 +2062,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "from sklearn.calibration import CalibratedClassifierCV\nfrom sklearn.frozen import FrozenEstimator\nfrom sklearn.model_selection import train_test_split\n\n# 기본 모델 학습 / 보정 학습 / 평가가 서로 다른 행을 씁니다.\nX_fit, X_rest, y_fit, y_rest = train_test_split(X, y, test_size=0.5, stratify=y, random_state=9)\nX_calibration, X_test, y_calibration, y_test = train_test_split(\n    X_rest, y_rest, test_size=0.5, stratify=y_rest, random_state=3\n)\nbase.fit(X_fit, y_fit)\n\n# FrozenEstimator로 감싸면 기본 모델을 다시 학습하지 않고 score→확률 매핑만 배웁니다.\ncalibrated = CalibratedClassifierCV(FrozenEstimator(base), method=\"sigmoid\")\ncalibrated.fit(X_calibration, y_calibration)\nadjusted = calibrated.predict_proba(X_test)[:, 1]",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import train_test_split\nX, y = make_classification(\n    n_samples=3000, n_features=10, n_informative=5,\n    n_redundant=2, weights=[0.75, 0.25], random_state=17,\n)\nX_fit, X_rest, y_fit, y_rest = train_test_split(X, y, test_size=0.5, stratify=y, random_state=9)\nrng = np.random.default_rng(0)\npositive = np.flatnonzero(y_fit == 1)\nnegative = rng.choice(np.flatnonzero(y_fit == 0), size=len(positive), replace=False)\nbalanced = np.concatenate([positive, negative])\nbase = RandomForestClassifier(n_estimators=60, max_depth=6, random_state=0, n_jobs=1)\nbase.fit(X_fit[balanced], y_fit[balanced])\n\nfrom sklearn.calibration import CalibratedClassifierCV\nfrom sklearn.frozen import FrozenEstimator\nfrom sklearn.model_selection import train_test_split\n\n# 기본 모델 학습 / 보정 학습 / 평가가 서로 다른 행을 씁니다.\nX_fit, X_rest, y_fit, y_rest = train_test_split(X, y, test_size=0.5, stratify=y, random_state=9)\nX_calibration, X_test, y_calibration, y_test = train_test_split(\n    X_rest, y_rest, test_size=0.5, stratify=y_rest, random_state=3\n)\nbase.fit(X_fit, y_fit)\n\n# FrozenEstimator로 감싸면 기본 모델을 다시 학습하지 않고 score→확률 매핑만 배웁니다.\ncalibrated = CalibratedClassifierCV(FrozenEstimator(base), method=\"sigmoid\")\ncalibrated.fit(X_calibration, y_calibration)\nadjusted = calibrated.predict_proba(X_test)[:, 1]\n\n# 보정 전후 확률의 분포를 확인합니다\nraw = base.predict_proba(X_test)[:, 1]\nprint(\"raw_mean\", round(float(raw.mean()), 4), \"adjusted_mean\", round(float(adjusted.mean()), 4))\n",
         "slots": [
           {
             "id": "s1",
@@ -2072,7 +2084,8 @@
         "distractors": [
           "calibrated = CalibratedClassifierCV(base, method=\"sigmoid\")",
           "calibrated.fit(X_fit, y_fit)"
-        ]
+        ],
+        "static_output": "raw_mean 0.2531 adjusted_mean 0.2552\n"
       },
       "hint_md": "적응 단계는 셋입니다 — 파라미터 튜닝, 확률 보정, threshold 선택. 셋 다 자기 몫의 데이터가 필요합니다.",
       "explanation_md": "`FrozenEstimator`를 벗기면 기본 모델까지 다시 학습되어 지금 잠가 둔 모델이 아닌 다른 모델을 보정하게 됩니다. 그리고 보정을 `X_fit`에서 하면 기본 모델이 이미 정답을 본 행으로 매핑을 배우는 것이라 과신이 그대로 남습니다.",
@@ -2095,7 +2108,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "from sklearn.calibration import calibration_curve\nfrom sklearn.metrics import brier_score_loss, roc_auc_score\n\n# reliability의 점 하나 = (그 bin의 평균 예측, 그 bin의 실제 양성률)입니다.\nraw_observed, raw_predicted = calibration_curve(y_test, raw, n_bins=6, strategy=\"quantile\")\nfor predicted, observed in zip(raw_predicted, raw_observed):\n    print(f\"raw bin: predicted={predicted:.2f} observed={observed:.2f}\")\n\n# 보정은 확률 '크기'만 옮깁니다 — AUC는 그대로, Brier만 내려갑니다.\nprint(f\"raw       : brier={brier_score_loss(y_test, raw):.3f} auc={roc_auc_score(y_test, raw):.3f}\")\nprint(f\"calibrated: brier={brier_score_loss(y_test, adjusted):.3f} auc={roc_auc_score(y_test, adjusted):.3f}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\nfrom sklearn.calibration import CalibratedClassifierCV, calibration_curve\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.frozen import FrozenEstimator\nfrom sklearn.model_selection import train_test_split\nX, y = make_classification(\n    n_samples=3000, n_features=10, n_informative=5,\n    n_redundant=2, weights=[0.75, 0.25], random_state=17,\n)\nX_fit, X_rest, y_fit, y_rest = train_test_split(X, y, test_size=0.5, stratify=y, random_state=9)\nX_calibration, X_test, y_calibration, y_test = train_test_split(\n    X_rest, y_rest, test_size=0.5, stratify=y_rest, random_state=3\n)\nrng = np.random.default_rng(0)\npositive = np.flatnonzero(y_fit == 1)\nnegative = rng.choice(np.flatnonzero(y_fit == 0), size=len(positive), replace=False)\nbalanced = np.concatenate([positive, negative])\nbase = RandomForestClassifier(n_estimators=60, max_depth=6, random_state=0, n_jobs=1)\nbase.fit(X_fit[balanced], y_fit[balanced])\nraw = base.predict_proba(X_test)[:, 1]\ncalibrated = CalibratedClassifierCV(FrozenEstimator(base), method=\"sigmoid\")\ncalibrated.fit(X_calibration, y_calibration)\nadjusted = calibrated.predict_proba(X_test)[:, 1]\n\nfrom sklearn.calibration import calibration_curve\nfrom sklearn.metrics import brier_score_loss, roc_auc_score\n\n# reliability의 점 하나 = (그 bin의 평균 예측, 그 bin의 실제 양성률)입니다.\nraw_observed, raw_predicted = calibration_curve(y_test, raw, n_bins=6, strategy=\"quantile\")\nfor predicted, observed in zip(raw_predicted, raw_observed):\n    print(f\"raw bin: predicted={predicted:.2f} observed={observed:.2f}\")\n\n# 보정은 확률 '크기'만 옮깁니다 — AUC는 그대로, Brier만 내려갑니다.\nprint(f\"raw       : brier={brier_score_loss(y_test, raw):.3f} auc={roc_auc_score(y_test, raw):.3f}\")\nprint(f\"calibrated: brier={brier_score_loss(y_test, adjusted):.3f} auc={roc_auc_score(y_test, adjusted):.3f}\")",
         "slots": [
           {
             "id": "s1",
@@ -2114,6 +2127,7 @@
             "print(f\"calibrated: brier={brier_score_loss(y_test, adjusted):.3f} auc={roc_auc_score(y_test, adjusted):.3f}\")"
           ]
         },
+        "static_output": "raw bin: predicted=0.06 observed=0.02\nraw bin: predicted=0.14 observed=0.02\nraw bin: predicted=0.24 observed=0.06\nraw bin: predicted=0.37 observed=0.13\nraw bin: predicted=0.58 observed=0.34\nraw bin: predicted=0.89 observed=0.94\nraw       : brier=0.104 auc=0.927\ncalibrated: brier=0.077 auc=0.927\n",
         "distractors": [
           "raw_observed, raw_predicted = calibration_curve(y_calibration, raw, n_bins=6, strategy=\"quantile\")",
           "print(f\"calibrated: brier={brier_score_loss(y_test, raw):.3f} auc={roc_auc_score(y_test, adjusted):.3f}\")"
@@ -2316,7 +2330,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "import numpy as np\n\n# conformity score는 calibration에서 잰 '절대 잔차'입니다. 모델의 자신감이 아니라 실패 기록입니다.\ncalibration_residual = np.abs(y_calibration - model.predict(X_calibration))\nalpha = 0.10\n\n# n이 아니라 n+1을 곱합니다 — 아직 보지 못한 새 예측 하나를 셈에 넣기 위해서입니다.\nk = int(np.ceil((len(calibration_residual) + 1) * (1 - alpha)))\nq = float(np.sort(calibration_residual)[k - 1])\nprint(f\"alpha={alpha:.2f} k={k} q={q:.2f}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\nfrom sklearn.ensemble import RandomForestRegressor\nfrom sklearn.model_selection import train_test_split\nrng = np.random.default_rng(5)\nn = 1030\ncement = rng.uniform(100, 500, n)\nwater = rng.uniform(120, 240, n)\nage = rng.uniform(3, 120, n)\nstrength = 8 + 0.11 * cement - 0.045 * water + 0.09 * age\nX = np.column_stack([cement, water, age])\ny = strength * (1 + 0.25 * rng.normal(0, 1, n))\nX_fit, X_rest, y_fit, y_rest = train_test_split(X, y, test_size=0.5, random_state=1)\nX_calibration, X_test, y_calibration, y_test = train_test_split(\n    X_rest, y_rest, test_size=0.5, random_state=2\n)\nmodel = RandomForestRegressor(n_estimators=200, max_depth=8, random_state=0, n_jobs=1)\nmodel.fit(X_fit, y_fit)\n\nimport numpy as np\n\n# conformity score는 calibration에서 잰 '절대 잔차'입니다. 모델의 자신감이 아니라 실패 기록입니다.\ncalibration_residual = np.abs(y_calibration - model.predict(X_calibration))\nalpha = 0.10\n\n# n이 아니라 n+1을 곱합니다 — 아직 보지 못한 새 예측 하나를 셈에 넣기 위해서입니다.\nk = int(np.ceil((len(calibration_residual) + 1) * (1 - alpha)))\nq = float(np.sort(calibration_residual)[k - 1])\nprint(f\"alpha={alpha:.2f} k={k} q={q:.2f}\")",
         "slots": [
           {
             "id": "s1",
@@ -2335,6 +2349,7 @@
             "k = int(np.ceil((len(calibration_residual) + 1) * (1 - alpha)))"
           ]
         },
+        "static_output": "alpha=0.10 k=233 q=17.28\n",
         "distractors": [
           "calibration_residual = np.abs(y_fit - model.predict(X_fit))",
           "k = int(np.ceil(len(calibration_residual) * (1 - alpha)))"
@@ -2361,7 +2376,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "import numpy as np\n\nprediction = model.predict(X_test)\nlower, upper = prediction - q, prediction + q\n\n# 실제값이 구간 안에 들어왔는지 셉니다.\ncovered = (y_test >= lower) & (y_test <= upper)\nprint(f\"empirical coverage={covered.mean():.3f} mean width={np.mean(upper - lower):.2f}\")\n\n# 평균 coverage 90%가 모든 구간에서 90%라는 뜻은 아닙니다.\nlow_cement = X_test[:, 0] < 300\nprint(f\"cement<300 : coverage={covered[low_cement].mean():.3f} n={int(low_cement.sum())}\")\nprint(f\"cement>=300: coverage={covered[~low_cement].mean():.3f} n={int((~low_cement).sum())}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\nfrom sklearn.ensemble import RandomForestRegressor\nfrom sklearn.model_selection import train_test_split\nrng = np.random.default_rng(5)\nn = 1030\ncement = rng.uniform(100, 500, n)\nwater = rng.uniform(120, 240, n)\nage = rng.uniform(3, 120, n)\nstrength = 8 + 0.11 * cement - 0.045 * water + 0.09 * age\nX = np.column_stack([cement, water, age])\ny = strength * (1 + 0.25 * rng.normal(0, 1, n))\nX_fit, X_rest, y_fit, y_rest = train_test_split(X, y, test_size=0.5, random_state=1)\nX_calibration, X_test, y_calibration, y_test = train_test_split(\n    X_rest, y_rest, test_size=0.5, random_state=2\n)\nmodel = RandomForestRegressor(n_estimators=200, max_depth=8, random_state=0, n_jobs=1)\nmodel.fit(X_fit, y_fit)\ncalibration_residual = np.abs(y_calibration - model.predict(X_calibration))\nalpha = 0.10\nk = int(np.ceil((len(calibration_residual) + 1) * (1 - alpha)))\nq = float(np.sort(calibration_residual)[k - 1])\n\nimport numpy as np\n\nprediction = model.predict(X_test)\nlower, upper = prediction - q, prediction + q\n\n# 실제값이 구간 안에 들어왔는지 셉니다.\ncovered = (y_test >= lower) & (y_test <= upper)\nprint(f\"empirical coverage={covered.mean():.3f} mean width={np.mean(upper - lower):.2f}\")\n\n# 평균 coverage 90%가 모든 구간에서 90%라는 뜻은 아닙니다.\nlow_cement = X_test[:, 0] < 300\nprint(f\"cement<300 : coverage={covered[low_cement].mean():.3f} n={int(low_cement.sum())}\")\nprint(f\"cement>=300: coverage={covered[~low_cement].mean():.3f} n={int((~low_cement).sum())}\")",
         "slots": [
           {
             "id": "s1",
@@ -2380,6 +2395,7 @@
             "print(f\"empirical coverage={covered.mean():.3f} mean width={np.mean(upper - lower):.2f}\")"
           ]
         },
+        "static_output": "empirical coverage=0.876 mean width=34.55\ncement<300 : coverage=0.969 n=130\ncement>=300: coverage=0.781 n=128\n",
         "distractors": [
           "covered = (prediction >= lower) & (prediction <= upper)",
           "print(f\"empirical coverage={covered.mean():.3f}\")"
@@ -2604,6 +2620,7 @@
             "    print(f\"{name}: worst fold={scores.min():.2f} guardrail={guardrail} pass={bool(scores.min() >= guardrail)}\")"
           ]
         },
+        "static_output": "paired diff (B-A): [0.06, 0.01, -0.13, 0.04, 0.07]\nA: worst fold=0.79 guardrail=0.75 pass=True\nB: worst fold=0.68 guardrail=0.75 pass=False\n",
         "distractors": [
           "difference = np.sort(candidate_b) - np.sort(candidate_a)",
           "    print(f\"{name}: mean={scores.mean():.2f} guardrail={guardrail} pass={bool(scores.mean() >= guardrail)}\")"
@@ -2649,6 +2666,7 @@
             "print(\"selected:\", survivors[np.argmax(mean_ap[passes])])"
           ]
         },
+        "static_output": "survivors: ['logistic', 'forest']\nselected: forest\n",
         "distractors": [
           "passes = np.logical_or.reduce(list(gates.values()))",
           "print(\"selected:\", names[np.argmax(mean_ap)])"

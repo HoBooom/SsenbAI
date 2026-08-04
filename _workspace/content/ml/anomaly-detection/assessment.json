@@ -140,7 +140,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 상한은 모델 안에 숨기지 않고 운영팀이 승인한 정책 계약으로 분리합니다.\nlimits = {\"A\": 55, \"B\": 90}\nframe[\"context_limit\"] = frame[\"machine\"].map(limits)\nif frame[\"context_limit\"].isna().any():\n    raise ValueError(\"unknown machine has no context limit\")\n# alert는 고장 확정이 아니라 사람이 먼저 볼 조사 후보입니다.\nframe[\"alert\"] = frame[\"torque\"] > frame[\"context_limit\"]\nprint(frame[[\"machine\", \"torque\", \"context_limit\", \"alert\"]].to_string(index=False))\nprint(\"alerts:\", int(frame[\"alert\"].sum()))",
+        "full_solution": "# 앞 셀에서 읽어 둔 contextual event fixture 6행입니다.\nimport pandas as pd\n\nREQUIRED_COLUMNS = [\n    \"fixture\", \"event_id\", \"event_time\", \"machine\", \"mode\",\n    \"torque\", \"speed\", \"label_available_at\",\n]\ndata = pd.read_csv(\"data/14-01-contextual-events.csv\", float_precision=\"round_trip\")\nframe = data.loc[data[\"fixture\"].eq(\"context_rule\"), REQUIRED_COLUMNS].copy()\n\n# 상한은 모델 안에 숨기지 않고 운영팀이 승인한 정책 계약으로 분리합니다.\nlimits = {\"A\": 55, \"B\": 90}\nframe[\"context_limit\"] = frame[\"machine\"].map(limits)\nif frame[\"context_limit\"].isna().any():\n    raise ValueError(\"unknown machine has no context limit\")\n# alert는 고장 확정이 아니라 사람이 먼저 볼 조사 후보입니다.\nframe[\"alert\"] = frame[\"torque\"] > frame[\"context_limit\"]\nprint(frame[[\"machine\", \"torque\", \"context_limit\", \"alert\"]].to_string(index=False))\nprint(\"alerts:\", int(frame[\"alert\"].sum()))",
         "slots": [
           {
             "id": "s1",
@@ -159,6 +159,7 @@
             "frame[\"alert\"] = frame[\"torque\"] > frame[\"context_limit\"]"
           ]
         },
+        "static_output": "machine  torque  context_limit  alert\n      A      40             55  False\n      A      42             55  False\n      A      65             55   True\n      B      70             90  False\n      B      72             90  False\n      B      95             90   True\nalerts: 2\n",
         "distractors": [
           "frame[\"alert\"] = frame[\"torque\"] > 70",
           "frame[\"context_limit\"] = frame[\"torque\"].mean()",
@@ -185,7 +186,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 전역 기준이 서로 다른 운전 mode를 섞는 모습을 먼저 재현합니다.\nglobal_z = (values - values.mean()) / values.std(ddof=0)\ncontext_z = np.empty_like(values)\n# 같은 설비 맥락 안에서 다시 표준화해야 50과 140을 같은 잣대로 볼 수 있습니다.\nfor group in np.unique(groups):\n    mask = groups == group\n    context_z[mask] = (values[mask] - values[mask].mean()) / values[mask].std(ddof=0)\nprint(\"context alerts:\", np.where(np.abs(context_z) > 1.5)[0].tolist())",
+        "full_solution": "# 앞 셀에서 읽어 둔 mode별 측정값 10행입니다.\nimport numpy as np\nimport pandas as pd\n\ndata = pd.read_csv(\"data/14-01-contextual-events.csv\", float_precision=\"round_trip\")\nfixture = data.loc[data[\"fixture\"].eq(\"context_z\")].copy()\nvalues = fixture[\"feature_value\"].to_numpy(dtype=float)\ngroups = fixture[\"mode\"].to_numpy(dtype=str)\n\n# 전역 기준이 서로 다른 운전 mode를 섞는 모습을 먼저 재현합니다.\nglobal_z = (values - values.mean()) / values.std(ddof=0)\ncontext_z = np.empty_like(values)\n# 같은 설비 맥락 안에서 다시 표준화해야 50과 140을 같은 잣대로 볼 수 있습니다.\nfor group in np.unique(groups):\n    mask = groups == group\n    context_z[mask] = (values[mask] - values[mask].mean()) / values[mask].std(ddof=0)\nprint(\"context alerts:\", np.where(np.abs(context_z) > 1.5)[0].tolist())",
         "slots": [
           {
             "id": "s1",
@@ -204,6 +205,7 @@
             "    context_z[mask] = (values[mask] - values[mask].mean()) / values[mask].std(ddof=0)"
           ]
         },
+        "static_output": "context alerts: [4, 9]\n",
         "distractors": [
           "    context_z[mask] = (values[mask] - values.mean()) / values.std(ddof=0)",
           "    context_z[mask] = (values[mask] - values[mask].mean()) / values.std(ddof=0)",
@@ -399,7 +401,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# contamination은 교육용 판정 비율이며 실제 고장률로 해석하지 않습니다.\nmodel = IsolationForest(\n    n_estimators=8, max_samples=8, contamination=0.125,\n    random_state=0, n_jobs=1\n)\nmodel.fit(X)\n# decision score와 -1/1을 함께 남겨 라이브러리 방향을 고정합니다.\nscores = model.decision_function(X)\nlabels = model.predict(X)\nprint(\"outlier index:\", np.where(labels == -1)[0].tolist())",
+        "full_solution": "# 앞 셀에서 읽어 둔 isolation 학습 fixture 8행입니다.\nimport numpy as np\nimport pandas as pd\nfrom sklearn.ensemble import IsolationForest\n\ndata = pd.read_csv(\"data/14-02-isolation-reference.csv\", float_precision=\"round_trip\")\ntrain = data.loc[data[\"fixture\"].eq(\"train\")].copy()\nX = train[[\"feature_1\"]].to_numpy(dtype=float)\n\n# contamination은 교육용 판정 비율이며 실제 고장률로 해석하지 않습니다.\nmodel = IsolationForest(\n    n_estimators=8, max_samples=8, contamination=0.125,\n    random_state=0, n_jobs=1\n)\nmodel.fit(X)\n# decision score와 -1/1을 함께 남겨 라이브러리 방향을 고정합니다.\nscores = model.decision_function(X)\nlabels = model.predict(X)\nprint(\"outlier index:\", np.where(labels == -1)[0].tolist())",
         "slots": [
           {
             "id": "s1",
@@ -418,6 +420,7 @@
             "print(\"outlier index:\", np.where(labels == -1)[0].tolist())"
           ]
         },
+        "static_output": "outlier index: [7]\n",
         "distractors": [
           "scores = -model.decision_function(X)",
           "print(\"outlier index:\", np.where(labels == 1)[0].tolist())",
@@ -445,7 +448,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "depths = []\nfor tree in model.estimators_:\n    path = tree.decision_path(probes)\n    # 방문 node 수에서 root 하나를 빼야 실제로 지나온 edge 수가 됩니다.\n    depths.append(np.asarray(path.sum(axis=1)).ravel().astype(int) - 1)\ndepth_matrix = np.vstack(depths)\nmeans = depth_matrix.mean(axis=0)\nprint(\"mean depths:\", [round(float(value), 2) for value in means])",
+        "full_solution": "# 앞 셀에서 준비한 경로 검산용 숲과 probe 3건입니다.\nimport numpy as np\nimport pandas as pd\nfrom sklearn.ensemble import IsolationForest\n\ndata = pd.read_csv(\"data/14-02-isolation-reference.csv\", float_precision=\"round_trip\")\nX = data.loc[data[\"fixture\"].eq(\"train\"), [\"feature_1\"]].to_numpy(dtype=float)\nprobes = data.loc[data[\"fixture\"].eq(\"probe\"), [\"feature_1\"]].to_numpy(dtype=float)\nmodel = IsolationForest(\n    n_estimators=5, max_samples=8, contamination=0.125,\n    random_state=2, n_jobs=1\n)\nmodel.fit(X)\n\ndepths = []\nfor tree in model.estimators_:\n    path = tree.decision_path(probes)\n    # 방문 node 수에서 root 하나를 빼야 실제로 지나온 edge 수가 됩니다.\n    depths.append(np.asarray(path.sum(axis=1)).ravel().astype(int) - 1)\ndepth_matrix = np.vstack(depths)\nmeans = depth_matrix.mean(axis=0)\nprint(\"mean depths:\", [round(float(value), 2) for value in means])",
         "slots": [
           {
             "id": "s1",
@@ -464,6 +467,7 @@
             "means = depth_matrix.mean(axis=0)"
           ]
         },
+        "static_output": "mean depths: [3.0, 3.0, 1.0]\n",
         "distractors": [
           "    depths.append(np.asarray(path.sum(axis=1)).ravel().astype(int))",
           "means = depth_matrix.mean(axis=1)",
@@ -658,7 +662,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 이 셀은 train 내부 탐색이 목적이므로 신규 요청용 모드를 켜지 않습니다.\nlof = LocalOutlierFactor(n_neighbors=2, contamination=0.2, novelty=False)\nlabels = lof.fit_predict(X)\nprint(\"training labels:\", labels.tolist())\nprint(\"negative factors:\", [round(float(value), 3) for value in lof.negative_outlier_factor_])\nprint(\"has predict:\", hasattr(lof, \"predict\"))",
+        "full_solution": "# 앞 셀에서 읽어 둔 밀도 탐색 fixture 5행입니다.\nimport numpy as np\nimport pandas as pd\nfrom sklearn.neighbors import LocalOutlierFactor\n\ndata = pd.read_csv(\"data/14-03-density-reference.csv\", float_precision=\"round_trip\")\nexplore = data.loc[data[\"fixture\"].eq(\"explore\")].copy()\nX = explore[[\"feature_1\", \"feature_2\"]].to_numpy(dtype=float)\n\n# 이 셀은 train 내부 탐색이 목적이므로 신규 요청용 모드를 켜지 않습니다.\nlof = LocalOutlierFactor(n_neighbors=2, contamination=0.2, novelty=False)\nlabels = lof.fit_predict(X)\nprint(\"training labels:\", labels.tolist())\nprint(\"negative factors:\", [round(float(value), 3) for value in lof.negative_outlier_factor_])\nprint(\"has predict:\", hasattr(lof, \"predict\"))",
         "slots": [
           {
             "id": "s1",
@@ -677,6 +681,7 @@
             "print(\"negative factors:\", [round(float(value), 3) for value in lof.negative_outlier_factor_])"
           ]
         },
+        "static_output": "training labels: [1, 1, 1, 1, -1]\nnegative factors: [-1.234, -1.077, -0.905, -0.905, -23.574]\nhas predict: False\n",
         "distractors": [
           "labels = lof.fit(X).predict(X)",
           "print(\"negative factors:\", [round(float(value), 3) for value in lof.decision_function(X)])"
@@ -704,7 +709,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# LOF는 새 점용 artifact로 fit하고, OCSVM은 단위 차이를 없애는 scaler와 묶습니다.\nlof = LocalOutlierFactor(n_neighbors=15, contamination=0.1, novelty=True).fit(X_train)\nocsvm = make_pipeline(StandardScaler(), OneClassSVM(kernel=\"rbf\", gamma=0.1, nu=0.05)).fit(X_train)\nlof_scores = lof.decision_function(probes)\nocsvm_scores = ocsvm.decision_function(probes)\nprint(\"LOF scores:\", [round(float(value), 3) for value in lof_scores])\nprint(\"OCSVM scores:\", [round(float(value), 3) for value in ocsvm_scores])",
+        "full_solution": "# 앞 셀에서 읽어 둔 정상 기준 100행과 probe 3건입니다.\nimport numpy as np\nimport pandas as pd\nfrom sklearn.neighbors import LocalOutlierFactor\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.svm import OneClassSVM\n\ndata = pd.read_csv(\"data/14-03-density-reference.csv\", float_precision=\"round_trip\")\nX_train = data.loc[data[\"fixture\"].eq(\"reference\"), [\"feature_1\", \"feature_2\"]].to_numpy(dtype=float)\nprobes = data.loc[data[\"fixture\"].eq(\"probe\"), [\"feature_1\", \"feature_2\"]].to_numpy(dtype=float)\n\n# LOF는 새 점용 artifact로 fit하고, OCSVM은 단위 차이를 없애는 scaler와 묶습니다.\nlof = LocalOutlierFactor(n_neighbors=15, contamination=0.1, novelty=True).fit(X_train)\nocsvm = make_pipeline(StandardScaler(), OneClassSVM(kernel=\"rbf\", gamma=0.1, nu=0.05)).fit(X_train)\nlof_scores = lof.decision_function(probes)\nocsvm_scores = ocsvm.decision_function(probes)\nprint(\"LOF scores:\", [round(float(value), 3) for value in lof_scores])\nprint(\"OCSVM scores:\", [round(float(value), 3) for value in ocsvm_scores])",
         "slots": [
           {
             "id": "s1",
@@ -723,6 +728,7 @@
             "ocsvm = make_pipeline(StandardScaler(), OneClassSVM(kernel=\"rbf\", gamma=0.1, nu=0.05)).fit(X_train)"
           ]
         },
+        "static_output": "LOF scores: [0.504, 0.16, -2.739]\nOCSVM scores: [0.448, 0.002, -1.506]\n",
         "distractors": [
           "lof = LocalOutlierFactor(n_neighbors=15, contamination=0.1).fit(X_train)",
           "ocsvm = OneClassSVM(kernel=\"rbf\", gamma=0.1, nu=0.05).fit(X_train)",
@@ -918,7 +924,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "raw = model.score_samples(X)\ndecision = model.decision_function(X)\n# raw-offset 관계를 수치로 검산해 score adapter의 방향 오류를 막습니다.\nprint(\"offset:\", f\"{model.offset_:.3f}\")\nprint(\"relation max error:\", f\"{np.max(np.abs(decision - (raw - model.offset_))):.6f}\")\nprint(\"negative decisions:\", int((decision < 0).sum()))",
+        "full_solution": "# 앞 셀에서 읽어 둔 model_reference 22행에 맞춘 숲입니다.\nimport numpy as np\nimport pandas as pd\nfrom sklearn.ensemble import IsolationForest\n\ndata = pd.read_csv(\"data/14-04-score-policy.csv\", float_precision=\"round_trip\")\nX = data.loc[data[\"fixture\"].eq(\"model_reference\"), [\"feature_1\", \"feature_2\"]].to_numpy(dtype=float)\nmodel = IsolationForest(\n    n_estimators=20, max_samples=16, contamination=0.1,\n    random_state=0, n_jobs=1\n).fit(X)\n\nraw = model.score_samples(X)\ndecision = model.decision_function(X)\n# raw-offset 관계를 수치로 검산해 score adapter의 방향 오류를 막습니다.\nprint(\"offset:\", f\"{model.offset_:.3f}\")\nprint(\"relation max error:\", f\"{np.max(np.abs(decision - (raw - model.offset_))):.6f}\")\nprint(\"negative decisions:\", int((decision < 0).sum()))",
         "slots": [
           {
             "id": "s1",
@@ -937,6 +943,7 @@
             "print(\"negative decisions:\", int((decision < 0).sum()))"
           ]
         },
+        "static_output": "offset: -0.586\nrelation max error: 0.000000\nnegative decisions: 3\n",
         "distractors": [
           "print(\"relation max error:\", f\"{np.max(np.abs(decision - (raw + model.offset_))):.6f}\")",
           "print(\"negative decisions:\", int((raw < 0).sum()))",
@@ -964,7 +971,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# score는 확률로 바꾸지 않고 label을 열기 전에 조사 순위만 고정합니다.\norder = np.argsort(-anomaly_score)\nfor budget in (2, 4, 6):\n    selected = order[:budget]\n    precision = y_fault[selected].mean()\n    threshold = anomaly_score[selected[-1]]\n    print(f\"budget={budget} threshold={threshold:.2f} precision={precision:.3f}\")",
+        "full_solution": "# 앞 셀에서 읽어 둔 검토 queue 12행과 회고 label입니다.\nimport numpy as np\nimport pandas as pd\n\ndata = pd.read_csv(\"data/14-04-score-policy.csv\", float_precision=\"round_trip\")\nqueue = data.loc[data[\"fixture\"].eq(\"queue\")].copy()\nanomaly_score = queue[\"anomaly_score\"].to_numpy(dtype=float)\ny_fault = queue[\"fault\"].to_numpy(dtype=float).astype(int)\n\n# score는 확률로 바꾸지 않고 label을 열기 전에 조사 순위만 고정합니다.\norder = np.argsort(-anomaly_score)\nfor budget in (2, 4, 6):\n    selected = order[:budget]\n    precision = y_fault[selected].mean()\n    threshold = anomaly_score[selected[-1]]\n    print(f\"budget={budget} threshold={threshold:.2f} precision={precision:.3f}\")",
         "slots": [
           {
             "id": "s1",
@@ -983,6 +990,7 @@
             "    threshold = anomaly_score[selected[-1]]"
           ]
         },
+        "static_output": "budget=2 threshold=0.88 precision=1.000\nbudget=4 threshold=0.65 precision=0.750\nbudget=6 threshold=0.40 precision=0.500\n",
         "distractors": [
           "order = np.argsort(anomaly_score)",
           "    threshold = anomaly_score[selected[0]]",
@@ -1175,7 +1183,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# score는 확률이 아니라 상위 k건의 조사 순서를 만드는 값입니다.\norder = np.argsort(-score)\nfor k in (3, 5, 8):\n    selected = order[:k]\n    # precision과 recall을 함께 봐야 검토 밀도와 놓친 사건을 동시에 알 수 있습니다.\n    precision = y_fault[selected].mean()\n    recall = y_fault[selected].sum() / y_fault.sum()\n    print(f\"k={k} precision={precision:.3f} recall={recall:.3f}\")",
+        "full_solution": "# 앞 셀에서 읽어 둔 검토 queue 20행과 회고 label입니다.\nimport numpy as np\nimport pandas as pd\n\ndata = pd.read_csv(\"data/14-05-evaluation-windows.csv\", float_precision=\"round_trip\")\nqueue = data.loc[data[\"fixture\"].eq(\"queue\")].copy()\nscore = queue[\"anomaly_score\"].to_numpy(dtype=float)\ny_fault = queue[\"fault\"].to_numpy(dtype=float).astype(int)\n\n# score는 확률이 아니라 상위 k건의 조사 순서를 만드는 값입니다.\norder = np.argsort(-score)\nfor k in (3, 5, 8):\n    selected = order[:k]\n    # precision과 recall을 함께 봐야 검토 밀도와 놓친 사건을 동시에 알 수 있습니다.\n    precision = y_fault[selected].mean()\n    recall = y_fault[selected].sum() / y_fault.sum()\n    print(f\"k={k} precision={precision:.3f} recall={recall:.3f}\")",
         "slots": [
           {
             "id": "s1",
@@ -1194,6 +1202,7 @@
             "    recall = y_fault[selected].sum() / y_fault.sum()"
           ]
         },
+        "static_output": "k=3 precision=1.000 recall=0.750\nk=5 precision=0.800 recall=1.000\nk=8 precision=0.500 recall=1.000\n",
         "distractors": [
           "    recall = y_fault[selected].sum() / len(selected)",
           "    recall = y_fault.sum() / y_fault[selected].sum()",
@@ -1221,7 +1230,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# detector는 과거 정상 window에만 fit해 미래 label이 경계에 새지 않게 합니다.\nmodel = IsolationForest(n_estimators=100, random_state=0)\nmodel.fit(X_past_normal)\nfuture_score = -model.score_samples(X_future)\n# score가 큰 열 건의 순위를 잠근 뒤에만 성숙 label을 엽니다.\nselected = np.argsort(-future_score)[:10]\nprint(\"precision@10:\", f\"{y_future[selected].mean():.3f}\")\nprint(\"recall@10:\", f\"{y_future[selected].sum() / y_future.sum():.3f}\")",
+        "full_solution": "# 앞 셀에서 읽어 둔 과거 정상 200행과 잠긴 미래 100행입니다.\nimport numpy as np\nimport pandas as pd\nfrom sklearn.ensemble import IsolationForest\n\ndata = pd.read_csv(\"data/14-05-evaluation-windows.csv\", float_precision=\"round_trip\")\npast = data.loc[data[\"fixture\"].eq(\"past_normal\")].copy()\nfuture = data.loc[data[\"fixture\"].eq(\"future_locked\")].copy()\nX_past_normal = past[[\"feature_1\", \"feature_2\"]].to_numpy(dtype=float)\nX_future = future[[\"feature_1\", \"feature_2\"]].to_numpy(dtype=float)\ny_future = future[\"fault\"].to_numpy(dtype=float).astype(int)\n\n# detector는 과거 정상 window에만 fit해 미래 label이 경계에 새지 않게 합니다.\nmodel = IsolationForest(n_estimators=100, random_state=0)\nmodel.fit(X_past_normal)\nfuture_score = -model.score_samples(X_future)\n# score가 큰 열 건의 순위를 잠근 뒤에만 성숙 label을 엽니다.\nselected = np.argsort(-future_score)[:10]\nprint(\"precision@10:\", f\"{y_future[selected].mean():.3f}\")\nprint(\"recall@10:\", f\"{y_future[selected].sum() / y_future.sum():.3f}\")",
         "slots": [
           {
             "id": "s1",
@@ -1240,6 +1249,7 @@
             "selected = np.argsort(-future_score)[:10]"
           ]
         },
+        "static_output": "precision@10: 1.000\nrecall@10: 1.000\n",
         "distractors": [
           "model.fit(np.vstack([X_past_normal, X_future]))",
           "selected = np.where(y_future == 1)[0][:10]",
@@ -1435,7 +1445,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# event time 순서로만 판단해 재처리해도 같은 episode 경계를 만듭니다.\nframe = data.loc[data[\"fixture\"].eq(\"episode\"), REQUIRED_COLUMNS].sort_values(\"event_time\").copy()\nthreshold = 0.90\ncooldown = 4\nemitted = []\nlast = -10**9\nfor row in frame.itertuples(index=False):\n    if row.score >= threshold and row.minute - last >= cooldown:\n        emitted.append(int(row.minute))\n        last = row.minute\nprint(\"emitted alerts:\", emitted)",
+        "full_solution": "# 앞 셀에서 읽어 둔 운영 event fixture입니다.\nimport pandas as pd\n\nREQUIRED_COLUMNS = [\n    \"fixture\", \"event_id\", \"event_time\", \"machine\",\n    \"minute\", \"score\", \"label_available_at\",\n]\ndata = pd.read_csv(\"data/14-06-ops-events.csv\", float_precision=\"round_trip\")\ndata[\"event_time\"] = pd.to_datetime(data[\"event_time\"], utc=True, errors=\"raise\")\n\n# event time 순서로만 판단해 재처리해도 같은 episode 경계를 만듭니다.\nframe = data.loc[data[\"fixture\"].eq(\"episode\"), REQUIRED_COLUMNS].sort_values(\"event_time\").copy()\nthreshold = 0.90\ncooldown = 4\nemitted = []\nlast = -10**9\nfor row in frame.itertuples(index=False):\n    if row.score >= threshold and row.minute - last >= cooldown:\n        emitted.append(int(row.minute))\n        last = row.minute\nprint(\"emitted alerts:\", emitted)",
         "slots": [
           {
             "id": "s1",
@@ -1454,6 +1464,7 @@
             "    if row.score >= threshold and row.minute - last >= cooldown:"
           ]
         },
+        "static_output": "emitted alerts: [0, 5, 13]\n",
         "distractors": [
           "frame = data.loc[data[\"fixture\"].eq(\"episode\"), REQUIRED_COLUMNS].copy()",
           "    if row.score >= threshold:",
@@ -1481,7 +1492,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# label이 없어도 볼 수 있는 alert rate를 먼저 계산합니다.\nprint(\"current alert rate:\", f\"{(current >= threshold).mean():.3f}\")\n# 회고 window가 성숙한 건만 label 기반 precision의 분모로 씁니다.\nmature = alerts[alerts[\"mature\"]]\nprint(\"mature reviewed:\", len(mature))\nprint(\"mature precision:\", f\"{mature['fault'].mean():.3f}\")\nprint(\"pending labels:\", int((~alerts[\"mature\"]).sum()))\n# 변화가 보여도 자동 재학습하지 않고 사람 검토가 release 경계를 지킵니다.\nprint(\"release gate: human review required\")",
+        "full_solution": "# 앞 셀에서 읽어 둔 현재 score 8행과 검토 alert 5건입니다.\nimport numpy as np\nimport pandas as pd\n\nREQUIRED_COLUMNS = [\n    \"fixture\", \"event_id\", \"event_time\", \"machine\",\n    \"score\", \"mature\", \"fault\", \"label_available_at\",\n]\ndata = pd.read_csv(\"data/14-06-ops-events.csv\", float_precision=\"round_trip\")\ncurrent = data.loc[data[\"fixture\"].eq(\"current\"), \"score\"].to_numpy(dtype=float)\nalerts = data.loc[data[\"fixture\"].eq(\"review\"), REQUIRED_COLUMNS].copy()\nalerts[\"mature\"] = alerts[\"mature\"].astype(int).astype(bool)\nthreshold = 0.60\n\n# label이 없어도 볼 수 있는 alert rate를 먼저 계산합니다.\nprint(\"current alert rate:\", f\"{(current >= threshold).mean():.3f}\")\n# 회고 window가 성숙한 건만 label 기반 precision의 분모로 씁니다.\nmature = alerts[alerts[\"mature\"]]\nprint(\"mature reviewed:\", len(mature))\nprint(\"mature precision:\", f\"{mature['fault'].mean():.3f}\")\nprint(\"pending labels:\", int((~alerts[\"mature\"]).sum()))\n# 변화가 보여도 자동 재학습하지 않고 사람 검토가 release 경계를 지킵니다.\nprint(\"release gate: human review required\")",
         "slots": [
           {
             "id": "s1",
@@ -1500,6 +1511,7 @@
             "print(\"mature precision:\", f\"{mature['fault'].mean():.3f}\")"
           ]
         },
+        "static_output": "current alert rate: 0.375\nmature reviewed: 3\nmature precision: 0.667\npending labels: 2\nrelease gate: human review required\n",
         "distractors": [
           "mature = alerts.assign(fault=alerts[\"fault\"].fillna(0))",
           "print(\"mature precision:\", f\"{alerts['fault'].fillna(0).mean():.3f}\")",

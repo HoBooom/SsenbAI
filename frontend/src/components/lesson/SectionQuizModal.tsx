@@ -333,6 +333,16 @@ export function SectionQuizModal({
                     <pre className="ssb-scroll m-0 min-w-0 overflow-x-auto rounded-slot border border-muted bg-canvas p-3.5 font-mono text-[12.5px] leading-[1.7] text-ink">
                       <CodeTokens code={annotatedSolution(bp)} />
                     </pre>
+                    {/* 실행 결과 — 실습(study→problem)의 "빈칸을 다 채우면 출력이 열린다"를
+                        점검 문제가 흡수한 자리. 출력이 확정되지 않은 문항은 이 칸이 없다. */}
+                    {bp.static_output ? (
+                      <>
+                        <p className="mb-1.5 mt-3 text-[12px] font-bold text-muted">실행 결과</p>
+                        <pre className="ssb-scroll m-0 min-w-0 overflow-x-auto whitespace-pre rounded-slot border border-hairline bg-surface-muted p-3.5 font-mono text-[12.5px] leading-[1.7] text-body-muted">
+                          {bp.static_output}
+                        </pre>
+                      </>
+                    ) : null}
                   </div>
                 ) : null}
               </div>

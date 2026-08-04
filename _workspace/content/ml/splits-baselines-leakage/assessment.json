@@ -164,7 +164,8 @@
         "distractors": [
           "X_train, X_val, y_train, y_val = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=42\n)",
           "X_train, X_val, y_train, y_val = train_test_split(\n    X_test, y_test, test_size=0.25, stratify=y_test, random_state=42\n)"
-        ]
+        ],
+        "static_output": "341 114 114\n"
       },
       "hint_md": "2차 분할이 보는 데이터는 1차에서 무엇이 빠진 나머지인지 생각해 보세요.",
       "explanation_md": "2차 분할의 입력은 원본 `X, y`가 아니라 1차에서 남은 `X_dev, y_dev`입니다. 원본에서 다시 자르면 봉인해 둔 test 행이 train으로 되돌아오고, `X_test`를 다시 자르면 시험지를 쪼개 학습에 쓰는 셈이 됩니다. `stratify`도 그 단계에서 쓰는 라벨(`y_dev`)을 넘겨야 합니다.",
@@ -210,7 +211,8 @@
         "distractors": [
           "for C in (0.01, 0.1, 1.0):\n    model = make_pipeline(StandardScaler(), LogisticRegression(C=C, max_iter=2000))\n    model.fit(X_train, y_train)\n    log.append({\"C\": C, \"val_acc\": accuracy_score(y_test, model.predict(X_test))})",
           "final = make_pipeline(StandardScaler(), LogisticRegression(C=best_C, max_iter=2000)).fit(X_test, y_test)"
-        ]
+        ],
+        "static_output": "selected C=1.0 | test_acc=0.982\n"
       },
       "hint_md": "선택에 쓰인 데이터로는 최종 보고를 할 수 없습니다. 반복문 안에 어떤 배열이 등장하는지 세어 보세요.",
       "explanation_md": "후보 비교에 `X_test`가 들어가면 마지막 줄의 점수는 이미 세 번 선택에 쓰인 데이터의 점수가 됩니다. 그리고 최종 학습은 선택이 끝난 뒤 train+validation을 합친 dev로 하며, test는 학습에 쓰지 않습니다.",
@@ -425,7 +427,8 @@
         "distractors": [
           "tr_s, te_s = train_test_split(idx, test_size=0.25, random_state=10, stratify=idx)",
           "print(\"stratified rate =\", round(float(y[te_s].mean()), 3))"
-        ]
+        ],
+        "static_output": "random     pos = 0 rate = 0.0\nstratified pos = 1 rate = 0.2\n"
       },
       "hint_md": "비율이 회복돼도 개수는 여전히 작을 수 있습니다. 보고에 무엇이 빠지면 안 될까요.",
       "explanation_md": "층화의 기준은 나누려는 대상의 라벨 `y`입니다. `idx`를 넘기면 값이 모두 달라 층이 만들어지지 않습니다. 그리고 층화 뒤에도 test 양성이 1건뿐일 수 있으므로, 비율 0.200과 함께 '양성 1건'이라는 절대 개수를 적어야 그 점수의 위태로움이 보입니다.",
@@ -471,7 +474,8 @@
         "distractors": [
           "tr, te = next(splitter.split(df, df[\"target\"], groups=df.index))",
           "assert len(tr) + len(te) == len(df), \"행 수 불일치\""
-        ]
+        ],
+        "static_output": "train: ['A', 'B', 'D'] | test: ['C']\n"
       },
       "hint_md": "행 수는 무작위 분할에서도 맞습니다. 무작위 분할에서만 깨지는 조건이 무엇인지 생각해 보세요.",
       "explanation_md": "`groups`에 넘기는 것은 '여러 행을 만들어 낸 공통 원천'입니다. 행 번호를 넘기면 모든 행이 각자 하나의 group이 되어 사실상 무작위 분할이 됩니다. 그리고 행 수 합계는 어떤 분할에서도 맞으므로 개체 중복을 잡아내지 못합니다 — 검사해야 하는 것은 두 집합의 교집합이 비어 있는가입니다.",
@@ -706,7 +710,8 @@
           "train = df.sample(frac=0.7, random_state=42)",
           "test = df[df[\"date\"] > cutoff]",
           "print(\"row counts:\", len(train), len(test))"
-        ]
+        ],
+        "static_output": "max(train) < min(test): True\n"
       },
       "hint_md": "cutoff 당일(01-08) 행이 어느 쪽으로 가는지 두 부등호를 각각 대입해 보세요.",
       "explanation_md": "부등호 하나가 시간의 문을 만듭니다. `>`로 두면 cutoff 당일 행이 어느 쪽에도 들어가지 않아 조용히 사라지고, `sample`을 쓰면 미래 행이 train으로 섞입니다. 그리고 행 수 출력은 어떤 분할에서도 통과하므로 순서 검사를 대신하지 못합니다.",
@@ -752,7 +757,8 @@
         "distractors": [
           "splitter = KFold(n_splits=3, shuffle=True, random_state=42)",
           "audit = pd.DataFrame([\n    {\"fold\": i, \"n_train\": len(tr), \"n_valid\": len(va)}\n    for i, (tr, va) in enumerate(folds, start=1)\n])"
-        ]
+        ],
+        "static_output": " fold train  valid\n    1  0..4   6..7\n    2  0..6   8..9\n    3  0..8 10..11\n"
       },
       "hint_md": "fold 표를 나중에 다시 볼 때 '순서가 지켜졌는가'를 답하려면 무엇이 적혀 있어야 할까요.",
       "explanation_md": "`KFold(shuffle=True)`는 나중 행을 train으로, 앞선 행을 valid로 보내 시간을 역전시킵니다. 그리고 fold별 행 수만 적으면 어느 구간이 어디에 들어갔는지가 남지 않아, 겹침이나 gap 소실을 나중에 확인할 수 없습니다. 경계 자체를 기록해야 audit이 됩니다.",
@@ -979,7 +985,8 @@
         "distractors": [
           "model = DummyClassifier(strategy=\"most_frequent\", random_state=42).fit(X, y)",
           "print(\"accuracy (train) :\", round(accuracy_score(y_train, model.predict(X_train)), 3))"
-        ]
+        ],
+        "static_output": "accuracy         : 0.629\nbalanced accuracy: 0.5\n"
       },
       "hint_md": "baseline의 최빈값·평균·사전 확률은 어느 분할에서 계산해야 할까요.",
       "explanation_md": "Dummy가 fit에서 하는 일은 train의 클래스 분포를 외우는 것뿐이지만, 그 분포를 전체 `X, y`에서 계산하면 baseline에도 누수가 생깁니다. 가장 단순한 baseline에도 후보 모델과 똑같은 분할 규칙을 적용합니다. 그리고 두 번째 줄에서 train 점수를 다시 찍으면 accuracy가 감춘 것이 여전히 감춰집니다.",
@@ -1025,7 +1032,8 @@
         "distractors": [
           "rule_pred = orders[\"late\"].astype(int)",
           "naive_pred = np.random.randint(0, 2, len(orders))"
-        ]
+        ],
+        "static_output": "always_on_time 0.5 0.0\ndistance>=20km 0.875 0.857\n"
       },
       "hint_md": "배송이 실제로 늦었는지는 예측하려는 그 시점에 알 수 있는 값일까요.",
       "explanation_md": "규칙 baseline은 예측 시점에 알 수 있는 특징 하나와 임계값으로 만듭니다. 정답 열 `late`를 그대로 규칙으로 쓰면 baseline이 100%가 되어 비교선의 구실을 잃고, 재현되지 않는 무작위 예측을 쓰면 같은 조건에서의 비교가 성립하지 않습니다.",
@@ -1253,7 +1261,8 @@
         "distractors": [
           "post_outcome = rng.normal(0, 1, 200)",
           "m2 = LogisticRegression(random_state=42).fit(X_leaky, y)"
-        ]
+        ],
+        "static_output": "honest              : 0.567\nhonest+post_outcome : 1.0\n"
       },
       "hint_md": "절벽을 만들려면 그 열이 정답과 어떤 관계여야 할지 생각해 보세요.",
       "explanation_md": "post-outcome 열은 정답에 아주 작은 잡음을 얹은 값, 즉 타깃을 다른 이름으로 복사한 열입니다. 타깃과 무관한 잡음을 넣으면 재현하려던 절벽이 나타나지 않습니다. 그리고 비교의 요점은 '같은 분할·같은 모델에서 열 하나만 달라졌다'이므로, 두 번째 모델도 반드시 `train_idx`에서만 학습해야 합니다.",
@@ -1299,7 +1308,8 @@
         "distractors": [
           "contract[\"deployable\"] = ~contract[\"feature\"].str.contains(\"duration|offer\")",
           "blocked = contract.loc[contract[\"deployable\"], \"feature\"].tolist()"
-        ]
+        ],
+        "static_output": "       feature  available_at  deployable\n           age   before_call        True\nprior_contacts   before_call        True\n call_duration    after_call       False\naccepted_offer after_outcome       False\nblocked: ['call_duration', 'accepted_offer']\n"
       },
       "hint_md": "`call_duration`이라는 이름을 몰라도 판정할 수 있는 규칙이어야 합니다.",
       "explanation_md": "이름으로 거르면 이번 데이터에서는 맞아떨어져도 다음 데이터에서는 통하지 않습니다. 판정은 `available_at`과 `prediction_time`의 비교여야 합니다. 그리고 차단 목록은 `deployable`이 **False**인 쪽이므로 조건을 뒤집으면 통과 목록이 나옵니다.",
@@ -1578,7 +1588,8 @@
           "model = make_pipeline(StandardScaler().fit(X), LogisticRegression(max_iter=2000, random_state=42))",
           "sizes, train_scores, valid_scores = learning_curve(\n    model, X, y, train_sizes=[1.0], cv=5, scoring=\"accuracy\",\n    shuffle=True, random_state=42,\n)",
           "curve[\"gap\"] = curve[\"train\"].round(3) - curve[\"valid\"].round(3)"
-        ]
+        ],
+        "static_output": " n_train  train  valid   gap\n      91  0.993  0.972 0.022\n     227  0.988  0.974 0.014\n     455  0.989  0.981 0.009\n"
       },
       "hint_md": "곡선이 답하려는 질문은 '크기가 달라지면 무엇이 달라지는가'입니다. 어느 블록이 그 질문을 지워 버릴까요.",
       "explanation_md": "전체 `X`로 미리 fit해 둔 scaler를 넣으면 각 fold의 validation 분포가 변환 기준에 들어갑니다. `train_sizes`가 한 점뿐이면 곡선이 아니라 점 하나가 되어 격차의 변화를 볼 수 없습니다. 그리고 반올림 뒤에 빼면 셋째 자리에서 값이 미끄러져 격차의 추세를 잘못 읽게 됩니다.",
@@ -1624,7 +1635,8 @@
         "distractors": [
           "seeds = [42]",
           "print(f\"best={max(scores):.3f}\")"
-        ]
+        ],
+        "static_output": "mean=0.958 std=0.012 range=0.937..0.979\n"
       },
       "hint_md": "최소한 평균·표준편차·반복 횟수가 함께 적혀야 합니다.",
       "explanation_md": "seed를 하나만 두면 점수가 얼마나 흔들리는지 잴 수 없습니다 — 가능한 여러 결과 중 하나를 못 박은 것뿐입니다. 그리고 열 번 돌린 뒤 최고값만 적으면 아홉 개의 점이 사라지고, 데이터도 모델도 그대로인데 보고 방식만으로 0.979와 0.958이라는 두 이야기가 만들어집니다.",

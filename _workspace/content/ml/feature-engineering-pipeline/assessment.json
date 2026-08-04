@@ -164,7 +164,8 @@
         "distractors": [
           "imputer = SimpleImputer().fit(X_train)",
           "scaler = StandardScaler().fit(X_train)"
-        ]
+        ],
+        "static_output": "imputer.statistics_ [45.0, 52.5]\nscaler.mean_ [45.0, 51.5]\n"
       },
       "hint_md": "`strategy`를 적지 않으면 기본값이 무엇인지, scaler가 보는 배열에 빈칸이 남아 있는지 확인해 보세요.",
       "explanation_md": "`strategy`는 기본값에 맡기지 않고 항상 적습니다(기본값은 `mean`입니다). 그리고 scaler는 **대치가 끝난** train에서 fit해야 저장되는 $\\mu$·$\\sigma$가 실제 입력과 맞습니다.",
@@ -210,7 +211,8 @@
           "X_new_filled = imputer.fit_transform(X_new)",
           "X_new_scaled = scaler.fit_transform(X_new_filled)",
           "X_new_scaled = scaler.transform(X_new)"
-        ]
+        ],
+        "static_output": "hours_filled [45.0, 52.5]\nhours_z [-0.98, 0.151]\n"
       },
       "explanation_md": "`fit_transform`을 요청 배치에 부르면 그 배치의 통계로 좌표계가 새로 만들어집니다. 그리고 scaler에는 **대치가 끝난** 배열을 넘겨야 합니다 — `X_new`를 그대로 넘기면 빈칸이 남은 채로 들어갑니다.",
       "status": "published",
@@ -422,7 +424,8 @@
         "distractors": [
           "low, high = pd.concat([train, test]).quantile([0.1, 0.9])",
           "print(\"test clipped\", test.clip(*test.quantile([0.1, 0.9])).round(1).tolist())"
-        ]
+        ],
+        "static_output": "clip bounds  low=11.0  high=59.0\ntest clipped [11, 20, 59]\n"
       },
       "hint_md": "분위수 앞에 어떤 이름이 와야 하는지, 그리고 새 행에서 분위수를 다시 세는 코드가 무엇을 뜻하는지 보세요.",
       "explanation_md": "경계는 train 분위수 한 곳에서만 나옵니다. `train`과 `test`를 합쳐 계산하거나 새 행에서 다시 계산하면 평가 분포가 변환 상태에 섞입니다.",
@@ -467,7 +470,8 @@
         "distractors": [
           "print(\"impute -> clip\", raw.fillna(raw.mean()).clip(upper=15).astype(int).tolist())",
           "print(\"clip -> impute\", raw.clip(upper=15).fillna(raw.median()).astype(int).tolist())"
-        ]
+        ],
+        "static_output": "impute -> clip [10, 15, 15, 15]\nclip -> impute [10, 15, 15, 20]\n"
       },
       "explanation_md": "두 줄의 결과는 `[10, 15, 15, 15]`와 `[10, 15, 15, 20]`으로 갈립니다. 그리고 대치값은 train에서 정한 20을 그대로 써야 합니다 — 이 자리에서 `raw.mean()`이나 `raw.median()`을 다시 계산하면 채움값의 출처가 바뀝니다.",
       "status": "published",
@@ -687,7 +691,8 @@
           "encoder = OneHotEncoder(sparse_output=False).fit(train)",
           "names = sorted(train[\"job\"].unique().tolist())",
           "table[\"is_unknown\"] = (table[\"job\"] == \"artist\").astype(int)"
-        ]
+        ],
+        "static_output": "   job  job_admin  job_service  job_tech  is_unknown\n  tech          0            0         1           0\nartist          0            0         0           1\n"
       },
       "hint_md": "`handle_unknown`을 적지 않으면 `artist` 요청이 어떻게 되는지, 그리고 열 이름을 누가 정해야 하는지 생각해 보세요.",
       "explanation_md": "`handle_unknown`을 적지 않으면 `ValueError: Found unknown categories`로 요청 전체가 실패합니다. 열 이름은 fitted encoder가 정본이고, unknown 판정은 특정 값을 하드코딩하는 것이 아니라 벡터의 합으로 내려야 다음 unseen에도 작동합니다.",
@@ -733,7 +738,8 @@
         "distractors": [
           "grades = sorted(np.unique(train).tolist())",
           "encoder = OrdinalEncoder().fit(train)"
-        ]
+        ],
+        "static_output": "codes [0, 2, -1]\ncategories_ ['low', 'medium', 'high']\n"
       },
       "explanation_md": "`sorted`로 순서를 만들면 사전순이라 `high`가 0이 되어 업무 순서가 통째로 뒤집힙니다. `categories`를 적지 않은 `OrdinalEncoder()`는 오류 없이 통과하면서 같은 사전순 추론을 하고, unknown 정책도 없어 서빙에서 실패합니다.",
       "status": "published",
@@ -954,7 +960,8 @@
           "fold_prior = df[\"y\"].mean()",
           "encoded = stats[\"sum\"] / stats[\"count\"]",
           "oof.iloc[valid_idx] = df.iloc[valid_idx][\"cat\"].map(encoded).fillna(0)"
-        ]
+        ],
+        "static_output": "cat  y  naive   oof copied_y\n  A  1  0.667 0.333         \n  A  1  0.667 0.333         \n  A  0  0.667 0.875         \n  B  0  0.500 0.750         \n  B  1  0.500 0.750         \n  C  1  1.000 0.750      yes\n"
       },
       "hint_md": "prior와 fallback도 통계입니다. 어느 행에서 계산되는지 보세요.",
       "explanation_md": "범주 통계뿐 아니라 smoothing prior와 unseen fallback도 `train_idx` 안에서 계산해야 합니다. `df[\"y\"].mean()`은 valid 행의 정답까지 포함하고, `fillna(0)`은 \"모르는 범주\"가 아니라 \"환불이 한 번도 없는 우수 판매자\"를 뜻합니다.",
@@ -1008,7 +1015,8 @@
           "counts = pd.concat([train, serving]).value_counts()",
           "keep = set(serving.value_counts()[lambda c: c >= MIN_COUNT].index)",
           "mapped = serving.where(serving.isin(keep), serving.mode()[0])"
-        ]
+        ],
+        "static_output": "사전에 남는 범주 ['u1', 'u2']\nraw   mapped\n u1       u1\n u3 __RARE__\n u9 __RARE__\n"
       },
       "explanation_md": "임계와 mapping은 train fold에서만 fit합니다. 전체 데이터나 서빙 데이터의 빈도로 사전을 만들면 holdout에만 등장한 범주의 존재를 미리 보게 되고, 희귀 범주를 최빈값으로 바꾸면 묶였다는 사실 자체가 사라집니다.",
       "status": "published",
@@ -1221,7 +1229,8 @@
         "distractors": [
           "df[\"lag1\"] = df[\"demand\"].shift(-1)",
           "df[\"roll3_safe\"] = df[\"demand\"].rolling(3).mean()"
-        ]
+        ],
+        "static_output": " hour  demand  lag1  roll3_safe\n    1      10   NaN         NaN\n    2      14  10.0         NaN\n    3      20  14.0         NaN\n    4      26  20.0       14.67\n    5      24  26.0       20.00\n    6      30  24.0       23.33\nsafe window [10, 14, 20] -> 14.67\n"
       },
       "hint_md": "4시 행의 창에 들어갈 값 세 개를 손으로 적어 보면 어느 쪽이 target을 포함하는지 보입니다.",
       "explanation_md": "`shift(1).rolling(3)`은 3시·2시·1시를 보고 `rolling(3)`은 4시·3시·2시를 봅니다. 두 번째에는 지금 맞히려는 26이 3분의 1만큼 들어 있고, `shift(-1)`은 아예 미래 값을 끌어옵니다.",
@@ -1268,7 +1277,8 @@
           "train = df[df[\"date\"] < cutoff]\ntest = df[df[\"date\"] >= cutoff]",
           "train = df.sample(frac=0.5, random_state=42)\ntest = df.drop(train.index)",
           "print(\"ordered\", bool(len(train) < len(test)))"
-        ]
+        ],
+        "static_output": "ordered True\ngap rows 2\n"
       },
       "explanation_md": "cutoff만 두고 gap을 빼면 cutoff 직전 행의 라벨이 아직 확정되지 않은 채 train에 남습니다. 무작위 분할은 계절과 미래를 train에 섞고, 행 수 비교는 시간 순서와 아무 관계가 없습니다.",
       "status": "published",
@@ -1489,7 +1499,8 @@
           "        (\"num\", make_pipeline(SimpleImputer(strategy=\"median\"), StandardScaler()), make_column_selector(dtype_include=\"number\")),",
           "    remainder=\"passthrough\",",
           "pipeline = LogisticRegression(random_state=42).fit(pre.fit_transform(df), y)"
-        ]
+        ],
+        "static_output": "입력 열 ['age', 'hours', 'job', 'request_id']\n모델이 본 열 ['num__age', 'num__hours', 'cat__job_admin', 'cat__job_service', 'cat__job_tech']\n"
       },
       "hint_md": "`request_id`가 모델이 본 열 목록에 나타나지 않아야 하고, 전처리가 splitter 안에서 다시 fit될 수 있어야 합니다.",
       "explanation_md": "dtype 자동 선택은 숫자로 저장된 범주 코드를 수치 레일로 보내고, `passthrough`는 `request_id`와 새 열을 입력에 넣습니다. 그리고 전처리를 밖에서 먼저 `fit_transform`하면 교차검증 fold가 평가 행 통계를 보게 됩니다.",
@@ -1535,7 +1546,8 @@
         "distractors": [
           "source_of = {step: cols for step, _, cols in pre.fit(df).transformers_}",
           "    source = rest.split(\"_\")[0]"
-        ]
+        ],
+        "static_output": "          output step source\n        num__age  num    age\n      num__hours  num  hours\n  cat__job_admin  cat    job\ncat__job_service  cat    job\n   cat__job_tech  cat    job\nsource별 출력 수 {'age': 1, 'hours': 1, 'job': 3}\n"
       },
       "explanation_md": "`rest.split(\"_\")[0]`은 범주 이름에 `_`가 들어가는 순간 조용히 틀립니다. 그리고 이름을 보겠다고 `pre.fit(df)`를 다시 부르면 Pipeline 안의 객체와 다른 상태를 읽게 됩니다.",
       "status": "published",
@@ -1753,7 +1765,8 @@
         "distractors": [
           "after_vectors = [transform(row, artifact) for row in golden]",
           "max_delta = abs(before_probability[0] - after_probability[0])"
-        ]
+        ],
+        "static_output": "roundtrip_vector_equal True\nroundtrip_probability_max_delta 0.000000000000\n"
       },
       "hint_md": "로드한 상태를 쓰지 않으면 이 검사는 무엇을 비교하게 될까요.",
       "explanation_md": "`after_vectors`를 `artifact`로 만들면 저장·로드를 한 번도 검사하지 않은 채 항상 통과합니다. 그리고 첫 행만 비교하면 결측·unseen 같은 다른 분기의 차이를 놓칩니다 — 최댓값으로 재야 합니다.",
@@ -1806,7 +1819,8 @@
           "expected_probability = candidate[\"probability\"]",
           "    if delta > 0.2:",
           "        reasons.clear()"
-        ]
+        ],
+        "static_output": "serving_ok PASS reasons [] max_delta 0.000000\nserving_bad FAIL reasons ['python', 'feature_names', 'golden_probability'] max_delta 0.187147\nproduction_cross_environment_run False\n"
       },
       "explanation_md": "기준값을 후보 자신의 출력으로 잡으면 검사는 언제나 통과합니다. 허용 오차를 0.2로 넓히면 열 순서가 뒤집힌 후보의 차이 0.187147도 지나가므로, 그것은 조정이 아니라 검사 비활성화입니다.",
       "status": "published",
@@ -2025,7 +2039,8 @@
           "CHECK = {\"integer\": lambda s: str(s.dtype) == \"int64\", \"string\": lambda s: str(s.dtype) == \"object\"}",
           "    extra = []",
           "    bad_dtype = sorted(c for c in expected if c in frame.columns and pd.to_numeric(frame[c], errors=\"coerce\").isna().any())"
-        ]
+        ],
+        "static_output": "{'missing': [], 'extra': ['channel'], 'bad_dtype': ['age']} -> FAIL\n"
       },
       "hint_md": "`str(dtype)` 비교가 pandas 버전에 따라 어떻게 흔들리는지, 그리고 extra를 비워 두면 무엇을 못 보게 되는지 생각해 보세요.",
       "explanation_md": "dtype은 문자열이 아니라 종류 판정 함수로 검사해야 환경마다 결과가 흔들리지 않습니다. `extra`를 비워 두면 업스트림 schema 변경 신호를 통째로 잃고, 파싱 가능 여부로 dtype을 판정하면 문자열 `\"31\"`이 정상으로 통과합니다.",
@@ -2077,7 +2092,8 @@
         "distractors": [
           "v_request = pipeline[:-1].transform(request.values)",
           "print(\"vector parity\", bool(np.allclose(v_base, v_swapped, atol=0.2705)))"
-        ]
+        ],
+        "static_output": "vector parity True\nclass 같음 True\nvector parity False\n"
       },
       "explanation_md": "키 순서만 다른 요청은 학습 열 이름 순서로 `reindex`해야 같은 vector가 나옵니다. 위치 배열을 그대로 넘기면 `class 같음 True`인데 `vector parity False`가 되고, 허용 오차를 0.2705로 넓히면 그 자리 바뀜까지 통과하므로 그것은 조정이 아니라 검사 비활성화입니다.",
       "status": "published",

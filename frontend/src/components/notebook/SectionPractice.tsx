@@ -25,6 +25,7 @@ export function SectionPractice({
   editing = false,
   registryRef,
   editOps = null,
+  showProblemEntry = true,
 }: {
   notebookId: string;
   notebook: Notebook;
@@ -33,6 +34,8 @@ export function SectionPractice({
   editing?: boolean;
   registryRef?: MutableRefObject<Map<string, () => string>>;
   editOps?: NotebookEditOps | null;
+  /** 절 하단 점검 문제가 같은 코드를 다루면 study→problem 진입을 감춘다. */
+  showProblemEntry?: boolean;
 }) {
   const { sub, preceding } = useMemo(
     () => splitByBinding(notebook, bindsCells),
@@ -51,6 +54,7 @@ export function SectionPractice({
       editing={editing}
       registryRef={registryRef}
       editOps={editOps}
+      showProblemEntry={showProblemEntry}
     />
   );
 }

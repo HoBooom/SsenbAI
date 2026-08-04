@@ -171,6 +171,7 @@
             "model.fit(X_train, y_train)\nprediction = model.predict(X_test)"
           ]
         },
+        "static_output": "accuracy 0.956\nbalanced_accuracy 0.950\nconfusion [[39, 3], [2, 70]]\n",
         "distractors": [
           "X_scaled = StandardScaler().fit_transform(X)\nX_train, X_test, y_train, y_test = train_test_split(X_scaled, y, test_size=0.2, stratify=y, random_state=42)",
           "model = KNeighborsClassifier(n_neighbors=5, weights=\"distance\")"
@@ -224,6 +225,7 @@
             "scaled = np.linalg.norm(scaler.transform(candidates) - scaler.transform(query.reshape(1, -1)), axis=1)"
           ]
         },
+        "static_output": "  row  raw_rank  scaled_rank\nrow_1         1            4\nrow_2         2            1\nrow_3         5            5\nrow_4         3            3\nrow_5         4            2\ntop1 raw: row_1 scaled: row_2\n",
         "distractors": [
           "scaler = StandardScaler().fit(candidates)",
           "scaled = np.linalg.norm(candidates - query, axis=1) / X.std()"
@@ -446,6 +448,7 @@
             "f\"{distance.min() / np.median(distance):.3f}\""
           ]
         },
+        "static_output": " dims nearest median ratio\n    2   0.664  2.518 0.264\n   10   2.617  7.512 0.348\n   30   4.830 12.322 0.392\nratio_change 0.264 -> 0.392\n",
         "distractors": [
           "f\"{distance.min() / distance.max():.3f}\"",
           "distance = np.linalg.norm(X[1:, :dims] - X[0, :dims], axis=1)"
@@ -499,6 +502,7 @@
             "again = index.kneighbors(Z[[0]])[1][0][1:]"
           ]
         },
+        "static_output": " rank  row_id  distance\n    1      77     4.830\n    2      25     4.911\n    3     108     5.964\ndeterministic True\nexact_distance_evals_per_query 569\nmetric euclidean normalization StandardScaler\n",
         "distractors": [
           "index = NearestNeighbors(n_neighbors=4, algorithm=\"brute\", metric=\"euclidean\").fit(Z[1:])",
           "served_id, served_distance = neighbor_id[0][:3], distance[0][:3]"
@@ -696,7 +700,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "from sklearn.feature_extraction.text import CountVectorizer\nfrom sklearn.metrics import accuracy_score\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.naive_bayes import MultinomialNB\nfrom sklearn.pipeline import make_pipeline\n\n# 9.3 실습의 16행 fixture입니다 — texts는 메시지 원문 배열, y는 spam=1 / ham=0\ntexts, y = SMS_TEXTS, SMS_LABELS\n\n# 원문 문자열을 먼저 나눕니다. vectorizer가 test 메시지를 한 글자도 보지 않는 유일한 방법입니다.\nX_train, X_test, y_train, y_test = train_test_split(texts, y, test_size=4, stratify=y, random_state=42)\nmodel = make_pipeline(CountVectorizer(), MultinomialNB(alpha=1.0)).fit(X_train, y_train)\nprediction = model.predict(X_test)\n\nvocabulary = model.named_steps[\"countvectorizer\"].vocabulary_\nprint(\"train_docs\", len(X_train), \"test_docs\", len(X_test), \"vocab\", len(vocabulary))\nprint(\"accuracy\", f\"{accuracy_score(y_test, prediction):.3f}\", \"on\", len(y_test), \"messages\")\n# 4건짜리 결과입니다. 이 숫자를 원본 corpus 성능으로 옮겨 적지 않습니다.\nprint(\"claim_scope\", \"16-row teaching fixture; not a corpus benchmark\")\n",
+        "full_solution": "# 9.3 실습에서 만든 16행 fixture입니다 — UCI 공식 파일의 source row·label·message를 그대로 옮겼습니다.\nimport numpy as np\n\nrecords = [\n    (69, \"spam\", 'Did you hear about the new \"Divorce Barbie\"? It comes with all of Ken\\'s stuff!'),\n    (753, \"spam\", 'You have an important customer service announcement from PREMIER.'),\n    (1431, \"spam\", 'For sale - arsenal dartboard. Good condition but no doubles or trebles!'),\n    (2805, \"spam\", 'FreeMsg>FAV XMAS TONES!Reply REAL'),\n    (3943, \"spam\", 'Free Msg: get Gnarls Barkleys \"Crazy\" ringtone TOTALLY FREE just reply GO to this message right now!'),\n    (4017, \"spam\", \"You will be receiving this week's Triple Echo ringtone shortly. Enjoy it!\"),\n    (4411, \"spam\", 'For your chance to WIN a FREE Bluetooth Headset then simply reply back with \"ADP\"'),\n    (5452, \"spam\", 'Latest News! Police station toilet stolen, cops have nothing to go on!'),\n    (2, \"ham\", 'Ok lar... Joking wif u oni...'),\n    (4, \"ham\", 'U dun say so early hor... U c already then say...'),\n    (5, \"ham\", \"Nah I don't think he goes to usf, he lives around here though\"),\n    (15, \"ham\", 'I HAVE A DATE ON SUNDAY WITH WILL!!'),\n    (17, \"ham\", \"Oh k...i'm watching here:)\"),\n    (21, \"ham\", 'Is that seriously how you spell his name?'),\n    (27, \"ham\", 'Lol your always so convincing.'),\n    (33, \"ham\", 'K tell me anything about you.'),\n]\nSMS_TEXTS = np.array([message for _, _, message in records], dtype=object)\nSMS_LABELS = (np.array([label for _, label, _ in records], dtype=object) == \"spam\").astype(int)\n\nfrom sklearn.feature_extraction.text import CountVectorizer\nfrom sklearn.metrics import accuracy_score\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.naive_bayes import MultinomialNB\nfrom sklearn.pipeline import make_pipeline\n\n# 9.3 실습의 16행 fixture입니다 — texts는 메시지 원문 배열, y는 spam=1 / ham=0\ntexts, y = SMS_TEXTS, SMS_LABELS\n\n# 원문 문자열을 먼저 나눕니다. vectorizer가 test 메시지를 한 글자도 보지 않는 유일한 방법입니다.\nX_train, X_test, y_train, y_test = train_test_split(texts, y, test_size=4, stratify=y, random_state=42)\nmodel = make_pipeline(CountVectorizer(), MultinomialNB(alpha=1.0)).fit(X_train, y_train)\nprediction = model.predict(X_test)\n\nvocabulary = model.named_steps[\"countvectorizer\"].vocabulary_\nprint(\"train_docs\", len(X_train), \"test_docs\", len(X_test), \"vocab\", len(vocabulary))\nprint(\"accuracy\", f\"{accuracy_score(y_test, prediction):.3f}\", \"on\", len(y_test), \"messages\")\n# 4건짜리 결과입니다. 이 숫자를 원본 corpus 성능으로 옮겨 적지 않습니다.\nprint(\"claim_scope\", \"16-row teaching fixture; not a corpus benchmark\")\n",
         "slots": [
           {
             "id": "s1",
@@ -715,6 +719,7 @@
             "model = make_pipeline(CountVectorizer(), MultinomialNB(alpha=1.0)).fit(X_train, y_train)"
           ]
         },
+        "static_output": "train_docs 12 test_docs 4 vocab 99\naccuracy 0.750 on 4 messages\nclaim_scope 16-row teaching fixture; not a corpus benchmark\n",
         "distractors": [
           "X = CountVectorizer().fit_transform(texts)\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=4, stratify=y, random_state=42)",
           "model = MultinomialNB(alpha=1.0).fit(X_train, y_train)",
@@ -743,7 +748,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.feature_extraction.text import CountVectorizer\nfrom sklearn.naive_bayes import MultinomialNB\n\n# 9.3 실습의 16행 fixture입니다 — texts는 메시지 원문 배열, y는 spam=1 / ham=0\ntexts, y = SMS_TEXTS, SMS_LABELS\n\n# binary=True — \"몇 번 나왔나\"가 아니라 \"나왔나\"만 셉니다.\nvectorizer = CountVectorizer(lowercase=True, binary=True)\nX = vectorizer.fit_transform(texts)\nmodel = MultinomialNB(alpha=1.0).fit(X, y)\n\n# prior는 클래스 비율의 로그입니다. 8/8이라 두 값이 같습니다 — 판정은 전부 단어가 합니다.\nprint(\"class_log_prior\", np.round(model.class_log_prior_, 3).tolist())\n\nterms = [\"free\", \"reply\", \"you\", \"so\", \"here\", \"say\"]\nindex = [vectorizer.vocabulary_[t] for t in terms]\nham_lp, spam_lp = model.feature_log_prob_[0, index], model.feature_log_prob_[1, index]\ntable = pd.DataFrame({\"term\": terms, \"spam_minus_ham\": (spam_lp - ham_lp).round(3)})\nprint(table.to_string(index=False))\n\n# alpha=1이 없었다면 ham에 한 번도 안 나온 free의 확률이 0이 되어 곱 전체가 0이 됩니다.\nprint(\"free_in_ham_docs\", int(X[y == 0, vectorizer.vocabulary_[\"free\"]].sum()))\nprint(\"free_ham_prob_with_alpha1\", f\"{np.exp(ham_lp[0]):.5f}\")\n",
+        "full_solution": "# 9.3 실습에서 만든 16행 fixture입니다 — UCI 공식 파일의 source row·label·message를 그대로 옮겼습니다.\nimport numpy as np\n\nrecords = [\n    (69, \"spam\", 'Did you hear about the new \"Divorce Barbie\"? It comes with all of Ken\\'s stuff!'),\n    (753, \"spam\", 'You have an important customer service announcement from PREMIER.'),\n    (1431, \"spam\", 'For sale - arsenal dartboard. Good condition but no doubles or trebles!'),\n    (2805, \"spam\", 'FreeMsg>FAV XMAS TONES!Reply REAL'),\n    (3943, \"spam\", 'Free Msg: get Gnarls Barkleys \"Crazy\" ringtone TOTALLY FREE just reply GO to this message right now!'),\n    (4017, \"spam\", \"You will be receiving this week's Triple Echo ringtone shortly. Enjoy it!\"),\n    (4411, \"spam\", 'For your chance to WIN a FREE Bluetooth Headset then simply reply back with \"ADP\"'),\n    (5452, \"spam\", 'Latest News! Police station toilet stolen, cops have nothing to go on!'),\n    (2, \"ham\", 'Ok lar... Joking wif u oni...'),\n    (4, \"ham\", 'U dun say so early hor... U c already then say...'),\n    (5, \"ham\", \"Nah I don't think he goes to usf, he lives around here though\"),\n    (15, \"ham\", 'I HAVE A DATE ON SUNDAY WITH WILL!!'),\n    (17, \"ham\", \"Oh k...i'm watching here:)\"),\n    (21, \"ham\", 'Is that seriously how you spell his name?'),\n    (27, \"ham\", 'Lol your always so convincing.'),\n    (33, \"ham\", 'K tell me anything about you.'),\n]\nSMS_TEXTS = np.array([message for _, _, message in records], dtype=object)\nSMS_LABELS = (np.array([label for _, label, _ in records], dtype=object) == \"spam\").astype(int)\n\nimport numpy as np\nimport pandas as pd\nfrom sklearn.feature_extraction.text import CountVectorizer\nfrom sklearn.naive_bayes import MultinomialNB\n\n# 9.3 실습의 16행 fixture입니다 — texts는 메시지 원문 배열, y는 spam=1 / ham=0\ntexts, y = SMS_TEXTS, SMS_LABELS\n\n# binary=True — \"몇 번 나왔나\"가 아니라 \"나왔나\"만 셉니다.\nvectorizer = CountVectorizer(lowercase=True, binary=True)\nX = vectorizer.fit_transform(texts)\nmodel = MultinomialNB(alpha=1.0).fit(X, y)\n\n# prior는 클래스 비율의 로그입니다. 8/8이라 두 값이 같습니다 — 판정은 전부 단어가 합니다.\nprint(\"class_log_prior\", np.round(model.class_log_prior_, 3).tolist())\n\nterms = [\"free\", \"reply\", \"you\", \"so\", \"here\", \"say\"]\nindex = [vectorizer.vocabulary_[t] for t in terms]\nham_lp, spam_lp = model.feature_log_prob_[0, index], model.feature_log_prob_[1, index]\ntable = pd.DataFrame({\"term\": terms, \"spam_minus_ham\": (spam_lp - ham_lp).round(3)})\nprint(table.to_string(index=False))\n\n# alpha=1이 없었다면 ham에 한 번도 안 나온 free의 확률이 0이 되어 곱 전체가 0이 됩니다.\nprint(\"free_in_ham_docs\", int(X[y == 0, vectorizer.vocabulary_[\"free\"]].sum()))\nprint(\"free_ham_prob_with_alpha1\", f\"{np.exp(ham_lp[0]):.5f}\")\n",
         "slots": [
           {
             "id": "s1",
@@ -762,6 +767,7 @@
             "ham_lp, spam_lp = model.feature_log_prob_[0, index], model.feature_log_prob_[1, index]"
           ]
         },
+        "static_output": "class_log_prior [-0.693, -0.693]\n term  spam_minus_ham\n free           0.863\nreply           1.150\n  you           0.052\n   so          -1.335\n here          -1.335\n  say          -0.929\nfree_in_ham_docs 0\nfree_ham_prob_with_alpha1 0.00592\n",
         "distractors": [
           "model = MultinomialNB(alpha=0.0).fit(X, y)",
           "ham_lp, spam_lp = model.feature_log_prob_[1, index], model.feature_log_prob_[0, index]"
@@ -984,6 +990,7 @@
             "score = model.decision_function(X_test)"
           ]
         },
+        "static_output": "train_rows 455 support_total 32\naccuracy 0.974\nmargin_proxy 0.326\ntest_inside_margin 7 of 114\n",
         "distractors": [
           "model = SVC(kernel=\"linear\", C=1.0).fit(X_train, y_train)",
           "f\"{np.linalg.norm(svc.coef_):.3f}\"",
@@ -1038,6 +1045,7 @@
             "gap = float(means.max() - np.sort(means)[-2])"
           ]
         },
+        "static_output": "   C  mean spread\n 0.1 0.971  0.017\n 1.0 0.972  0.014\n10.0 0.966  0.015\nbest_C 1.0 gap_to_second 0.001 fold_spread 0.014\n",
         "distractors": [
           "score = cross_val_score(model, X, y, cv=StratifiedKFold(n_splits=4, shuffle=True),\n                            scoring=make_scorer(balanced_accuracy_score))",
           "gap = float(means.max() - means.min())"
@@ -1261,6 +1269,7 @@
             "model = CalibratedClassifierCV(search.best_estimator_, method=\"sigmoid\", cv=3).fit(X_train, y_train)"
           ]
         },
+        "static_output": "best {'svc__C': 10, 'svc__gamma': 0.01} cv_score 0.974\nbrier_naive 0.079 brier_calibrated 0.023\n",
         "distractors": [
           "search = GridSearchCV(base, {\"svc__C\": [1, 10], \"svc__gamma\": [\"scale\", 0.01]}, cv=3,\n                      scoring=\"balanced_accuracy\", n_jobs=1).fit(X, y)",
           "model = CalibratedClassifierCV(search.best_estimator_[-1], method=\"sigmoid\", cv=3).fit(X_train, y_train)"
@@ -1289,7 +1298,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "import pandas as pd\n\n# 예산을 넘기는 지점을 미리 적어 둡니다 — \"돌려 보고 판단\"은 19GB를 만난 뒤에는 늦습니다.\nbudget_mb = 512\n\n# 학습 비용은 쌍의 수를 따라갑니다. n을 10배 늘리면 kernel 행렬은 100배가 됩니다.\nrows = [[n, f\"{n * n * 8 / 1024 ** 2:.1f}\", n * n] for n in (569, 5000, 50000)]\ntable = pd.DataFrame(rows, columns=[\"n\", \"kernel_mb\", \"pair_scores\"])\nprint(table.to_string(index=False))\n\n# 예측 비용은 n이 아니라 support vector 수를 따라갑니다 — 이쪽은 훨씬 완만합니다.\nsupport = len(search.best_estimator_[-1].support_)\nprint(\"support_vectors\", support, \"of\", len(X_train), \"train rows\")\nprint(\"predict_ops_for_test_batch\", support * len(X_test))\n\nlimit = max(n for n, mb, _ in rows if float(mb) <= budget_mb)\nprint(\"kernel_budget_mb\", budget_mb, \"largest_n_within_budget\", limit)\n",
+        "full_solution": "# 앞 셀에서 준비한 WDBC 분할과 RBF 탐색 결과입니다.\nfrom sklearn.datasets import load_breast_cancer\nfrom sklearn.model_selection import GridSearchCV, train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.svm import SVC\n\nX, y = load_breast_cancer(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)\nsearch = GridSearchCV(make_pipeline(StandardScaler(), SVC(kernel=\"rbf\")),\n                      {\"svc__C\": [1, 10], \"svc__gamma\": [\"scale\", 0.01]},\n                      cv=3, scoring=\"balanced_accuracy\", n_jobs=1).fit(X_train, y_train)\n\nimport pandas as pd\n\n# 예산을 넘기는 지점을 미리 적어 둡니다 — \"돌려 보고 판단\"은 19GB를 만난 뒤에는 늦습니다.\nbudget_mb = 512\n\n# 학습 비용은 쌍의 수를 따라갑니다. n을 10배 늘리면 kernel 행렬은 100배가 됩니다.\nrows = [[n, f\"{n * n * 8 / 1024 ** 2:.1f}\", n * n] for n in (569, 5000, 50000)]\ntable = pd.DataFrame(rows, columns=[\"n\", \"kernel_mb\", \"pair_scores\"])\nprint(table.to_string(index=False))\n\n# 예측 비용은 n이 아니라 support vector 수를 따라갑니다 — 이쪽은 훨씬 완만합니다.\nsupport = len(search.best_estimator_[-1].support_)\nprint(\"support_vectors\", support, \"of\", len(X_train), \"train rows\")\nprint(\"predict_ops_for_test_batch\", support * len(X_test))\n\nlimit = max(n for n, mb, _ in rows if float(mb) <= budget_mb)\nprint(\"kernel_budget_mb\", budget_mb, \"largest_n_within_budget\", limit)\n",
         "slots": [
           {
             "id": "s1",
@@ -1314,6 +1323,7 @@
             "limit = max(n for n, mb, _ in rows if float(mb) <= budget_mb)"
           ]
         },
+        "static_output": "    n kernel_mb  pair_scores\n  569       2.5       323761\n 5000     190.7     25000000\n50000   19073.5   2500000000\nsupport_vectors 52 of 455 train rows\npredict_ops_for_test_batch 5928\nkernel_budget_mb 512 largest_n_within_budget 5000\n",
         "distractors": [
           "rows = [[n, f\"{n * 8 / 1024 ** 2:.1f}\", n] for n in (569, 5000, 50000)]",
           "support = len(X_train)"
@@ -1538,6 +1548,7 @@
             "score = cross_val_score(model, X, y, cv=cv, scoring=\"balanced_accuracy\")"
           ]
         },
+        "static_output": "     model  mean spread\n       kNN 0.954  0.017\nGaussianNB 0.926  0.028\n   RBF_SVM 0.967  0.017\nrank ['RBF_SVM', 'kNN', 'GaussianNB'] gap_1_2 0.013 separable False\n",
         "distractors": [
           "models = {\n    \"kNN\": KNeighborsClassifier(5),\n    \"GaussianNB\": GaussianNB(),\n    \"RBF_SVM\": SVC(C=1.0, gamma=\"scale\"),\n}",
           "score = cross_val_score(model, X, y, cv=4, scoring=\"accuracy\")"
@@ -1589,6 +1600,7 @@
             "return \"linear-baseline\", \"kNN: exact 검색 지연·이웃 비율 보정 필요 · SVM: 512MiB kernel 예산 초과\""
           ]
         },
+        "static_output": "kernel_budget_mb 512 max_float64_n 8192\n     case       n        chosen                              rejected_because\n     WDBC     569           SVM               kNN: exact 예측 지연 · NB: 특징 상관 무시\n      SMS    5574 MultinomialNB             SVM: 재학습 비용 · kNN: 희소 고차원에서 거리 집중\nembedding 1000000     kNN-index SVM: 512MiB kernel 예산 초과 · NB: dense 임베딩에 부적합\n",
         "distractors": [
           "if n <= MAX_FLOAT64_KERNEL_N:\n        return \"SVM\", \"kNN: exact 예측 지연 · NB: 특징 상관 무시\"",
           "if sparse and updates:\n        return \"kNN-index\", \"SVM: 재학습 비용 · NB: 특징 상관 무시\""

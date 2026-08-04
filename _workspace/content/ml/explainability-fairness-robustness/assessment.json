@@ -141,7 +141,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 표준화 + 로지스틱 — 계수는 표준화된 공간의 계수\npipeline = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X, y)\nscaler = pipeline.named_steps[\"standardscaler\"]\nmodel = pipeline.named_steps[\"logisticregression\"]\n# 설명할 한 행을 모델이 보는 값으로 변환\nscaled_row = scaler.transform(X[:1])[0]\ncontribution = scaled_row * model.coef_[0]\nlogit = model.intercept_[0] + contribution.sum()\n# 손으로 합친 로짓과 모델 로짓 대조 — 같아야 복원 성공\nprint(\"sum logit:\", f\"{logit:.3f}\")\nprint(\"model logit:\", f\"{pipeline.decision_function(X[:1])[0]:.3f}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\ndata_path = Path(\"data/global_local_train.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [f\"feature_{index}\" for index in range(4)]\nX = frame[feature_columns].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=int)\n\n# 표준화 + 로지스틱 — 계수는 표준화된 공간의 계수\npipeline = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X, y)\nscaler = pipeline.named_steps[\"standardscaler\"]\nmodel = pipeline.named_steps[\"logisticregression\"]\n# 설명할 한 행을 모델이 보는 값으로 변환\nscaled_row = scaler.transform(X[:1])[0]\ncontribution = scaled_row * model.coef_[0]\nlogit = model.intercept_[0] + contribution.sum()\n# 손으로 합친 로짓과 모델 로짓 대조 — 같아야 복원 성공\nprint(\"sum logit:\", f\"{logit:.3f}\")\nprint(\"model logit:\", f\"{pipeline.decision_function(X[:1])[0]:.3f}\")",
         "slots": [
           {
             "id": "s1",
@@ -160,6 +160,7 @@
             "logit = model.intercept_[0] + contribution.sum()"
           ]
         },
+        "static_output": "sum logit: 1.852\nmodel logit: 1.852\n",
         "distractors": [
           "contribution = X[:1][0] * model.coef_[0]",
           "logit = contribution.sum()"
@@ -187,7 +188,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 사례 행렬·계수·기준점 — 계수는 모든 사례에 공통\ncases = frame[feature_columns].to_numpy(dtype=float)\ncoefficient = np.array([0.8, -0.5, 0.3])\nbackground = np.array([0.5, 0.5, 0.5])\ncontributions = (cases - background) * coefficient\n# 사례별 총 기여 — 같은 계수인데도 값이 갈리는 자리\nfor index, row in enumerate(contributions):\n    print(f\"case={index} total={row.sum():.2f}\")\nprint(\"global abs:\", np.abs(coefficient).tolist())",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\ndata_path = Path(\"data/local_cases.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [\"feature_0\", \"feature_1\", \"feature_2\"]\n\n# 사례 행렬·계수·기준점 — 계수는 모든 사례에 공통\ncases = frame[feature_columns].to_numpy(dtype=float)\ncoefficient = np.array([0.8, -0.5, 0.3])\nbackground = np.array([0.5, 0.5, 0.5])\ncontributions = (cases - background) * coefficient\n# 사례별 총 기여 — 같은 계수인데도 값이 갈리는 자리\nfor index, row in enumerate(contributions):\n    print(f\"case={index} total={row.sum():.2f}\")\nprint(\"global abs:\", np.abs(coefficient).tolist())",
         "slots": [
           {
             "id": "s1",
@@ -200,6 +201,7 @@
             "contributions = (cases - background) * coefficient"
           ]
         },
+        "static_output": "case=0 total=1.60\ncase=1 total=-1.80\nglobal abs: [0.8, 0.5, 0.3]\n",
         "distractors": [
           "contributions = cases * coefficient",
           "contributions = (background - cases) * coefficient",
@@ -440,7 +442,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 층화 분할 → 랜덤 포레스트 학습까지가 준비 구간\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=2\n)\nmodel = RandomForestClassifier(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X_train, y_train)\nresult = permutation_importance(\n    model, X_test, y_test, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\n# 기준 점수와 중요도의 평균·산포를 함께 출력\nprint(\"baseline:\", f\"{model.score(X_test, y_test):.3f}\")\nprint(\"importance mean:\", [round(float(value), 3) for value in result.importances_mean])\nprint(\"importance std:\", [round(float(value), 3) for value in result.importances_std])",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.inspection import permutation_importance\nfrom sklearn.model_selection import train_test_split\ndata_path = Path(\"data/permutation_train.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [f\"feature_{index}\" for index in range(5)]\nX = frame[feature_columns].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=int)\n\n# 층화 분할 → 랜덤 포레스트 학습까지가 준비 구간\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=2\n)\nmodel = RandomForestClassifier(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X_train, y_train)\nresult = permutation_importance(\n    model, X_test, y_test, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\n# 기준 점수와 중요도의 평균·산포를 함께 출력\nprint(\"baseline:\", f\"{model.score(X_test, y_test):.3f}\")\nprint(\"importance mean:\", [round(float(value), 3) for value in result.importances_mean])\nprint(\"importance std:\", [round(float(value), 3) for value in result.importances_std])",
         "slots": [
           {
             "id": "s1",
@@ -459,6 +461,7 @@
             "print(\"importance std:\", [round(float(value), 3) for value in result.importances_std])"
           ]
         },
+        "static_output": "baseline: 0.770\nimportance mean: [0.086, 0.136, 0.168, -0.004, 0.002]\nimportance std: [0.037, 0.021, 0.033, 0.006, 0.009]\n",
         "distractors": [
           "result = permutation_importance(\n    model, X_train, y_train, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)",
           "result = permutation_importance(\n    model, X_test, y_test, n_repeats=1,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)"
@@ -486,7 +489,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# PDP 구간 — 세 grid 값에서의 평균 예측\ngrid = np.array([-1.0, 0.0, 1.0])\npd_values = []\nfor grid_value in grid:\n    changed = X.copy()\n    changed[:, 0] = grid_value\n    pd_values.append(model.predict(changed).mean())\n# ALE 구간 — 첫 열을 분위수로 세 구간 분할\nedges = np.quantile(x1, [0, 0.333333, 0.666667, 1])\neffects = []\ncounts = []\nfor lower_edge, upper_edge in zip(edges[:-1], edges[1:]):\n    mask = (x1 >= lower_edge) & (\n        x1 <= upper_edge if upper_edge == edges[-1] else x1 < upper_edge\n    )\n    low = X[mask].copy()\n    high = X[mask].copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())\n    counts.append(mask.sum())\nale = np.cumsum(effects)\n# 구간 표본 수로 가중해 곡선의 중심을 0으로\nale = ale - np.average(ale, weights=counts)",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nfrom sklearn.ensemble import RandomForestRegressor\ndata_path = Path(\"data/pdp_ale.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nx1 = frame[\"feature_0\"].to_numpy(dtype=float)\nX = frame[[\"feature_0\", \"feature_1\"]].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=float)\nmodel = RandomForestRegressor(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X, y)\n\n# PDP 구간 — 세 grid 값에서의 평균 예측\ngrid = np.array([-1.0, 0.0, 1.0])\npd_values = []\nfor grid_value in grid:\n    changed = X.copy()\n    changed[:, 0] = grid_value\n    pd_values.append(model.predict(changed).mean())\n# ALE 구간 — 첫 열을 분위수로 세 구간 분할\nedges = np.quantile(x1, [0, 0.333333, 0.666667, 1])\neffects = []\ncounts = []\nfor lower_edge, upper_edge in zip(edges[:-1], edges[1:]):\n    mask = (x1 >= lower_edge) & (\n        x1 <= upper_edge if upper_edge == edges[-1] else x1 < upper_edge\n    )\n    low = X[mask].copy()\n    high = X[mask].copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())\n    counts.append(mask.sum())\nale = np.cumsum(effects)\n# 구간 표본 수로 가중해 곡선의 중심을 0으로\nale = ale - np.average(ale, weights=counts)\n\n# 구간별 누적 효과를 확인합니다\nfor edge, value in zip(edges[1:], ale):\n    print(f\"upto={edge:.2f} ale={value:+.4f}\")\n",
         "slots": [
           {
             "id": "s1",
@@ -514,7 +517,8 @@
         "distractors": [
           "    low = X.copy()\n    high = X.copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())",
           "ale = np.array(effects)"
-        ]
+        ],
+        "static_output": "upto=-0.54 ale=-2.4440\nupto=0.41 ale=-0.6156\nupto=2.85 ale=+3.0597\n"
       },
       "hint_md": "ALE가 PDP와 갈라지는 지점은 \"어떤 행에 값을 바꿔 넣는가\"이고, 마지막에 구간 효과를 어떻게 잇는가입니다.",
       "explanation_md": "PDP는 모든 행의 그 열을 grid 값으로 강제하고, ALE는 그 구간에 원래 있던 행(`X[mask]`)만 골라 경계값으로 바꿉니다. 구간 밖 행까지 쓰면 ALE는 PDP와 같은 강제 조합 문제를 그대로 물려받고, 누적하지 않으면 구간별 지역 효과가 곡선으로 이어지지 않습니다.",
@@ -707,7 +711,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 설명할 사례 한 행과 비교 기준이 될 background 여러 벌\nx = frame.loc[frame[\"row_type\"] == \"case\", feature_columns].to_numpy(dtype=float)[0]\nbackgrounds = frame.loc[frame[\"row_type\"].str.startswith(\"background_\"), feature_columns].to_numpy(dtype=float)\ncoefficient = np.array([1.2, -0.7, 0.4])\nfor index, background in enumerate(backgrounds):\n    contribution = coefficient * (x - background)\n    print(f\"background={index} delta={contribution.sum():.2f}\")\n# 예측 자체는 background와 무관 — 분해 결과만 달라짐\nprint(\"prediction:\", f\"{coefficient @ x:.2f}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\ndata_path = Path(\"data/background_cases.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [\"feature_0\", \"feature_1\", \"feature_2\"]\n\n# 설명할 사례 한 행과 비교 기준이 될 background 여러 벌\nx = frame.loc[frame[\"row_type\"] == \"case\", feature_columns].to_numpy(dtype=float)[0]\nbackgrounds = frame.loc[frame[\"row_type\"].str.startswith(\"background_\"), feature_columns].to_numpy(dtype=float)\ncoefficient = np.array([1.2, -0.7, 0.4])\nfor index, background in enumerate(backgrounds):\n    contribution = coefficient * (x - background)\n    print(f\"background={index} delta={contribution.sum():.2f}\")\n# 예측 자체는 background와 무관 — 분해 결과만 달라짐\nprint(\"prediction:\", f\"{coefficient @ x:.2f}\")",
         "slots": [
           {
             "id": "s1",
@@ -720,6 +724,7 @@
             "    contribution = coefficient * (x - background)"
           ]
         },
+        "static_output": "background=0 delta=2.90\nbackground=1 delta=2.00\nprediction: 2.90\n",
         "distractors": [
           "    contribution = coefficient * x",
           "    contribution = coefficient * (background - x)",
@@ -747,7 +752,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "model = LogisticRegression(max_iter=500, random_state=0).fit(X_train, y_train)\nbaseline = model.score(X_test, y_test)\n# 열을 하나씩 섞었을 때의 하락 — 비교 대상\nindividual = permutation_importance(\n    model, X_test, y_test, n_repeats=10,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\njoint_rng = np.random.default_rng(0)\ndrops = []\n# 상관된 두 열을 묶어 섞는 반복 — 10회 평균\nfor _ in range(10):\n    permutation = joint_rng.permutation(len(X_test))\n    changed = X_test.copy()\n    changed[:, [0, 1]] = changed[permutation][:, [0, 1]]\n    drops.append(baseline - model.score(changed, y_test))\n# 단독 하락과 묶음 하락을 나란히 출력\nprint(\"individual:\", [round(float(value), 3) for value in individual.importances_mean])\nprint(\"joint correlated drop:\", f\"{np.mean(drops):.3f}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nfrom sklearn.inspection import permutation_importance\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import train_test_split\ndata_path = Path(\"data/correlated_masking.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [\"feature_0\", \"feature_1\", \"noise\"]\nX = frame[feature_columns].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=int)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.4, stratify=y, random_state=0\n)\n\nmodel = LogisticRegression(max_iter=500, random_state=0).fit(X_train, y_train)\nbaseline = model.score(X_test, y_test)\n# 열을 하나씩 섞었을 때의 하락 — 비교 대상\nindividual = permutation_importance(\n    model, X_test, y_test, n_repeats=10,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\njoint_rng = np.random.default_rng(0)\ndrops = []\n# 상관된 두 열을 묶어 섞는 반복 — 10회 평균\nfor _ in range(10):\n    permutation = joint_rng.permutation(len(X_test))\n    changed = X_test.copy()\n    changed[:, [0, 1]] = changed[permutation][:, [0, 1]]\n    drops.append(baseline - model.score(changed, y_test))\n# 단독 하락과 묶음 하락을 나란히 출력\nprint(\"individual:\", [round(float(value), 3) for value in individual.importances_mean])\nprint(\"joint correlated drop:\", f\"{np.mean(drops):.3f}\")",
         "slots": [
           {
             "id": "s1",
@@ -766,6 +771,7 @@
             "    drops.append(baseline - model.score(changed, y_test))"
           ]
         },
+        "static_output": "individual: [0.136, 0.14, -0.008]\njoint correlated drop: 0.348\n",
         "distractors": [
           "    changed[:, 0] = changed[permutation][:, 0]",
           "    changed[:, [0, 1]] = changed[permutation][:, [1, 0]]",
@@ -1009,7 +1015,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 집단 A·B를 따로 세어 선택률·TPR·FPR 산출\nmetrics = {}\nfor name in (\"A\", \"B\"):\n    mask = group == name\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    metrics[name] = {\n        \"selection\": y_pred[mask].mean(),\n        \"tpr\": tp / (tp + fn),\n        \"fpr\": fp / (fp + tn),\n    }\n# 세 지표의 집단 간 격차 — 동시에 0으로 만들 수 없음\nprint(\"dp difference:\", f\"{metrics['A']['selection'] - metrics['B']['selection']:.3f}\")\nprint(\"tpr difference:\", f\"{metrics['A']['tpr'] - metrics['B']['tpr']:.3f}\")\nprint(\"fpr difference:\", f\"{metrics['A']['fpr'] - metrics['B']['fpr']:.3f}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\nfrom sklearn.metrics import confusion_matrix\ndata_path = Path(\"data/fairness_gaps.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\ngroup = frame[\"group\"].to_numpy()\ny_true = frame[\"y_true\"].to_numpy(dtype=int)\ny_pred = frame[\"y_pred\"].to_numpy(dtype=int)\n\n# 집단 A·B를 따로 세어 선택률·TPR·FPR 산출\nmetrics = {}\nfor name in (\"A\", \"B\"):\n    mask = group == name\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    metrics[name] = {\n        \"selection\": y_pred[mask].mean(),\n        \"tpr\": tp / (tp + fn),\n        \"fpr\": fp / (fp + tn),\n    }\n# 세 지표의 집단 간 격차 — 동시에 0으로 만들 수 없음\nprint(\"dp difference:\", f\"{metrics['A']['selection'] - metrics['B']['selection']:.3f}\")\nprint(\"tpr difference:\", f\"{metrics['A']['tpr'] - metrics['B']['tpr']:.3f}\")\nprint(\"fpr difference:\", f\"{metrics['A']['fpr'] - metrics['B']['fpr']:.3f}\")",
         "slots": [
           {
             "id": "s1",
@@ -1028,6 +1034,7 @@
             "    metrics[name] = {\n        \"selection\": y_pred[mask].mean(),\n        \"tpr\": tp / (tp + fn),\n        \"fpr\": fp / (fp + tn),\n    }"
           ]
         },
+        "static_output": "dp difference: 0.000\ntpr difference: 0.250\nfpr difference: -0.250\n",
         "distractors": [
           "    tn, fp, fn, tp = confusion_matrix(\n        y_pred[mask], y_true[mask], labels=[0, 1]\n    ).ravel()",
           "    metrics[name] = {\n        \"selection\": y_true[mask].mean(),\n        \"tpr\": tp / (tp + fp),\n        \"fpr\": fp / (fp + tp),\n    }"
@@ -1055,7 +1062,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 공통 임곗값 한 벌과 집단별 임곗값 한 벌\nfor threshold_a, threshold_b in ((0.5, 0.5), (0.6, 0.4)):\n    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)\n    # 같은 확률 위에서 집단별 선택률·TPR·FPR 계산\n    rows = []\n    for name in (\"A\", \"B\"):\n        mask = group == name\n        tn, fp, fn, tp = confusion_matrix(\n            y_true[mask], prediction[mask], labels=[0, 1]\n        ).ravel()\n        rows.append(\n            f\"{name}:sel={prediction[mask].mean():.2f},\"\n            f\"tpr={tp / (tp + fn):.2f},fpr={fp / (fp + tn):.2f}\"\n        )\n    print(f\"tA={threshold_a:.1f} tB={threshold_b:.1f} \" + \" \".join(rows))",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nfrom sklearn.metrics import confusion_matrix\ndata_path = Path(\"data/threshold_tradeoff.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\ngroup = frame[\"group\"].to_numpy()\ny_true = frame[\"y_true\"].to_numpy(dtype=int)\nprobability = frame[\"probability\"].to_numpy(dtype=float)\n\n# 공통 임곗값 한 벌과 집단별 임곗값 한 벌\nfor threshold_a, threshold_b in ((0.5, 0.5), (0.6, 0.4)):\n    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)\n    # 같은 확률 위에서 집단별 선택률·TPR·FPR 계산\n    rows = []\n    for name in (\"A\", \"B\"):\n        mask = group == name\n        tn, fp, fn, tp = confusion_matrix(\n            y_true[mask], prediction[mask], labels=[0, 1]\n        ).ravel()\n        rows.append(\n            f\"{name}:sel={prediction[mask].mean():.2f},\"\n            f\"tpr={tp / (tp + fn):.2f},fpr={fp / (fp + tn):.2f}\"\n        )\n    print(f\"tA={threshold_a:.1f} tB={threshold_b:.1f} \" + \" \".join(rows))",
         "slots": [
           {
             "id": "s1",
@@ -1068,6 +1075,7 @@
             "    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)"
           ]
         },
+        "static_output": "tA=0.5 tB=0.5 A:sel=0.67,tpr=1.00,fpr=0.33 B:sel=0.50,tpr=0.67,fpr=0.33\ntA=0.6 tB=0.4 A:sel=0.50,tpr=0.67,fpr=0.33 B:sel=0.67,tpr=1.00,fpr=0.33\n",
         "distractors": [
           "    prediction = (probability >= threshold_a).astype(int)",
           "    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_b,\n        probability >= threshold_a,\n    ).astype(int)",
@@ -1306,7 +1314,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 손대지 않은 held-out의 기준 AUC\nbaseline_auc = roc_auc_score(y_test, model.predict_proba(X_test)[:, 1])\n# stress 1 — 고정 seed 잡음\nrng = np.random.default_rng(5)\nX_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])\nX_corrupted = X_test.copy()\nX_corrupted[:, 6] = np.roll(X_corrupted[:, 6], 17)\n# stress 2 — 한 열만 어긋난 입력에서의 AUC\ncorrupted_auc = roc_auc_score(y_test, model.predict_proba(X_corrupted)[:, 1])\nprint(\"baseline auc:\", f\"{baseline_auc:.3f}\")\nprint(\"noise auc:\", f\"{noise_auc:.3f}\")\nprint(\"corrupted auc:\", f\"{corrupted_auc:.3f}\")\nprint(\"worst drop:\", f\"{baseline_auc - min(noise_auc, corrupted_auc):.3f}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import roc_auc_score\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\ndata_path = Path(\"data/robustness_stress.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [f\"feature_{index}\" for index in range(8)]\nX = frame[feature_columns].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=int)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=3\n)\nmodel = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X_train, y_train)\n\n# 손대지 않은 held-out의 기준 AUC\nbaseline_auc = roc_auc_score(y_test, model.predict_proba(X_test)[:, 1])\n# stress 1 — 고정 seed 잡음\nrng = np.random.default_rng(5)\nX_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])\nX_corrupted = X_test.copy()\nX_corrupted[:, 6] = np.roll(X_corrupted[:, 6], 17)\n# stress 2 — 한 열만 어긋난 입력에서의 AUC\ncorrupted_auc = roc_auc_score(y_test, model.predict_proba(X_corrupted)[:, 1])\nprint(\"baseline auc:\", f\"{baseline_auc:.3f}\")\nprint(\"noise auc:\", f\"{noise_auc:.3f}\")\nprint(\"corrupted auc:\", f\"{corrupted_auc:.3f}\")\nprint(\"worst drop:\", f\"{baseline_auc - min(noise_auc, corrupted_auc):.3f}\")",
         "slots": [
           {
             "id": "s1",
@@ -1331,6 +1339,7 @@
             "print(\"worst drop:\", f\"{baseline_auc - min(noise_auc, corrupted_auc):.3f}\")"
           ]
         },
+        "static_output": "baseline auc: 0.783\nnoise auc: 0.724\ncorrupted auc: 0.648\nworst drop: 0.135\n",
         "distractors": [
           "X_corrupted = X_test\nX_corrupted[:, 6] = np.roll(X_corrupted[:, 6], 17)",
           "X_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nX_noise[:, 6] = np.roll(X_noise[:, 6], 17)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])",
@@ -1359,7 +1368,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 최악 stress 하락을 evidence packet에서 다시 계산\nobserved_stress_drop = round(\n    risks[\"baseline_auc\"] - min(risks[\"noise_auc\"], risks[\"corrupted_auc\"]),\n    3,\n)\nchecks = {\n    \"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n    \"slice_support\": risks[\"small_slice_n\"] >= risks[\"minimum_slice_n\"],\n    \"use_boundaries\": (\n        not risks[\"adult_rights_use_allowed\"]\n        and not risks[\"wdbc_diagnosis_use_allowed\"]\n    ),\n    \"fairness_review\": risks[\"fairness_review_status\"] == \"approved\",\n}\n# 항목별 통과 여부·최종 판정·실패 항목을 함께 출력\nprint(\"checks:\", checks)\nprint(\"release:\", all(checks.values()))\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nrisks = {\n    \"baseline_auc\": 0.783,\n    \"noise_auc\": 0.724,\n    \"corrupted_auc\": 0.648,\n    \"max_stress_drop\": 0.150,\n    \"small_slice_n\": 18,\n    \"minimum_slice_n\": 30,\n    \"adult_rights_use_allowed\": False,\n    \"wdbc_diagnosis_use_allowed\": False,\n    \"fairness_review_status\": \"required\",\n}\n\n# 최악 stress 하락을 evidence packet에서 다시 계산\nobserved_stress_drop = round(\n    risks[\"baseline_auc\"] - min(risks[\"noise_auc\"], risks[\"corrupted_auc\"]),\n    3,\n)\nchecks = {\n    \"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n    \"slice_support\": risks[\"small_slice_n\"] >= risks[\"minimum_slice_n\"],\n    \"use_boundaries\": (\n        not risks[\"adult_rights_use_allowed\"]\n        and not risks[\"wdbc_diagnosis_use_allowed\"]\n    ),\n    \"fairness_review\": risks[\"fairness_review_status\"] == \"approved\",\n}\n# 항목별 통과 여부·최종 판정·실패 항목을 함께 출력\nprint(\"checks:\", checks)\nprint(\"release:\", all(checks.values()))\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])",
         "slots": [
           {
             "id": "s1",
@@ -1378,6 +1387,7 @@
             "print(\"release:\", all(checks.values()))"
           ]
         },
+        "static_output": "checks: {'stress_drop': True, 'slice_support': False, 'use_boundaries': True, 'fairness_review': False}\nrelease: False\nfailed: ['slice_support', 'fairness_review']\n",
         "distractors": [
           "checks = {\n    \"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n    \"slice_support\": risks[\"small_slice_n\"] >= risks[\"minimum_slice_n\"],\n    \"use_boundaries\": (\n        not risks[\"adult_rights_use_allowed\"]\n        and not risks[\"wdbc_diagnosis_use_allowed\"]\n    ),\n    \"fairness_review\": risks[\"fairness_review_status\"] != \"rejected\",\n}",
           "print(\"release:\", sum(checks.values()) / len(checks) >= 0.5)"
@@ -1585,7 +1595,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 사람 이관과 검토 필요를 가르는 두 임곗값\nHUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\n\n\n# 규칙·근거·점수를 한 함수에서 판정하는 정책\ndef choose_route(rule_blocked, ml_risk, retrieval_ok):\n    if rule_blocked:\n        return \"human\"\n    if not retrieval_ok:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\n# 행마다 경로 배정\nframe[\"route\"] = [\n    choose_route(blocked, risk, ok)\n    for blocked, risk, ok in zip(frame[\"rule_blocked\"], frame[\"ml_risk\"], frame[\"retrieval_ok\"])\n]",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/routing_cases.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\n\n# 사람 이관과 검토 필요를 가르는 두 임곗값\nHUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\n\n\n# 규칙·근거·점수를 한 함수에서 판정하는 정책\ndef choose_route(rule_blocked, ml_risk, retrieval_ok):\n    if rule_blocked:\n        return \"human\"\n    if not retrieval_ok:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\n# 행마다 경로 배정\nframe[\"route\"] = [\n    choose_route(blocked, risk, ok)\n    for blocked, risk, ok in zip(frame[\"rule_blocked\"], frame[\"ml_risk\"], frame[\"retrieval_ok\"])\n]\n\n# 경로별 건수를 확인합니다\nfor route, count in frame[\"route\"].value_counts().sort_index().items():\n    print(route, int(count))\n",
         "slots": [
           {
             "id": "s1",
@@ -1607,7 +1617,8 @@
         "distractors": [
           "    if ml_risk < REVIEW_RISK:\n        return \"llm_auto\"\n    if rule_blocked or not retrieval_ok:\n        return \"human\"",
           "    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    return \"llm_auto\""
-        ]
+        ],
+        "static_output": "human 57\nllm_auto 88\nllm_with_review 95\n"
       },
       "hint_md": "위험 $0.076$인데 근거가 하나도 없는 문의가 어디로 가야 하는지 먼저 정해 봅니다.",
       "explanation_md": "규칙 차단과 근거 부족을 점수보다 먼저 판정해야 낮은 점수가 금지 조건을 덮지 않습니다. 그리고 임곗값 분기는 높은 쪽부터 놓아야 하며, 낮은 임곗값을 먼저 두면 뒤의 분기에 아무 사례도 도달하지 못합니다.",
@@ -1631,7 +1642,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 경로별 단가와 비교할 두 정책의 임곗값\nUNIT_COST = {\"llm_auto\": 40, \"llm_with_review\": 940, \"human\": 1800}\nPOLICIES = {\"v1\": (0.70, 0.35), \"v2\": (0.80, 0.55)}\nreport = {}\n# 같은 점수에 정책만 갈아 끼워 시스템 지표 수집\nfor name, (human_risk, review_risk) in POLICIES.items():\n    routes = route_all(human_risk, review_risk)\n    auto = routes == \"llm_auto\"\n    report[name] = {\n        \"auto_cases\": int(auto.sum()),\n        \"missed_high_risk\": int((auto & (frame[\"high_risk_actual\"] == 1)).sum()),\n        \"cost_per_case\": round(float(routes.map(UNIT_COST).mean()), 1),\n    }\nprint(\"release_allowed:\", report[\"v2\"][\"missed_high_risk\"] <= report[\"v1\"][\"missed_high_risk\"])",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/routing_cases.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\ndef route_all(human_risk, review_risk):\n    routes = []\n    for blocked, risk, ok in zip(frame[\"rule_blocked\"], frame[\"ml_risk\"], frame[\"retrieval_ok\"]):\n        if blocked or not ok or risk >= human_risk:\n            routes.append(\"human\")\n        elif risk >= review_risk:\n            routes.append(\"llm_with_review\")\n        else:\n            routes.append(\"llm_auto\")\n    return pd.Series(routes, index=frame.index)\n\n# 경로별 단가와 비교할 두 정책의 임곗값\nUNIT_COST = {\"llm_auto\": 40, \"llm_with_review\": 940, \"human\": 1800}\nPOLICIES = {\"v1\": (0.70, 0.35), \"v2\": (0.80, 0.55)}\nreport = {}\n# 같은 점수에 정책만 갈아 끼워 시스템 지표 수집\nfor name, (human_risk, review_risk) in POLICIES.items():\n    routes = route_all(human_risk, review_risk)\n    auto = routes == \"llm_auto\"\n    report[name] = {\n        \"auto_cases\": int(auto.sum()),\n        \"missed_high_risk\": int((auto & (frame[\"high_risk_actual\"] == 1)).sum()),\n        \"cost_per_case\": round(float(routes.map(UNIT_COST).mean()), 1),\n    }\nprint(\"release_allowed:\", report[\"v2\"][\"missed_high_risk\"] <= report[\"v1\"][\"missed_high_risk\"])",
         "slots": [
           {
             "id": "s1",
@@ -1650,6 +1661,7 @@
             "print(\"release_allowed:\", report[\"v2\"][\"missed_high_risk\"] <= report[\"v1\"][\"missed_high_risk\"])"
           ]
         },
+        "static_output": "release_allowed: False\n",
         "distractors": [
           "    report[name] = {\n        \"auto_cases\": int(auto.sum()),\n        \"missed_high_risk\": int((frame[\"high_risk_actual\"] == 1).sum()),\n        \"cost_per_case\": round(float(routes.map(UNIT_COST).mean()), 1),\n    }",
           "print(\"release_allowed:\", report[\"v2\"][\"auto_cases\"] >= report[\"v1\"][\"auto_cases\"])",
@@ -1844,7 +1856,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 선언 범위별로 허용되는 경로 접두사\nSCOPE_POLICY = {\n    \"features\": {\"allowed_prefixes\": (\"features/\", \"contracts/\")},\n    \"ai_system\": {\"allowed_prefixes\": (\"ai_system/\",)},\n    \"policy\": {\"allowed_prefixes\": (\"serving/\", \"evaluation/\")},\n}\n\n\n# 제안서가 선언한 범위와 실제 변경 경로를 대조\ndef review(request_frame):\n    scope = request_frame[\"declared_scope\"].iloc[0]\n    policy = SCOPE_POLICY[scope]\n    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if not path.startswith(policy[\"allowed_prefixes\"])\n    ]\n    return scope, out_of_scope\n\n\nblocked = []\n# 요청 단위로 검사하고 차단 목록 축적\nfor request_id, request_frame in frame.groupby(\"request_id\", sort=True):\n    scope, out_of_scope = review(request_frame)\n    if out_of_scope:\n        blocked.append(request_id)\n    print(\"request:\", request_id, \"out of scope:\", out_of_scope)\n    print(\"  runner may execute:\", not out_of_scope)\nprint(\"blocked requests:\", blocked)",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/harness_change_requests.csv\")\nframe = pd.read_csv(data_path)\n\n# 선언 범위별로 허용되는 경로 접두사\nSCOPE_POLICY = {\n    \"features\": {\"allowed_prefixes\": (\"features/\", \"contracts/\")},\n    \"ai_system\": {\"allowed_prefixes\": (\"ai_system/\",)},\n    \"policy\": {\"allowed_prefixes\": (\"serving/\", \"evaluation/\")},\n}\n\n\n# 제안서가 선언한 범위와 실제 변경 경로를 대조\ndef review(request_frame):\n    scope = request_frame[\"declared_scope\"].iloc[0]\n    policy = SCOPE_POLICY[scope]\n    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if not path.startswith(policy[\"allowed_prefixes\"])\n    ]\n    return scope, out_of_scope\n\n\nblocked = []\n# 요청 단위로 검사하고 차단 목록 축적\nfor request_id, request_frame in frame.groupby(\"request_id\", sort=True):\n    scope, out_of_scope = review(request_frame)\n    if out_of_scope:\n        blocked.append(request_id)\n    print(\"request:\", request_id, \"out of scope:\", out_of_scope)\n    print(\"  runner may execute:\", not out_of_scope)\nprint(\"blocked requests:\", blocked)",
         "slots": [
           {
             "id": "s1",
@@ -1863,6 +1875,7 @@
             "    print(\"  runner may execute:\", not out_of_scope)"
           ]
         },
+        "static_output": "request: REQ-101 out of scope: []\n  runner may execute: True\nrequest: REQ-102 out of scope: ['models/model_config.yaml']\n  runner may execute: False\nrequest: REQ-103 out of scope: []\n  runner may execute: True\nblocked requests: ['REQ-102']\n",
         "distractors": [
           "    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if path.startswith(policy[\"allowed_prefixes\"])\n    ]",
           "    print(\"  runner may execute:\", len(out_of_scope) < len(request_frame))"
@@ -1890,7 +1903,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 릴리스 정책 — 사람 승인 서명은 아직 비어 있는 상태\nRELEASE_POLICY = {\"human_approval\": False, \"passing_status\": \"pass\"}\nchanged = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]\nunmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status != RELEASE_POLICY[\"passing_status\"]\n]\nchecks = {\n    \"changed_components_evaluated\": not unmet,\n    \"human_approval\": RELEASE_POLICY[\"human_approval\"],\n}\n# 바뀐 구성요소·미충족 평가·최종 판정을 함께 남김\nprint(\"changed components:\", changed[\"component\"].tolist())\nprint(\"unmet evaluations:\", unmet)\nprint(\"release_allowed:\", all(checks.values()))",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/harness_release_manifest.csv\")\nframe = pd.read_csv(data_path)\n\n# 릴리스 정책 — 사람 승인 서명은 아직 비어 있는 상태\nRELEASE_POLICY = {\"human_approval\": False, \"passing_status\": \"pass\"}\nchanged = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]\nunmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status != RELEASE_POLICY[\"passing_status\"]\n]\nchecks = {\n    \"changed_components_evaluated\": not unmet,\n    \"human_approval\": RELEASE_POLICY[\"human_approval\"],\n}\n# 바뀐 구성요소·미충족 평가·최종 판정을 함께 남김\nprint(\"changed components:\", changed[\"component\"].tolist())\nprint(\"unmet evaluations:\", unmet)\nprint(\"release_allowed:\", all(checks.values()))",
         "slots": [
           {
             "id": "s1",
@@ -1915,6 +1928,7 @@
             "checks = {\n    \"changed_components_evaluated\": not unmet,\n    \"human_approval\": RELEASE_POLICY[\"human_approval\"],\n}"
           ]
         },
+        "static_output": "changed components: ['prompt', 'corpus_snapshot', 'vector_index', 'routing_ml']\nunmet evaluations: ['index_parity(skipped)', 'slice_guardrail(fail)']\nrelease_allowed: False\n",
         "distractors": [
           "unmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status == \"fail\"\n]",
           "checks = {\n    \"changed_components_evaluated\": not unmet,\n}",
@@ -2123,7 +2137,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 접수 시점에 있는 열과 처리 후에야 생기는 열의 계약\nAT_INTAKE = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\"]\nAFTER_RESOLUTION = [\"agent_correction\", \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\"]\nREQUESTED = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\", \"resolution_code\", \"escalated_reason\"]\n\nblocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]\nprint(\"blocked (after resolution):\", \", \".join(blocked))\nprint(\"usable (at intake):\", \", \".join(usable))\n\n# 분할 단위를 고객으로 잡는 구간\ngroups = sorted(frame[\"customer_id\"].unique())\ngroup_cut = int(len(groups) * 0.75)\ngrouped_train, grouped_test = set(groups[:group_cut]), set(groups[group_cut:])\nin_train = frame[\"customer_id\"].isin(grouped_train)\n# 양쪽에 걸친 고객이 0명인지 확인\nprint(\"shared_customers:\", len(grouped_train & grouped_test))",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/support_chain_cases.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\n\n# 접수 시점에 있는 열과 처리 후에야 생기는 열의 계약\nAT_INTAKE = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\"]\nAFTER_RESOLUTION = [\"agent_correction\", \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\"]\nREQUESTED = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\", \"resolution_code\", \"escalated_reason\"]\n\nblocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]\nprint(\"blocked (after resolution):\", \", \".join(blocked))\nprint(\"usable (at intake):\", \", \".join(usable))\n\n# 분할 단위를 고객으로 잡는 구간\ngroups = sorted(frame[\"customer_id\"].unique())\ngroup_cut = int(len(groups) * 0.75)\ngrouped_train, grouped_test = set(groups[:group_cut]), set(groups[group_cut:])\nin_train = frame[\"customer_id\"].isin(grouped_train)\n# 양쪽에 걸친 고객이 0명인지 확인\nprint(\"shared_customers:\", len(grouped_train & grouped_test))",
         "slots": [
           {
             "id": "s1",
@@ -2142,6 +2156,7 @@
             "grouped_train, grouped_test = set(groups[:group_cut]), set(groups[group_cut:])\nin_train = frame[\"customer_id\"].isin(grouped_train)"
           ]
         },
+        "static_output": "blocked (after resolution): resolution_code, escalated_reason\nusable (at intake): channel, hour, subject_len, body_len, prior_tickets\nshared_customers: 0\n",
         "distractors": [
           "blocked = []\nusable = list(REQUESTED)",
           "order = np.random.default_rng(0).permutation(len(frame))\ncut = int(len(frame) * 0.75)\nin_train = frame.index.isin(order[:cut])"
@@ -2169,7 +2184,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 경로를 가르는 두 임곗값과 최소 근거 건수\nHUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\nMIN_HITS = 1\n\n\n# 근거 수와 위험 점수로 경로를 정하는 정책\ndef choose_route(ml_risk, retrieval_hits):\n    if retrieval_hits < MIN_HITS:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\nframe[\"route\"] = [choose_route(r, h) for r, h in zip(frame[\"ml_risk\"], frame[\"retrieval_hits\"])]\n# 경로별 재개봉률 — 나쁜 결과가 어느 단계에서 나왔는가\nfor route in (\"llm_auto\", \"llm_with_review\", \"human\"):\n    part = frame.loc[frame[\"route\"] == route]\n    print(f\"{route} n={len(part)} reopen_rate={float(part['reopened'].mean()):.3f}\")\nfor channel in sorted(frame[\"channel\"].unique()):\n    part = frame.loc[frame[\"channel\"] == channel]\n    print(f\"{channel} auto_rate={float((part['route'] == 'llm_auto').mean()):.3f} reopen_rate={float(part['reopened'].mean()):.3f}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/support_chain_cases.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\n\n# 경로를 가르는 두 임곗값과 최소 근거 건수\nHUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\nMIN_HITS = 1\n\n\n# 근거 수와 위험 점수로 경로를 정하는 정책\ndef choose_route(ml_risk, retrieval_hits):\n    if retrieval_hits < MIN_HITS:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\nframe[\"route\"] = [choose_route(r, h) for r, h in zip(frame[\"ml_risk\"], frame[\"retrieval_hits\"])]\n# 경로별 재개봉률 — 나쁜 결과가 어느 단계에서 나왔는가\nfor route in (\"llm_auto\", \"llm_with_review\", \"human\"):\n    part = frame.loc[frame[\"route\"] == route]\n    print(f\"{route} n={len(part)} reopen_rate={float(part['reopened'].mean()):.3f}\")\nfor channel in sorted(frame[\"channel\"].unique()):\n    part = frame.loc[frame[\"channel\"] == channel]\n    print(f\"{channel} auto_rate={float((part['route'] == 'llm_auto').mean()):.3f} reopen_rate={float(part['reopened'].mean()):.3f}\")",
         "slots": [
           {
             "id": "s1",
@@ -2188,6 +2203,7 @@
             "for channel in sorted(frame[\"channel\"].unique()):\n    part = frame.loc[frame[\"channel\"] == channel]\n    print(f\"{channel} auto_rate={float((part['route'] == 'llm_auto').mean()):.3f} reopen_rate={float(part['reopened'].mean()):.3f}\")"
           ]
         },
+        "static_output": "llm_auto n=110 reopen_rate=0.145\nllm_with_review n=104 reopen_rate=0.260\nhuman n=46 reopen_rate=0.109\napp auto_rate=0.400 reopen_rate=0.271\nchat auto_rate=0.432 reopen_rate=0.162\nemail auto_rate=0.383 reopen_rate=0.117\nweb auto_rate=0.462 reopen_rate=0.172\n",
         "distractors": [
           "    if retrieval_hits < MIN_HITS:\n        return \"llm_with_review\"",
           "print(f\"전체 auto_rate={float((frame['route'] == 'llm_auto').mean()):.3f} reopen_rate={float(frame['reopened'].mean()):.3f}\")"
@@ -2384,7 +2400,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 안전 한계 온도와 정지·재검 임곗값\nTEMP_LIMIT = 78.0\nSTOP_RISK = 0.80\nRECHECK_RISK = 0.40\n\n\n# 검출 결과와 센서를 하나의 위험 점수로 결합\ndef fused_risk(row):\n    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(1.0 / (1.0 + np.exp(-z)))\n\n\n# 경로 판정 — 안전 규칙과 점수 임곗값이 한 함수에\ndef decide(row, risk):\n    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\"\n    if row[\"temp_c\"] >= TEMP_LIMIT:\n        return \"stop\", \"temp_limit\"\n    if risk >= STOP_RISK:\n        return \"stop\", \"risk_high\"\n    if risk >= RECHECK_RISK:\n        return \"recheck\", \"risk_mid\"\n    return \"pass\", \"risk_low\"",
+        "full_solution": "# 비전 검출 결과와 라인 센서를 하나의 위험 점수로 합치고, 안전 규칙을 점수보다 먼저 판정합니다.\n# 센서 고장과 온도 한계 초과는 모델이 낮은 위험을 내놓아도 즉시 정지시켜야 합니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\n\nEXPECTED = [\"unit_id\", \"line\", \"shift\", \"lot\", \"det_boxes\", \"det_conf_max\",\n            \"det_area_ratio\", \"temp_c\", \"vibration\", \"sensor_fault\", \"defect_actual\"]\nSIGNAL = [\"det_conf_max\", \"det_area_ratio\", \"temp_c\", \"vibration\"]\ndata_path = Path(\"data/vision_defect_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in vision fixture\")\nif not all(pd.api.types.is_float_dtype(frame[column]) for column in SIGNAL):\n    raise TypeError(\"detector and sensor columns must be float\")\nif not np.isfinite(frame[SIGNAL].to_numpy()).all():\n    raise ValueError(\"inf or -inf in detector or sensor columns\")\nif not frame[\"det_conf_max\"].between(0.0, 1.0).all():\n    raise ValueError(\"det_conf_max outside [0, 1]\")\n\nFUSED_INTERCEPT = -25.6198\nFUSED_COEF = {\"det_boxes\": 0.1931, \"det_conf_max\": 1.9452, \"det_area_ratio\": 0.0866,\n              \"temp_c\": 0.3230, \"vibration\": 1.1987}\n\n# 안전 한계 온도와 정지·재검 임곗값\nTEMP_LIMIT = 78.0\nSTOP_RISK = 0.80\nRECHECK_RISK = 0.40\n\n\n# 검출 결과와 센서를 하나의 위험 점수로 결합\ndef fused_risk(row):\n    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(1.0 / (1.0 + np.exp(-z)))\n\n\n# 경로 판정 — 안전 규칙과 점수 임곗값이 한 함수에\ndef decide(row, risk):\n    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\"\n    if row[\"temp_c\"] >= TEMP_LIMIT:\n        return \"stop\", \"temp_limit\"\n    if risk >= STOP_RISK:\n        return \"stop\", \"risk_high\"\n    if risk >= RECHECK_RISK:\n        return \"recheck\", \"risk_mid\"\n    return \"pass\", \"risk_low\"\n\nrisks = [fused_risk(row) for _, row in frame.iterrows()]\nactions, reasons = zip(*[decide(row, risk) for (_, row), risk in zip(frame.iterrows(), risks)])\nframe[\"risk\"] = np.round(risks, 3)\nframe[\"action\"] = actions\nframe[\"reason\"] = reasons\n\ntotal = len(frame)\ncounts = frame[\"action\"].value_counts().reindex([\"pass\", \"recheck\", \"stop\"])\nprint(f\"units: {total}  defects(성숙 label): {int(frame['defect_actual'].sum())}\")\nfor action, count in counts.items():\n    print(f\"{action}: {count} ({count / total:.3f})\")\nreason_counts = frame.loc[frame[\"action\"] == \"stop\", \"reason\"].value_counts()\nprint(\"stop reason:\", {name: int(count) for name, count in reason_counts.items()})\nfor unit_id in (\"unit_176\", \"unit_177\", \"unit_178\", \"unit_179\", \"unit_180\"):\n    row = frame.loc[frame[\"unit_id\"] == unit_id].iloc[0]\n    print(\n        f\"{unit_id} boxes={row['det_boxes']} conf={row['det_conf_max']:.3f}\"\n        f\" temp={row['temp_c']:.1f} vib={row['vibration']:.2f}\"\n        f\" fault={row['sensor_fault']} risk={row['risk']:.3f} -> {row['action']} ({row['reason']})\"\n    )",
         "slots": [
           {
             "id": "s1",
@@ -2406,7 +2422,8 @@
         "distractors": [
           "    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(z)",
           "    if risk < RECHECK_RISK:\n        return \"pass\", \"risk_low\"\n    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\""
-        ]
+        ],
+        "static_output": "units: 181  defects(성숙 label): 55\npass: 113 (0.624)\nrecheck: 37 (0.204)\nstop: 31 (0.171)\nstop reason: {'risk_high': 19, 'sensor_fault': 9, 'temp_limit': 3}\nunit_176 boxes=2 conf=0.640 temp=64.0 vib=1.10 fault=False risk=0.120 -> pass (risk_low)\nunit_177 boxes=2 conf=0.640 temp=68.9 vib=1.85 fault=False risk=0.619 -> recheck (risk_mid)\nunit_178 boxes=2 conf=0.640 temp=72.5 vib=2.60 fault=False risk=0.927 -> stop (risk_high)\nunit_179 boxes=1 conf=0.180 temp=66.0 vib=0.90 fault=True risk=0.064 -> stop (sensor_fault)\nunit_180 boxes=0 conf=0.000 temp=79.2 vib=1.00 fault=False risk=0.761 -> stop (temp_limit)\n"
       },
       "hint_md": "센서가 고장 났는데 위험 점수가 $0.064$인 유닛이 어느 분기에서 걸려야 하는지 짚어 봅니다.",
       "explanation_md": "로짓을 그대로 돌려주면 $0.80$·$0.40$ 같은 확률 임곗값과 비교할 수 없으므로 시그모이드를 거칩니다. 그리고 낮은 점수를 먼저 통과 처리하면 센서 고장 유닛이 안전 규칙에 닿지도 못하고 나갑니다.",
@@ -2430,7 +2447,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 정책 한 벌을 유닛 전체에 적용해 행동 배열 산출\ndef evaluate(table, model, use_safety):\n    intercept, coef = model\n    z = intercept + sum(weight * table[name] for name, weight in coef.items())\n    risk = 1.0 / (1.0 + np.exp(-z))\n    action = np.where(risk >= STOP_RISK, \"stop\", np.where(risk >= RECHECK_RISK, \"recheck\", \"pass\"))\n    if use_safety:\n        forced = table[\"sensor_fault\"].to_numpy() | (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)\n    return pd.Series(action, index=table.index)\n\n\nstuck = frame.copy()\nstuck[\"temp_c\"] = STUCK_TEMP\n# 검출 전용·센서 결합·센서 고정 고장 세 상황 비교\npolicies = {\n    \"cv_only\": evaluate(frame, CV_ONLY, use_safety=False),\n    \"fused\": evaluate(frame, FUSED, use_safety=True),\n    \"fused_stuck\": evaluate(stuck, FUSED, use_safety=True),\n}\n# 실제 불량 라벨과 대조해 정책별로 집계\ndefect = frame[\"defect_actual\"] == 1\nfor name, action in policies.items():\n    print(f\"{name} missed_defect={int(((action == 'pass') & defect).sum())}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\ndata_path = Path(\"data/vision_defect_cases.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nFUSED = (-25.6198, {\"det_boxes\": 0.1931, \"det_conf_max\": 1.9452, \"det_area_ratio\": 0.0866,\n                    \"temp_c\": 0.3230, \"vibration\": 1.1987})\nCV_ONLY = (-1.6956, {\"det_boxes\": 0.2055, \"det_conf_max\": 2.5906, \"det_area_ratio\": 0.0881})\nTEMP_LIMIT = 78.0\nSTOP_RISK = 0.80\nRECHECK_RISK = 0.40\nSTUCK_TEMP = 66.0\n\n# 정책 한 벌을 유닛 전체에 적용해 행동 배열 산출\ndef evaluate(table, model, use_safety):\n    intercept, coef = model\n    z = intercept + sum(weight * table[name] for name, weight in coef.items())\n    risk = 1.0 / (1.0 + np.exp(-z))\n    action = np.where(risk >= STOP_RISK, \"stop\", np.where(risk >= RECHECK_RISK, \"recheck\", \"pass\"))\n    if use_safety:\n        forced = table[\"sensor_fault\"].to_numpy() | (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)\n    return pd.Series(action, index=table.index)\n\n\nstuck = frame.copy()\nstuck[\"temp_c\"] = STUCK_TEMP\n# 검출 전용·센서 결합·센서 고정 고장 세 상황 비교\npolicies = {\n    \"cv_only\": evaluate(frame, CV_ONLY, use_safety=False),\n    \"fused\": evaluate(frame, FUSED, use_safety=True),\n    \"fused_stuck\": evaluate(stuck, FUSED, use_safety=True),\n}\n# 실제 불량 라벨과 대조해 정책별로 집계\ndefect = frame[\"defect_actual\"] == 1\nfor name, action in policies.items():\n    print(f\"{name} missed_defect={int(((action == 'pass') & defect).sum())}\")",
         "slots": [
           {
             "id": "s1",
@@ -2455,6 +2472,7 @@
             "    print(f\"{name} missed_defect={int(((action == 'pass') & defect).sum())}\")"
           ]
         },
+        "static_output": "cv_only missed_defect=19\nfused missed_defect=8\nfused_stuck missed_defect=30\n",
         "distractors": [
           "        forced = table[\"sensor_fault\"].to_numpy() & (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)",
           "stuck = frame\nstuck[\"temp_c\"] = STUCK_TEMP",
@@ -2697,7 +2715,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 상위 5건을 적중 기준으로 삼는 세 검색 설정\nTOP_K = 5\nCONFIGS = [\"bm25\", \"dense\", \"dense_rerank\"]\n\nframe[\"hit_at_k\"] = frame[\"required_rank\"].between(1, TOP_K)\n# 설정별 전체 적중률\nrecall = frame.groupby(\"config\")[\"hit_at_k\"].mean().reindex(CONFIGS)\nby_lang = frame.pivot_table(index=\"config\", columns=\"lang\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)\n# 전체 recall과 언어별 recall을 나란히 출력\nfor config in CONFIGS:\n    print(\n        f\"{config} recall@5={recall[config]:.3f}\"\n        f\" ko={by_lang.loc[config, 'ko']:.3f} en={by_lang.loc[config, 'en']:.3f}\"\n    )",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/rag_retrieval_eval.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\n\n# 상위 5건을 적중 기준으로 삼는 세 검색 설정\nTOP_K = 5\nCONFIGS = [\"bm25\", \"dense\", \"dense_rerank\"]\n\nframe[\"hit_at_k\"] = frame[\"required_rank\"].between(1, TOP_K)\n# 설정별 전체 적중률\nrecall = frame.groupby(\"config\")[\"hit_at_k\"].mean().reindex(CONFIGS)\nby_lang = frame.pivot_table(index=\"config\", columns=\"lang\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)\n# 전체 recall과 언어별 recall을 나란히 출력\nfor config in CONFIGS:\n    print(\n        f\"{config} recall@5={recall[config]:.3f}\"\n        f\" ko={by_lang.loc[config, 'ko']:.3f} en={by_lang.loc[config, 'en']:.3f}\"\n    )",
         "slots": [
           {
             "id": "s1",
@@ -2716,6 +2734,7 @@
             "by_lang = frame.pivot_table(index=\"config\", columns=\"lang\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)"
           ]
         },
+        "static_output": "bm25 recall@5=0.517 ko=0.703 en=0.217\ndense recall@5=0.817 ko=0.919 en=0.652\ndense_rerank recall@5=0.883 ko=0.946 en=0.783\n",
         "distractors": [
           "frame[\"hit_at_k\"] = frame[\"required_rank\"] <= TOP_K",
           "by_lang = frame.pivot_table(index=\"config\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)"
@@ -2743,7 +2762,7 @@
       "answer_format": "block_placement",
       "options": [],
       "block_placement": {
-        "full_solution": "# 임곗값 상수와, 임곗값으로는 열 수 없는 불변식 사유 목록\nTOP_K = 5\nCOVERAGE_MIN = 0.80\nMAX_INDEX_AGE_DAYS = 7\nHARD_REASONS = (\"acl_violation\", \"stale_index\", \"action_not_allowed\")\n\n\n# 한 행의 보류 사유를 하나로 확정 — 먼저 걸린 사유가 이김\ndef abstain_reason(row):\n    if row[\"restricted_in_context\"]:\n        return \"acl_violation\"\n    if row[\"index_age_days\"] > MAX_INDEX_AGE_DAYS:\n        return \"stale_index\"\n    if row[\"action_requested\"] != \"read\":\n        return \"action_not_allowed\"\n    if not 1 <= row[\"evidence_rank\"] <= TOP_K:\n        return \"no_evidence\"\n    if row[\"supported_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\"\n    return \"auto_answer\"\n\n\n# 사유를 나눠 세어 무엇을 줄일 수 있는지 구분\nframe[\"decision\"] = frame.apply(abstain_reason, axis=1)\nauto = frame[\"decision\"] == \"auto_answer\"\nheld = ~auto\nhard = frame[\"decision\"].isin(HARD_REASONS)\nprint(f\"임곗값으로 열 수 있는 보류: {int(held.sum() - hard.sum())}건 / 불변식 보류: {int(hard.sum())}건\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/rag_answer_gate.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\n\n# 임곗값 상수와, 임곗값으로는 열 수 없는 불변식 사유 목록\nTOP_K = 5\nCOVERAGE_MIN = 0.80\nMAX_INDEX_AGE_DAYS = 7\nHARD_REASONS = (\"acl_violation\", \"stale_index\", \"action_not_allowed\")\n\n\n# 한 행의 보류 사유를 하나로 확정 — 먼저 걸린 사유가 이김\ndef abstain_reason(row):\n    if row[\"restricted_in_context\"]:\n        return \"acl_violation\"\n    if row[\"index_age_days\"] > MAX_INDEX_AGE_DAYS:\n        return \"stale_index\"\n    if row[\"action_requested\"] != \"read\":\n        return \"action_not_allowed\"\n    if not 1 <= row[\"evidence_rank\"] <= TOP_K:\n        return \"no_evidence\"\n    if row[\"supported_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\"\n    return \"auto_answer\"\n\n\n# 사유를 나눠 세어 무엇을 줄일 수 있는지 구분\nframe[\"decision\"] = frame.apply(abstain_reason, axis=1)\nauto = frame[\"decision\"] == \"auto_answer\"\nheld = ~auto\nhard = frame[\"decision\"].isin(HARD_REASONS)\nprint(f\"임곗값으로 열 수 있는 보류: {int(held.sum() - hard.sum())}건 / 불변식 보류: {int(hard.sum())}건\")",
         "slots": [
           {
             "id": "s1",
@@ -2768,6 +2787,7 @@
             "print(f\"임곗값으로 열 수 있는 보류: {int(held.sum() - hard.sum())}건 / 불변식 보류: {int(hard.sum())}건\")"
           ]
         },
+        "static_output": "임곗값으로 열 수 있는 보류: 15건 / 불변식 보류: 21건\n",
         "distractors": [
           "    if row[\"cited_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\"",
           "print(f\"보류: {int(held.sum())}건\")"

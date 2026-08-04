@@ -8567,7 +8567,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "frame[\"context_limit\"] = frame[\"torque\"].mean()",
           "frame[\"alert\"] = frame[\"torque\"] > frame[\"torque\"].mean()"
         ],
-        "full_solution": "# 상한은 모델 안에 숨기지 않고 운영팀이 승인한 정책 계약으로 분리합니다.\nlimits = {\"A\": 55, \"B\": 90}\nframe[\"context_limit\"] = frame[\"machine\"].map(limits)\nif frame[\"context_limit\"].isna().any():\n    raise ValueError(\"unknown machine has no context limit\")\n# alert는 고장 확정이 아니라 사람이 먼저 볼 조사 후보입니다.\nframe[\"alert\"] = frame[\"torque\"] > frame[\"context_limit\"]\nprint(frame[[\"machine\", \"torque\", \"context_limit\", \"alert\"]].to_string(index=False))\nprint(\"alerts:\", int(frame[\"alert\"].sum()))",
+        "full_solution": "# 앞 셀에서 읽어 둔 contextual event fixture 6행입니다.\nimport pandas as pd\n\nREQUIRED_COLUMNS = [\n    \"fixture\", \"event_id\", \"event_time\", \"machine\", \"mode\",\n    \"torque\", \"speed\", \"label_available_at\",\n]\ndata = pd.read_csv(\"data/14-01-contextual-events.csv\", float_precision=\"round_trip\")\nframe = data.loc[data[\"fixture\"].eq(\"context_rule\"), REQUIRED_COLUMNS].copy()\n\n# 상한은 모델 안에 숨기지 않고 운영팀이 승인한 정책 계약으로 분리합니다.\nlimits = {\"A\": 55, \"B\": 90}\nframe[\"context_limit\"] = frame[\"machine\"].map(limits)\nif frame[\"context_limit\"].isna().any():\n    raise ValueError(\"unknown machine has no context limit\")\n# alert는 고장 확정이 아니라 사람이 먼저 볼 조사 후보입니다.\nframe[\"alert\"] = frame[\"torque\"] > frame[\"context_limit\"]\nprint(frame[[\"machine\", \"torque\", \"context_limit\", \"alert\"]].to_string(index=False))\nprint(\"alerts:\", int(frame[\"alert\"].sum()))",
         "slots": [
           {
             "answer": "frame[\"context_limit\"] = frame[\"machine\"].map(limits)",
@@ -8579,7 +8579,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "전역 상수나 전체 평균을 기준으로 대면 정의에서 맥락을 다시 지우게 됩니다"
           }
-        ]
+        ],
+        "static_output": "machine  torque  context_limit  alert\n      A      40             55  False\n      A      42             55  False\n      A      65             55   True\n      B      70             90  False\n      B      72             90  False\n      B      95             90   True\nalerts: 2\n"
       },
       "bound_section": "defining-anomalies",
       "concept_tags": [
@@ -8612,7 +8613,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    context_z[mask] = (values[mask] - values[mask].mean()) / values.std(ddof=0)",
           "global_z = (values - values[mask].mean()) / values[mask].std(ddof=0)"
         ],
-        "full_solution": "# 전역 기준이 서로 다른 운전 mode를 섞는 모습을 먼저 재현합니다.\nglobal_z = (values - values.mean()) / values.std(ddof=0)\ncontext_z = np.empty_like(values)\n# 같은 설비 맥락 안에서 다시 표준화해야 50과 140을 같은 잣대로 볼 수 있습니다.\nfor group in np.unique(groups):\n    mask = groups == group\n    context_z[mask] = (values[mask] - values[mask].mean()) / values[mask].std(ddof=0)\nprint(\"context alerts:\", np.where(np.abs(context_z) > 1.5)[0].tolist())",
+        "full_solution": "# 앞 셀에서 읽어 둔 mode별 측정값 10행입니다.\nimport numpy as np\nimport pandas as pd\n\ndata = pd.read_csv(\"data/14-01-contextual-events.csv\", float_precision=\"round_trip\")\nfixture = data.loc[data[\"fixture\"].eq(\"context_z\")].copy()\nvalues = fixture[\"feature_value\"].to_numpy(dtype=float)\ngroups = fixture[\"mode\"].to_numpy(dtype=str)\n\n# 전역 기준이 서로 다른 운전 mode를 섞는 모습을 먼저 재현합니다.\nglobal_z = (values - values.mean()) / values.std(ddof=0)\ncontext_z = np.empty_like(values)\n# 같은 설비 맥락 안에서 다시 표준화해야 50과 140을 같은 잣대로 볼 수 있습니다.\nfor group in np.unique(groups):\n    mask = groups == group\n    context_z[mask] = (values[mask] - values[mask].mean()) / values[mask].std(ddof=0)\nprint(\"context alerts:\", np.where(np.abs(context_z) > 1.5)[0].tolist())",
         "slots": [
           {
             "answer": "global_z = (values - values.mean()) / values.std(ddof=0)",
@@ -8624,7 +8625,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "분자와 분모 모두 그 모드 안 값이라야 합니다. 한쪽만 전역이면 도로 전역입니다"
           }
-        ]
+        ],
+        "static_output": "context alerts: [4, 9]\n"
       },
       "bound_section": "defining-anomalies",
       "concept_tags": [
@@ -8825,7 +8827,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "print(\"outlier index:\", np.where(labels == 1)[0].tolist())",
           "print(\"outlier index:\", np.where(scores > 0)[0].tolist())"
         ],
-        "full_solution": "# contamination은 교육용 판정 비율이며 실제 고장률로 해석하지 않습니다.\nmodel = IsolationForest(\n    n_estimators=8, max_samples=8, contamination=0.125,\n    random_state=0, n_jobs=1\n)\nmodel.fit(X)\n# decision score와 -1/1을 함께 남겨 라이브러리 방향을 고정합니다.\nscores = model.decision_function(X)\nlabels = model.predict(X)\nprint(\"outlier index:\", np.where(labels == -1)[0].tolist())",
+        "full_solution": "# 앞 셀에서 읽어 둔 isolation 학습 fixture 8행입니다.\nimport numpy as np\nimport pandas as pd\nfrom sklearn.ensemble import IsolationForest\n\ndata = pd.read_csv(\"data/14-02-isolation-reference.csv\", float_precision=\"round_trip\")\ntrain = data.loc[data[\"fixture\"].eq(\"train\")].copy()\nX = train[[\"feature_1\"]].to_numpy(dtype=float)\n\n# contamination은 교육용 판정 비율이며 실제 고장률로 해석하지 않습니다.\nmodel = IsolationForest(\n    n_estimators=8, max_samples=8, contamination=0.125,\n    random_state=0, n_jobs=1\n)\nmodel.fit(X)\n# decision score와 -1/1을 함께 남겨 라이브러리 방향을 고정합니다.\nscores = model.decision_function(X)\nlabels = model.predict(X)\nprint(\"outlier index:\", np.where(labels == -1)[0].tolist())",
         "slots": [
           {
             "answer": "scores = model.decision_function(X)",
@@ -8837,7 +8839,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "이상 쪽 라벨은 -1입니다. 1을 고르면 가장 정상적인 행이 큐에 올라옵니다"
           }
-        ]
+        ],
+        "static_output": "outlier index: [7]\n"
       },
       "bound_section": "isolation-forest",
       "concept_tags": [
@@ -8871,7 +8874,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "means = depth_matrix.mean(axis=1)",
           "    depths.append(np.asarray(path.sum(axis=0)).ravel().astype(int) - 1)"
         ],
-        "full_solution": "depths = []\nfor tree in model.estimators_:\n    path = tree.decision_path(probes)\n    # 방문 node 수에서 root 하나를 빼야 실제로 지나온 edge 수가 됩니다.\n    depths.append(np.asarray(path.sum(axis=1)).ravel().astype(int) - 1)\ndepth_matrix = np.vstack(depths)\nmeans = depth_matrix.mean(axis=0)\nprint(\"mean depths:\", [round(float(value), 2) for value in means])",
+        "full_solution": "# 앞 셀에서 준비한 경로 검산용 숲과 probe 3건입니다.\nimport numpy as np\nimport pandas as pd\nfrom sklearn.ensemble import IsolationForest\n\ndata = pd.read_csv(\"data/14-02-isolation-reference.csv\", float_precision=\"round_trip\")\nX = data.loc[data[\"fixture\"].eq(\"train\"), [\"feature_1\"]].to_numpy(dtype=float)\nprobes = data.loc[data[\"fixture\"].eq(\"probe\"), [\"feature_1\"]].to_numpy(dtype=float)\nmodel = IsolationForest(\n    n_estimators=5, max_samples=8, contamination=0.125,\n    random_state=2, n_jobs=1\n)\nmodel.fit(X)\n\ndepths = []\nfor tree in model.estimators_:\n    path = tree.decision_path(probes)\n    # 방문 node 수에서 root 하나를 빼야 실제로 지나온 edge 수가 됩니다.\n    depths.append(np.asarray(path.sum(axis=1)).ravel().astype(int) - 1)\ndepth_matrix = np.vstack(depths)\nmeans = depth_matrix.mean(axis=0)\nprint(\"mean depths:\", [round(float(value), 2) for value in means])",
         "slots": [
           {
             "answer": "    depths.append(np.asarray(path.sum(axis=1)).ravel().astype(int) - 1)",
@@ -8883,7 +8886,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "행이 트리이므로 axis=0으로 평균 내야 트리가 아닌 probe별 평균이 됩니다"
           }
-        ]
+        ],
+        "static_output": "mean depths: [3.0, 3.0, 1.0]\n"
       },
       "bound_section": "isolation-forest",
       "concept_tags": [
@@ -9083,7 +9087,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "labels = lof.fit(X).predict(X)",
           "print(\"negative factors:\", [round(float(value), 3) for value in lof.decision_function(X)])"
         ],
-        "full_solution": "# 이 셀은 train 내부 탐색이 목적이므로 신규 요청용 모드를 켜지 않습니다.\nlof = LocalOutlierFactor(n_neighbors=2, contamination=0.2, novelty=False)\nlabels = lof.fit_predict(X)\nprint(\"training labels:\", labels.tolist())\nprint(\"negative factors:\", [round(float(value), 3) for value in lof.negative_outlier_factor_])\nprint(\"has predict:\", hasattr(lof, \"predict\"))",
+        "full_solution": "# 앞 셀에서 읽어 둔 밀도 탐색 fixture 5행입니다.\nimport numpy as np\nimport pandas as pd\nfrom sklearn.neighbors import LocalOutlierFactor\n\ndata = pd.read_csv(\"data/14-03-density-reference.csv\", float_precision=\"round_trip\")\nexplore = data.loc[data[\"fixture\"].eq(\"explore\")].copy()\nX = explore[[\"feature_1\", \"feature_2\"]].to_numpy(dtype=float)\n\n# 이 셀은 train 내부 탐색이 목적이므로 신규 요청용 모드를 켜지 않습니다.\nlof = LocalOutlierFactor(n_neighbors=2, contamination=0.2, novelty=False)\nlabels = lof.fit_predict(X)\nprint(\"training labels:\", labels.tolist())\nprint(\"negative factors:\", [round(float(value), 3) for value in lof.negative_outlier_factor_])\nprint(\"has predict:\", hasattr(lof, \"predict\"))",
         "slots": [
           {
             "answer": "labels = lof.fit_predict(X)",
@@ -9095,7 +9099,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "train 내부 점수는 이 속성에만 남습니다. decision_function은 신규 요청용입니다"
           }
-        ]
+        ],
+        "static_output": "training labels: [1, 1, 1, 1, -1]\nnegative factors: [-1.234, -1.077, -0.905, -0.905, -23.574]\nhas predict: False\n"
       },
       "bound_section": "lof-ocsvm-density",
       "concept_tags": [
@@ -9129,7 +9134,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "ocsvm = OneClassSVM(kernel=\"rbf\", gamma=0.1, nu=0.05).fit(X_train)",
           "ocsvm = make_pipeline(StandardScaler(), OneClassSVM(kernel=\"rbf\", gamma=0.1, nu=0.05)).fit(probes)"
         ],
-        "full_solution": "# LOF는 새 점용 artifact로 fit하고, OCSVM은 단위 차이를 없애는 scaler와 묶습니다.\nlof = LocalOutlierFactor(n_neighbors=15, contamination=0.1, novelty=True).fit(X_train)\nocsvm = make_pipeline(StandardScaler(), OneClassSVM(kernel=\"rbf\", gamma=0.1, nu=0.05)).fit(X_train)\nlof_scores = lof.decision_function(probes)\nocsvm_scores = ocsvm.decision_function(probes)\nprint(\"LOF scores:\", [round(float(value), 3) for value in lof_scores])\nprint(\"OCSVM scores:\", [round(float(value), 3) for value in ocsvm_scores])",
+        "full_solution": "# 앞 셀에서 읽어 둔 정상 기준 100행과 probe 3건입니다.\nimport numpy as np\nimport pandas as pd\nfrom sklearn.neighbors import LocalOutlierFactor\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.svm import OneClassSVM\n\ndata = pd.read_csv(\"data/14-03-density-reference.csv\", float_precision=\"round_trip\")\nX_train = data.loc[data[\"fixture\"].eq(\"reference\"), [\"feature_1\", \"feature_2\"]].to_numpy(dtype=float)\nprobes = data.loc[data[\"fixture\"].eq(\"probe\"), [\"feature_1\", \"feature_2\"]].to_numpy(dtype=float)\n\n# LOF는 새 점용 artifact로 fit하고, OCSVM은 단위 차이를 없애는 scaler와 묶습니다.\nlof = LocalOutlierFactor(n_neighbors=15, contamination=0.1, novelty=True).fit(X_train)\nocsvm = make_pipeline(StandardScaler(), OneClassSVM(kernel=\"rbf\", gamma=0.1, nu=0.05)).fit(X_train)\nlof_scores = lof.decision_function(probes)\nocsvm_scores = ocsvm.decision_function(probes)\nprint(\"LOF scores:\", [round(float(value), 3) for value in lof_scores])\nprint(\"OCSVM scores:\", [round(float(value), 3) for value in ocsvm_scores])",
         "slots": [
           {
             "answer": "lof = LocalOutlierFactor(n_neighbors=15, contamination=0.1, novelty=True).fit(X_train)",
@@ -9141,7 +9146,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "RBF는 거리를 재므로 스케일러가 없으면 회전 속도 하나가 거리를 정합니다"
           }
-        ]
+        ],
+        "static_output": "LOF scores: [0.504, 0.16, -2.739]\nOCSVM scores: [0.448, 0.002, -1.506]\n"
       },
       "bound_section": "lof-ocsvm-density",
       "concept_tags": [
@@ -9344,7 +9350,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "print(\"negative decisions:\", int((raw < 0).sum()))",
           "print(\"negative decisions:\", int((decision > 0).sum()))"
         ],
-        "full_solution": "raw = model.score_samples(X)\ndecision = model.decision_function(X)\n# raw-offset 관계를 수치로 검산해 score adapter의 방향 오류를 막습니다.\nprint(\"offset:\", f\"{model.offset_:.3f}\")\nprint(\"relation max error:\", f\"{np.max(np.abs(decision - (raw - model.offset_))):.6f}\")\nprint(\"negative decisions:\", int((decision < 0).sum()))",
+        "full_solution": "# 앞 셀에서 읽어 둔 model_reference 22행에 맞춘 숲입니다.\nimport numpy as np\nimport pandas as pd\nfrom sklearn.ensemble import IsolationForest\n\ndata = pd.read_csv(\"data/14-04-score-policy.csv\", float_precision=\"round_trip\")\nX = data.loc[data[\"fixture\"].eq(\"model_reference\"), [\"feature_1\", \"feature_2\"]].to_numpy(dtype=float)\nmodel = IsolationForest(\n    n_estimators=20, max_samples=16, contamination=0.1,\n    random_state=0, n_jobs=1\n).fit(X)\n\nraw = model.score_samples(X)\ndecision = model.decision_function(X)\n# raw-offset 관계를 수치로 검산해 score adapter의 방향 오류를 막습니다.\nprint(\"offset:\", f\"{model.offset_:.3f}\")\nprint(\"relation max error:\", f\"{np.max(np.abs(decision - (raw - model.offset_))):.6f}\")\nprint(\"negative decisions:\", int((decision < 0).sum()))",
         "slots": [
           {
             "answer": "print(\"relation max error:\", f\"{np.max(np.abs(decision - (raw - model.offset_))):.6f}\")",
@@ -9356,7 +9362,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "0이라는 기준선이 붙은 쪽은 decision입니다. raw에는 offset이 남아 있습니다"
           }
-        ]
+        ],
+        "static_output": "offset: -0.586\nrelation max error: 0.000000\nnegative decisions: 3\n"
       },
       "bound_section": "contamination-alert-threshold",
       "concept_tags": [
@@ -9390,7 +9397,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    threshold = anomaly_score[selected[0]]",
           "    threshold = anomaly_score.mean()"
         ],
-        "full_solution": "# score는 확률로 바꾸지 않고 label을 열기 전에 조사 순위만 고정합니다.\norder = np.argsort(-anomaly_score)\nfor budget in (2, 4, 6):\n    selected = order[:budget]\n    precision = y_fault[selected].mean()\n    threshold = anomaly_score[selected[-1]]\n    print(f\"budget={budget} threshold={threshold:.2f} precision={precision:.3f}\")",
+        "full_solution": "# 앞 셀에서 읽어 둔 검토 queue 12행과 회고 label입니다.\nimport numpy as np\nimport pandas as pd\n\ndata = pd.read_csv(\"data/14-04-score-policy.csv\", float_precision=\"round_trip\")\nqueue = data.loc[data[\"fixture\"].eq(\"queue\")].copy()\nanomaly_score = queue[\"anomaly_score\"].to_numpy(dtype=float)\ny_fault = queue[\"fault\"].to_numpy(dtype=float).astype(int)\n\n# score는 확률로 바꾸지 않고 label을 열기 전에 조사 순위만 고정합니다.\norder = np.argsort(-anomaly_score)\nfor budget in (2, 4, 6):\n    selected = order[:budget]\n    precision = y_fault[selected].mean()\n    threshold = anomaly_score[selected[-1]]\n    print(f\"budget={budget} threshold={threshold:.2f} precision={precision:.3f}\")",
         "slots": [
           {
             "answer": "order = np.argsort(-anomaly_score)",
@@ -9402,7 +9409,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "실제로 잘리는 자리는 마지막으로 포함된 행이라 [0]은 컷오프가 아닙니다"
           }
-        ]
+        ],
+        "static_output": "budget=2 threshold=0.88 precision=1.000\nbudget=4 threshold=0.65 precision=0.750\nbudget=6 threshold=0.40 precision=0.500\n"
       },
       "bound_section": "contamination-alert-threshold",
       "concept_tags": [
@@ -9602,7 +9610,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    recall = y_fault.sum() / y_fault[selected].sum()",
           "    precision = y_fault[selected].sum() / y_fault.sum()"
         ],
-        "full_solution": "# score는 확률이 아니라 상위 k건의 조사 순서를 만드는 값입니다.\norder = np.argsort(-score)\nfor k in (3, 5, 8):\n    selected = order[:k]\n    # precision과 recall을 함께 봐야 검토 밀도와 놓친 사건을 동시에 알 수 있습니다.\n    precision = y_fault[selected].mean()\n    recall = y_fault[selected].sum() / y_fault.sum()\n    print(f\"k={k} precision={precision:.3f} recall={recall:.3f}\")",
+        "full_solution": "# 앞 셀에서 읽어 둔 검토 queue 20행과 회고 label입니다.\nimport numpy as np\nimport pandas as pd\n\ndata = pd.read_csv(\"data/14-05-evaluation-windows.csv\", float_precision=\"round_trip\")\nqueue = data.loc[data[\"fixture\"].eq(\"queue\")].copy()\nscore = queue[\"anomaly_score\"].to_numpy(dtype=float)\ny_fault = queue[\"fault\"].to_numpy(dtype=float).astype(int)\n\n# score는 확률이 아니라 상위 k건의 조사 순서를 만드는 값입니다.\norder = np.argsort(-score)\nfor k in (3, 5, 8):\n    selected = order[:k]\n    # precision과 recall을 함께 봐야 검토 밀도와 놓친 사건을 동시에 알 수 있습니다.\n    precision = y_fault[selected].mean()\n    recall = y_fault[selected].sum() / y_fault.sum()\n    print(f\"k={k} precision={precision:.3f} recall={recall:.3f}\")",
         "slots": [
           {
             "answer": "    precision = y_fault[selected].mean()",
@@ -9614,7 +9622,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "재현율의 분모를 k로 두면 정밀도와 같은 값이 되어 놓친 사건이 사라집니다"
           }
-        ]
+        ],
+        "static_output": "k=3 precision=1.000 recall=0.750\nk=5 precision=0.800 recall=1.000\nk=8 precision=0.500 recall=1.000\n"
       },
       "bound_section": "evaluation-scarce-labels",
       "concept_tags": [
@@ -9647,7 +9656,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "selected = np.where(y_future == 1)[0][:10]",
           "selected = np.argsort(future_score)[:10]"
         ],
-        "full_solution": "# detector는 과거 정상 window에만 fit해 미래 label이 경계에 새지 않게 합니다.\nmodel = IsolationForest(n_estimators=100, random_state=0)\nmodel.fit(X_past_normal)\nfuture_score = -model.score_samples(X_future)\n# score가 큰 열 건의 순위를 잠근 뒤에만 성숙 label을 엽니다.\nselected = np.argsort(-future_score)[:10]\nprint(\"precision@10:\", f\"{y_future[selected].mean():.3f}\")\nprint(\"recall@10:\", f\"{y_future[selected].sum() / y_future.sum():.3f}\")",
+        "full_solution": "# 앞 셀에서 읽어 둔 과거 정상 200행과 잠긴 미래 100행입니다.\nimport numpy as np\nimport pandas as pd\nfrom sklearn.ensemble import IsolationForest\n\ndata = pd.read_csv(\"data/14-05-evaluation-windows.csv\", float_precision=\"round_trip\")\npast = data.loc[data[\"fixture\"].eq(\"past_normal\")].copy()\nfuture = data.loc[data[\"fixture\"].eq(\"future_locked\")].copy()\nX_past_normal = past[[\"feature_1\", \"feature_2\"]].to_numpy(dtype=float)\nX_future = future[[\"feature_1\", \"feature_2\"]].to_numpy(dtype=float)\ny_future = future[\"fault\"].to_numpy(dtype=float).astype(int)\n\n# detector는 과거 정상 window에만 fit해 미래 label이 경계에 새지 않게 합니다.\nmodel = IsolationForest(n_estimators=100, random_state=0)\nmodel.fit(X_past_normal)\nfuture_score = -model.score_samples(X_future)\n# score가 큰 열 건의 순위를 잠근 뒤에만 성숙 label을 엽니다.\nselected = np.argsort(-future_score)[:10]\nprint(\"precision@10:\", f\"{y_future[selected].mean():.3f}\")\nprint(\"recall@10:\", f\"{y_future[selected].sum() / y_future.sum():.3f}\")",
         "slots": [
           {
             "answer": "model.fit(X_past_normal)",
@@ -9659,7 +9668,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "정답을 보고 상위 열 건을 고르면 채점지를 먼저 보고 답을 고친 셈이 됩니다"
           }
-        ]
+        ],
+        "static_output": "precision@10: 1.000\nrecall@10: 1.000\n"
       },
       "bound_section": "evaluation-scarce-labels",
       "concept_tags": [
@@ -9861,7 +9871,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    if row.score >= threshold:",
           "    if row.minute - last >= cooldown:"
         ],
-        "full_solution": "# event time 순서로만 판단해 재처리해도 같은 episode 경계를 만듭니다.\nframe = data.loc[data[\"fixture\"].eq(\"episode\"), REQUIRED_COLUMNS].sort_values(\"event_time\").copy()\nthreshold = 0.90\ncooldown = 4\nemitted = []\nlast = -10**9\nfor row in frame.itertuples(index=False):\n    if row.score >= threshold and row.minute - last >= cooldown:\n        emitted.append(int(row.minute))\n        last = row.minute\nprint(\"emitted alerts:\", emitted)",
+        "full_solution": "# 앞 셀에서 읽어 둔 운영 event fixture입니다.\nimport pandas as pd\n\nREQUIRED_COLUMNS = [\n    \"fixture\", \"event_id\", \"event_time\", \"machine\",\n    \"minute\", \"score\", \"label_available_at\",\n]\ndata = pd.read_csv(\"data/14-06-ops-events.csv\", float_precision=\"round_trip\")\ndata[\"event_time\"] = pd.to_datetime(data[\"event_time\"], utc=True, errors=\"raise\")\n\n# event time 순서로만 판단해 재처리해도 같은 episode 경계를 만듭니다.\nframe = data.loc[data[\"fixture\"].eq(\"episode\"), REQUIRED_COLUMNS].sort_values(\"event_time\").copy()\nthreshold = 0.90\ncooldown = 4\nemitted = []\nlast = -10**9\nfor row in frame.itertuples(index=False):\n    if row.score >= threshold and row.minute - last >= cooldown:\n        emitted.append(int(row.minute))\n        last = row.minute\nprint(\"emitted alerts:\", emitted)",
         "slots": [
           {
             "answer": "frame = data.loc[data[\"fixture\"].eq(\"episode\"), REQUIRED_COLUMNS].sort_values(\"event_time\").copy()",
@@ -9873,7 +9883,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "두 조건이 함께 있어야 합니다. 하나만 남기면 초과점마다 티켓이 나갑니다"
           }
-        ]
+        ],
+        "static_output": "emitted alerts: [0, 5, 13]\n"
       },
       "bound_section": "sensor-anomaly-ops-review",
       "concept_tags": [
@@ -9907,7 +9918,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "print(\"mature precision:\", f\"{alerts['fault'].fillna(0).mean():.3f}\")",
           "print(\"mature precision:\", f\"{alerts['fault'].mean():.3f}\")"
         ],
-        "full_solution": "# label이 없어도 볼 수 있는 alert rate를 먼저 계산합니다.\nprint(\"current alert rate:\", f\"{(current >= threshold).mean():.3f}\")\n# 회고 window가 성숙한 건만 label 기반 precision의 분모로 씁니다.\nmature = alerts[alerts[\"mature\"]]\nprint(\"mature reviewed:\", len(mature))\nprint(\"mature precision:\", f\"{mature['fault'].mean():.3f}\")\nprint(\"pending labels:\", int((~alerts[\"mature\"]).sum()))\n# 변화가 보여도 자동 재학습하지 않고 사람 검토가 release 경계를 지킵니다.\nprint(\"release gate: human review required\")",
+        "full_solution": "# 앞 셀에서 읽어 둔 현재 score 8행과 검토 alert 5건입니다.\nimport numpy as np\nimport pandas as pd\n\nREQUIRED_COLUMNS = [\n    \"fixture\", \"event_id\", \"event_time\", \"machine\",\n    \"score\", \"mature\", \"fault\", \"label_available_at\",\n]\ndata = pd.read_csv(\"data/14-06-ops-events.csv\", float_precision=\"round_trip\")\ncurrent = data.loc[data[\"fixture\"].eq(\"current\"), \"score\"].to_numpy(dtype=float)\nalerts = data.loc[data[\"fixture\"].eq(\"review\"), REQUIRED_COLUMNS].copy()\nalerts[\"mature\"] = alerts[\"mature\"].astype(int).astype(bool)\nthreshold = 0.60\n\n# label이 없어도 볼 수 있는 alert rate를 먼저 계산합니다.\nprint(\"current alert rate:\", f\"{(current >= threshold).mean():.3f}\")\n# 회고 window가 성숙한 건만 label 기반 precision의 분모로 씁니다.\nmature = alerts[alerts[\"mature\"]]\nprint(\"mature reviewed:\", len(mature))\nprint(\"mature precision:\", f\"{mature['fault'].mean():.3f}\")\nprint(\"pending labels:\", int((~alerts[\"mature\"]).sum()))\n# 변화가 보여도 자동 재학습하지 않고 사람 검토가 release 경계를 지킵니다.\nprint(\"release gate: human review required\")",
         "slots": [
           {
             "answer": "mature = alerts[alerts[\"mature\"]]",
@@ -9919,7 +9930,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "pending은 음성 라벨이 아니므로 분모에서 빼고 건수만 따로 보고합니다"
           }
-        ]
+        ],
+        "static_output": "current alert rate: 0.375\nmature reviewed: 3\nmature precision: 0.667\npending labels: 2\nrelease gate: human review required\n"
       },
       "bound_section": "sensor-anomaly-ops-review",
       "concept_tags": [
@@ -10141,7 +10153,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "OOB는 한 번도 안 뽑힌 행이라 0인 자리입니다. 1은 이미 학습에 쓰인 행입니다"
           }
-        ]
+        ],
+        "static_output": "sample: [5, 3, 4, 5, 3, 4]\ncounts: [0, 0, 0, 2, 2, 2]\noob: [0, 1, 2]\nsample size 6  unique rows 3  oob rows 3\n"
       },
       "bound_section": "bootstrap-samples",
       "concept_tags": [
@@ -10194,7 +10207,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "격자가 트리×행이라 행마다 세려면 트리 축을 접습니다. axis=1은 트리별 수입니다"
           }
-        ]
+        ],
+        "static_output": "tree=1 sample=[2, 3, 4, 5, 0, 0] oob=[1]\ntree=2 sample=[5, 1, 0, 1, 2, 4] oob=[3]\ntree=3 sample=[4, 0, 1, 1, 1, 4] oob=[2, 3, 5]\noob tree count per row: [0, 1, 1, 2, 0, 1]\n"
       },
       "bound_section": "bootstrap-samples",
       "concept_tags": [
@@ -10415,7 +10429,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "T가 커질 때 남는 값이 바닥이므로 트리 수가 아니라 상관 목록을 찍습니다"
           }
-        ]
+        ],
+        "static_output": "      rho=0.00  rho=0.25  rho=0.75\nT=1       1.00    1.0000    1.0000\nT=2       0.50    0.6250    0.8750\nT=5       0.20    0.4000    0.8000\nT=10      0.10    0.3250    0.7750\nT=20      0.05    0.2875    0.7625\nfloor as T grows: ['0.00', '0.25', '0.75']\n"
       },
       "bound_section": "bagging-variance-reduction",
       "concept_tags": [
@@ -10468,7 +10483,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "hard는 트리마다 먼저 자르고 셉니다. axis=1이면 요청 축을 접어 버립니다"
           }
-        ]
+        ],
+        "static_output": "votes: [0, 4, 4]\nmean: [0.25, 0.65, 0.75]\nclass: [0, 1, 1]\n"
       },
       "bound_section": "bagging-variance-reduction",
       "concept_tags": [
@@ -10681,7 +10697,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "tree_.feature의 0번이 루트입니다. 끝 원소는 루트가 아닌 노드를 가리킵니다"
           }
-        ]
+        ],
+        "static_output": "root features: [2, 3, 3, 4, 3, 1]\nunique roots: [1, 2, 3, 4]\n0    0\n1    1\n2    1\n3    3\n4    1\n5    0\n"
       },
       "bound_section": "feature-subsampling-rf",
       "concept_tags": [
@@ -10734,7 +10751,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "대각선의 1.0까지 평균하면 값이 위로 끌려 올라가 비교가 무너집니다"
           }
-        ]
+        ],
+        "static_output": "max_features=1 mean_tree_corr=0.407 train_accuracy=0.871\nmax_features=None mean_tree_corr=0.744 train_accuracy=0.892\n"
       },
       "bound_section": "feature-subsampling-rf",
       "concept_tags": [
@@ -10954,7 +10972,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "oob_decision_function_은 그 행을 안 본 트리만 모으고 predict_proba는 본 트리도 넣습니다"
           }
-        ]
+        ],
+        "static_output": "train accuracy: 0.925\noob accuracy: 0.790\n row  oob_p1  y\n   0   0.757  1\n   1   0.255  0\n   2   0.288  1\n   3   0.563  1\n"
       },
       "bound_section": "oob-evaluation-tuning",
       "concept_tags": [
@@ -11006,7 +11025,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "비용 축은 트리 수가 아니라 총 node 수라야 깊이가 만든 차이를 담습니다"
           }
-        ]
+        ],
+        "static_output": " trees depth   oob  nodes\n    40     3 0.783    548\n    80     3 0.817   1102\n    80  None 0.858   5484\n"
       },
       "bound_section": "oob-evaluation-tuning",
       "concept_tags": [
@@ -11226,7 +11246,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "train에만 fit해야 뒤이어 나오는 held-out 점수를 대조로 쓸 수 있습니다"
           }
-        ]
+        ],
+        "static_output": "  feature   mdi\n signal_1 0.580\n signal_0 0.205\n  noise_1 0.073\n  noise_0 0.072\nrandom_id 0.071\nheldout accuracy: 0.879\n"
       },
       "bound_section": "error-correlation-importance",
       "concept_tags": [
@@ -11260,7 +11281,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "result = permutation_importance(\n    forest, X_test, y_test,\n    n_repeats=1, random_state=0, n_jobs=1, scoring=\"accuracy\"\n)",
           "print(\"random_id: mdi\", f\"{forest.feature_importances_[4]:.3f}\",\n      \"perm\", f\"{result.importances_mean[4]:.3f}\")"
         ],
-        "full_solution": "from sklearn.inspection import permutation_importance\n\n# 열 하나를 held-out에서 섞고 점수가 얼마나 떨어지는지 잽니다. 재학습은 하지 않습니다.\nresult = permutation_importance(\n    forest, X_test, y_test,\n    n_repeats=10, random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\nfor name, value in sorted(\n    zip(names, result.importances_mean),\n    key=lambda pair: pair[1], reverse=True\n):\n    print(f\"{name}: {value:.3f}\")\nprint(\"baseline accuracy:\", f\"{forest.score(X_test, y_test):.3f}\")\n# 반복 10회의 표준편차입니다. 이 폭 안에서 갈리는 순위는 순위라고 부르지 않습니다.\nprint(\"random_id: mdi\", f\"{forest.feature_importances_[4]:.3f}\",\n      \"perm\", f\"{result.importances_mean[4]:.3f}\",\n      \"+/-\", f\"{result.importances_std[4]:.3f}\")",
+        "full_solution": "# 앞 셀에서 준비한 학습 표와 숲입니다.\nimport numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import train_test_split\n\nX, y = make_classification(\n    n_samples=400, n_features=4, n_informative=2,\n    n_redundant=0, shuffle=False, random_state=0\n)\nrng = np.random.default_rng(0)\nnoise_id = rng.permutation(np.arange(X.shape[0]))\nX_augmented = np.column_stack([X, noise_id])\nnames = [\"signal_0\", \"signal_1\", \"noise_0\", \"noise_1\", \"random_id\"]\nX_train, X_test, y_train, y_test = train_test_split(\n    X_augmented, y, test_size=0.35, stratify=y, random_state=0\n)\nforest = RandomForestClassifier(\n    n_estimators=120, max_depth=None, random_state=0, n_jobs=1\n)\nforest.fit(X_train, y_train)\n\nfrom sklearn.inspection import permutation_importance\n\n# 열 하나를 held-out에서 섞고 점수가 얼마나 떨어지는지 잽니다. 재학습은 하지 않습니다.\nresult = permutation_importance(\n    forest, X_test, y_test,\n    n_repeats=10, random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\nfor name, value in sorted(\n    zip(names, result.importances_mean),\n    key=lambda pair: pair[1], reverse=True\n):\n    print(f\"{name}: {value:.3f}\")\nprint(\"baseline accuracy:\", f\"{forest.score(X_test, y_test):.3f}\")\n# 반복 10회의 표준편차입니다. 이 폭 안에서 갈리는 순위는 순위라고 부르지 않습니다.\nprint(\"random_id: mdi\", f\"{forest.feature_importances_[4]:.3f}\",\n      \"perm\", f\"{result.importances_mean[4]:.3f}\",\n      \"+/-\", f\"{result.importances_std[4]:.3f}\")",
         "slots": [
           {
             "answer": "result = permutation_importance(\n    forest, X_test, y_test,\n    n_repeats=10, random_state=0, n_jobs=1, scoring=\"accuracy\"\n)",
@@ -11272,7 +11293,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "평균만 찍으면 그 차이가 반복의 잡음 폭 안인지 판단할 수 없습니다"
           }
-        ]
+        ],
+        "static_output": "signal_1: 0.359\nsignal_0: 0.072\nrandom_id: 0.006\nnoise_1: -0.001\nnoise_0: -0.003\nbaseline accuracy: 0.879\nrandom_id: mdi 0.071 perm 0.006 +/- 0.007\n"
       },
       "bound_section": "error-correlation-importance",
       "concept_tags": [
@@ -11493,7 +11515,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "재지 않은 지연을 node 수로 환산해 적으면 추정치가 사양서로 굳습니다"
           }
-        ]
+        ],
+        "static_output": "candidate  accuracy  trees  nodes\n  compact     0.930     30    736\n    large     0.936    120   6290\nlatency_p95_ms: not measured here\n"
       },
       "bound_section": "forest-model-review",
       "concept_tags": [
@@ -11529,7 +11552,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    if np.isnan(values).any():\n        raise ValueError(\"E104 missing_or_nonfinite\")",
           "    values = np.asarray(request[\"values\"], dtype=\"float64\")"
         ],
-        "full_solution": "import numpy as np\n\n# 서빙 입력 계약 — 열 이름·순서·dtype·단위 기준값\nrequired_names = [str(name) for name in dataset.feature_names[:6]]\nrequired_dtype = \"float64\"\nrequired_unit_system = \"WDBC_native\"\nforest_calls = 0\n\n\n# 계약 위반은 E1xx 코드로 즉시 거절\ndef validate_request(request: dict[str, object]) -> np.ndarray:\n    if request[\"feature_names\"] != required_names:\n        raise ValueError(\"E101 feature_names\")\n    values = np.asarray(request[\"values\"])\n    if str(values.dtype) != required_dtype:\n        raise ValueError(\"E102 dtype\")\n    if request[\"unit_system\"] != required_unit_system:\n        raise ValueError(\"E103 unit_system\")\n    if not np.isfinite(values).all():\n        raise ValueError(\"E104 missing_or_nonfinite\")\n    return values\n\n\n# 서빙 진입점 — forest 호출 횟수를 함께 기록\ndef predict_validated(request: dict[str, object]) -> np.ndarray:\n    global forest_calls\n    values = validate_request(request)\n    forest_calls += 1\n    return forest.predict_proba(values)[:, 1]",
+        "full_solution": "# 앞 셀에서 준비한 WDBC 학습 표와 서빙에 올릴 숲입니다.\nfrom sklearn.datasets import load_breast_cancer\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import train_test_split\n\ndataset = load_breast_cancer()\nX, y = dataset.data[:, :6], dataset.target\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=5\n)\nforest = RandomForestClassifier(\n    n_estimators=60, max_depth=5, random_state=8, n_jobs=1\n)\nforest.fit(X_train, y_train)\n\nimport numpy as np\n\n# 서빙 입력 계약 — 열 이름·순서·dtype·단위 기준값\nrequired_names = [str(name) for name in dataset.feature_names[:6]]\nrequired_dtype = \"float64\"\nrequired_unit_system = \"WDBC_native\"\nforest_calls = 0\n\n\n# 계약 위반은 E1xx 코드로 즉시 거절\ndef validate_request(request: dict[str, object]) -> np.ndarray:\n    if request[\"feature_names\"] != required_names:\n        raise ValueError(\"E101 feature_names\")\n    values = np.asarray(request[\"values\"])\n    if str(values.dtype) != required_dtype:\n        raise ValueError(\"E102 dtype\")\n    if request[\"unit_system\"] != required_unit_system:\n        raise ValueError(\"E103 unit_system\")\n    if not np.isfinite(values).all():\n        raise ValueError(\"E104 missing_or_nonfinite\")\n    return values\n\n\n# 서빙 진입점 — forest 호출 횟수를 함께 기록\ndef predict_validated(request: dict[str, object]) -> np.ndarray:\n    global forest_calls\n    values = validate_request(request)\n    forest_calls += 1\n    return forest.predict_proba(values)[:, 1]\n\n# 원본 셀에서 이어받은 검증용 요청 재료\nfixture = X_test[:8]\nmissing_value = fixture[:1].copy()\nmissing_value[0, 0] = np.nan\n\n# 계약 위반 요청 다섯 건을 흘려 보내 게이트가 어디서 막는지 확인합니다\nbad_requests = [\n    (\"missing_feature\", {\"feature_names\": required_names[:-1], \"values\": fixture[:1, :5], \"unit_system\": \"WDBC_native\"}),\n    (\"reordered_feature\", {\"feature_names\": required_names[::-1], \"values\": fixture[:1, ::-1], \"unit_system\": \"WDBC_native\"}),\n    (\"wrong_dtype\", {\"feature_names\": required_names, \"values\": fixture[:1].astype(\"float32\"), \"unit_system\": \"WDBC_native\"}),\n    (\"wrong_unit\", {\"feature_names\": required_names, \"values\": fixture[:1], \"unit_system\": \"centimeter\"}),\n    (\"missing_value\", {\"feature_names\": required_names, \"values\": missing_value, \"unit_system\": \"WDBC_native\"}),\n]\nfor name, request in bad_requests:\n    try:\n        predict_validated(request)\n        verdict = \"PASS\"\n    except ValueError as failure:\n        verdict = f\"REJECT {failure}\"\n    print(\"schema\", name, verdict)\nprint(\"forest_calls\", forest_calls)\n",
         "slots": [
           {
             "answer": "    if request[\"feature_names\"] != required_names:\n        raise ValueError(\"E101 feature_names\")",
@@ -11546,7 +11569,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "진입점에서 검증을 거쳐야 합니다. 배열만 만들면 게이트가 무력해집니다"
           }
-        ]
+        ],
+        "static_output": "schema missing_feature REJECT E101 feature_names\nschema reordered_feature REJECT E101 feature_names\nschema wrong_dtype REJECT E102 dtype\nschema wrong_unit REJECT E103 unit_system\nschema missing_value REJECT E104 missing_or_nonfinite\nforest_calls 0\n"
       },
       "bound_section": "forest-model-review",
       "concept_tags": [
@@ -11752,7 +11776,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "model = KMeans(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(np.c_[Z, y_audit])",
           "print(\"posthoc_accuracy\", f\"{(y_audit == model.labels_).mean():.4f}\")"
         ],
-        "full_solution": "species = np.array([row[\"species\"] for row in rows], dtype=str)\nX = np.array(\n    [[float(row[name]) for name in REQUIRED_COLUMNS[1:]] for row in rows],\n    dtype=float,\n)\n\n# 단위가 다른 네 축을 같은 거리 척도로 바꿉니다.\nZ = StandardScaler().fit_transform(X)\nmodel = KMeans(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(Z)\n\n# 군집을 만든 뒤에만 species와 비교해 작은 표본을 감사합니다.\ntruth_map = {name: idx for idx, name in enumerate(sorted(set(species)))}\ny_audit = np.array([truth_map[name] for name in species])\n\nprint(\"cluster_counts\", np.bincount(model.labels_).tolist())\nprint(\"silhouette\", f\"{silhouette_score(Z, model.labels_):.4f}\")\nprint(\"species_used_for_fit\", False)\nprint(\"posthoc_ari\", f\"{adjusted_rand_score(y_audit, model.labels_):.4f}\")",
+        "full_solution": "# 앞 셀에서 읽어 둔 Palmer 실제 12행입니다.\nimport csv\nfrom pathlib import Path\n\nimport numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score, silhouette_score\nfrom sklearn.preprocessing import StandardScaler\n\nREQUIRED_COLUMNS = [\n    \"species\", \"bill_length_mm\", \"bill_depth_mm\", \"flipper_length_mm\", \"body_mass_g\"\n]\nwith Path(\"data/palmer_penguins_12.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\n\nspecies = np.array([row[\"species\"] for row in rows], dtype=str)\nX = np.array(\n    [[float(row[name]) for name in REQUIRED_COLUMNS[1:]] for row in rows],\n    dtype=float,\n)\n\n# 단위가 다른 네 축을 같은 거리 척도로 바꿉니다.\nZ = StandardScaler().fit_transform(X)\nmodel = KMeans(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(Z)\n\n# 군집을 만든 뒤에만 species와 비교해 작은 표본을 감사합니다.\ntruth_map = {name: idx for idx, name in enumerate(sorted(set(species)))}\ny_audit = np.array([truth_map[name] for name in species])\n\nprint(\"cluster_counts\", np.bincount(model.labels_).tolist())\nprint(\"silhouette\", f\"{silhouette_score(Z, model.labels_):.4f}\")\nprint(\"species_used_for_fit\", False)\nprint(\"posthoc_ari\", f\"{adjusted_rand_score(y_audit, model.labels_):.4f}\")",
         "slots": [
           {
             "answer": "Z = StandardScaler().fit_transform(X)",
@@ -11769,7 +11793,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "군집 번호는 뜻이 없어 정확도가 무의미합니다. 번호 치환에 불변인 ARI로 감사합니다"
           }
-        ]
+        ],
+        "static_output": "cluster_counts [4, 4, 4]\nsilhouette 0.4892\nspecies_used_for_fit False\nposthoc_ari 1.0000\n"
       },
       "bound_section": "unsupervised-success-criteria",
       "concept_tags": [
@@ -11805,7 +11830,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "print(\"partition_ari\", f\"{(a == b).mean():.1f}\")",
           "print(\"action_ready\", True)"
         ],
-        "full_solution": "X = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\n# 데이터와 k는 고정하고 초기화 seed만 바꿉니다.\na = KMeans(3, init=\"random\", n_init=1, random_state=2).fit_predict(X)\nb = KMeans(3, init=\"random\", n_init=1, random_state=5).fit_predict(X)\n\n# 번호가 아니라 어떤 점 쌍이 함께 묶였는지를 비교합니다.\nsame_pairs_a = a[:, None] == a[None, :]\nsame_pairs_b = b[:, None] == b[None, :]\nprint(\"raw_labels_equal\", np.array_equal(a, b))\nprint(\"partition_ari\", f\"{adjusted_rand_score(a, b):.1f}\")\nprint(\"co_membership_equal\", np.array_equal(same_pairs_a, same_pairs_b))\n\n# 분할 안정성과 행동 효과는 다른 증거이므로 승인을 닫아 둡니다.\nprint(\"action_ready\", False)",
+        "full_solution": "# 앞 셀에서 읽어 둔 label permutation fixture 9행입니다.\nimport csv\nfrom pathlib import Path\n\nimport numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score\n\nwith Path(\"data/label_permutation_points_9.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\n\nX = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\n# 데이터와 k는 고정하고 초기화 seed만 바꿉니다.\na = KMeans(3, init=\"random\", n_init=1, random_state=2).fit_predict(X)\nb = KMeans(3, init=\"random\", n_init=1, random_state=5).fit_predict(X)\n\n# 번호가 아니라 어떤 점 쌍이 함께 묶였는지를 비교합니다.\nsame_pairs_a = a[:, None] == a[None, :]\nsame_pairs_b = b[:, None] == b[None, :]\nprint(\"raw_labels_equal\", np.array_equal(a, b))\nprint(\"partition_ari\", f\"{adjusted_rand_score(a, b):.1f}\")\nprint(\"co_membership_equal\", np.array_equal(same_pairs_a, same_pairs_b))\n\n# 분할 안정성과 행동 효과는 다른 증거이므로 승인을 닫아 둡니다.\nprint(\"action_ready\", False)",
         "slots": [
           {
             "answer": "same_pairs_a = a[:, None] == a[None, :]",
@@ -11822,7 +11847,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "분할이 안정한 것과 행동해도 되는 것은 다른 증거라 승인을 닫아 둡니다"
           }
-        ]
+        ],
+        "static_output": "raw_labels_equal False\npartition_ari 1.0\nco_membership_equal True\naction_ready False\n"
       },
       "bound_section": "unsupervised-success-criteria",
       "concept_tags": [
@@ -12024,7 +12050,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    updated = np.vstack([np.median(points[labels == j], axis=0) for j in range(2)])",
           "print(\"centers_stable\", centers_1 == centers_2)"
         ],
-        "full_solution": "X = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\ncenters = np.array([[0.0, 0.0], [8.0, 8.0]])\n\n# 한 반복을 거리→할당→평균→inertia 순서로 드러냅니다.\ndef step(points, current_centers):\n    squared = ((points[:, None, :] - current_centers[None, :, :]) ** 2).sum(axis=2)\n    # 각 점은 현재 가장 가까운 중심 하나를 고릅니다.\n    labels = squared.argmin(axis=1)\n    # 할당된 점의 평균이 다음 중심을 결정합니다.\n    updated = np.vstack([points[labels == j].mean(axis=0) for j in range(2)])\n    inertia = ((points - updated[labels]) ** 2).sum()\n    return labels, updated, inertia\n\nlabels_1, centers_1, inertia_1 = step(X, centers)\nlabels_2, centers_2, inertia_2 = step(X, centers_1)\nprint(\"centers_1\", np.round(centers_1, 3).tolist())\nprint(\"inertia_1\", f\"{inertia_1:.3f}\")\nprint(\"centers_stable\", np.allclose(centers_1, centers_2))",
+        "full_solution": "# 앞 셀에서 읽어 둔 k-means 반복 fixture 6행입니다.\nimport csv\nfrom pathlib import Path\n\nimport numpy as np\n\nwith Path(\"data/kmeans_iteration_points_6.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\n\nX = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\ncenters = np.array([[0.0, 0.0], [8.0, 8.0]])\n\n# 한 반복을 거리→할당→평균→inertia 순서로 드러냅니다.\ndef step(points, current_centers):\n    squared = ((points[:, None, :] - current_centers[None, :, :]) ** 2).sum(axis=2)\n    # 각 점은 현재 가장 가까운 중심 하나를 고릅니다.\n    labels = squared.argmin(axis=1)\n    # 할당된 점의 평균이 다음 중심을 결정합니다.\n    updated = np.vstack([points[labels == j].mean(axis=0) for j in range(2)])\n    inertia = ((points - updated[labels]) ** 2).sum()\n    return labels, updated, inertia\n\nlabels_1, centers_1, inertia_1 = step(X, centers)\nlabels_2, centers_2, inertia_2 = step(X, centers_1)\nprint(\"centers_1\", np.round(centers_1, 3).tolist())\nprint(\"inertia_1\", f\"{inertia_1:.3f}\")\nprint(\"centers_stable\", np.allclose(centers_1, centers_2))",
         "slots": [
           {
             "answer": "    labels = squared.argmin(axis=1)",
@@ -12041,7 +12067,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "부동소수점 좌표는 정확히 같아지지 않으므로 허용 오차를 둔 비교가 필요합니다"
           }
-        ]
+        ],
+        "static_output": "centers_1 [[0.667, 0.667], [8.667, 8.667]]\ninertia_1 10.667\ncenters_stable True\n"
       },
       "bound_section": "kmeans-assignment-update",
       "concept_tags": [
@@ -12075,7 +12102,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "Z = StandardScaler().fit_transform(raw_labels.reshape(-1, 1))",
           "print(\"partition_ari\", f\"{(raw_labels == std_labels).mean():.4f}\")"
         ],
-        "full_solution": "# k와 seed를 고정해 스케일만 원인으로 남깁니다.\nconfig = dict(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\")\n# 원단위 분할을 먼저 기준선으로 측정합니다.\nraw_labels = KMeans(**config).fit_predict(X)\n# 같은 네 축을 표준화한 뒤 동일 설정으로 다시 묶습니다.\nZ = StandardScaler().fit_transform(X)\nstd_labels = KMeans(**config).fit_predict(Z)\n\nprint(\"raw_counts\", np.bincount(raw_labels).tolist())\nprint(\"standardized_counts\", np.bincount(std_labels).tolist())\nprint(\"partition_ari\", f\"{adjusted_rand_score(raw_labels, std_labels):.4f}\")\nprint(\"feature_units\", [\"mm\", \"mm\", \"mm\", \"g\"])",
+        "full_solution": "# 앞 셀에서 읽어 둔 Palmer 12행의 네 수치 열입니다.\nimport csv\nfrom pathlib import Path\n\nimport numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score\nfrom sklearn.preprocessing import StandardScaler\n\nREQUIRED_COLUMNS = [\n    \"species\", \"bill_length_mm\", \"bill_depth_mm\", \"flipper_length_mm\", \"body_mass_g\"\n]\nwith Path(\"data/palmer_penguins_12.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\nX = np.array(\n    [[float(row[name]) for name in REQUIRED_COLUMNS[1:]] for row in rows],\n    dtype=float,\n)\n\n# k와 seed를 고정해 스케일만 원인으로 남깁니다.\nconfig = dict(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\")\n# 원단위 분할을 먼저 기준선으로 측정합니다.\nraw_labels = KMeans(**config).fit_predict(X)\n# 같은 네 축을 표준화한 뒤 동일 설정으로 다시 묶습니다.\nZ = StandardScaler().fit_transform(X)\nstd_labels = KMeans(**config).fit_predict(Z)\n\nprint(\"raw_counts\", np.bincount(raw_labels).tolist())\nprint(\"standardized_counts\", np.bincount(std_labels).tolist())\nprint(\"partition_ari\", f\"{adjusted_rand_score(raw_labels, std_labels):.4f}\")\nprint(\"feature_units\", [\"mm\", \"mm\", \"mm\", \"g\"])",
         "slots": [
           {
             "answer": "config = dict(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\")",
@@ -12092,7 +12119,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "두 실행의 번호는 서로 무관하게 붙으므로 일치율 대신 ARI로 비교합니다"
           }
-        ]
+        ],
+        "static_output": "raw_counts [2, 2, 8]\nstandardized_counts [4, 4, 4]\npartition_ari 0.3678\nfeature_units ['mm', 'mm', 'mm', 'g']\n"
       },
       "bound_section": "kmeans-assignment-update",
       "concept_tags": [
@@ -12295,7 +12323,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "effective_count = responsibility.sum(axis=1)",
           "updated_means = (responsibility * X[:, None]).sum(axis=0) / len(X)"
         ],
-        "full_solution": "X = np.array([float(row[\"x\"]) for row in rows], dtype=float)\nmeans = np.array([0.0, 4.0])\nvariance = np.array([1.44, 1.44])\nweights = np.array([0.5, 0.5])\n\n# 각 성분이 각 점을 설명하는 Gaussian 밀도를 계산합니다.\ndensity = np.exp(-0.5 * (X[:, None] - means) ** 2 / variance)\ndensity /= np.sqrt(2 * np.pi * variance)\nweighted = density * weights\n\n# 행 합으로 나눠 두 성분의 상대 설명 몫을 1로 맞춥니다.\nresponsibility = weighted / weighted.sum(axis=1, keepdims=True)\neffective_count = responsibility.sum(axis=0)\n# 책임도를 점의 가중치로 써 다음 평균을 갱신합니다.\nupdated_means = (responsibility * X[:, None]).sum(axis=0) / effective_count\n\nprint(\"row_sums\", np.round(responsibility.sum(axis=1), 3).tolist())\nprint(\"updated_means\", np.round(updated_means, 3).tolist())",
+        "full_solution": "# 앞 셀에서 읽어 둔 1차원 EM fixture 7행입니다.\nimport csv\nfrom pathlib import Path\n\nimport numpy as np\n\nwith Path(\"data/manual_em_points_7.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\n\nX = np.array([float(row[\"x\"]) for row in rows], dtype=float)\nmeans = np.array([0.0, 4.0])\nvariance = np.array([1.44, 1.44])\nweights = np.array([0.5, 0.5])\n\n# 각 성분이 각 점을 설명하는 Gaussian 밀도를 계산합니다.\ndensity = np.exp(-0.5 * (X[:, None] - means) ** 2 / variance)\ndensity /= np.sqrt(2 * np.pi * variance)\nweighted = density * weights\n\n# 행 합으로 나눠 두 성분의 상대 설명 몫을 1로 맞춥니다.\nresponsibility = weighted / weighted.sum(axis=1, keepdims=True)\neffective_count = responsibility.sum(axis=0)\n# 책임도를 점의 가중치로 써 다음 평균을 갱신합니다.\nupdated_means = (responsibility * X[:, None]).sum(axis=0) / effective_count\n\nprint(\"row_sums\", np.round(responsibility.sum(axis=1), 3).tolist())\nprint(\"updated_means\", np.round(updated_means, 3).tolist())",
         "slots": [
           {
             "answer": "responsibility = weighted / weighted.sum(axis=1, keepdims=True)",
@@ -12312,7 +12340,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "전체 N으로 나누면 몫이 작은 성분의 평균까지 0쪽으로 끌려 내려갑니다"
           }
-        ]
+        ],
+        "static_output": "row_sums [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]\nupdated_means [0.324, 3.676]\n"
       },
       "bound_section": "gmm-soft-clusters",
       "concept_tags": [
@@ -12348,7 +12377,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "print(\"ambiguous_count\", int((probability.max(axis=1) > 0.8).sum()))",
           "print(\"probability_row_sums\", np.allclose(probability.sum(axis=0), 1.0))"
         ],
-        "full_solution": "X = np.array([float(row[\"x\"]) for row in rows], dtype=float).reshape(-1, 1)\nmodel = GaussianMixture(\n    n_components=2, covariance_type=\"full\", reg_covar=1e-4,\n    n_init=10, random_state=12, max_iter=200,\n).fit(X)\n\n# hard label보다 먼저 행별 소속도 벡터를 보존합니다.\nprobability = model.predict_proba(X)\nhard = probability.argmax(axis=1)\n\nprint(\"converged\", model.converged_)\nprint(\"component_weights\", np.round(model.weights_, 3).tolist())\nprint(\"hard_counts\", np.bincount(hard).tolist())\nprint(\"ambiguous_count\", int((probability.max(axis=1) < 0.8).sum()))\nprint(\"probability_row_sums\", np.allclose(probability.sum(axis=1), 1.0))",
+        "full_solution": "# 앞 셀에서 읽어 둔 겹침 fixture 60행입니다.\nimport csv\nfrom pathlib import Path\n\nimport numpy as np\nfrom sklearn.mixture import GaussianMixture\n\nwith Path(\"data/gmm_overlap_points_60.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\n\nX = np.array([float(row[\"x\"]) for row in rows], dtype=float).reshape(-1, 1)\nmodel = GaussianMixture(\n    n_components=2, covariance_type=\"full\", reg_covar=1e-4,\n    n_init=10, random_state=12, max_iter=200,\n).fit(X)\n\n# hard label보다 먼저 행별 소속도 벡터를 보존합니다.\nprobability = model.predict_proba(X)\nhard = probability.argmax(axis=1)\n\nprint(\"converged\", model.converged_)\nprint(\"component_weights\", np.round(model.weights_, 3).tolist())\nprint(\"hard_counts\", np.bincount(hard).tolist())\nprint(\"ambiguous_count\", int((probability.max(axis=1) < 0.8).sum()))\nprint(\"probability_row_sums\", np.allclose(probability.sum(axis=1), 1.0))",
         "slots": [
           {
             "answer": "probability = model.predict_proba(X)",
@@ -12365,7 +12394,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "행마다 소속도 합이 1이라는 계약이므로 열이 아니라 행으로 더해 확인합니다"
           }
-        ]
+        ],
+        "static_output": "converged True\ncomponent_weights [0.691, 0.309]\nhard_counts [41, 19]\nambiguous_count 14\nprobability_row_sums True\n"
       },
       "bound_section": "gmm-soft-clusters",
       "concept_tags": [
@@ -12579,7 +12609,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "print(\"cluster_count\", len(set(model.labels_)))",
           "print(\"noise_indices\", np.flatnonzero(model.labels_ == 0).tolist())"
         ],
-        "full_solution": "X = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\n# 반경과 최소 이웃 수를 고정해 이웃 계약을 재현합니다.\nmodel = DBSCAN(\n    eps=0.25,\n    min_samples=3,\n    metric=\"euclidean\",\n    algorithm=\"brute\",\n).fit(X)\n\n# core와 noise를 별도 출력해 역할을 가치 판단과 분리합니다.\nprint(\"labels\", model.labels_.tolist())\nprint(\"core_indices\", model.core_sample_indices_.tolist())\nprint(\"cluster_count\", len(set(model.labels_) - {-1}))\nprint(\"noise_indices\", np.flatnonzero(model.labels_ == -1).tolist())\nprint(\"noise_is_value_judgment\", False)",
+        "full_solution": "# 앞 셀에서 읽어 둔 밀도 fixture 12행입니다.\nimport csv\nfrom pathlib import Path\n\nimport numpy as np\nfrom sklearn.cluster import DBSCAN\n\nwith Path(\"data/dbscan_points_12.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\n\nX = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\n# 반경과 최소 이웃 수를 고정해 이웃 계약을 재현합니다.\nmodel = DBSCAN(\n    eps=0.25,\n    min_samples=3,\n    metric=\"euclidean\",\n    algorithm=\"brute\",\n).fit(X)\n\n# core와 noise를 별도 출력해 역할을 가치 판단과 분리합니다.\nprint(\"labels\", model.labels_.tolist())\nprint(\"core_indices\", model.core_sample_indices_.tolist())\nprint(\"cluster_count\", len(set(model.labels_) - {-1}))\nprint(\"noise_indices\", np.flatnonzero(model.labels_ == -1).tolist())\nprint(\"noise_is_value_judgment\", False)",
         "slots": [
           {
             "answer": "    min_samples=3,",
@@ -12596,7 +12626,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "잡음의 표식은 0이 아니라 -1이며 0은 이미 첫 번째 정상 군집입니다"
           }
-        ]
+        ],
+        "static_output": "labels [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, -1, -1]\ncore_indices [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]\ncluster_count 2\nnoise_indices [10, 11]\nnoise_is_value_judgment False\n"
       },
       "bound_section": "dbscan-hdbscan-density",
       "concept_tags": [
@@ -12630,7 +12661,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "clustered = model.labels_ > 0",
           "print(\"noise_probabilities\", np.round(model.probabilities_[clustered], 3).tolist())"
         ],
-        "full_solution": "X = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\n# 최소 군집 크기와 잡음 판정의 보수성을 분리해 명시합니다.\nmodel = HDBSCAN(\n    min_cluster_size=10,\n    min_samples=5,\n    cluster_selection_method=\"eom\",\n    metric=\"euclidean\",\n).fit(X)\n\n# 선택된 군집과 noise의 strength를 섞지 않고 계산합니다.\nclustered = model.labels_ >= 0\n\nprint(\"cluster_count\", len(set(model.labels_) - {-1}))\nprint(\"noise_count\", int((model.labels_ == -1).sum()))\nprint(\n    \"membership_quantiles\",\n    np.round(np.quantile(model.probabilities_[clustered], [0, 0.5, 1]), 3).tolist(),\n)\nprint(\"noise_probabilities\", np.round(model.probabilities_[~clustered], 3).tolist())",
+        "full_solution": "# 앞 셀에서 읽어 둔 밀도 fixture 63행입니다.\nimport csv\nfrom pathlib import Path\n\nimport numpy as np\nfrom sklearn.cluster import HDBSCAN\n\nwith Path(\"data/density_points_63.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\n\nX = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\n# 최소 군집 크기와 잡음 판정의 보수성을 분리해 명시합니다.\nmodel = HDBSCAN(\n    min_cluster_size=10,\n    min_samples=5,\n    cluster_selection_method=\"eom\",\n    metric=\"euclidean\",\n).fit(X)\n\n# 선택된 군집과 noise의 strength를 섞지 않고 계산합니다.\nclustered = model.labels_ >= 0\n\nprint(\"cluster_count\", len(set(model.labels_) - {-1}))\nprint(\"noise_count\", int((model.labels_ == -1).sum()))\nprint(\n    \"membership_quantiles\",\n    np.round(np.quantile(model.probabilities_[clustered], [0, 0.5, 1]), 3).tolist(),\n)\nprint(\"noise_probabilities\", np.round(model.probabilities_[~clustered], 3).tolist())",
         "slots": [
           {
             "answer": "    min_samples=5,",
@@ -12647,7 +12678,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "잡음 쪽 강도를 보려는 자리라 마스크를 뒤집어 반대쪽 행을 읽습니다"
           }
-        ]
+        ],
+        "static_output": "cluster_count 2\nnoise_count 3\nmembership_quantiles [0.325, 0.903, 1.0]\nnoise_probabilities [0.0, 0.0, 0.0]\n"
       },
       "bound_section": "dbscan-hdbscan-density",
       "concept_tags": [
@@ -12850,7 +12882,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "subsample = KMeans(3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(X)",
           "print(\"stability_is_action_effect\", True)"
         ],
-        "full_solution": "X = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\n# 데이터는 고정하고 초기화 seed만 네 값으로 흔듭니다.\nseeds = [1, 2, 3, 4]\nlabels = []\nfor seed in seeds:\n    model = KMeans(3, init=\"random\", n_init=1, random_state=seed, algorithm=\"lloyd\").fit(X)\n    labels.append(model.labels_)\n\n# 번호 치환에 불변인 ARI로 seed 쌍을 비교합니다.\npair_ari = [\n    adjusted_rand_score(labels[i], labels[j])\n    for i, j in itertools.combinations(range(len(seeds)), 2)\n]\n\n# 별도로 80% 부분표본을 만들어 데이터 구성 민감성을 봅니다.\nbase = KMeans(3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(X)\nkeep = np.arange(len(X)) % 5 != 0\nsubsample = KMeans(3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(X[keep])\n\nprint(\"seed_ari_min\", f\"{min(pair_ari):.3f}\")\nprint(\"subsample_prediction_ari\", f\"{adjusted_rand_score(base.labels_, subsample.predict(X)):.3f}\")\nprint(\"stability_is_action_effect\", False)",
+        "full_solution": "# 앞 셀에서 읽어 둔 안정성 fixture 90행입니다.\nimport csv\nimport itertools\nfrom pathlib import Path\n\nimport numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.metrics import adjusted_rand_score\n\nwith Path(\"data/kmeans_stability_points_90.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\n\nX = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\n# 데이터는 고정하고 초기화 seed만 네 값으로 흔듭니다.\nseeds = [1, 2, 3, 4]\nlabels = []\nfor seed in seeds:\n    model = KMeans(3, init=\"random\", n_init=1, random_state=seed, algorithm=\"lloyd\").fit(X)\n    labels.append(model.labels_)\n\n# 번호 치환에 불변인 ARI로 seed 쌍을 비교합니다.\npair_ari = [\n    adjusted_rand_score(labels[i], labels[j])\n    for i, j in itertools.combinations(range(len(seeds)), 2)\n]\n\n# 별도로 80% 부분표본을 만들어 데이터 구성 민감성을 봅니다.\nbase = KMeans(3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(X)\nkeep = np.arange(len(X)) % 5 != 0\nsubsample = KMeans(3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(X[keep])\n\nprint(\"seed_ari_min\", f\"{min(pair_ari):.3f}\")\nprint(\"subsample_prediction_ari\", f\"{adjusted_rand_score(base.labels_, subsample.predict(X)):.3f}\")\nprint(\"stability_is_action_effect\", False)",
         "slots": [
           {
             "answer": "    adjusted_rand_score(labels[i], labels[j])",
@@ -12867,7 +12899,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "흔들어도 같은 분할이라는 사실이 그 분할에 효과가 있다는 뜻은 아닙니다"
           }
-        ]
+        ],
+        "static_output": "seed_ari_min 0.869\nsubsample_prediction_ari 1.000\nstability_is_action_effect False\n"
       },
       "bound_section": "k-epsilon-stability",
       "concept_tags": [
@@ -12902,7 +12935,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "adjacent = [adjusted_rand_score(labels[0], labels[i + 1]) for i in range(2)]",
           "print(\"chosen_eps\", 0.45)"
         ],
-        "full_solution": "X = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\n# 다른 설정은 고정하고 ε만 세 후보로 바꿉니다.\neps_values = [0.12, 0.25, 0.45]\nlabels = [\n    DBSCAN(eps=eps, min_samples=5, metric=\"euclidean\", algorithm=\"brute\").fit_predict(X)\n    for eps in eps_values\n]\n\n# 후보마다 support와 noise를 같은 형식으로 측정합니다.\nfor eps, current in zip(eps_values, labels):\n    support = sorted(np.bincount(current[current >= 0]).tolist())\n    print(f\"eps={eps:.2f}\", \"clusters\", len(set(current) - {-1}),\n          \"noise\", int((current == -1).sum()), \"support\", support)\n\nadjacent = [adjusted_rand_score(labels[i], labels[i + 1]) for i in range(2)]\nprint(\"adjacent_ari\", [round(value, 3) for value in adjacent])\n\n# 안정 구간이 보여도 도메인 심의 전에는 자동 선택하지 않습니다.\nprint(\"chosen_eps\", None)\nprint(\"reason\", \"needs stability and domain review\")",
+        "full_solution": "# 앞 셀에서 읽어 둔 밀도 fixture 63행입니다.\nimport csv\nfrom pathlib import Path\n\nimport numpy as np\nfrom sklearn.cluster import DBSCAN\nfrom sklearn.metrics import adjusted_rand_score\n\nwith Path(\"data/density_points_63.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\n\nX = np.array([[float(row[\"x\"]), float(row[\"y\"])] for row in rows], dtype=float)\n# 다른 설정은 고정하고 ε만 세 후보로 바꿉니다.\neps_values = [0.12, 0.25, 0.45]\nlabels = [\n    DBSCAN(eps=eps, min_samples=5, metric=\"euclidean\", algorithm=\"brute\").fit_predict(X)\n    for eps in eps_values\n]\n\n# 후보마다 support와 noise를 같은 형식으로 측정합니다.\nfor eps, current in zip(eps_values, labels):\n    support = sorted(np.bincount(current[current >= 0]).tolist())\n    print(f\"eps={eps:.2f}\", \"clusters\", len(set(current) - {-1}),\n          \"noise\", int((current == -1).sum()), \"support\", support)\n\nadjacent = [adjusted_rand_score(labels[i], labels[i + 1]) for i in range(2)]\nprint(\"adjacent_ari\", [round(value, 3) for value in adjacent])\n\n# 안정 구간이 보여도 도메인 심의 전에는 자동 선택하지 않습니다.\nprint(\"chosen_eps\", None)\nprint(\"reason\", \"needs stability and domain review\")",
         "slots": [
           {
             "answer": "    support = sorted(np.bincount(current[current >= 0]).tolist())",
@@ -12919,7 +12952,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "안정 구간이 보여도 선택은 도메인 심의 몫이라 비워 두는 것이 결론입니다"
           }
-        ]
+        ],
+        "static_output": "eps=0.12 clusters 2 noise 12 support [21, 30]\neps=0.25 clusters 2 noise 3 support [30, 30]\neps=0.45 clusters 2 noise 3 support [30, 30]\nadjacent_ari [0.772, 1.0]\nchosen_eps None\nreason needs stability and domain review\n"
       },
       "bound_section": "k-epsilon-stability",
       "concept_tags": [
@@ -13137,7 +13171,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "reference_date = date.today()",
           "    current[\"money\"] += price"
         ],
-        "full_solution": "# 결함 조건은 겹칠 수 있으므로 각각 독립 계수합니다.\nprint(\"raw_rows\", len(rows))\nprint(\"cancel_prefix\", sum(row[0].upper().startswith(\"C\") for row in rows))\nprint(\"quantity_le_0\", sum(row[2] <= 0 for row in rows))\nprint(\"price_le_0\", sum(row[3] <= 0 for row in rows))\nprint(\"customer_id_missing\", sum(row[4] is None for row in rows))\n\n# 식별 가능한 양수 구매만 RFM 입력으로 보냅니다.\nvalid = [\n    row for row in rows\n    if not row[0].upper().startswith(\"C\")\n    and row[2] > 0\n    and row[3] > 0\n    and row[4] is not None\n]\nprint(\"valid_rows\", len(valid))\n\n# 실행일 대신 마지막 유효 거래 다음 날을 고정합니다.\nreference_date = date(2011, 12, 10)\naggregate = defaultdict(lambda: {\"last\": date.min, \"invoices\": set(), \"money\": 0.0})\nfor invoice, day, quantity, price, customer_id in valid:\n    current = aggregate[customer_id]\n    current[\"last\"] = max(current[\"last\"], date.fromisoformat(day))\n    current[\"invoices\"].add(invoice)\n    current[\"money\"] += quantity * price\nprint(\"currency\", \"GBP\")\nprint(\"reference_date\", reference_date.isoformat())",
+        "full_solution": "# 앞 셀에서 읽어 둔 UCI 거래 projection 14행입니다.\nimport csv\nfrom collections import defaultdict\nfrom datetime import date\nfrom pathlib import Path\n\nwith Path(\"data/online_retail_projection_14.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    records = list(csv.DictReader(handle))\nrows = [\n    (\n        row[\"invoice\"],\n        row[\"date\"],\n        int(row[\"quantity\"]),\n        float(row[\"unit_price_gbp\"]),\n        int(row[\"customer_id\"]) if row[\"customer_id\"] else None,\n    )\n    for row in records\n]\n\n# 결함 조건은 겹칠 수 있으므로 각각 독립 계수합니다.\nprint(\"raw_rows\", len(rows))\nprint(\"cancel_prefix\", sum(row[0].upper().startswith(\"C\") for row in rows))\nprint(\"quantity_le_0\", sum(row[2] <= 0 for row in rows))\nprint(\"price_le_0\", sum(row[3] <= 0 for row in rows))\nprint(\"customer_id_missing\", sum(row[4] is None for row in rows))\n\n# 식별 가능한 양수 구매만 RFM 입력으로 보냅니다.\nvalid = [\n    row for row in rows\n    if not row[0].upper().startswith(\"C\")\n    and row[2] > 0\n    and row[3] > 0\n    and row[4] is not None\n]\nprint(\"valid_rows\", len(valid))\n\n# 실행일 대신 마지막 유효 거래 다음 날을 고정합니다.\nreference_date = date(2011, 12, 10)\naggregate = defaultdict(lambda: {\"last\": date.min, \"invoices\": set(), \"money\": 0.0})\nfor invoice, day, quantity, price, customer_id in valid:\n    current = aggregate[customer_id]\n    current[\"last\"] = max(current[\"last\"], date.fromisoformat(day))\n    current[\"invoices\"].add(invoice)\n    current[\"money\"] += quantity * price\nprint(\"currency\", \"GBP\")\nprint(\"reference_date\", reference_date.isoformat())",
         "slots": [
           {
             "answer": "print(\"quantity_le_0\", sum(row[2] <= 0 for row in rows))",
@@ -13154,7 +13188,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "금액은 단가만이 아니라 수량을 곱해야 그 거래가 실제로 낸 값이 됩니다"
           }
-        ]
+        ],
+        "static_output": "raw_rows 14\ncancel_prefix 1\nquantity_le_0 2\nprice_le_0 1\ncustomer_id_missing 2\nvalid_rows 11\ncurrency GBP\nreference_date 2011-12-10\n"
       },
       "bound_section": "segment-profile-review",
       "concept_tags": [
@@ -13190,7 +13225,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    profile_by_raw[raw_label] = f\"VIP_{raw_label}\"",
           "print(\"production_approval\", True)"
         ],
-        "full_solution": "rfm = profiles[:, 1:]\n# 긴 꼬리를 완화한 뒤 세 축을 같은 거리 척도로 맞춥니다.\ntransformed = np.c_[rfm[:, 0], np.log1p(rfm[:, 1]), np.log1p(rfm[:, 2])]\nZ = StandardScaler().fit_transform(transformed)\nmodel = KMeans(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(Z)\n\n# 비서열 raw label을 원단위 centroid 기반 중립 ID로 바꿉니다.\nprofile_by_raw = {}\nfor raw_label in range(3):\n    center = rfm[model.labels_ == raw_label].mean(axis=0)\n    signature = \",\".join(f\"{value:.2f}\" for value in center)\n    profile_by_raw[raw_label] = \"profile_\" + hashlib.sha256(signature.encode()).hexdigest()[:8]\nprofile_ids = np.array([profile_by_raw[label] for label in model.labels_])\n\n# 사람 검토 흐름을 시험할 뿐 실제 승인·효과 증거가 아닙니다.\nknown_profiles = sorted(map(str, set(profile_ids)))\nprint(\"policy_complete\", set(known_profiles) == set(policy))\nprint(\"human_review_fixture\", True)\nprint(\"production_approval\", False)\nprint(\"holdout_required\", True)\nprint(\"automatic_value_name\", False)",
+        "full_solution": "# 앞 셀에서 읽어 둔 RFM 표본 15행과 검토용 정책 초안입니다.\nimport csv\nimport hashlib\nfrom pathlib import Path\n\nimport numpy as np\nfrom sklearn.cluster import KMeans\nfrom sklearn.preprocessing import StandardScaler\n\nREQUIRED_COLUMNS = [\"customer_id\", \"recency_days\", \"frequency\", \"monetary_gbp\"]\nwith Path(\"data/online_retail_rfm_sample_15.csv\").open(encoding=\"utf-8\", newline=\"\") as handle:\n    rows = list(csv.DictReader(handle))\nprofiles = np.array(\n    [\n        [\n            int(row[\"customer_id\"]),\n            int(row[\"recency_days\"]),\n            int(row[\"frequency\"]),\n            float(row[\"monetary_gbp\"]),\n        ]\n        for row in rows\n    ],\n    dtype=float,\n)\npolicy = {\n    \"profile_f037864d\": \"message_A_holdout\",\n    \"profile_9cf78ad3\": \"message_B_holdout\",\n    \"profile_fb6189f8\": \"message_C_holdout\",\n}\n\nrfm = profiles[:, 1:]\n# 긴 꼬리를 완화한 뒤 세 축을 같은 거리 척도로 맞춥니다.\ntransformed = np.c_[rfm[:, 0], np.log1p(rfm[:, 1]), np.log1p(rfm[:, 2])]\nZ = StandardScaler().fit_transform(transformed)\nmodel = KMeans(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(Z)\n\n# 비서열 raw label을 원단위 centroid 기반 중립 ID로 바꿉니다.\nprofile_by_raw = {}\nfor raw_label in range(3):\n    center = rfm[model.labels_ == raw_label].mean(axis=0)\n    signature = \",\".join(f\"{value:.2f}\" for value in center)\n    profile_by_raw[raw_label] = \"profile_\" + hashlib.sha256(signature.encode()).hexdigest()[:8]\nprofile_ids = np.array([profile_by_raw[label] for label in model.labels_])\n\n# 사람 검토 흐름을 시험할 뿐 실제 승인·효과 증거가 아닙니다.\nknown_profiles = sorted(map(str, set(profile_ids)))\nprint(\"policy_complete\", set(known_profiles) == set(policy))\nprint(\"human_review_fixture\", True)\nprint(\"production_approval\", False)\nprint(\"holdout_required\", True)\nprint(\"automatic_value_name\", False)",
         "slots": [
           {
             "answer": "transformed = np.c_[rfm[:, 0], np.log1p(rfm[:, 1]), np.log1p(rfm[:, 2])]",
@@ -13207,7 +13242,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "사람 검토 흐름을 시험한 것뿐이라 승인은 코드가 열 수 있는 값이 아닙니다"
           }
-        ]
+        ],
+        "static_output": "policy_complete True\nhuman_review_fixture True\nproduction_approval False\nholdout_required True\nautomatic_value_name False\n"
       },
       "bound_section": "segment-profile-review",
       "concept_tags": [
@@ -13436,7 +13472,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "as_index=False라야 송장 키가 열에 남아 다음 단계 조인이 안전합니다"
           }
-        ]
+        ],
+        "static_output": "InvoiceNo  line_count  revenue_gbp\n     1001           2         22.0\n     1002           1         21.0\ngrain: one row per InvoiceNo\n"
       },
       "bound_section": "entity-grain-schema",
       "concept_tags": [
@@ -13482,7 +13519,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "행 수 보존과 합계 보존은 서로 다른 사고를 잡으므로 둘 다 찍어야 합니다"
           }
-        ]
+        ],
+        "static_output": "customer key duplicates: 0\nrows before/after: 3 3\nrevenue preserved: True\n"
       },
       "bound_section": "entity-grain-schema",
       "concept_tags": [
@@ -13866,7 +13904,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s1",
             "note": "표식을 pd.NA로 먼저 통일한 뒤 세야 결측률이 실제보다 낮게 나오지 않습니다"
           }
-        ]
+        ],
+        "static_output": "passenger_count    2\nfare_amount        0\n"
       },
       "bound_section": "dtype-missing-duplicates",
       "concept_tags": [
@@ -13906,7 +13945,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s1",
             "note": "변환 후 결측에는 원래 결측이 그대로 들어 있어 빼야 파싱 실패만 남습니다"
           }
-        ]
+        ],
+        "static_output": "                 original_missing  parse_failed  valid\ncolumn                                                \npassenger_count                 2             0      2\nfare_amount                     0             1      3\n"
       },
       "bound_section": "dtype-missing-duplicates",
       "concept_tags": [
@@ -14125,7 +14165,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s1",
             "note": "열 지정 없이 세야 키만 겹친 E2가 정확 중복으로 함께 섞여 들지 않습니다"
           }
-        ]
+        ],
+        "static_output": "exact duplicate rows: 1\nrows after exact dedup: 4\n"
       },
       "bound_section": "duplicates-schema-drift",
       "concept_tags": [
@@ -14165,7 +14206,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s1",
             "note": "충돌은 키가 겹쳤는가가 아니라 그 키 안에서 값이 갈렸는가를 묻는 것입니다"
           }
-        ]
+        ],
+        "static_output": "conflicting keys: ['E2']\n"
       },
       "bound_section": "duplicates-schema-drift",
       "concept_tags": [
@@ -14389,7 +14431,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "평균과 표준편차만 찍으면 꼬리가 얼마나 먼지가 어디에도 드러나지 않습니다"
           }
-        ]
+        ],
+        "static_output": "min=0 median=4.5 p90=33.3 max=144\nmean=20.1 max/median=32.0\n"
       },
       "bound_section": "distribution-outliers-categories",
       "concept_tags": [
@@ -14435,7 +14478,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "희귀 판정은 건수로 합니다. 분모가 10이면 10%도 실제로는 1건뿐입니다"
           }
-        ]
+        ],
+        "static_output": "weather\nclear    6\nmist     2\nrain     1\nstorm    1\nrare(<2): ['rain', 'storm']\n"
       },
       "bound_section": "distribution-outliers-categories",
       "concept_tags": [
@@ -14835,7 +14879,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "만장일치는 고유값이 하나일 때입니다. 3이면 오히려 셋 다 갈린 행입니다"
           }
-        ]
+        ],
+        "static_output": "message_id majority  unanimous\n        M1     spam       True\n        M2      ham      False\n        M3      ham       True\n        M4     spam      False\n        M5      ham       True\n        M6     spam      False\nneeds adjudication: 3\n"
       },
       "bound_section": "label-agreement-audit",
       "concept_tags": [
@@ -14882,7 +14927,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "도착 클래스만 세면 방향을 잃어 ham->spam과 그 반대가 구별되지 않습니다"
           }
-        ]
+        ],
+        "static_output": "changed ids: ['M2', 'M4']\nchange rate: 0.50\ntransitions: {'ham->spam': 1, 'spam->ham': 1}\n"
       },
       "bound_section": "label-agreement-audit",
       "concept_tags": [
@@ -15099,7 +15145,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s1",
             "note": "보호 속성을 삭제 구역에 넣으면 집단별 오류를 잴 방법 자체가 사라집니다"
           }
-        ]
+        ],
+        "static_output": "        column               class             zone\n         email   direct_identifier       restricted\n      zip_code    quasi_identifier       restricted\n          race protected_attribute       audit_only\n           sex protected_attribute       audit_only\n     education   candidate_feature candidate_review\nhours_per_week   candidate_feature candidate_review\n  income_label              target           target\n"
       },
       "bound_section": "sensitive-attributes-pii",
       "concept_tags": [
@@ -15139,7 +15186,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s1",
             "note": "허용 목록으로 뽑아야 기본값이 금지입니다. 뒤집으면 타깃까지 딸려 옵니다"
           }
-        ]
+        ],
+        "static_output": "candidate_review: ['education', 'hours_per_week']\n"
       },
       "bound_section": "sensitive-attributes-pii",
       "concept_tags": [
@@ -15356,7 +15404,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s1",
             "note": "TPR의 분모는 실제 양성입니다. 예측 양성으로 두면 정밀도가 되어 버립니다"
           }
-        ]
+        ],
+        "static_output": "  group  n  n_positive  selection_rate  tpr\nGroup-A  4           2            0.50  0.5\nGroup-B  4           2            0.25  0.5\n"
       },
       "bound_section": "bias-and-group-metrics",
       "concept_tags": [
@@ -15396,7 +15445,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s1",
             "note": "분모가 같은 행에 없으면 읽는 사람은 0.50과 0.25만 보고 확정해 버립니다"
           }
-        ]
+        ],
+        "static_output": "  group  n  n_positive  selection_rate  tpr\nGroup-A  4           2            0.50  0.5\nGroup-B  4           2            0.25  0.5\n주의: 각 셀의 분모가 4입니다 — 차이를 확정 짓기에는 너무 작습니다.\n"
       },
       "bound_section": "bias-and-group-metrics",
       "concept_tags": [
@@ -15743,7 +15793,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "경로나 다운로드 여부만 적으면 그때 그 파일인지 나중에 확인할 수 없습니다"
           }
-        ]
+        ],
+        "static_output": "bytes: 53\nsha256: a8fe385bceff8e57f9206f74d28aeb1d19337bd63404292c45c6db43c2ffeab5\n"
       },
       "bound_section": "snapshot-lineage-versioning",
       "concept_tags": [
@@ -15783,7 +15834,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s1",
             "note": "부모가 먼저 오는 위상 순서로 돌아야 손자 세대까지 영향이 빠짐없이 전파됩니다"
           }
-        ]
+        ],
+        "static_output": "topological order: raw_v1 -> clean_v1 -> labels_v2 -> features_v1 -> dataset_v3\naffected by raw_v1: ['clean_v1', 'dataset_v3', 'features_v1', 'labels_v2']\n"
       },
       "bound_section": "snapshot-lineage-versioning",
       "concept_tags": [
@@ -16043,7 +16095,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "이름을 넘기지 않으면 규칙이 balance가 아니라 feature_2로 찍힙니다"
           }
-        ]
+        ],
+        "static_output": "|--- balance <= 400\n|   |--- class: 0\n|--- balance >  400\n|   |--- prior <= 0\n|   |   |--- class: 0\n|   |--- prior >  0\n|   |   |--- class: 1\n"
       },
       "bound_section": "rules-and-decision-path",
       "concept_tags": [
@@ -16089,7 +16142,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "apply는 도착한 잎 하나만 돌려줍니다. 경로와 도착지는 서로 다른 값입니다"
           }
-        ]
+        ],
+        "static_output": "visited [0, 2, 4]\nleaf 4\n"
       },
       "bound_section": "rules-and-decision-path",
       "concept_tags": [
@@ -16302,7 +16356,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "자식은 크기 비율로 가중해야 합니다. 절반씩 주면 작은 자식이 과대평가됩니다"
           }
-        ]
+        ],
+        "static_output": "cutoff= 125.0 weighted_gini=0.455\ncutoff= 175.0 weighted_gini=0.400\ncutoff= 250.0 weighted_gini=0.333\ncutoff= 400.0 weighted_gini=0.250\ncutoff= 600.0 weighted_gini=0.143\ncutoff= 800.0 weighted_gini=0.278\ncutoff=1000.0 weighted_gini=0.143\ncutoff=1150.0 weighted_gini=0.250\ncutoff=1350.0 weighted_gini=0.333\ncutoff=1600.0 weighted_gini=0.400\ncutoff=1750.0 weighted_gini=0.455\n"
       },
       "bound_section": "gini-entropy-splits",
       "concept_tags": [
@@ -16348,7 +16403,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "같은 열을 옆으로 붙여야 동률 후보가 둘 생깁니다. vstack은 행 수를 어긋냅니다"
           }
-        ]
+        ],
+        "static_output": "gini     root=600.0 leaves=3\nentropy  root=600.0 leaves=3\nseed=0 feature=1 threshold=600.0\nseed=1 feature=1 threshold=600.0\nseed=2 feature=0 threshold=600.0\n"
       },
       "bound_section": "gini-entropy-splits",
       "concept_tags": [
@@ -16561,7 +16617,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "test 점수로 고르면 그 점수가 더는 미래 성능의 추정치가 아니게 됩니다"
           }
-        ]
+        ],
+        "static_output": "chosen depth=3 by cv=0.809\n"
       },
       "bound_section": "growth-depth-pruning",
       "concept_tags": [
@@ -16595,7 +16652,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    model = DecisionTreeClassifier(random_state=42, ccp_alpha=alpha, max_depth=3).fit(X_train, y_train)\n",
           "final = DecisionTreeClassifier(random_state=42, ccp_alpha=best_alpha).fit(X_test, y_test)\n"
         ],
-        "full_solution": "# 앞 셀과 같은 데이터·같은 분할입니다. 바꾸는 레버만 다릅니다.\nalphas = [0.00, 0.01, 0.03]\ncv_means = []\nfor alpha in alphas:\n    model = DecisionTreeClassifier(random_state=42, ccp_alpha=alpha).fit(X_train, y_train)\n    cv = cross_val_score(DecisionTreeClassifier(random_state=42, ccp_alpha=alpha),\n                         X_train, y_train, cv=5).mean()\n    cv_means.append(cv)\n    print(f\"alpha={alpha:.2f} leaves={model.get_n_leaves():>2} cv={cv:.3f}\")\n\nbest_alpha = alphas[int(np.argmax(cv_means))]\nfinal = DecisionTreeClassifier(random_state=42, ccp_alpha=best_alpha).fit(X_train, y_train)\nprint(f\"chosen alpha={best_alpha:.2f} leaves={final.get_n_leaves()} test={final.score(X_test, y_test):.3f}\")\n",
+        "full_solution": "import numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.model_selection import cross_val_score, train_test_split\nfrom sklearn.tree import DecisionTreeClassifier\n\n# 앞 셀에서 준비한 240행 fixture와 그 분할입니다.\nX, y = make_classification(n_samples=240, n_features=6, n_informative=3, n_redundant=0,\n                           flip_y=0.08, class_sep=0.8, random_state=42)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.3, stratify=y, random_state=42)\n\n# 앞 셀과 같은 데이터·같은 분할입니다. 바꾸는 레버만 다릅니다.\nalphas = [0.00, 0.01, 0.03]\ncv_means = []\nfor alpha in alphas:\n    model = DecisionTreeClassifier(random_state=42, ccp_alpha=alpha).fit(X_train, y_train)\n    cv = cross_val_score(DecisionTreeClassifier(random_state=42, ccp_alpha=alpha),\n                         X_train, y_train, cv=5).mean()\n    cv_means.append(cv)\n    print(f\"alpha={alpha:.2f} leaves={model.get_n_leaves():>2} cv={cv:.3f}\")\n\nbest_alpha = alphas[int(np.argmax(cv_means))]\nfinal = DecisionTreeClassifier(random_state=42, ccp_alpha=best_alpha).fit(X_train, y_train)\nprint(f\"chosen alpha={best_alpha:.2f} leaves={final.get_n_leaves()} test={final.score(X_test, y_test):.3f}\")\n",
         "slots": [
           {
             "answer": "    model = DecisionTreeClassifier(random_state=42, ccp_alpha=alpha).fit(X_train, y_train)\n",
@@ -16607,7 +16664,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "최종 모델도 선택 근거가 만들어진 train에서 다시 학습해야 평가가 남습니다"
           }
-        ]
+        ],
+        "static_output": "alpha=0.00 leaves=24 cv=0.756\nalpha=0.01 leaves=14 cv=0.792\nalpha=0.03 leaves= 5 cv=0.815\nchosen alpha=0.03 leaves=5 test=0.875\n"
       },
       "bound_section": "growth-depth-pruning",
       "concept_tags": [
@@ -16832,7 +16890,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "대치값과 범주 사전은 학습 데이터에서만 정해져야 서빙 값이 새지 않습니다"
           }
-        ]
+        ],
+        "static_output": "[0.0, 0.0, 0.0]\n"
       },
       "bound_section": "missing-categorical-instability",
       "concept_tags": [
@@ -16878,7 +16937,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "재야 할 값은 각자의 train 점수가 아니라 두 모델이 같은 답을 낸 비율입니다"
           }
-        ]
+        ],
+        "static_output": "original         root_threshold=3.5\none_row_changed  root_threshold=2.5\nprediction agreement=0.875\n"
       },
       "bound_section": "missing-categorical-instability",
       "concept_tags": [
@@ -17092,7 +17152,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "train에서 돌리면 외운 분할이 값을 지켜 MDI와 같은 착시가 반복됩니다"
           }
-        ]
+        ],
+        "static_output": "signal     mdi=0.501 perm=0.236\nnoise_id   mdi=0.499 perm=0.041\n"
       },
       "bound_section": "interpretability-importance-bias",
       "concept_tags": [
@@ -17126,7 +17187,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "model = DecisionTreeClassifier(random_state=42).fit(X_train, y_train)\n",
           "    path = model.apply(row).tolist()\n"
         ],
-        "full_solution": "# 앞 셀과 같은 fixture입니다. 다만 심의용으로 깊이를 묶은 트리를 따로 학습합니다.\nmodel = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X_train, y_train)\n\n# global — 트리 전체가 어느 열에 얼마나 기댔는지의 요약 한 줄입니다.\nprint(\"global\", {c: round(float(v), 3) for c, v in zip(X.columns, model.feature_importances_)})\n\n# local — 특정 두 건이 실제로 지나간 노드입니다. 위 한 줄로는 복원되지 않습니다.\nfor idx in X_test.index[:2]:\n    row = X.loc[[idx]]\n    path = model.decision_path(row).indices.tolist()\n    print(f\"id={int(idx)} pred={int(model.predict(row)[0])} path={path}\")\n",
+        "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.tree import DecisionTreeClassifier\n\n# 앞 셀에서 준비한 500행 fixture와 그 분할입니다.\nrng = np.random.default_rng(42)\nn = 500\nsignal = rng.integers(0, 2, n)\nnoise_id = np.arange(n)\ny = signal.copy()\ny[rng.choice(n, 80, replace=False)] ^= 1\nX = pd.DataFrame({\"signal\": signal, \"noise_id\": noise_id})\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=42)\n\n# 앞 셀과 같은 fixture입니다. 다만 심의용으로 깊이를 묶은 트리를 따로 학습합니다.\nmodel = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X_train, y_train)\n\n# global — 트리 전체가 어느 열에 얼마나 기댔는지의 요약 한 줄입니다.\nprint(\"global\", {c: round(float(v), 3) for c, v in zip(X.columns, model.feature_importances_)})\n\n# local — 특정 두 건이 실제로 지나간 노드입니다. 위 한 줄로는 복원되지 않습니다.\nfor idx in X_test.index[:2]:\n    row = X.loc[[idx]]\n    path = model.decision_path(row).indices.tolist()\n    print(f\"id={int(idx)} pred={int(model.predict(row)[0])} path={path}\")\n",
         "slots": [
           {
             "answer": "model = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X_train, y_train)\n",
@@ -17138,7 +17199,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "이의 제기에 답할 것은 도착한 잎 하나가 아니라 그 행이 지나간 노드 목록입니다"
           }
-        ]
+        ],
+        "static_output": "global {'signal': 0.971, 'noise_id': 0.029}\nid=246 pred=1 path=[0, 4, 5]\nid=443 pred=0 path=[0, 1, 3]\n"
       },
       "bound_section": "interpretability-importance-bias",
       "concept_tags": [
@@ -17340,7 +17402,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "bank = bank.sample(frac=1.0, random_state=42)\ntrain, validation, test = bank.iloc[:402], bank.iloc[402:504], bank.iloc[504:]\n",
           "assert set(FEATURES).issubset(bank.columns)\n"
         ],
-        "full_solution": "import pandas as pd\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.metrics import average_precision_score\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import OneHotEncoder\nfrom sklearn.tree import DecisionTreeClassifier\n\n# 날짜순으로 정렬된 실제 600행입니다.\nbank = pd.read_csv(\"bank_extract_600.csv\")\n\n# 캠페인 구성은 시간에 따라 바뀝니다.\ntrain, validation, test = bank.iloc[:402], bank.iloc[402:504], bank.iloc[504:]\n\nFEATURES = [\"age\", \"balance\", \"previous\", \"job\", \"housing\", \"contact\", \"month\", \"poutcome\"]\n# 주석으로 적힌 약속은 근거가 되지 못합니다.\nassert \"duration\" not in FEATURES and set(FEATURES).issubset(bank.columns)\n\npreprocess = ColumnTransformer([\n    (\"numeric\", \"passthrough\", FEATURES[:3]),\n    (\"categorical\", OneHotEncoder(handle_unknown=\"ignore\"), FEATURES[3:]),\n])\nBUDGET = {\"max_depth\": 3, \"max_leaves\": 6, \"min_leaf_rows\": 20}\npolicy = Pipeline([\n    (\"preprocess\", preprocess),\n    (\"tree\", DecisionTreeClassifier(max_depth=BUDGET[\"max_depth\"],\n                                    max_leaf_nodes=BUDGET[\"max_leaves\"],\n                                    min_samples_leaf=BUDGET[\"min_leaf_rows\"],\n                                    class_weight=\"balanced\", random_state=42)),\n]).fit(train[FEATURES], train[\"label\"])\n\nprobability = policy.predict_proba(validation[FEATURES])[:, 1]\nprint(f\"prevalence={validation['label'].mean():.3f} \"\n      f\"AP={average_precision_score(validation['label'], probability):.3f}\")\n",
+        "full_solution": "import pandas as pd\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.metrics import average_precision_score\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import OneHotEncoder\nfrom sklearn.tree import DecisionTreeClassifier\n\n# 날짜순으로 정렬된 실제 600행입니다.\nbank = pd.read_csv(\"data/bank_extract_600.csv\")\n\n# 캠페인 구성은 시간에 따라 바뀝니다.\ntrain, validation, test = bank.iloc[:402], bank.iloc[402:504], bank.iloc[504:]\n\nFEATURES = [\"age\", \"balance\", \"previous\", \"job\", \"housing\", \"contact\", \"month\", \"poutcome\"]\n# 주석으로 적힌 약속은 근거가 되지 못합니다.\nassert \"duration\" not in FEATURES and set(FEATURES).issubset(bank.columns)\n\npreprocess = ColumnTransformer([\n    (\"numeric\", \"passthrough\", FEATURES[:3]),\n    (\"categorical\", OneHotEncoder(handle_unknown=\"ignore\"), FEATURES[3:]),\n])\nBUDGET = {\"max_depth\": 3, \"max_leaves\": 6, \"min_leaf_rows\": 20}\npolicy = Pipeline([\n    (\"preprocess\", preprocess),\n    (\"tree\", DecisionTreeClassifier(max_depth=BUDGET[\"max_depth\"],\n                                    max_leaf_nodes=BUDGET[\"max_leaves\"],\n                                    min_samples_leaf=BUDGET[\"min_leaf_rows\"],\n                                    class_weight=\"balanced\", random_state=42)),\n]).fit(train[FEATURES], train[\"label\"])\n\nprobability = policy.predict_proba(validation[FEATURES])[:, 1]\nprint(f\"prevalence={validation['label'].mean():.3f} \"\n      f\"AP={average_precision_score(validation['label'], probability):.3f}\")\n",
         "slots": [
           {
             "answer": "train, validation, test = bank.iloc[:402], bank.iloc[402:504], bank.iloc[504:]\n",
@@ -17352,7 +17414,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "열이 있는지만 보면 통화 뒤에야 정해지는 duration이 그대로 통과합니다"
           }
-        ]
+        ],
+        "static_output": "prevalence=0.127 AP=0.109\n"
       },
       "bound_section": "policy-tree-review",
       "concept_tags": [
@@ -17387,7 +17450,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "test_leaf = tree.apply(test[FEATURES])\n",
           "shadow = pd.Series(test_leaf).value_counts(normalize=True).sort_index()\n"
         ],
-        "full_solution": "import pandas as pd\n\n# 파이프라인에서 전처리기와 트리를 따로 꺼냄\ntransform = policy.named_steps[\"preprocess\"]\ntree = policy.named_steps[\"tree\"]\n\n# 두 구간의 요청이 각각 어느 잎에 도착하는지\nvalidation_leaf = tree.apply(transform.transform(validation[FEATURES]))\ntest_leaf = tree.apply(transform.transform(test[FEATURES]))\n\n# 잎별 점유율 — 두 구간의 차이가 곧 이동 폭\nbaseline = pd.Series(validation_leaf).value_counts(normalize=True).sort_index()\nshadow = pd.Series(test_leaf).value_counts(normalize=True).reindex(baseline.index, fill_value=0.0)\nfor leaf in baseline.index:\n    print(f\"leaf {leaf} validation={baseline[leaf]:.3f} shadow={shadow[leaf]:.3f} \"\n          f\"shift={shadow[leaf] - baseline[leaf]:+.3f}\")\nprint(f\"max_leaf_shift={(shadow - baseline).abs().max():.3f}\")\n",
+        "full_solution": "import pandas as pd\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import OneHotEncoder\nfrom sklearn.tree import DecisionTreeClassifier\n\n# 앞 셀에서 준비한 날짜순 600행과 그때 심의를 통과시킨 정책 트리입니다.\nbank = pd.read_csv(\"data/bank_extract_600.csv\")\ntrain, validation, test = bank.iloc[:402], bank.iloc[402:504], bank.iloc[504:]\nFEATURES = [\"age\", \"balance\", \"previous\", \"job\", \"housing\", \"contact\", \"month\", \"poutcome\"]\npolicy = Pipeline([\n    (\"preprocess\", ColumnTransformer([\n        (\"numeric\", \"passthrough\", FEATURES[:3]),\n        (\"categorical\", OneHotEncoder(handle_unknown=\"ignore\"), FEATURES[3:]),\n    ])),\n    (\"tree\", DecisionTreeClassifier(max_depth=3, max_leaf_nodes=6, min_samples_leaf=20,\n                                    class_weight=\"balanced\", random_state=42)),\n]).fit(train[FEATURES], train[\"label\"])\n\n# 파이프라인에서 전처리기와 트리를 따로 꺼냄\ntransform = policy.named_steps[\"preprocess\"]\ntree = policy.named_steps[\"tree\"]\n\n# 두 구간의 요청이 각각 어느 잎에 도착하는지\nvalidation_leaf = tree.apply(transform.transform(validation[FEATURES]))\ntest_leaf = tree.apply(transform.transform(test[FEATURES]))\n\n# 잎별 점유율 — 두 구간의 차이가 곧 이동 폭\nbaseline = pd.Series(validation_leaf).value_counts(normalize=True).sort_index()\nshadow = pd.Series(test_leaf).value_counts(normalize=True).reindex(baseline.index, fill_value=0.0)\nfor leaf in baseline.index:\n    print(f\"leaf {leaf} validation={baseline[leaf]:.3f} shadow={shadow[leaf]:.3f} \"\n          f\"shift={shadow[leaf] - baseline[leaf]:+.3f}\")\nprint(f\"max_leaf_shift={(shadow - baseline).abs().max():.3f}\")\n",
         "slots": [
           {
             "answer": "test_leaf = tree.apply(transform.transform(test[FEATURES]))\n",
@@ -17399,7 +17462,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "잎 목록을 맞춰야 shadow에서 아무도 도착하지 않은 잎이 빠지지 않습니다"
           }
-        ]
+        ],
+        "static_output": "leaf 5 validation=0.520 shadow=0.583 shift=+0.064\nleaf 6 validation=0.235 shadow=0.073 shift=-0.162\nleaf 7 validation=0.088 shadow=0.062 shift=-0.026\nleaf 8 validation=0.157 shadow=0.250 shift=+0.093\nmax_leaf_shift=0.162\n"
       },
       "bound_section": "policy-tree-review",
       "concept_tags": [
@@ -17622,7 +17686,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "특잇값 자체가 아니라 비율이라야 얼마를 남겼는지 판단할 수 있습니다"
           }
-        ]
+        ],
+        "static_output": "[0.1203, 0.0956]\n(2, 64)\n"
       },
       "bound_section": "pca-axis",
       "concept_tags": [
@@ -17669,7 +17734,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "축을 맞춘 공간에서 좌표를 읽어야 합니다. 다시 fit하면 축이 바뀝니다"
           }
-        ]
+        ],
+        "static_output": "[[-1.914, -0.955], [-0.589, 0.925], [-1.302, -0.317], [3.021, -0.869], [-4.529, -1.093]]\n"
       },
       "bound_section": "pca-axis",
       "concept_tags": [
@@ -17889,7 +17955,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "오차는 원공간에서 잽니다. 20개 값 Z와 64개 값 X는 뺄 수조차 없습니다"
           }
-        ]
+        ],
+        "static_output": "variance 0.8943\nmse 0.00775\n"
       },
       "bound_section": "explained-variance-reconstruction",
       "concept_tags": [
@@ -17942,7 +18009,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "분산 자체는 합쳐도 비율이 아니라 k끼리의 비교가 성립하지 않습니다"
           }
-        ]
+        ],
+        "static_output": "5 var=0.545 mse=0.0334\n10 var=0.738 mse=0.0192\n20 var=0.894 mse=0.0078\n40 var=0.988 mse=0.0009\n"
       },
       "bound_section": "explained-variance-reconstruction",
       "concept_tags": [
@@ -18156,7 +18224,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "첫 인자에 원공간, 둘째에 투영을 넣어야 원공간 이웃의 생존을 잽니다"
           }
-        ]
+        ],
+        "static_output": "trust 0.994\n"
       },
       "bound_section": "tsne-neighbor-map",
       "concept_tags": [
@@ -18202,7 +18271,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "평가 기준인 이웃 수가 실행마다 달라지면 두 값을 나란히 놓지 못합니다"
           }
-        ]
+        ],
+        "static_output": "10 trust=0.994\n30 trust=0.994\n"
       },
       "bound_section": "tsne-neighbor-map",
       "concept_tags": [
@@ -18467,7 +18537,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "자기 자신은 잘라 냅니다. 부호가 빠지면 멀수록 강해지는 반대가 됩니다"
           }
-        ]
+        ],
+        "static_output": "[0, 1, 2]\n[0.368, 0.135]\n"
       },
       "bound_section": "umap-neighborhoods",
       "concept_tags": [
@@ -18513,7 +18584,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "반경은 가장 먼 이웃까지의 거리입니다. 첫 값은 자기 자신이라 늘 0입니다"
           }
-        ]
+        ],
+        "static_output": "2 [0, 1] radius=1.000\n3 [0, 1, 2] radius=2.000\n4 [0, 1, 2, 3] radius=3.000\n"
       },
       "bound_section": "umap-neighborhoods",
       "concept_tags": [
@@ -18724,7 +18796,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "원공간에서 투영 방향으로 재야 없던 이웃이 생겼는지를 묻게 됩니다"
           }
-        ]
+        ],
+        "static_output": "silhouette 0.929\ntrust 0.503\n"
       },
       "bound_section": "visual-cluster-traps",
       "concept_tags": [
@@ -18770,7 +18843,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "공통 이웃을 세야 하므로 교집합입니다. 합집합은 한쪽 이웃까지 셉니다"
           }
-        ]
+        ],
+        "static_output": "overlap 0.935\n"
       },
       "bound_section": "visual-cluster-traps",
       "concept_tags": [
@@ -19035,7 +19109,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "자기 자신을 남기면 거리 0인 후보가 끼어 품질이 실제보다 높아 보입니다"
           }
-        ]
+        ],
+        "static_output": "0 label 0 neighbors [0, 0, 0, 0, 0]\n1 label 1 neighbors [1, 1, 1, 1, 1]\n2 label 2 neighbors [2, 2, 2, 2, 2]\n"
       },
       "bound_section": "embedding-projection-search",
       "concept_tags": [
@@ -19081,7 +19156,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "batch마다 다시 fit하면 축이 변화를 흡수해 경보가 울리지 않습니다"
           }
-        ]
+        ],
+        "static_output": "ratio 1.120\n"
       },
       "bound_section": "embedding-projection-search",
       "concept_tags": [
@@ -19308,7 +19384,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "정확도의 분모는 평가 대상 전체입니다. tp+fp로 나누면 그것은 정밀도입니다"
           }
-        ]
+        ],
+        "static_output": "tn=62 fp=18 fn=8 tp=12\naccuracy=0.740\n"
       },
       "bound_section": "metrics-and-business-cost",
       "concept_tags": [
@@ -19353,7 +19430,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "앞 두 묶음이 양성 예측이라 1, 1, 0, 0입니다. 뒤집으면 두 지표가 서로 바뀝니다"
           }
-        ]
+        ],
+        "static_output": "precision=0.400\nrecall=0.600\n"
       },
       "bound_section": "metrics-and-business-cost",
       "concept_tags": [
@@ -19553,7 +19631,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "cost_fn = int(value_lost)",
           "cost = fp * cost_fn + fn * cost_fp"
         ],
-        "full_solution": "from sklearn.metrics import confusion_matrix\n\n# FN 단가는 잃는 값 전액이 아닙니다. '연락했다면 붙잡았을 확률'까지 곱한 값입니다.\nvalue_lost, save_rate = 120_000, 0.25\ncost_fn = int(value_lost * save_rate)\ncost_fp = 3_000\n\nprediction = (probability >= threshold).astype(int)\ntn, fp, fn, tp = confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()\ncost = fp * cost_fp + fn * cost_fn\nprint(f\"t={threshold:.2f} contacts={prediction.sum():3d} cost={cost:>9,}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\nrng = np.random.default_rng(11)\ny_true = rng.binomial(1, 0.20, size=500)\nprobability = np.clip(rng.normal(0.30 + 0.42 * y_true, 0.12), 0.01, 0.99)\nthreshold = 0.55  # 앞 셀에서 훑어본 후보 임곗값 하나\n\nfrom sklearn.metrics import confusion_matrix\n\n# FN 단가는 잃는 값 전액이 아닙니다. '연락했다면 붙잡았을 확률'까지 곱한 값입니다.\nvalue_lost, save_rate = 120_000, 0.25\ncost_fn = int(value_lost * save_rate)\ncost_fp = 3_000\n\nprediction = (probability >= threshold).astype(int)\ntn, fp, fn, tp = confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()\ncost = fp * cost_fp + fn * cost_fn\nprint(f\"t={threshold:.2f} contacts={prediction.sum():3d} cost={cost:>9,}\")",
         "slots": [
           {
             "answer": "cost_fn = int(value_lost * save_rate)",
@@ -19565,7 +19643,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "FP 건수에는 FP 단가가 붙어야 하며 바꿔 곱하면 최적 경계가 반대로 움직입니다"
           }
-        ]
+        ],
+        "static_output": "t=0.55 contacts= 99 cost=  183,000\n"
       },
       "bound_section": "error-cost-and-metric-contract",
       "concept_tags": [
@@ -19598,7 +19677,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "prediction = probability.astype(int)",
           "for name, ok in ((\"score\", 0.7 * recall + 0.3 * (1 - prediction.sum() / 100) >= 0.8),)"
         ],
-        "full_solution": "from sklearn.metrics import recall_score\n\nprediction = (probability >= threshold).astype(int)\nrecall = recall_score(y_true, prediction)\n\n# primary는 비용 하나, guardrail은 재현율과 연락량입니다.\n# 셋을 한 점수로 더하지 않아야 '무엇이 막았는지'가 기록에 남습니다.\nblocked = [\n    name\n    for name, ok in ((\"recall\", recall >= 0.75), (\"capacity\", prediction.sum() <= 100))\n    if not ok\n]\nprint(f\"t={threshold:.2f} contacts={prediction.sum():3d} recall={recall:.3f} blocked={blocked}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\nrng = np.random.default_rng(11)\ny_true = rng.binomial(1, 0.20, size=500)\nprobability = np.clip(rng.normal(0.30 + 0.42 * y_true, 0.12), 0.01, 0.99)\nthreshold = 0.55  # 앞 셀에서 훑어본 후보 임곗값 하나\n\nfrom sklearn.metrics import recall_score\n\nprediction = (probability >= threshold).astype(int)\nrecall = recall_score(y_true, prediction)\n\n# primary는 비용 하나, guardrail은 재현율과 연락량입니다.\n# 셋을 한 점수로 더하지 않아야 '무엇이 막았는지'가 기록에 남습니다.\nblocked = [\n    name\n    for name, ok in ((\"recall\", recall >= 0.75), (\"capacity\", prediction.sum() <= 100))\n    if not ok\n]\nprint(f\"t={threshold:.2f} contacts={prediction.sum():3d} recall={recall:.3f} blocked={blocked}\")",
         "slots": [
           {
             "answer": "prediction = (probability >= threshold).astype(int)",
@@ -19610,7 +19689,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "두 조건을 한 점수로 더하면 무엇이 막았는지가 상쇄되어 기록에 남지 않습니다"
           }
-        ]
+        ],
+        "static_output": "t=0.55 contacts= 99 recall=0.946 blocked=[]\n"
       },
       "bound_section": "error-cost-and-metric-contract",
       "concept_tags": [
@@ -19822,7 +19902,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "prediction = (score > 0.55).astype(int)",
           "tied = int((score >= 0.55).sum())"
         ],
-        "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\n# 소수 둘째 자리에서 끊어 같은 점수를 가진 행을 여럿 만듭니다.\nscore = np.round(probability, 2)\n\n# 계약에 동률 포함(>=)으로 못박아 두었습니다.\nprediction = (score >= 0.55).astype(int)\ntn, fp, fn, tp = confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()\nprint(f\"sum={tn + fp + fn + tp} contacts={int(prediction.sum())}\")\n\n# 경계에 정확히 걸린 행이 몇 건인지 세어 둡니다.\ntied = int((score == 0.55).sum())\nprint(f\"tie at 0.55: {tied} rows\")\nprint(f\">= rule: {int((score >= 0.55).sum())} | > rule: {int((score > 0.55).sum())}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\nrng = np.random.default_rng(11)\ny_true = rng.binomial(1, 0.20, size=500)\nprobability = np.clip(rng.normal(0.30 + 0.42 * y_true, 0.12), 0.01, 0.99)\n\nimport numpy as np\nfrom sklearn.metrics import confusion_matrix\n\n# 소수 둘째 자리에서 끊어 같은 점수를 가진 행을 여럿 만듭니다.\nscore = np.round(probability, 2)\n\n# 계약에 동률 포함(>=)으로 못박아 두었습니다.\nprediction = (score >= 0.55).astype(int)\ntn, fp, fn, tp = confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()\nprint(f\"sum={tn + fp + fn + tp} contacts={int(prediction.sum())}\")\n\n# 경계에 정확히 걸린 행이 몇 건인지 세어 둡니다.\ntied = int((score == 0.55).sum())\nprint(f\"tie at 0.55: {tied} rows\")\nprint(f\">= rule: {int((score >= 0.55).sum())} | > rule: {int((score > 0.55).sum())}\")",
         "slots": [
           {
             "answer": "prediction = (score >= 0.55).astype(int)",
@@ -19834,7 +19914,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "경계에 걸린 행만 세는 자리라 부등호로 세면 위쪽 전체가 함께 잡힙니다"
           }
-        ]
+        ],
+        "static_output": "sum=500 contacts=103\ntie at 0.55: 7 rows\n>= rule: 103 | > rule: 96\n"
       },
       "bound_section": "threshold-cost-curves",
       "concept_tags": [
@@ -19867,7 +19948,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "feasible = costs <= costs.min()",
           "feasible_best = int(np.argmin(costs))"
         ],
-        "full_solution": "import numpy as np\n\ncapacity = 100\nthresholds = np.array([row[0] for row in rows])\ncontacts = np.array([row[1] for row in rows])\ncosts = np.array([row[2] for row in rows])\n\n# 실행 가능한 후보를 먼저 남기고, 그 안에서만 비용을 비교합니다.\nfeasible = contacts <= capacity\nglobal_best = int(np.argmin(costs))\nfeasible_best = int(np.flatnonzero(feasible)[np.argmin(costs[feasible])])\nprint(f\"global min : t={thresholds[global_best]:.2f} contacts={contacts[global_best]}\")\nprint(f\"feasible   : t={thresholds[feasible_best]:.2f} contacts={contacts[feasible_best]}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\nfrom sklearn.metrics import confusion_matrix\nrng = np.random.default_rng(11)\ny_true = rng.binomial(1, 0.20, size=500)\nprobability = np.clip(rng.normal(0.30 + 0.42 * y_true, 0.12), 0.01, 0.99)\ncost_fn, cost_fp, capacity = 30_000, 3_000, 100\ngrid = np.round(np.arange(0.35, 0.81, 0.05), 2)\nrows = []\nfor threshold in grid:\n    prediction = (probability >= threshold).astype(int)\n    tn, fp, fn, tp = confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()\n    rows.append((float(threshold), int(prediction.sum()), int(fp * cost_fp + fn * cost_fn)))\n\nimport numpy as np\n\ncapacity = 100\nthresholds = np.array([row[0] for row in rows])\ncontacts = np.array([row[1] for row in rows])\ncosts = np.array([row[2] for row in rows])\n\n# 실행 가능한 후보를 먼저 남기고, 그 안에서만 비용을 비교합니다.\nfeasible = contacts <= capacity\nglobal_best = int(np.argmin(costs))\nfeasible_best = int(np.flatnonzero(feasible)[np.argmin(costs[feasible])])\nprint(f\"global min : t={thresholds[global_best]:.2f} contacts={contacts[global_best]}\")\nprint(f\"feasible   : t={thresholds[feasible_best]:.2f} contacts={contacts[feasible_best]}\")",
         "slots": [
           {
             "answer": "feasible = contacts <= capacity",
@@ -19879,7 +19960,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "걸러 낸 부분집합 안에서 골라야 합니다. 전체 argmin은 전역 최소일 뿐입니다"
           }
-        ]
+        ],
+        "static_output": "global min : t=0.50 contacts=112\nfeasible   : t=0.55 contacts=99\n"
       },
       "bound_section": "threshold-cost-curves",
       "concept_tags": [
@@ -20256,7 +20338,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "print(f\"average_precision={average_precision_score(y_test, probability):.3f}\")",
           "print(f\"at fpr={fpr[index]:.3f}: false_positives={round(fpr[index] * len(y_test))}\")"
         ],
-        "full_solution": "import numpy as np\nfrom sklearn.metrics import average_precision_score, roc_auc_score, roc_curve\n\nfpr, tpr, _ = roc_curve(y_test, probability)\nprevalence = y_test.mean()\nprint(f\"roc_auc={roc_auc_score(y_test, probability):.3f}\")\n\n# PR의 무정보 기준선은 유병률입니다. 함께 적지 않으면 AP는 읽을 수 없습니다.\nprint(f\"average_precision={average_precision_score(y_test, probability):.3f} (baseline={prevalence:.3f})\")\n\n# 비율만 보면 안 되는 이유 — FPR 1%도 음성 모집단이 크면 큰 절대 건수가 됩니다.\nindex = int(np.searchsorted(fpr, 0.01, side=\"right\") - 1)\nprint(f\"at fpr={fpr[index]:.3f}: false_positives={round(fpr[index] * (1 - y_test).sum())}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom sklearn.datasets import make_classification\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nX, y = make_classification(\n    n_samples=2000, n_features=8, n_informative=4,\n    n_redundant=1, weights=[0.95, 0.05], random_state=7,\n)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.4, stratify=y, random_state=2\n)\nmodel = make_pipeline(StandardScaler(), LogisticRegression(max_iter=500, random_state=0))\nmodel.fit(X_train, y_train)\nprobability = model.predict_proba(X_test)[:, 1]\n\nimport numpy as np\nfrom sklearn.metrics import average_precision_score, roc_auc_score, roc_curve\n\nfpr, tpr, _ = roc_curve(y_test, probability)\nprevalence = y_test.mean()\nprint(f\"roc_auc={roc_auc_score(y_test, probability):.3f}\")\n\n# PR의 무정보 기준선은 유병률입니다. 함께 적지 않으면 AP는 읽을 수 없습니다.\nprint(f\"average_precision={average_precision_score(y_test, probability):.3f} (baseline={prevalence:.3f})\")\n\n# 비율만 보면 안 되는 이유 — FPR 1%도 음성 모집단이 크면 큰 절대 건수가 됩니다.\nindex = int(np.searchsorted(fpr, 0.01, side=\"right\") - 1)\nprint(f\"at fpr={fpr[index]:.3f}: false_positives={round(fpr[index] * (1 - y_test).sum())}\")",
         "slots": [
           {
             "answer": "print(f\"average_precision={average_precision_score(y_test, probability):.3f} (baseline={prevalence:.3f})\")",
@@ -20268,7 +20350,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "FPR의 분모는 전체가 아니라 실제 음성이라 음성 수를 곱해야 건수가 됩니다"
           }
-        ]
+        ],
+        "static_output": "roc_auc=0.879\naverage_precision=0.638 (baseline=0.055)\nat fpr=0.009: false_positives=7\n"
       },
       "bound_section": "roc-pr-lift",
       "concept_tags": [
@@ -20302,7 +20385,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    gain = captured / k",
           "    lift = captured / baseline"
         ],
-        "full_solution": "baseline = y_true.mean()\n\nfor k in (5, 10, 20):\n    captured = int(y_sorted[:k].sum())\n    # 분모 = 내가 고른 k명\n    precision_at_k = captured / k\n    # 분모 = 실제 양성 전체\n    gain = captured / y_true.sum()\n    # 분모 = 전체 유병률\n    lift = precision_at_k / baseline\n    print(f\"top={k:2d} precision={precision_at_k:.2f} gain={gain:.2f} lift={lift:.2f}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\npositive_rank = np.array([2, 5, 8, 11, 14, 17, 21, 25, 29, 33,\n                          38, 44, 50, 57, 63, 70, 76, 83, 90, 97])\ny_true = np.zeros(100, dtype=int)\ny_true[positive_rank - 1] = 1\nprobability = np.linspace(0.99, 0.01, 100)\norder = np.argsort(-probability, kind=\"stable\")\ny_sorted = y_true[order]\n\nbaseline = y_true.mean()\n\nfor k in (5, 10, 20):\n    captured = int(y_sorted[:k].sum())\n    # 분모 = 내가 고른 k명\n    precision_at_k = captured / k\n    # 분모 = 실제 양성 전체\n    gain = captured / y_true.sum()\n    # 분모 = 전체 유병률\n    lift = precision_at_k / baseline\n    print(f\"top={k:2d} precision={precision_at_k:.2f} gain={gain:.2f} lift={lift:.2f}\")",
         "slots": [
           {
             "answer": "    gain = captured / y_true.sum()",
@@ -20314,7 +20397,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "lift는 밀도의 배수라 분자에 건수가 아니라 상위 구간 정밀도가 와야 합니다"
           }
-        ]
+        ],
+        "static_output": "top= 5 precision=0.40 gain=0.10 lift=2.00\ntop=10 precision=0.30 gain=0.15 lift=1.50\ntop=20 precision=0.30 gain=0.30 lift=1.50\n"
       },
       "bound_section": "roc-pr-lift",
       "concept_tags": [
@@ -20570,7 +20654,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "cv = KFold(n_splits=5, shuffle=True, random_state=3)",
           "print(f\"mean={scores.mean():.3f}\")"
         ],
-        "full_solution": "from sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import KFold, StratifiedKFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# 스케일러를 Pipeline에 묶어야 fold마다 그 fold의 train에서만 fit됩니다.\nmodel = make_pipeline(StandardScaler(), LogisticRegression(max_iter=500, random_state=0))\n\n# 양성이 20%뿐이라 fold마다 클래스 비율을 맞춰 둡니다.\ncv = StratifiedKFold(n_splits=5, shuffle=True, random_state=3)\nscores = cross_val_score(model, X, y, cv=cv, scoring=\"average_precision\", n_jobs=1)\n\n# 평균 하나만 보고하면 배포를 막아야 할 정보가 사라집니다.\nprint(f\"mean={scores.mean():.3f} std={scores.std(ddof=1):.3f} min={scores.min():.3f}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom sklearn.datasets import make_classification\nX, y = make_classification(\n    n_samples=600, n_features=8, n_informative=4,\n    n_redundant=1, weights=[0.8, 0.2], random_state=12,\n)\n\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import KFold, StratifiedKFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# 스케일러를 Pipeline에 묶어야 fold마다 그 fold의 train에서만 fit됩니다.\nmodel = make_pipeline(StandardScaler(), LogisticRegression(max_iter=500, random_state=0))\n\n# 양성이 20%뿐이라 fold마다 클래스 비율을 맞춰 둡니다.\ncv = StratifiedKFold(n_splits=5, shuffle=True, random_state=3)\nscores = cross_val_score(model, X, y, cv=cv, scoring=\"average_precision\", n_jobs=1)\n\n# 평균 하나만 보고하면 배포를 막아야 할 정보가 사라집니다.\nprint(f\"mean={scores.mean():.3f} std={scores.std(ddof=1):.3f} min={scores.min():.3f}\")",
         "slots": [
           {
             "answer": "cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=3)",
@@ -20582,7 +20666,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "평균만 적으면 배포를 막아야 할 최악 fold가 보고에서 사라져 버립니다"
           }
-        ]
+        ],
+        "static_output": "mean=0.877 std=0.054 min=0.802\n"
       },
       "bound_section": "cross-validation-distribution",
       "concept_tags": [
@@ -20615,7 +20700,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "groups = np.arange(n_customers * months)",
           "group_scores = cross_val_score(model, X, y, cv=group_cv, scoring=\"accuracy\", n_jobs=1)"
         ],
-        "full_solution": "import numpy as np\nfrom sklearn.model_selection import GroupKFold, StratifiedKFold, cross_val_score\n\nn_customers, months = 200, 5\n\n# 같은 고객의 다섯 달이 하나의 group입니다.\ngroups = np.repeat(np.arange(n_customers), months)\n\nrow_cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)\ngroup_cv = GroupKFold(n_splits=5)\n\nrow_scores = cross_val_score(model, X, y, cv=row_cv, scoring=\"accuracy\", n_jobs=1)\ngroup_scores = cross_val_score(model, X, y, cv=group_cv, groups=groups, scoring=\"accuracy\", n_jobs=1)\nprint(f\"gap={row_scores.mean() - group_scores.mean():.3f} (true signal: none)\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\nfrom sklearn.ensemble import RandomForestClassifier\nrng = np.random.default_rng(4)\nn_customers, months = 200, 5\ncustomer_trait = rng.normal(size=n_customers)\nX = (np.repeat(customer_trait, months) + rng.normal(0, 0.001, n_customers * months)).reshape(-1, 1)\ny = np.repeat(rng.integers(0, 2, size=n_customers), months)\nmodel = RandomForestClassifier(n_estimators=100, random_state=0, n_jobs=1)\n\nimport numpy as np\nfrom sklearn.model_selection import GroupKFold, StratifiedKFold, cross_val_score\n\nn_customers, months = 200, 5\n\n# 같은 고객의 다섯 달이 하나의 group입니다.\ngroups = np.repeat(np.arange(n_customers), months)\n\nrow_cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)\ngroup_cv = GroupKFold(n_splits=5)\n\nrow_scores = cross_val_score(model, X, y, cv=row_cv, scoring=\"accuracy\", n_jobs=1)\ngroup_scores = cross_val_score(model, X, y, cv=group_cv, groups=groups, scoring=\"accuracy\", n_jobs=1)\nprint(f\"gap={row_scores.mean() - group_scores.mean():.3f} (true signal: none)\")",
         "slots": [
           {
             "answer": "groups = np.repeat(np.arange(n_customers), months)",
@@ -20627,7 +20712,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "groups를 넘기지 않으면 GroupKFold는 무엇을 묶어야 할지 알 수 없습니다"
           }
-        ]
+        ],
+        "static_output": "gap=0.395 (true signal: none)\n"
       },
       "bound_section": "cross-validation-distribution",
       "concept_tags": [
@@ -20883,7 +20969,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    search.fit(X, y)",
           "    outer_scores.append(search.best_score_)"
         ],
-        "full_solution": "from sklearn.model_selection import GridSearchCV, StratifiedKFold\n\nouter = StratifiedKFold(n_splits=4, shuffle=True, random_state=10)\nouter_scores, chosen = [], []\n\nfor train_index, valid_index in outer.split(X, y):\n    search = GridSearchCV(\n        pipeline, grid,\n        cv=StratifiedKFold(n_splits=3, shuffle=True, random_state=20),\n        scoring=\"roc_auc\", n_jobs=1,\n    )\n    # 고르는 자리 — outer train 안에서만 후보를 비교합니다.\n    search.fit(X[train_index], y[train_index])\n    # 채점하는 자리 — 치워 둔 outer fold에 고른 파이프라인을 한 번 적용합니다.\n    outer_scores.append(search.score(X[valid_index], y[valid_index]))\n    chosen.append(search.best_params_)",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\nfrom sklearn.feature_selection import SelectKBest, f_classif\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler\nrng = np.random.default_rng(0)\nX = rng.normal(size=(150, 40))\ny = rng.integers(0, 2, size=150)\ngrid = {\"select__k\": [2, 5, 10, 20], \"clf__C\": [0.01, 0.1, 1.0, 10.0, 100.0]}\npipeline = Pipeline([\n    (\"scale\", StandardScaler()),\n    (\"select\", SelectKBest(f_classif)),\n    (\"clf\", LogisticRegression(max_iter=500, random_state=0)),\n])\n\nfrom sklearn.model_selection import GridSearchCV, StratifiedKFold\n\nouter = StratifiedKFold(n_splits=4, shuffle=True, random_state=10)\nouter_scores, chosen = [], []\n\nfor train_index, valid_index in outer.split(X, y):\n    search = GridSearchCV(\n        pipeline, grid,\n        cv=StratifiedKFold(n_splits=3, shuffle=True, random_state=20),\n        scoring=\"roc_auc\", n_jobs=1,\n    )\n    # 고르는 자리 — outer train 안에서만 후보를 비교합니다.\n    search.fit(X[train_index], y[train_index])\n    # 채점하는 자리 — 치워 둔 outer fold에 고른 파이프라인을 한 번 적용합니다.\n    outer_scores.append(search.score(X[valid_index], y[valid_index]))\n    chosen.append(search.best_params_)\n\n# outer fold 점수와 고른 후보를 확인합니다\nprint(\"outer_scores\", [round(float(s), 4) for s in outer_scores])\nprint(\"mean\", round(sum(outer_scores) / len(outer_scores), 4))\nfor params in chosen:\n    print(\"chosen\", params)\n",
         "slots": [
           {
             "answer": "    search.fit(X[train_index], y[train_index])",
@@ -20895,7 +20981,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "best_score_는 고를 때 쓴 최고점이라 걷어내려던 낙관성을 다시 담습니다"
           }
-        ]
+        ],
+        "static_output": "outer_scores [0.5, 0.381, 0.5147, 0.5088]\nmean 0.4761\nchosen {'clf__C': 100.0, 'select__k': 20}\nchosen {'clf__C': 1.0, 'select__k': 2}\nchosen {'clf__C': 0.1, 'select__k': 2}\nchosen {'clf__C': 0.01, 'select__k': 2}\n"
       },
       "bound_section": "nested-tuning-automl",
       "concept_tags": [
@@ -20928,7 +21015,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "search.fit(X, y)",
           "test_probability = search.predict_proba(X_development)[:, 1]"
         ],
-        "full_solution": "from sklearn.metrics import roc_auc_score\nfrom sklearn.model_selection import GridSearchCV, train_test_split\n\n# test는 탐색이 시작되기 전에 먼저 떼어 잠급니다.\nX_development, X_test, y_development, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=5\n)\nsearch = GridSearchCV(model, parameter_grid, cv=inner, scoring=\"roc_auc\", n_jobs=1, refit=True)\nsearch.fit(X_development, y_development)\nprint(f\"inner roc_auc={search.best_score_:.3f}\")\n\n# 아래 한 줄이 이 스크립트의 유일한 test 접근입니다.\ntest_probability = search.predict_proba(X_test)[:, 1]\nprint(f\"final test roc_auc={roc_auc_score(y_test, test_probability):.3f}  (test_open_count=1)\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import (\n    GridSearchCV,\n    ParameterGrid,\n    StratifiedKFold,\n    train_test_split,\n)\nmodel = RandomForestClassifier(n_estimators=100, random_state=0, n_jobs=1)\nX, y = make_classification(\n    n_samples=300, n_features=12, n_informative=6,\n    n_redundant=2, random_state=13,\n)\nparameter_grid = {\"max_depth\": [2, 4, None], \"min_samples_leaf\": [2, 8]}\ninner = StratifiedKFold(n_splits=4, shuffle=True, random_state=2)\n\nfrom sklearn.metrics import roc_auc_score\nfrom sklearn.model_selection import GridSearchCV, train_test_split\n\n# test는 탐색이 시작되기 전에 먼저 떼어 잠급니다.\nX_development, X_test, y_development, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=5\n)\nsearch = GridSearchCV(model, parameter_grid, cv=inner, scoring=\"roc_auc\", n_jobs=1, refit=True)\nsearch.fit(X_development, y_development)\nprint(f\"inner roc_auc={search.best_score_:.3f}\")\n\n# 아래 한 줄이 이 스크립트의 유일한 test 접근입니다.\ntest_probability = search.predict_proba(X_test)[:, 1]\nprint(f\"final test roc_auc={roc_auc_score(y_test, test_probability):.3f}  (test_open_count=1)\")",
         "slots": [
           {
             "answer": "search.fit(X_development, y_development)",
@@ -20940,7 +21027,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "최종 점수는 잠긴 test에서 냅니다. development는 이미 선택에 쓴 데이터입니다"
           }
-        ]
+        ],
+        "static_output": "inner roc_auc=0.871\nfinal test roc_auc=0.931  (test_open_count=1)\n"
       },
       "bound_section": "nested-tuning-automl",
       "concept_tags": [
@@ -21195,7 +21283,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "calibrated = CalibratedClassifierCV(base, method=\"sigmoid\")",
           "calibrated.fit(X_fit, y_fit)"
         ],
-        "full_solution": "from sklearn.calibration import CalibratedClassifierCV\nfrom sklearn.frozen import FrozenEstimator\nfrom sklearn.model_selection import train_test_split\n\n# 기본 모델 학습 / 보정 학습 / 평가가 서로 다른 행을 씁니다.\nX_fit, X_rest, y_fit, y_rest = train_test_split(X, y, test_size=0.5, stratify=y, random_state=9)\nX_calibration, X_test, y_calibration, y_test = train_test_split(\n    X_rest, y_rest, test_size=0.5, stratify=y_rest, random_state=3\n)\nbase.fit(X_fit, y_fit)\n\n# FrozenEstimator로 감싸면 기본 모델을 다시 학습하지 않고 score→확률 매핑만 배웁니다.\ncalibrated = CalibratedClassifierCV(FrozenEstimator(base), method=\"sigmoid\")\ncalibrated.fit(X_calibration, y_calibration)\nadjusted = calibrated.predict_proba(X_test)[:, 1]",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import train_test_split\nX, y = make_classification(\n    n_samples=3000, n_features=10, n_informative=5,\n    n_redundant=2, weights=[0.75, 0.25], random_state=17,\n)\nX_fit, X_rest, y_fit, y_rest = train_test_split(X, y, test_size=0.5, stratify=y, random_state=9)\nrng = np.random.default_rng(0)\npositive = np.flatnonzero(y_fit == 1)\nnegative = rng.choice(np.flatnonzero(y_fit == 0), size=len(positive), replace=False)\nbalanced = np.concatenate([positive, negative])\nbase = RandomForestClassifier(n_estimators=60, max_depth=6, random_state=0, n_jobs=1)\nbase.fit(X_fit[balanced], y_fit[balanced])\n\nfrom sklearn.calibration import CalibratedClassifierCV\nfrom sklearn.frozen import FrozenEstimator\nfrom sklearn.model_selection import train_test_split\n\n# 기본 모델 학습 / 보정 학습 / 평가가 서로 다른 행을 씁니다.\nX_fit, X_rest, y_fit, y_rest = train_test_split(X, y, test_size=0.5, stratify=y, random_state=9)\nX_calibration, X_test, y_calibration, y_test = train_test_split(\n    X_rest, y_rest, test_size=0.5, stratify=y_rest, random_state=3\n)\nbase.fit(X_fit, y_fit)\n\n# FrozenEstimator로 감싸면 기본 모델을 다시 학습하지 않고 score→확률 매핑만 배웁니다.\ncalibrated = CalibratedClassifierCV(FrozenEstimator(base), method=\"sigmoid\")\ncalibrated.fit(X_calibration, y_calibration)\nadjusted = calibrated.predict_proba(X_test)[:, 1]\n\n# 보정 전후 확률의 분포를 확인합니다\nraw = base.predict_proba(X_test)[:, 1]\nprint(\"raw_mean\", round(float(raw.mean()), 4), \"adjusted_mean\", round(float(adjusted.mean()), 4))\n",
         "slots": [
           {
             "answer": "calibrated = CalibratedClassifierCV(FrozenEstimator(base), method=\"sigmoid\")",
@@ -21207,7 +21295,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "보정을 학습용 행에서 하면 이미 정답을 본 행으로 매핑을 배워 과신이 남습니다"
           }
-        ]
+        ],
+        "static_output": "raw_mean 0.2531 adjusted_mean 0.2552\n"
       },
       "bound_section": "calibration-conformal-uncertainty",
       "concept_tags": [
@@ -21240,7 +21329,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "raw_observed, raw_predicted = calibration_curve(y_calibration, raw, n_bins=6, strategy=\"quantile\")",
           "print(f\"calibrated: brier={brier_score_loss(y_test, raw):.3f} auc={roc_auc_score(y_test, adjusted):.3f}\")"
         ],
-        "full_solution": "from sklearn.calibration import calibration_curve\nfrom sklearn.metrics import brier_score_loss, roc_auc_score\n\n# reliability의 점 하나 = (그 bin의 평균 예측, 그 bin의 실제 양성률)입니다.\nraw_observed, raw_predicted = calibration_curve(y_test, raw, n_bins=6, strategy=\"quantile\")\nfor predicted, observed in zip(raw_predicted, raw_observed):\n    print(f\"raw bin: predicted={predicted:.2f} observed={observed:.2f}\")\n\n# 보정은 확률 '크기'만 옮깁니다 — AUC는 그대로, Brier만 내려갑니다.\nprint(f\"raw       : brier={brier_score_loss(y_test, raw):.3f} auc={roc_auc_score(y_test, raw):.3f}\")\nprint(f\"calibrated: brier={brier_score_loss(y_test, adjusted):.3f} auc={roc_auc_score(y_test, adjusted):.3f}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\nfrom sklearn.calibration import CalibratedClassifierCV, calibration_curve\nfrom sklearn.datasets import make_classification\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.frozen import FrozenEstimator\nfrom sklearn.model_selection import train_test_split\nX, y = make_classification(\n    n_samples=3000, n_features=10, n_informative=5,\n    n_redundant=2, weights=[0.75, 0.25], random_state=17,\n)\nX_fit, X_rest, y_fit, y_rest = train_test_split(X, y, test_size=0.5, stratify=y, random_state=9)\nX_calibration, X_test, y_calibration, y_test = train_test_split(\n    X_rest, y_rest, test_size=0.5, stratify=y_rest, random_state=3\n)\nrng = np.random.default_rng(0)\npositive = np.flatnonzero(y_fit == 1)\nnegative = rng.choice(np.flatnonzero(y_fit == 0), size=len(positive), replace=False)\nbalanced = np.concatenate([positive, negative])\nbase = RandomForestClassifier(n_estimators=60, max_depth=6, random_state=0, n_jobs=1)\nbase.fit(X_fit[balanced], y_fit[balanced])\nraw = base.predict_proba(X_test)[:, 1]\ncalibrated = CalibratedClassifierCV(FrozenEstimator(base), method=\"sigmoid\")\ncalibrated.fit(X_calibration, y_calibration)\nadjusted = calibrated.predict_proba(X_test)[:, 1]\n\nfrom sklearn.calibration import calibration_curve\nfrom sklearn.metrics import brier_score_loss, roc_auc_score\n\n# reliability의 점 하나 = (그 bin의 평균 예측, 그 bin의 실제 양성률)입니다.\nraw_observed, raw_predicted = calibration_curve(y_test, raw, n_bins=6, strategy=\"quantile\")\nfor predicted, observed in zip(raw_predicted, raw_observed):\n    print(f\"raw bin: predicted={predicted:.2f} observed={observed:.2f}\")\n\n# 보정은 확률 '크기'만 옮깁니다 — AUC는 그대로, Brier만 내려갑니다.\nprint(f\"raw       : brier={brier_score_loss(y_test, raw):.3f} auc={roc_auc_score(y_test, raw):.3f}\")\nprint(f\"calibrated: brier={brier_score_loss(y_test, adjusted):.3f} auc={roc_auc_score(y_test, adjusted):.3f}\")",
         "slots": [
           {
             "answer": "raw_observed, raw_predicted = calibration_curve(y_test, raw, n_bins=6, strategy=\"quantile\")",
@@ -21252,7 +21341,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "보정 후 Brier를 원래 확률로 재면 두 줄이 같아져 개선 여부가 안 보입니다"
           }
-        ]
+        ],
+        "static_output": "raw bin: predicted=0.06 observed=0.02\nraw bin: predicted=0.14 observed=0.02\nraw bin: predicted=0.24 observed=0.06\nraw bin: predicted=0.37 observed=0.13\nraw bin: predicted=0.58 observed=0.34\nraw bin: predicted=0.89 observed=0.94\nraw       : brier=0.104 auc=0.927\ncalibrated: brier=0.077 auc=0.927\n"
       },
       "bound_section": "calibration-conformal-uncertainty",
       "concept_tags": [
@@ -21461,7 +21551,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "calibration_residual = np.abs(y_fit - model.predict(X_fit))",
           "k = int(np.ceil(len(calibration_residual) * (1 - alpha)))"
         ],
-        "full_solution": "import numpy as np\n\n# conformity score는 calibration에서 잰 '절대 잔차'입니다. 모델의 자신감이 아니라 실패 기록입니다.\ncalibration_residual = np.abs(y_calibration - model.predict(X_calibration))\nalpha = 0.10\n\n# n이 아니라 n+1을 곱합니다 — 아직 보지 못한 새 예측 하나를 셈에 넣기 위해서입니다.\nk = int(np.ceil((len(calibration_residual) + 1) * (1 - alpha)))\nq = float(np.sort(calibration_residual)[k - 1])\nprint(f\"alpha={alpha:.2f} k={k} q={q:.2f}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\nfrom sklearn.ensemble import RandomForestRegressor\nfrom sklearn.model_selection import train_test_split\nrng = np.random.default_rng(5)\nn = 1030\ncement = rng.uniform(100, 500, n)\nwater = rng.uniform(120, 240, n)\nage = rng.uniform(3, 120, n)\nstrength = 8 + 0.11 * cement - 0.045 * water + 0.09 * age\nX = np.column_stack([cement, water, age])\ny = strength * (1 + 0.25 * rng.normal(0, 1, n))\nX_fit, X_rest, y_fit, y_rest = train_test_split(X, y, test_size=0.5, random_state=1)\nX_calibration, X_test, y_calibration, y_test = train_test_split(\n    X_rest, y_rest, test_size=0.5, random_state=2\n)\nmodel = RandomForestRegressor(n_estimators=200, max_depth=8, random_state=0, n_jobs=1)\nmodel.fit(X_fit, y_fit)\n\nimport numpy as np\n\n# conformity score는 calibration에서 잰 '절대 잔차'입니다. 모델의 자신감이 아니라 실패 기록입니다.\ncalibration_residual = np.abs(y_calibration - model.predict(X_calibration))\nalpha = 0.10\n\n# n이 아니라 n+1을 곱합니다 — 아직 보지 못한 새 예측 하나를 셈에 넣기 위해서입니다.\nk = int(np.ceil((len(calibration_residual) + 1) * (1 - alpha)))\nq = float(np.sort(calibration_residual)[k - 1])\nprint(f\"alpha={alpha:.2f} k={k} q={q:.2f}\")",
         "slots": [
           {
             "answer": "calibration_residual = np.abs(y_calibration - model.predict(X_calibration))",
@@ -21473,7 +21563,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "아직 보지 못한 새 예측 하나를 셈에 넣어야 하므로 n이 아니라 n+1입니다"
           }
-        ]
+        ],
+        "static_output": "alpha=0.10 k=233 q=17.28\n"
       },
       "bound_section": "conformal-intervals-abstention",
       "concept_tags": [
@@ -21506,7 +21597,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "covered = (prediction >= lower) & (prediction <= upper)",
           "print(f\"empirical coverage={covered.mean():.3f}\")"
         ],
-        "full_solution": "import numpy as np\n\nprediction = model.predict(X_test)\nlower, upper = prediction - q, prediction + q\n\n# 실제값이 구간 안에 들어왔는지 셉니다.\ncovered = (y_test >= lower) & (y_test <= upper)\nprint(f\"empirical coverage={covered.mean():.3f} mean width={np.mean(upper - lower):.2f}\")\n\n# 평균 coverage 90%가 모든 구간에서 90%라는 뜻은 아닙니다.\nlow_cement = X_test[:, 0] < 300\nprint(f\"cement<300 : coverage={covered[low_cement].mean():.3f} n={int(low_cement.sum())}\")\nprint(f\"cement>=300: coverage={covered[~low_cement].mean():.3f} n={int((~low_cement).sum())}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nimport numpy as np\nfrom sklearn.ensemble import RandomForestRegressor\nfrom sklearn.model_selection import train_test_split\nrng = np.random.default_rng(5)\nn = 1030\ncement = rng.uniform(100, 500, n)\nwater = rng.uniform(120, 240, n)\nage = rng.uniform(3, 120, n)\nstrength = 8 + 0.11 * cement - 0.045 * water + 0.09 * age\nX = np.column_stack([cement, water, age])\ny = strength * (1 + 0.25 * rng.normal(0, 1, n))\nX_fit, X_rest, y_fit, y_rest = train_test_split(X, y, test_size=0.5, random_state=1)\nX_calibration, X_test, y_calibration, y_test = train_test_split(\n    X_rest, y_rest, test_size=0.5, random_state=2\n)\nmodel = RandomForestRegressor(n_estimators=200, max_depth=8, random_state=0, n_jobs=1)\nmodel.fit(X_fit, y_fit)\ncalibration_residual = np.abs(y_calibration - model.predict(X_calibration))\nalpha = 0.10\nk = int(np.ceil((len(calibration_residual) + 1) * (1 - alpha)))\nq = float(np.sort(calibration_residual)[k - 1])\n\nimport numpy as np\n\nprediction = model.predict(X_test)\nlower, upper = prediction - q, prediction + q\n\n# 실제값이 구간 안에 들어왔는지 셉니다.\ncovered = (y_test >= lower) & (y_test <= upper)\nprint(f\"empirical coverage={covered.mean():.3f} mean width={np.mean(upper - lower):.2f}\")\n\n# 평균 coverage 90%가 모든 구간에서 90%라는 뜻은 아닙니다.\nlow_cement = X_test[:, 0] < 300\nprint(f\"cement<300 : coverage={covered[low_cement].mean():.3f} n={int(low_cement.sum())}\")\nprint(f\"cement>=300: coverage={covered[~low_cement].mean():.3f} n={int((~low_cement).sum())}\")",
         "slots": [
           {
             "answer": "covered = (y_test >= lower) & (y_test <= upper)",
@@ -21518,7 +21609,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "coverage는 폭과 짝으로 봐야 넓혀서 얻어 낸 값인지 구분할 수 있습니다"
           }
-        ]
+        ],
+        "static_output": "empirical coverage=0.876 mean width=34.55\ncement<300 : coverage=0.969 n=130\ncement>=300: coverage=0.781 n=128\n"
       },
       "bound_section": "conformal-intervals-abstention",
       "concept_tags": [
@@ -21742,7 +21834,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "guardrail은 최악 fold에 겁니다. 평균으로 보면 0.68이 다른 fold에 가려집니다"
           }
-        ]
+        ],
+        "static_output": "paired diff (B-A): [0.06, 0.01, -0.13, 0.04, 0.07]\nA: worst fold=0.79 guardrail=0.75 pass=True\nB: worst fold=0.68 guardrail=0.75 pass=False\n"
       },
       "bound_section": "model-comparison-harness",
       "concept_tags": [
@@ -21787,7 +21880,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "통과한 후보 안에서 고릅니다. 전체 argmax는 게이트를 어긴 최고점을 뽑습니다"
           }
-        ]
+        ],
+        "static_output": "survivors: ['logistic', 'forest']\nselected: forest\n"
       },
       "bound_section": "model-comparison-harness",
       "concept_tags": [
@@ -22035,7 +22129,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "contribution = X[:1][0] * model.coef_[0]",
           "logit = contribution.sum()"
         ],
-        "full_solution": "# 표준화 + 로지스틱 — 계수는 표준화된 공간의 계수\npipeline = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X, y)\nscaler = pipeline.named_steps[\"standardscaler\"]\nmodel = pipeline.named_steps[\"logisticregression\"]\n# 설명할 한 행을 모델이 보는 값으로 변환\nscaled_row = scaler.transform(X[:1])[0]\ncontribution = scaled_row * model.coef_[0]\nlogit = model.intercept_[0] + contribution.sum()\n# 손으로 합친 로짓과 모델 로짓 대조 — 같아야 복원 성공\nprint(\"sum logit:\", f\"{logit:.3f}\")\nprint(\"model logit:\", f\"{pipeline.decision_function(X[:1])[0]:.3f}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\ndata_path = Path(\"data/global_local_train.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [f\"feature_{index}\" for index in range(4)]\nX = frame[feature_columns].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=int)\n\n# 표준화 + 로지스틱 — 계수는 표준화된 공간의 계수\npipeline = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X, y)\nscaler = pipeline.named_steps[\"standardscaler\"]\nmodel = pipeline.named_steps[\"logisticregression\"]\n# 설명할 한 행을 모델이 보는 값으로 변환\nscaled_row = scaler.transform(X[:1])[0]\ncontribution = scaled_row * model.coef_[0]\nlogit = model.intercept_[0] + contribution.sum()\n# 손으로 합친 로짓과 모델 로짓 대조 — 같아야 복원 성공\nprint(\"sum logit:\", f\"{logit:.3f}\")\nprint(\"model logit:\", f\"{pipeline.decision_function(X[:1])[0]:.3f}\")",
         "slots": [
           {
             "answer": "contribution = scaled_row * model.coef_[0]",
@@ -22047,7 +22141,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "절편에서 출발해 기여를 더합니다. 빼먹으면 검산 자체가 성립하지 않습니다"
           }
-        ]
+        ],
+        "static_output": "sum logit: 1.852\nmodel logit: 1.852\n"
       },
       "bound_section": "global-local-explanations",
       "concept_tags": [
@@ -22081,14 +22176,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "contributions = (background - cases) * coefficient",
           "contributions = (cases - background) + coefficient"
         ],
-        "full_solution": "# 사례 행렬·계수·기준점 — 계수는 모든 사례에 공통\ncases = frame[feature_columns].to_numpy(dtype=float)\ncoefficient = np.array([0.8, -0.5, 0.3])\nbackground = np.array([0.5, 0.5, 0.5])\ncontributions = (cases - background) * coefficient\n# 사례별 총 기여 — 같은 계수인데도 값이 갈리는 자리\nfor index, row in enumerate(contributions):\n    print(f\"case={index} total={row.sum():.2f}\")\nprint(\"global abs:\", np.abs(coefficient).tolist())",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\ndata_path = Path(\"data/local_cases.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [\"feature_0\", \"feature_1\", \"feature_2\"]\n\n# 사례 행렬·계수·기준점 — 계수는 모든 사례에 공통\ncases = frame[feature_columns].to_numpy(dtype=float)\ncoefficient = np.array([0.8, -0.5, 0.3])\nbackground = np.array([0.5, 0.5, 0.5])\ncontributions = (cases - background) * coefficient\n# 사례별 총 기여 — 같은 계수인데도 값이 갈리는 자리\nfor index, row in enumerate(contributions):\n    print(f\"case={index} total={row.sum():.2f}\")\nprint(\"global abs:\", np.abs(coefficient).tolist())",
         "slots": [
           {
             "answer": "contributions = (cases - background) * coefficient",
             "id": "s1",
             "note": "기준점에서 얼마나 멀어졌는지에 계수를 곱합니다. 안 빼면 0이 0이 아닙니다"
           }
-        ]
+        ],
+        "static_output": "case=0 total=1.60\ncase=1 total=-1.80\nglobal abs: [0.8, 0.5, 0.3]\n"
       },
       "bound_section": "global-local-explanations",
       "concept_tags": [
@@ -22335,7 +22431,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "result = permutation_importance(\n    model, X_train, y_train, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)",
           "result = permutation_importance(\n    model, X_test, y_test, n_repeats=1,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)"
         ],
-        "full_solution": "# 층화 분할 → 랜덤 포레스트 학습까지가 준비 구간\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=2\n)\nmodel = RandomForestClassifier(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X_train, y_train)\nresult = permutation_importance(\n    model, X_test, y_test, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\n# 기준 점수와 중요도의 평균·산포를 함께 출력\nprint(\"baseline:\", f\"{model.score(X_test, y_test):.3f}\")\nprint(\"importance mean:\", [round(float(value), 3) for value in result.importances_mean])\nprint(\"importance std:\", [round(float(value), 3) for value in result.importances_std])",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.inspection import permutation_importance\nfrom sklearn.model_selection import train_test_split\ndata_path = Path(\"data/permutation_train.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [f\"feature_{index}\" for index in range(5)]\nX = frame[feature_columns].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=int)\n\n# 층화 분할 → 랜덤 포레스트 학습까지가 준비 구간\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=2\n)\nmodel = RandomForestClassifier(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X_train, y_train)\nresult = permutation_importance(\n    model, X_test, y_test, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\n# 기준 점수와 중요도의 평균·산포를 함께 출력\nprint(\"baseline:\", f\"{model.score(X_test, y_test):.3f}\")\nprint(\"importance mean:\", [round(float(value), 3) for value in result.importances_mean])\nprint(\"importance std:\", [round(float(value), 3) for value in result.importances_std])",
         "slots": [
           {
             "answer": "result = permutation_importance(\n    model, X_test, y_test, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)",
@@ -22347,7 +22443,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "반복 표준편차를 함께 남겨야 우연히 뒤집힌 순위인지 아닌지 가려집니다"
           }
-        ]
+        ],
+        "static_output": "baseline: 0.770\nimportance mean: [0.086, 0.136, 0.168, -0.004, 0.002]\nimportance std: [0.037, 0.021, 0.033, 0.006, 0.009]\n"
       },
       "bound_section": "permutation-pdp-ale",
       "concept_tags": [
@@ -22381,7 +22478,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    low = X.copy()\n    high = X.copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())",
           "ale = np.array(effects)"
         ],
-        "full_solution": "# PDP 구간 — 세 grid 값에서의 평균 예측\ngrid = np.array([-1.0, 0.0, 1.0])\npd_values = []\nfor grid_value in grid:\n    changed = X.copy()\n    changed[:, 0] = grid_value\n    pd_values.append(model.predict(changed).mean())\n# ALE 구간 — 첫 열을 분위수로 세 구간 분할\nedges = np.quantile(x1, [0, 0.333333, 0.666667, 1])\neffects = []\ncounts = []\nfor lower_edge, upper_edge in zip(edges[:-1], edges[1:]):\n    mask = (x1 >= lower_edge) & (\n        x1 <= upper_edge if upper_edge == edges[-1] else x1 < upper_edge\n    )\n    low = X[mask].copy()\n    high = X[mask].copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())\n    counts.append(mask.sum())\nale = np.cumsum(effects)\n# 구간 표본 수로 가중해 곡선의 중심을 0으로\nale = ale - np.average(ale, weights=counts)",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nfrom sklearn.ensemble import RandomForestRegressor\ndata_path = Path(\"data/pdp_ale.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nx1 = frame[\"feature_0\"].to_numpy(dtype=float)\nX = frame[[\"feature_0\", \"feature_1\"]].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=float)\nmodel = RandomForestRegressor(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X, y)\n\n# PDP 구간 — 세 grid 값에서의 평균 예측\ngrid = np.array([-1.0, 0.0, 1.0])\npd_values = []\nfor grid_value in grid:\n    changed = X.copy()\n    changed[:, 0] = grid_value\n    pd_values.append(model.predict(changed).mean())\n# ALE 구간 — 첫 열을 분위수로 세 구간 분할\nedges = np.quantile(x1, [0, 0.333333, 0.666667, 1])\neffects = []\ncounts = []\nfor lower_edge, upper_edge in zip(edges[:-1], edges[1:]):\n    mask = (x1 >= lower_edge) & (\n        x1 <= upper_edge if upper_edge == edges[-1] else x1 < upper_edge\n    )\n    low = X[mask].copy()\n    high = X[mask].copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())\n    counts.append(mask.sum())\nale = np.cumsum(effects)\n# 구간 표본 수로 가중해 곡선의 중심을 0으로\nale = ale - np.average(ale, weights=counts)\n\n# 구간별 누적 효과를 확인합니다\nfor edge, value in zip(edges[1:], ale):\n    print(f\"upto={edge:.2f} ale={value:+.4f}\")\n",
         "slots": [
           {
             "answer": "    changed = X.copy()\n    changed[:, 0] = grid_value\n    pd_values.append(model.predict(changed).mean())",
@@ -22398,7 +22495,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "누적해야 구간마다 잰 지역 효과가 끊기지 않고 하나의 곡선으로 이어집니다"
           }
-        ]
+        ],
+        "static_output": "upto=-0.54 ale=-2.4440\nupto=0.41 ale=-0.6156\nupto=2.85 ale=+3.0597\n"
       },
       "bound_section": "permutation-pdp-ale",
       "concept_tags": [
@@ -22601,14 +22699,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    contribution = coefficient * (background - x)",
           "    contribution = (coefficient - background) * x"
         ],
-        "full_solution": "# 설명할 사례 한 행과 비교 기준이 될 background 여러 벌\nx = frame.loc[frame[\"row_type\"] == \"case\", feature_columns].to_numpy(dtype=float)[0]\nbackgrounds = frame.loc[frame[\"row_type\"].str.startswith(\"background_\"), feature_columns].to_numpy(dtype=float)\ncoefficient = np.array([1.2, -0.7, 0.4])\nfor index, background in enumerate(backgrounds):\n    contribution = coefficient * (x - background)\n    print(f\"background={index} delta={contribution.sum():.2f}\")\n# 예측 자체는 background와 무관 — 분해 결과만 달라짐\nprint(\"prediction:\", f\"{coefficient @ x:.2f}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\ndata_path = Path(\"data/background_cases.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [\"feature_0\", \"feature_1\", \"feature_2\"]\n\n# 설명할 사례 한 행과 비교 기준이 될 background 여러 벌\nx = frame.loc[frame[\"row_type\"] == \"case\", feature_columns].to_numpy(dtype=float)[0]\nbackgrounds = frame.loc[frame[\"row_type\"].str.startswith(\"background_\"), feature_columns].to_numpy(dtype=float)\ncoefficient = np.array([1.2, -0.7, 0.4])\nfor index, background in enumerate(backgrounds):\n    contribution = coefficient * (x - background)\n    print(f\"background={index} delta={contribution.sum():.2f}\")\n# 예측 자체는 background와 무관 — 분해 결과만 달라짐\nprint(\"prediction:\", f\"{coefficient @ x:.2f}\")",
         "slots": [
           {
             "answer": "    contribution = coefficient * (x - background)",
             "id": "s1",
             "note": "background를 빼야 기준점이 살아나 배경을 바꿀 때 값도 함께 달라집니다"
           }
-        ]
+        ],
+        "static_output": "background=0 delta=2.90\nbackground=1 delta=2.00\nprediction: 2.90\n"
       },
       "bound_section": "shap-correlated-features",
       "concept_tags": [
@@ -22642,7 +22741,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    changed[:, [0, 1]] = changed[permutation][:, [1, 0]]",
           "    drops.append(model.score(changed, y_test) - baseline)"
         ],
-        "full_solution": "model = LogisticRegression(max_iter=500, random_state=0).fit(X_train, y_train)\nbaseline = model.score(X_test, y_test)\n# 열을 하나씩 섞었을 때의 하락 — 비교 대상\nindividual = permutation_importance(\n    model, X_test, y_test, n_repeats=10,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\njoint_rng = np.random.default_rng(0)\ndrops = []\n# 상관된 두 열을 묶어 섞는 반복 — 10회 평균\nfor _ in range(10):\n    permutation = joint_rng.permutation(len(X_test))\n    changed = X_test.copy()\n    changed[:, [0, 1]] = changed[permutation][:, [0, 1]]\n    drops.append(baseline - model.score(changed, y_test))\n# 단독 하락과 묶음 하락을 나란히 출력\nprint(\"individual:\", [round(float(value), 3) for value in individual.importances_mean])\nprint(\"joint correlated drop:\", f\"{np.mean(drops):.3f}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nfrom sklearn.inspection import permutation_importance\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import train_test_split\ndata_path = Path(\"data/correlated_masking.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [\"feature_0\", \"feature_1\", \"noise\"]\nX = frame[feature_columns].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=int)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.4, stratify=y, random_state=0\n)\n\nmodel = LogisticRegression(max_iter=500, random_state=0).fit(X_train, y_train)\nbaseline = model.score(X_test, y_test)\n# 열을 하나씩 섞었을 때의 하락 — 비교 대상\nindividual = permutation_importance(\n    model, X_test, y_test, n_repeats=10,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\njoint_rng = np.random.default_rng(0)\ndrops = []\n# 상관된 두 열을 묶어 섞는 반복 — 10회 평균\nfor _ in range(10):\n    permutation = joint_rng.permutation(len(X_test))\n    changed = X_test.copy()\n    changed[:, [0, 1]] = changed[permutation][:, [0, 1]]\n    drops.append(baseline - model.score(changed, y_test))\n# 단독 하락과 묶음 하락을 나란히 출력\nprint(\"individual:\", [round(float(value), 3) for value in individual.importances_mean])\nprint(\"joint correlated drop:\", f\"{np.mean(drops):.3f}\")",
         "slots": [
           {
             "answer": "    changed[:, [0, 1]] = changed[permutation][:, [0, 1]]",
@@ -22654,7 +22753,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "기준에서 뺀 값이라야 하락입니다. 순서를 뒤집으면 부호가 반대가 됩니다"
           }
-        ]
+        ],
+        "static_output": "individual: [0.136, 0.14, -0.008]\njoint correlated drop: 0.348\n"
       },
       "bound_section": "shap-correlated-features",
       "concept_tags": [
@@ -22903,7 +23003,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    tn, fp, fn, tp = confusion_matrix(\n        y_pred[mask], y_true[mask], labels=[0, 1]\n    ).ravel()",
           "    metrics[name] = {\n        \"selection\": y_true[mask].mean(),\n        \"tpr\": tp / (tp + fp),\n        \"fpr\": fp / (fp + tp),\n    }"
         ],
-        "full_solution": "# 집단 A·B를 따로 세어 선택률·TPR·FPR 산출\nmetrics = {}\nfor name in (\"A\", \"B\"):\n    mask = group == name\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    metrics[name] = {\n        \"selection\": y_pred[mask].mean(),\n        \"tpr\": tp / (tp + fn),\n        \"fpr\": fp / (fp + tn),\n    }\n# 세 지표의 집단 간 격차 — 동시에 0으로 만들 수 없음\nprint(\"dp difference:\", f\"{metrics['A']['selection'] - metrics['B']['selection']:.3f}\")\nprint(\"tpr difference:\", f\"{metrics['A']['tpr'] - metrics['B']['tpr']:.3f}\")\nprint(\"fpr difference:\", f\"{metrics['A']['fpr'] - metrics['B']['fpr']:.3f}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\nfrom sklearn.metrics import confusion_matrix\ndata_path = Path(\"data/fairness_gaps.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\ngroup = frame[\"group\"].to_numpy()\ny_true = frame[\"y_true\"].to_numpy(dtype=int)\ny_pred = frame[\"y_pred\"].to_numpy(dtype=int)\n\n# 집단 A·B를 따로 세어 선택률·TPR·FPR 산출\nmetrics = {}\nfor name in (\"A\", \"B\"):\n    mask = group == name\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    metrics[name] = {\n        \"selection\": y_pred[mask].mean(),\n        \"tpr\": tp / (tp + fn),\n        \"fpr\": fp / (fp + tn),\n    }\n# 세 지표의 집단 간 격차 — 동시에 0으로 만들 수 없음\nprint(\"dp difference:\", f\"{metrics['A']['selection'] - metrics['B']['selection']:.3f}\")\nprint(\"tpr difference:\", f\"{metrics['A']['tpr'] - metrics['B']['tpr']:.3f}\")\nprint(\"fpr difference:\", f\"{metrics['A']['fpr'] - metrics['B']['fpr']:.3f}\")",
         "slots": [
           {
             "answer": "    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()",
@@ -22915,7 +23015,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "TPR과 FPR의 분모는 실제 양성과 실제 음성입니다. 예측 양성이면 정밀도입니다"
           }
-        ]
+        ],
+        "static_output": "dp difference: 0.000\ntpr difference: 0.250\nfpr difference: -0.250\n"
       },
       "bound_section": "fairness-metrics-tradeoff",
       "concept_tags": [
@@ -22949,14 +23050,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_b,\n        probability >= threshold_a,\n    ).astype(int)",
           "    prediction = np.where(\n        y_true == 1,\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)"
         ],
-        "full_solution": "# 공통 임곗값 한 벌과 집단별 임곗값 한 벌\nfor threshold_a, threshold_b in ((0.5, 0.5), (0.6, 0.4)):\n    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)\n    # 같은 확률 위에서 집단별 선택률·TPR·FPR 계산\n    rows = []\n    for name in (\"A\", \"B\"):\n        mask = group == name\n        tn, fp, fn, tp = confusion_matrix(\n            y_true[mask], prediction[mask], labels=[0, 1]\n        ).ravel()\n        rows.append(\n            f\"{name}:sel={prediction[mask].mean():.2f},\"\n            f\"tpr={tp / (tp + fn):.2f},fpr={fp / (fp + tn):.2f}\"\n        )\n    print(f\"tA={threshold_a:.1f} tB={threshold_b:.1f} \" + \" \".join(rows))",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nfrom sklearn.metrics import confusion_matrix\ndata_path = Path(\"data/threshold_tradeoff.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\ngroup = frame[\"group\"].to_numpy()\ny_true = frame[\"y_true\"].to_numpy(dtype=int)\nprobability = frame[\"probability\"].to_numpy(dtype=float)\n\n# 공통 임곗값 한 벌과 집단별 임곗값 한 벌\nfor threshold_a, threshold_b in ((0.5, 0.5), (0.6, 0.4)):\n    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)\n    # 같은 확률 위에서 집단별 선택률·TPR·FPR 계산\n    rows = []\n    for name in (\"A\", \"B\"):\n        mask = group == name\n        tn, fp, fn, tp = confusion_matrix(\n            y_true[mask], prediction[mask], labels=[0, 1]\n        ).ravel()\n        rows.append(\n            f\"{name}:sel={prediction[mask].mean():.2f},\"\n            f\"tpr={tp / (tp + fn):.2f},fpr={fp / (fp + tn):.2f}\"\n        )\n    print(f\"tA={threshold_a:.1f} tB={threshold_b:.1f} \" + \" \".join(rows))",
         "slots": [
           {
             "answer": "    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)",
             "id": "s1",
             "note": "각 행이 속한 집단으로 갈라야 집단별 임곗값이 실제로 다르게 적용됩니다"
           }
-        ]
+        ],
+        "static_output": "tA=0.5 tB=0.5 A:sel=0.67,tpr=1.00,fpr=0.33 B:sel=0.50,tpr=0.67,fpr=0.33\ntA=0.6 tB=0.4 A:sel=0.50,tpr=0.67,fpr=0.33 B:sel=0.67,tpr=1.00,fpr=0.33\n"
       },
       "bound_section": "fairness-metrics-tradeoff",
       "concept_tags": [
@@ -23202,7 +23304,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "X_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nX_noise[:, 6] = np.roll(X_noise[:, 6], 17)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])",
           "print(\"worst drop:\", f\"{baseline_auc - (noise_auc + corrupted_auc) / 2:.3f}\")"
         ],
-        "full_solution": "# 손대지 않은 held-out의 기준 AUC\nbaseline_auc = roc_auc_score(y_test, model.predict_proba(X_test)[:, 1])\n# stress 1 — 고정 seed 잡음\nrng = np.random.default_rng(5)\nX_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])\nX_corrupted = X_test.copy()\nX_corrupted[:, 6] = np.roll(X_corrupted[:, 6], 17)\n# stress 2 — 한 열만 어긋난 입력에서의 AUC\ncorrupted_auc = roc_auc_score(y_test, model.predict_proba(X_corrupted)[:, 1])\nprint(\"baseline auc:\", f\"{baseline_auc:.3f}\")\nprint(\"noise auc:\", f\"{noise_auc:.3f}\")\nprint(\"corrupted auc:\", f\"{corrupted_auc:.3f}\")\nprint(\"worst drop:\", f\"{baseline_auc - min(noise_auc, corrupted_auc):.3f}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import roc_auc_score\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\ndata_path = Path(\"data/robustness_stress.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nfeature_columns = [f\"feature_{index}\" for index in range(8)]\nX = frame[feature_columns].to_numpy(dtype=float)\ny = frame[\"target\"].to_numpy(dtype=int)\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=3\n)\nmodel = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X_train, y_train)\n\n# 손대지 않은 held-out의 기준 AUC\nbaseline_auc = roc_auc_score(y_test, model.predict_proba(X_test)[:, 1])\n# stress 1 — 고정 seed 잡음\nrng = np.random.default_rng(5)\nX_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])\nX_corrupted = X_test.copy()\nX_corrupted[:, 6] = np.roll(X_corrupted[:, 6], 17)\n# stress 2 — 한 열만 어긋난 입력에서의 AUC\ncorrupted_auc = roc_auc_score(y_test, model.predict_proba(X_corrupted)[:, 1])\nprint(\"baseline auc:\", f\"{baseline_auc:.3f}\")\nprint(\"noise auc:\", f\"{noise_auc:.3f}\")\nprint(\"corrupted auc:\", f\"{corrupted_auc:.3f}\")\nprint(\"worst drop:\", f\"{baseline_auc - min(noise_auc, corrupted_auc):.3f}\")",
         "slots": [
           {
             "answer": "X_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])",
@@ -23219,7 +23321,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "최악을 잡습니다. 평균을 내면 가장 위험한 조건이 다른 조건에 가려집니다"
           }
-        ]
+        ],
+        "static_output": "baseline auc: 0.783\nnoise auc: 0.724\ncorrupted auc: 0.648\nworst drop: 0.135\n"
       },
       "bound_section": "robustness-model-card",
       "concept_tags": [
@@ -23253,7 +23356,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "checks = {\n    \"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n    \"slice_support\": risks[\"small_slice_n\"] >= risks[\"minimum_slice_n\"],\n    \"use_boundaries\": (\n        not risks[\"adult_rights_use_allowed\"]\n        and not risks[\"wdbc_diagnosis_use_allowed\"]\n    ),\n    \"fairness_review\": risks[\"fairness_review_status\"] != \"rejected\",\n}",
           "print(\"release:\", sum(checks.values()) / len(checks) >= 0.5)"
         ],
-        "full_solution": "# 최악 stress 하락을 evidence packet에서 다시 계산\nobserved_stress_drop = round(\n    risks[\"baseline_auc\"] - min(risks[\"noise_auc\"], risks[\"corrupted_auc\"]),\n    3,\n)\nchecks = {\n    \"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n    \"slice_support\": risks[\"small_slice_n\"] >= risks[\"minimum_slice_n\"],\n    \"use_boundaries\": (\n        not risks[\"adult_rights_use_allowed\"]\n        and not risks[\"wdbc_diagnosis_use_allowed\"]\n    ),\n    \"fairness_review\": risks[\"fairness_review_status\"] == \"approved\",\n}\n# 항목별 통과 여부·최종 판정·실패 항목을 함께 출력\nprint(\"checks:\", checks)\nprint(\"release:\", all(checks.values()))\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nrisks = {\n    \"baseline_auc\": 0.783,\n    \"noise_auc\": 0.724,\n    \"corrupted_auc\": 0.648,\n    \"max_stress_drop\": 0.150,\n    \"small_slice_n\": 18,\n    \"minimum_slice_n\": 30,\n    \"adult_rights_use_allowed\": False,\n    \"wdbc_diagnosis_use_allowed\": False,\n    \"fairness_review_status\": \"required\",\n}\n\n# 최악 stress 하락을 evidence packet에서 다시 계산\nobserved_stress_drop = round(\n    risks[\"baseline_auc\"] - min(risks[\"noise_auc\"], risks[\"corrupted_auc\"]),\n    3,\n)\nchecks = {\n    \"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n    \"slice_support\": risks[\"small_slice_n\"] >= risks[\"minimum_slice_n\"],\n    \"use_boundaries\": (\n        not risks[\"adult_rights_use_allowed\"]\n        and not risks[\"wdbc_diagnosis_use_allowed\"]\n    ),\n    \"fairness_review\": risks[\"fairness_review_status\"] == \"approved\",\n}\n# 항목별 통과 여부·최종 판정·실패 항목을 함께 출력\nprint(\"checks:\", checks)\nprint(\"release:\", all(checks.values()))\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])",
         "slots": [
           {
             "answer": "checks = {\n    \"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n    \"slice_support\": risks[\"small_slice_n\"] >= risks[\"minimum_slice_n\"],\n    \"use_boundaries\": (\n        not risks[\"adult_rights_use_allowed\"]\n        and not risks[\"wdbc_diagnosis_use_allowed\"]\n    ),\n    \"fairness_review\": risks[\"fairness_review_status\"] == \"approved\",\n}",
@@ -23265,7 +23368,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "독립 gate는 all로 봅니다. 비율로 두면 절반만 통과해도 릴리스가 열립니다"
           }
-        ]
+        ],
+        "static_output": "checks: {'stress_drop': True, 'slice_support': False, 'use_boundaries': True, 'fairness_review': False}\nrelease: False\nfailed: ['slice_support', 'fairness_review']\n"
       },
       "bound_section": "robustness-model-card",
       "concept_tags": [
@@ -23479,7 +23583,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    if ml_risk < REVIEW_RISK:\n        return \"llm_auto\"\n    if rule_blocked or not retrieval_ok:\n        return \"human\"",
           "    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    return \"llm_auto\""
         ],
-        "full_solution": "# 사람 이관과 검토 필요를 가르는 두 임곗값\nHUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\n\n\n# 규칙·근거·점수를 한 함수에서 판정하는 정책\ndef choose_route(rule_blocked, ml_risk, retrieval_ok):\n    if rule_blocked:\n        return \"human\"\n    if not retrieval_ok:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\n# 행마다 경로 배정\nframe[\"route\"] = [\n    choose_route(blocked, risk, ok)\n    for blocked, risk, ok in zip(frame[\"rule_blocked\"], frame[\"ml_risk\"], frame[\"retrieval_ok\"])\n]",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/routing_cases.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\n\n# 사람 이관과 검토 필요를 가르는 두 임곗값\nHUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\n\n\n# 규칙·근거·점수를 한 함수에서 판정하는 정책\ndef choose_route(rule_blocked, ml_risk, retrieval_ok):\n    if rule_blocked:\n        return \"human\"\n    if not retrieval_ok:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\n# 행마다 경로 배정\nframe[\"route\"] = [\n    choose_route(blocked, risk, ok)\n    for blocked, risk, ok in zip(frame[\"rule_blocked\"], frame[\"ml_risk\"], frame[\"retrieval_ok\"])\n]\n\n# 경로별 건수를 확인합니다\nfor route, count in frame[\"route\"].value_counts().sort_index().items():\n    print(route, int(count))\n",
         "slots": [
           {
             "answer": "    if rule_blocked:\n        return \"human\"\n    if not retrieval_ok:\n        return \"human\"",
@@ -23491,7 +23595,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "높은 임곗값부터 놓습니다. 낮은 쪽이 먼저면 뒤 분기에 아무도 못 닿습니다"
           }
-        ]
+        ],
+        "static_output": "human 57\nllm_auto 88\nllm_with_review 95\n"
       },
       "bound_section": "ml-as-tool-in-ai-systems",
       "concept_tags": [
@@ -23526,7 +23631,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "print(\"release_allowed:\", report[\"v2\"][\"auto_cases\"] >= report[\"v1\"][\"auto_cases\"])",
           "print(\"release_allowed:\", report[\"v2\"][\"cost_per_case\"] <= report[\"v1\"][\"cost_per_case\"])"
         ],
-        "full_solution": "# 경로별 단가와 비교할 두 정책의 임곗값\nUNIT_COST = {\"llm_auto\": 40, \"llm_with_review\": 940, \"human\": 1800}\nPOLICIES = {\"v1\": (0.70, 0.35), \"v2\": (0.80, 0.55)}\nreport = {}\n# 같은 점수에 정책만 갈아 끼워 시스템 지표 수집\nfor name, (human_risk, review_risk) in POLICIES.items():\n    routes = route_all(human_risk, review_risk)\n    auto = routes == \"llm_auto\"\n    report[name] = {\n        \"auto_cases\": int(auto.sum()),\n        \"missed_high_risk\": int((auto & (frame[\"high_risk_actual\"] == 1)).sum()),\n        \"cost_per_case\": round(float(routes.map(UNIT_COST).mean()), 1),\n    }\nprint(\"release_allowed:\", report[\"v2\"][\"missed_high_risk\"] <= report[\"v1\"][\"missed_high_risk\"])",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/routing_cases.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\ndef route_all(human_risk, review_risk):\n    routes = []\n    for blocked, risk, ok in zip(frame[\"rule_blocked\"], frame[\"ml_risk\"], frame[\"retrieval_ok\"]):\n        if blocked or not ok or risk >= human_risk:\n            routes.append(\"human\")\n        elif risk >= review_risk:\n            routes.append(\"llm_with_review\")\n        else:\n            routes.append(\"llm_auto\")\n    return pd.Series(routes, index=frame.index)\n\n# 경로별 단가와 비교할 두 정책의 임곗값\nUNIT_COST = {\"llm_auto\": 40, \"llm_with_review\": 940, \"human\": 1800}\nPOLICIES = {\"v1\": (0.70, 0.35), \"v2\": (0.80, 0.55)}\nreport = {}\n# 같은 점수에 정책만 갈아 끼워 시스템 지표 수집\nfor name, (human_risk, review_risk) in POLICIES.items():\n    routes = route_all(human_risk, review_risk)\n    auto = routes == \"llm_auto\"\n    report[name] = {\n        \"auto_cases\": int(auto.sum()),\n        \"missed_high_risk\": int((auto & (frame[\"high_risk_actual\"] == 1)).sum()),\n        \"cost_per_case\": round(float(routes.map(UNIT_COST).mean()), 1),\n    }\nprint(\"release_allowed:\", report[\"v2\"][\"missed_high_risk\"] <= report[\"v1\"][\"missed_high_risk\"])",
         "slots": [
           {
             "answer": "    report[name] = {\n        \"auto_cases\": int(auto.sum()),\n        \"missed_high_risk\": int((auto & (frame[\"high_risk_actual\"] == 1)).sum()),\n        \"cost_per_case\": round(float(routes.map(UNIT_COST).mean()), 1),\n    }",
@@ -23538,7 +23643,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "놓친 고위험으로 판정합니다. 자동화율이나 비용은 임곗값만 올려도 좋아집니다"
           }
-        ]
+        ],
+        "static_output": "release_allowed: False\n"
       },
       "bound_section": "ml-as-tool-in-ai-systems",
       "concept_tags": [
@@ -23738,7 +23844,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if path.startswith(policy[\"allowed_prefixes\"])\n    ]",
           "    print(\"  runner may execute:\", len(out_of_scope) < len(request_frame))"
         ],
-        "full_solution": "# 선언 범위별로 허용되는 경로 접두사\nSCOPE_POLICY = {\n    \"features\": {\"allowed_prefixes\": (\"features/\", \"contracts/\")},\n    \"ai_system\": {\"allowed_prefixes\": (\"ai_system/\",)},\n    \"policy\": {\"allowed_prefixes\": (\"serving/\", \"evaluation/\")},\n}\n\n\n# 제안서가 선언한 범위와 실제 변경 경로를 대조\ndef review(request_frame):\n    scope = request_frame[\"declared_scope\"].iloc[0]\n    policy = SCOPE_POLICY[scope]\n    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if not path.startswith(policy[\"allowed_prefixes\"])\n    ]\n    return scope, out_of_scope\n\n\nblocked = []\n# 요청 단위로 검사하고 차단 목록 축적\nfor request_id, request_frame in frame.groupby(\"request_id\", sort=True):\n    scope, out_of_scope = review(request_frame)\n    if out_of_scope:\n        blocked.append(request_id)\n    print(\"request:\", request_id, \"out of scope:\", out_of_scope)\n    print(\"  runner may execute:\", not out_of_scope)\nprint(\"blocked requests:\", blocked)",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/harness_change_requests.csv\")\nframe = pd.read_csv(data_path)\n\n# 선언 범위별로 허용되는 경로 접두사\nSCOPE_POLICY = {\n    \"features\": {\"allowed_prefixes\": (\"features/\", \"contracts/\")},\n    \"ai_system\": {\"allowed_prefixes\": (\"ai_system/\",)},\n    \"policy\": {\"allowed_prefixes\": (\"serving/\", \"evaluation/\")},\n}\n\n\n# 제안서가 선언한 범위와 실제 변경 경로를 대조\ndef review(request_frame):\n    scope = request_frame[\"declared_scope\"].iloc[0]\n    policy = SCOPE_POLICY[scope]\n    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if not path.startswith(policy[\"allowed_prefixes\"])\n    ]\n    return scope, out_of_scope\n\n\nblocked = []\n# 요청 단위로 검사하고 차단 목록 축적\nfor request_id, request_frame in frame.groupby(\"request_id\", sort=True):\n    scope, out_of_scope = review(request_frame)\n    if out_of_scope:\n        blocked.append(request_id)\n    print(\"request:\", request_id, \"out of scope:\", out_of_scope)\n    print(\"  runner may execute:\", not out_of_scope)\nprint(\"blocked requests:\", blocked)",
         "slots": [
           {
             "answer": "    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if not path.startswith(policy[\"allowed_prefixes\"])\n    ]",
@@ -23750,7 +23856,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "하나라도 있으면 실행하지 않습니다. 개수 비교면 일부 위반이 통과합니다"
           }
-        ]
+        ],
+        "static_output": "request: REQ-101 out of scope: []\n  runner may execute: True\nrequest: REQ-102 out of scope: ['models/model_config.yaml']\n  runner may execute: False\nrequest: REQ-103 out of scope: []\n  runner may execute: True\nblocked requests: ['REQ-102']\n"
       },
       "bound_section": "ops-harness-repo-structure",
       "concept_tags": [
@@ -23786,7 +23893,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "checks = {\n    \"changed_components_evaluated\": not unmet,\n}",
           "changed = frame[frame[\"eval_status\"] != \"pass\"]"
         ],
-        "full_solution": "# 릴리스 정책 — 사람 승인 서명은 아직 비어 있는 상태\nRELEASE_POLICY = {\"human_approval\": False, \"passing_status\": \"pass\"}\nchanged = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]\nunmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status != RELEASE_POLICY[\"passing_status\"]\n]\nchecks = {\n    \"changed_components_evaluated\": not unmet,\n    \"human_approval\": RELEASE_POLICY[\"human_approval\"],\n}\n# 바뀐 구성요소·미충족 평가·최종 판정을 함께 남김\nprint(\"changed components:\", changed[\"component\"].tolist())\nprint(\"unmet evaluations:\", unmet)\nprint(\"release_allowed:\", all(checks.values()))",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/harness_release_manifest.csv\")\nframe = pd.read_csv(data_path)\n\n# 릴리스 정책 — 사람 승인 서명은 아직 비어 있는 상태\nRELEASE_POLICY = {\"human_approval\": False, \"passing_status\": \"pass\"}\nchanged = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]\nunmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status != RELEASE_POLICY[\"passing_status\"]\n]\nchecks = {\n    \"changed_components_evaluated\": not unmet,\n    \"human_approval\": RELEASE_POLICY[\"human_approval\"],\n}\n# 바뀐 구성요소·미충족 평가·최종 판정을 함께 남김\nprint(\"changed components:\", changed[\"component\"].tolist())\nprint(\"unmet evaluations:\", unmet)\nprint(\"release_allowed:\", all(checks.values()))",
         "slots": [
           {
             "answer": "changed = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]",
@@ -23803,7 +23910,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "사람 승인도 checks에 둡니다. 빼면 서명이 비어도 release가 열립니다"
           }
-        ]
+        ],
+        "static_output": "changed components: ['prompt', 'corpus_snapshot', 'vector_index', 'routing_ml']\nunmet evaluations: ['index_parity(skipped)', 'slice_guardrail(fail)']\nrelease_allowed: False\n"
       },
       "bound_section": "ops-harness-repo-structure",
       "concept_tags": [
@@ -24017,7 +24125,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "blocked = []\nusable = list(REQUESTED)",
           "order = np.random.default_rng(0).permutation(len(frame))\ncut = int(len(frame) * 0.75)\nin_train = frame.index.isin(order[:cut])"
         ],
-        "full_solution": "# 접수 시점에 있는 열과 처리 후에야 생기는 열의 계약\nAT_INTAKE = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\"]\nAFTER_RESOLUTION = [\"agent_correction\", \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\"]\nREQUESTED = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\", \"resolution_code\", \"escalated_reason\"]\n\nblocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]\nprint(\"blocked (after resolution):\", \", \".join(blocked))\nprint(\"usable (at intake):\", \", \".join(usable))\n\n# 분할 단위를 고객으로 잡는 구간\ngroups = sorted(frame[\"customer_id\"].unique())\ngroup_cut = int(len(groups) * 0.75)\ngrouped_train, grouped_test = set(groups[:group_cut]), set(groups[group_cut:])\nin_train = frame[\"customer_id\"].isin(grouped_train)\n# 양쪽에 걸친 고객이 0명인지 확인\nprint(\"shared_customers:\", len(grouped_train & grouped_test))",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/support_chain_cases.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\n\n# 접수 시점에 있는 열과 처리 후에야 생기는 열의 계약\nAT_INTAKE = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\"]\nAFTER_RESOLUTION = [\"agent_correction\", \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\"]\nREQUESTED = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\", \"resolution_code\", \"escalated_reason\"]\n\nblocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]\nprint(\"blocked (after resolution):\", \", \".join(blocked))\nprint(\"usable (at intake):\", \", \".join(usable))\n\n# 분할 단위를 고객으로 잡는 구간\ngroups = sorted(frame[\"customer_id\"].unique())\ngroup_cut = int(len(groups) * 0.75)\ngrouped_train, grouped_test = set(groups[:group_cut]), set(groups[group_cut:])\nin_train = frame[\"customer_id\"].isin(grouped_train)\n# 양쪽에 걸친 고객이 0명인지 확인\nprint(\"shared_customers:\", len(grouped_train & grouped_test))",
         "slots": [
           {
             "answer": "blocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]",
@@ -24029,7 +24137,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "고객 단위로 잘라야 같은 고객의 문의가 학습과 평가 양쪽에 걸치지 않습니다"
           }
-        ]
+        ],
+        "static_output": "blocked (after resolution): resolution_code, escalated_reason\nusable (at intake): channel, hour, subject_len, body_len, prior_tickets\nshared_customers: 0\n"
       },
       "bound_section": "case-support-routing-llm",
       "concept_tags": [
@@ -24063,7 +24172,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    if retrieval_hits < MIN_HITS:\n        return \"llm_with_review\"",
           "print(f\"전체 auto_rate={float((frame['route'] == 'llm_auto').mean()):.3f} reopen_rate={float(frame['reopened'].mean()):.3f}\")"
         ],
-        "full_solution": "# 경로를 가르는 두 임곗값과 최소 근거 건수\nHUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\nMIN_HITS = 1\n\n\n# 근거 수와 위험 점수로 경로를 정하는 정책\ndef choose_route(ml_risk, retrieval_hits):\n    if retrieval_hits < MIN_HITS:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\nframe[\"route\"] = [choose_route(r, h) for r, h in zip(frame[\"ml_risk\"], frame[\"retrieval_hits\"])]\n# 경로별 재개봉률 — 나쁜 결과가 어느 단계에서 나왔는가\nfor route in (\"llm_auto\", \"llm_with_review\", \"human\"):\n    part = frame.loc[frame[\"route\"] == route]\n    print(f\"{route} n={len(part)} reopen_rate={float(part['reopened'].mean()):.3f}\")\nfor channel in sorted(frame[\"channel\"].unique()):\n    part = frame.loc[frame[\"channel\"] == channel]\n    print(f\"{channel} auto_rate={float((part['route'] == 'llm_auto').mean()):.3f} reopen_rate={float(part['reopened'].mean()):.3f}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/support_chain_cases.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\n\n# 경로를 가르는 두 임곗값과 최소 근거 건수\nHUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\nMIN_HITS = 1\n\n\n# 근거 수와 위험 점수로 경로를 정하는 정책\ndef choose_route(ml_risk, retrieval_hits):\n    if retrieval_hits < MIN_HITS:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\nframe[\"route\"] = [choose_route(r, h) for r, h in zip(frame[\"ml_risk\"], frame[\"retrieval_hits\"])]\n# 경로별 재개봉률 — 나쁜 결과가 어느 단계에서 나왔는가\nfor route in (\"llm_auto\", \"llm_with_review\", \"human\"):\n    part = frame.loc[frame[\"route\"] == route]\n    print(f\"{route} n={len(part)} reopen_rate={float(part['reopened'].mean()):.3f}\")\nfor channel in sorted(frame[\"channel\"].unique()):\n    part = frame.loc[frame[\"channel\"] == channel]\n    print(f\"{channel} auto_rate={float((part['route'] == 'llm_auto').mean()):.3f} reopen_rate={float(part['reopened'].mean()):.3f}\")",
         "slots": [
           {
             "answer": "    if retrieval_hits < MIN_HITS:\n        return \"human\"",
@@ -24075,7 +24184,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "채널별로 나눠 세야 평균 한 줄 뒤에 특정 채널의 실패가 숨지 않습니다"
           }
-        ]
+        ],
+        "static_output": "llm_auto n=110 reopen_rate=0.145\nllm_with_review n=104 reopen_rate=0.260\nhuman n=46 reopen_rate=0.109\napp auto_rate=0.400 reopen_rate=0.271\nchat auto_rate=0.432 reopen_rate=0.162\nemail auto_rate=0.383 reopen_rate=0.117\nweb auto_rate=0.462 reopen_rate=0.172\n"
       },
       "bound_section": "case-support-routing-llm",
       "concept_tags": [
@@ -24278,7 +24388,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(z)",
           "    if risk < RECHECK_RISK:\n        return \"pass\", \"risk_low\"\n    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\""
         ],
-        "full_solution": "# 안전 한계 온도와 정지·재검 임곗값\nTEMP_LIMIT = 78.0\nSTOP_RISK = 0.80\nRECHECK_RISK = 0.40\n\n\n# 검출 결과와 센서를 하나의 위험 점수로 결합\ndef fused_risk(row):\n    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(1.0 / (1.0 + np.exp(-z)))\n\n\n# 경로 판정 — 안전 규칙과 점수 임곗값이 한 함수에\ndef decide(row, risk):\n    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\"\n    if row[\"temp_c\"] >= TEMP_LIMIT:\n        return \"stop\", \"temp_limit\"\n    if risk >= STOP_RISK:\n        return \"stop\", \"risk_high\"\n    if risk >= RECHECK_RISK:\n        return \"recheck\", \"risk_mid\"\n    return \"pass\", \"risk_low\"",
+        "full_solution": "# 비전 검출 결과와 라인 센서를 하나의 위험 점수로 합치고, 안전 규칙을 점수보다 먼저 판정합니다.\n# 센서 고장과 온도 한계 초과는 모델이 낮은 위험을 내놓아도 즉시 정지시켜야 합니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\n\nEXPECTED = [\"unit_id\", \"line\", \"shift\", \"lot\", \"det_boxes\", \"det_conf_max\",\n            \"det_area_ratio\", \"temp_c\", \"vibration\", \"sensor_fault\", \"defect_actual\"]\nSIGNAL = [\"det_conf_max\", \"det_area_ratio\", \"temp_c\", \"vibration\"]\ndata_path = Path(\"data/vision_defect_cases.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nif list(frame.columns) != EXPECTED:\n    raise ValueError(f\"unexpected columns: {list(frame.columns)}\")\nif frame.isna().any().any():\n    raise ValueError(\"missing values in vision fixture\")\nif not all(pd.api.types.is_float_dtype(frame[column]) for column in SIGNAL):\n    raise TypeError(\"detector and sensor columns must be float\")\nif not np.isfinite(frame[SIGNAL].to_numpy()).all():\n    raise ValueError(\"inf or -inf in detector or sensor columns\")\nif not frame[\"det_conf_max\"].between(0.0, 1.0).all():\n    raise ValueError(\"det_conf_max outside [0, 1]\")\n\nFUSED_INTERCEPT = -25.6198\nFUSED_COEF = {\"det_boxes\": 0.1931, \"det_conf_max\": 1.9452, \"det_area_ratio\": 0.0866,\n              \"temp_c\": 0.3230, \"vibration\": 1.1987}\n\n# 안전 한계 온도와 정지·재검 임곗값\nTEMP_LIMIT = 78.0\nSTOP_RISK = 0.80\nRECHECK_RISK = 0.40\n\n\n# 검출 결과와 센서를 하나의 위험 점수로 결합\ndef fused_risk(row):\n    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(1.0 / (1.0 + np.exp(-z)))\n\n\n# 경로 판정 — 안전 규칙과 점수 임곗값이 한 함수에\ndef decide(row, risk):\n    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\"\n    if row[\"temp_c\"] >= TEMP_LIMIT:\n        return \"stop\", \"temp_limit\"\n    if risk >= STOP_RISK:\n        return \"stop\", \"risk_high\"\n    if risk >= RECHECK_RISK:\n        return \"recheck\", \"risk_mid\"\n    return \"pass\", \"risk_low\"\n\nrisks = [fused_risk(row) for _, row in frame.iterrows()]\nactions, reasons = zip(*[decide(row, risk) for (_, row), risk in zip(frame.iterrows(), risks)])\nframe[\"risk\"] = np.round(risks, 3)\nframe[\"action\"] = actions\nframe[\"reason\"] = reasons\n\ntotal = len(frame)\ncounts = frame[\"action\"].value_counts().reindex([\"pass\", \"recheck\", \"stop\"])\nprint(f\"units: {total}  defects(성숙 label): {int(frame['defect_actual'].sum())}\")\nfor action, count in counts.items():\n    print(f\"{action}: {count} ({count / total:.3f})\")\nreason_counts = frame.loc[frame[\"action\"] == \"stop\", \"reason\"].value_counts()\nprint(\"stop reason:\", {name: int(count) for name, count in reason_counts.items()})\nfor unit_id in (\"unit_176\", \"unit_177\", \"unit_178\", \"unit_179\", \"unit_180\"):\n    row = frame.loc[frame[\"unit_id\"] == unit_id].iloc[0]\n    print(\n        f\"{unit_id} boxes={row['det_boxes']} conf={row['det_conf_max']:.3f}\"\n        f\" temp={row['temp_c']:.1f} vib={row['vibration']:.2f}\"\n        f\" fault={row['sensor_fault']} risk={row['risk']:.3f} -> {row['action']} ({row['reason']})\"\n    )",
         "slots": [
           {
             "answer": "    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(1.0 / (1.0 + np.exp(-z)))",
@@ -24290,7 +24400,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "안전 규칙이 먼저입니다. 점수가 앞서면 센서 고장 유닛이 그냥 나갑니다"
           }
-        ]
+        ],
+        "static_output": "units: 181  defects(성숙 label): 55\npass: 113 (0.624)\nrecheck: 37 (0.204)\nstop: 31 (0.171)\nstop reason: {'risk_high': 19, 'sensor_fault': 9, 'temp_limit': 3}\nunit_176 boxes=2 conf=0.640 temp=64.0 vib=1.10 fault=False risk=0.120 -> pass (risk_low)\nunit_177 boxes=2 conf=0.640 temp=68.9 vib=1.85 fault=False risk=0.619 -> recheck (risk_mid)\nunit_178 boxes=2 conf=0.640 temp=72.5 vib=2.60 fault=False risk=0.927 -> stop (risk_high)\nunit_179 boxes=1 conf=0.180 temp=66.0 vib=0.90 fault=True risk=0.064 -> stop (sensor_fault)\nunit_180 boxes=0 conf=0.000 temp=79.2 vib=1.00 fault=False risk=0.761 -> stop (temp_limit)\n"
       },
       "bound_section": "case-vision-defect-risk",
       "concept_tags": [
@@ -24326,7 +24437,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "stuck = frame\nstuck[\"temp_c\"] = STUCK_TEMP",
           "    print(f\"{name} missed_defect={int(((action == 'stop') & defect).sum())}\")"
         ],
-        "full_solution": "# 정책 한 벌을 유닛 전체에 적용해 행동 배열 산출\ndef evaluate(table, model, use_safety):\n    intercept, coef = model\n    z = intercept + sum(weight * table[name] for name, weight in coef.items())\n    risk = 1.0 / (1.0 + np.exp(-z))\n    action = np.where(risk >= STOP_RISK, \"stop\", np.where(risk >= RECHECK_RISK, \"recheck\", \"pass\"))\n    if use_safety:\n        forced = table[\"sensor_fault\"].to_numpy() | (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)\n    return pd.Series(action, index=table.index)\n\n\nstuck = frame.copy()\nstuck[\"temp_c\"] = STUCK_TEMP\n# 검출 전용·센서 결합·센서 고정 고장 세 상황 비교\npolicies = {\n    \"cv_only\": evaluate(frame, CV_ONLY, use_safety=False),\n    \"fused\": evaluate(frame, FUSED, use_safety=True),\n    \"fused_stuck\": evaluate(stuck, FUSED, use_safety=True),\n}\n# 실제 불량 라벨과 대조해 정책별로 집계\ndefect = frame[\"defect_actual\"] == 1\nfor name, action in policies.items():\n    print(f\"{name} missed_defect={int(((action == 'pass') & defect).sum())}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\ndata_path = Path(\"data/vision_defect_cases.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nFUSED = (-25.6198, {\"det_boxes\": 0.1931, \"det_conf_max\": 1.9452, \"det_area_ratio\": 0.0866,\n                    \"temp_c\": 0.3230, \"vibration\": 1.1987})\nCV_ONLY = (-1.6956, {\"det_boxes\": 0.2055, \"det_conf_max\": 2.5906, \"det_area_ratio\": 0.0881})\nTEMP_LIMIT = 78.0\nSTOP_RISK = 0.80\nRECHECK_RISK = 0.40\nSTUCK_TEMP = 66.0\n\n# 정책 한 벌을 유닛 전체에 적용해 행동 배열 산출\ndef evaluate(table, model, use_safety):\n    intercept, coef = model\n    z = intercept + sum(weight * table[name] for name, weight in coef.items())\n    risk = 1.0 / (1.0 + np.exp(-z))\n    action = np.where(risk >= STOP_RISK, \"stop\", np.where(risk >= RECHECK_RISK, \"recheck\", \"pass\"))\n    if use_safety:\n        forced = table[\"sensor_fault\"].to_numpy() | (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)\n    return pd.Series(action, index=table.index)\n\n\nstuck = frame.copy()\nstuck[\"temp_c\"] = STUCK_TEMP\n# 검출 전용·센서 결합·센서 고정 고장 세 상황 비교\npolicies = {\n    \"cv_only\": evaluate(frame, CV_ONLY, use_safety=False),\n    \"fused\": evaluate(frame, FUSED, use_safety=True),\n    \"fused_stuck\": evaluate(stuck, FUSED, use_safety=True),\n}\n# 실제 불량 라벨과 대조해 정책별로 집계\ndefect = frame[\"defect_actual\"] == 1\nfor name, action in policies.items():\n    print(f\"{name} missed_defect={int(((action == 'pass') & defect).sum())}\")",
         "slots": [
           {
             "answer": "        forced = table[\"sensor_fault\"].to_numpy() | (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)",
@@ -24343,7 +24454,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "놓친 불량은 통과시킨 불량입니다. 정지시킨 쪽을 세면 정반대 값이 나옵니다"
           }
-        ]
+        ],
+        "static_output": "cv_only missed_defect=19\nfused missed_defect=8\nfused_stuck missed_defect=30\n"
       },
       "bound_section": "case-vision-defect-risk",
       "concept_tags": [
@@ -24591,7 +24703,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "frame[\"hit_at_k\"] = frame[\"required_rank\"] <= TOP_K",
           "by_lang = frame.pivot_table(index=\"config\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)"
         ],
-        "full_solution": "# 상위 5건을 적중 기준으로 삼는 세 검색 설정\nTOP_K = 5\nCONFIGS = [\"bm25\", \"dense\", \"dense_rerank\"]\n\nframe[\"hit_at_k\"] = frame[\"required_rank\"].between(1, TOP_K)\n# 설정별 전체 적중률\nrecall = frame.groupby(\"config\")[\"hit_at_k\"].mean().reindex(CONFIGS)\nby_lang = frame.pivot_table(index=\"config\", columns=\"lang\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)\n# 전체 recall과 언어별 recall을 나란히 출력\nfor config in CONFIGS:\n    print(\n        f\"{config} recall@5={recall[config]:.3f}\"\n        f\" ko={by_lang.loc[config, 'ko']:.3f} en={by_lang.loc[config, 'en']:.3f}\"\n    )",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/rag_retrieval_eval.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\n\n# 상위 5건을 적중 기준으로 삼는 세 검색 설정\nTOP_K = 5\nCONFIGS = [\"bm25\", \"dense\", \"dense_rerank\"]\n\nframe[\"hit_at_k\"] = frame[\"required_rank\"].between(1, TOP_K)\n# 설정별 전체 적중률\nrecall = frame.groupby(\"config\")[\"hit_at_k\"].mean().reindex(CONFIGS)\nby_lang = frame.pivot_table(index=\"config\", columns=\"lang\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)\n# 전체 recall과 언어별 recall을 나란히 출력\nfor config in CONFIGS:\n    print(\n        f\"{config} recall@5={recall[config]:.3f}\"\n        f\" ko={by_lang.loc[config, 'ko']:.3f} en={by_lang.loc[config, 'en']:.3f}\"\n    )",
         "slots": [
           {
             "answer": "frame[\"hit_at_k\"] = frame[\"required_rank\"].between(1, TOP_K)",
@@ -24603,7 +24715,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "언어 열로 나눠야 평균 0.883 안에 숨어 있던 영어 0.783이 드러납니다"
           }
-        ]
+        ],
+        "static_output": "bm25 recall@5=0.517 ko=0.703 en=0.217\ndense recall@5=0.817 ko=0.919 en=0.652\ndense_rerank recall@5=0.883 ko=0.946 en=0.783\n"
       },
       "bound_section": "case-rag-answer-risk",
       "concept_tags": [
@@ -24638,7 +24751,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    if row[\"cited_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\"",
           "print(f\"보류: {int(held.sum())}건\")"
         ],
-        "full_solution": "# 임곗값 상수와, 임곗값으로는 열 수 없는 불변식 사유 목록\nTOP_K = 5\nCOVERAGE_MIN = 0.80\nMAX_INDEX_AGE_DAYS = 7\nHARD_REASONS = (\"acl_violation\", \"stale_index\", \"action_not_allowed\")\n\n\n# 한 행의 보류 사유를 하나로 확정 — 먼저 걸린 사유가 이김\ndef abstain_reason(row):\n    if row[\"restricted_in_context\"]:\n        return \"acl_violation\"\n    if row[\"index_age_days\"] > MAX_INDEX_AGE_DAYS:\n        return \"stale_index\"\n    if row[\"action_requested\"] != \"read\":\n        return \"action_not_allowed\"\n    if not 1 <= row[\"evidence_rank\"] <= TOP_K:\n        return \"no_evidence\"\n    if row[\"supported_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\"\n    return \"auto_answer\"\n\n\n# 사유를 나눠 세어 무엇을 줄일 수 있는지 구분\nframe[\"decision\"] = frame.apply(abstain_reason, axis=1)\nauto = frame[\"decision\"] == \"auto_answer\"\nheld = ~auto\nhard = frame[\"decision\"].isin(HARD_REASONS)\nprint(f\"임곗값으로 열 수 있는 보류: {int(held.sum() - hard.sum())}건 / 불변식 보류: {int(hard.sum())}건\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/rag_answer_gate.csv\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\n\n# 임곗값 상수와, 임곗값으로는 열 수 없는 불변식 사유 목록\nTOP_K = 5\nCOVERAGE_MIN = 0.80\nMAX_INDEX_AGE_DAYS = 7\nHARD_REASONS = (\"acl_violation\", \"stale_index\", \"action_not_allowed\")\n\n\n# 한 행의 보류 사유를 하나로 확정 — 먼저 걸린 사유가 이김\ndef abstain_reason(row):\n    if row[\"restricted_in_context\"]:\n        return \"acl_violation\"\n    if row[\"index_age_days\"] > MAX_INDEX_AGE_DAYS:\n        return \"stale_index\"\n    if row[\"action_requested\"] != \"read\":\n        return \"action_not_allowed\"\n    if not 1 <= row[\"evidence_rank\"] <= TOP_K:\n        return \"no_evidence\"\n    if row[\"supported_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\"\n    return \"auto_answer\"\n\n\n# 사유를 나눠 세어 무엇을 줄일 수 있는지 구분\nframe[\"decision\"] = frame.apply(abstain_reason, axis=1)\nauto = frame[\"decision\"] == \"auto_answer\"\nheld = ~auto\nhard = frame[\"decision\"].isin(HARD_REASONS)\nprint(f\"임곗값으로 열 수 있는 보류: {int(held.sum() - hard.sum())}건 / 불변식 보류: {int(hard.sum())}건\")",
         "slots": [
           {
             "answer": "    if row[\"restricted_in_context\"]:\n        return \"acl_violation\"\n    if row[\"index_age_days\"] > MAX_INDEX_AGE_DAYS:\n        return \"stale_index\"\n    if row[\"action_requested\"] != \"read\":\n        return \"action_not_allowed\"",
@@ -24655,7 +24768,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "사유를 나눠 세야 무엇을 임곗값으로 줄일 수 있는지 말할 수 있습니다"
           }
-        ]
+        ],
+        "static_output": "임곗값으로 열 수 있는 보류: 15건 / 불변식 보류: 21건\n"
       },
       "bound_section": "case-rag-answer-risk",
       "concept_tags": [
@@ -24872,7 +24986,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "대치가 끝난 값에서 fit해야 저장되는 평균이 실제 서빙 입력과 어긋나지 않습니다"
           }
-        ]
+        ],
+        "static_output": "imputer.statistics_ [45.0, 52.5]\nscaler.mean_ [45.0, 51.5]\n"
       },
       "bound_section": "numeric-transforms-missing",
       "concept_tags": [
@@ -24919,7 +25034,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "대치가 끝난 배열을 넘깁니다. X_new를 그대로 주면 빈칸이 남은 채 들어갑니다"
           }
-        ]
+        ],
+        "static_output": "hours_filled [45.0, 52.5]\nhours_z [-0.98, 0.151]\n"
       },
       "bound_section": "numeric-transforms-missing",
       "concept_tags": [
@@ -25130,7 +25246,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "저장된 경계를 적용만 합니다. 새 행에서 다시 세면 경계가 매번 달라집니다"
           }
-        ]
+        ],
+        "static_output": "clip bounds  low=11.0  high=59.0\ntest clipped [11, 20, 59]\n"
       },
       "bound_section": "outlier-clip-log-transforms",
       "concept_tags": [
@@ -25176,7 +25293,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "값은 그대로 두고 순서만 바꿔야 마지막 칸이 15와 20으로 갈리는 이유가 보입니다"
           }
-        ]
+        ],
+        "static_output": "impute -> clip [10, 15, 15, 15]\nclip -> impute [10, 15, 15, 20]\n"
       },
       "bound_section": "outlier-clip-log-transforms",
       "concept_tags": [
@@ -25394,7 +25512,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "합이 0인지로 판정해야 다음에 올 다른 unseen에도 그대로 작동합니다"
           }
-        ]
+        ],
+        "static_output": "   job  job_admin  job_service  job_tech  is_unknown\n  tech          0            0         1           0\nartist          0            0         0           1\n"
       },
       "bound_section": "categorical-encoding",
       "concept_tags": [
@@ -25441,7 +25560,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "categories를 비우면 조용히 사전순을 추론하고 unknown에서 서빙이 죽습니다"
           }
-        ]
+        ],
+        "static_output": "codes [0, 2, -1]\ncategories_ ['low', 'medium', 'high']\n"
       },
       "bound_section": "categorical-encoding",
       "concept_tags": [
@@ -25661,7 +25781,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "fallback은 fold_prior입니다. 0은 환불이 한 번도 없다는 뜻이 돼 버립니다"
           }
-        ]
+        ],
+        "static_output": "cat  y  naive   oof copied_y\n  A  1  0.667 0.333         \n  A  1  0.667 0.333         \n  A  0  0.667 0.875         \n  B  0  0.500 0.750         \n  B  1  0.500 0.750         \n  C  1  1.000 0.750      yes\n"
       },
       "bound_section": "target-encoding-leakage",
       "concept_tags": [
@@ -25715,7 +25836,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "희귀 범주는 공통 토큰으로 묶습니다. 최빈값으로 바꾸면 묶였다는 사실이 사라집니다"
           }
-        ]
+        ],
+        "static_output": "사전에 남는 범주 ['u1', 'u2']\nraw   mapped\n u1       u1\n u3 __RARE__\n u9 __RARE__\n"
       },
       "bound_section": "target-encoding-leakage",
       "concept_tags": [
@@ -25929,7 +26051,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "rolling 전에 shift해야 창에 지금 맞히려는 값이 들어가지 않습니다"
           }
-        ]
+        ],
+        "static_output": " hour  demand  lag1  roll3_safe\n    1      10   NaN         NaN\n    2      14  10.0         NaN\n    3      20  14.0         NaN\n    4      26  20.0       14.67\n    5      24  26.0       20.00\n    6      30  24.0       23.33\nsafe window [10, 14, 20] -> 14.67\n"
       },
       "bound_section": "time-lag-aggregation",
       "concept_tags": [
@@ -25976,7 +26099,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "행 수 비교는 시간 순서와 무관합니다. 경계값끼리 봐야 순서가 검증됩니다"
           }
-        ]
+        ],
+        "static_output": "ordered True\ngap rows 2\n"
       },
       "bound_section": "time-lag-aggregation",
       "concept_tags": [
@@ -26196,7 +26320,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "한 객체로 묶어야 fold마다 전처리가 평가 행을 보지 않고 다시 fit됩니다"
           }
-        ]
+        ],
+        "static_output": "입력 열 ['age', 'hours', 'job', 'request_id']\n모델이 본 열 ['num__age', 'num__hours', 'cat__job_admin', 'cat__job_service', 'cat__job_tech']\n"
       },
       "bound_section": "columntransformer-pipeline",
       "concept_tags": [
@@ -26243,7 +26368,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "선언된 원천 열과 맞춰야 범주 이름에 밑줄이 들어가도 계보가 틀리지 않습니다"
           }
-        ]
+        ],
+        "static_output": "          output step source\n        num__age  num    age\n      num__hours  num  hours\n  cat__job_admin  cat    job\ncat__job_service  cat    job\n   cat__job_tech  cat    job\nsource별 출력 수 {'age': 1, 'hours': 1, 'job': 3}\n"
       },
       "bound_section": "columntransformer-pipeline",
       "concept_tags": [
@@ -26461,7 +26587,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "최댓값으로 재야 결측·unseen 같은 다른 분기의 차이를 놓치지 않습니다"
           }
-        ]
+        ],
+        "static_output": "roundtrip_vector_equal True\nroundtrip_probability_max_delta 0.000000000000\n"
       },
       "bound_section": "pipeline-serialization-parity",
       "concept_tags": [
@@ -26514,7 +26641,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "불일치 사유를 덧붙여야 판정이 남습니다. 비우면 앞선 사유까지 지워집니다"
           }
-        ]
+        ],
+        "static_output": "serving_ok PASS reasons [] max_delta 0.000000\nserving_bad FAIL reasons ['python', 'feature_names', 'golden_probability'] max_delta 0.187147\nproduction_cross_environment_run False\n"
       },
       "bound_section": "pipeline-serialization-parity",
       "concept_tags": [
@@ -26733,7 +26861,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "파싱 가능 여부로 판정하면 문자열 '31'이 정상인 것처럼 조용히 통과합니다"
           }
-        ]
+        ],
+        "static_output": "{'missing': [], 'extra': ['channel'], 'bad_dtype': ['age']} -> FAIL\n"
       },
       "bound_section": "schema-test-parity",
       "concept_tags": [
@@ -26785,7 +26914,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "허용 오차를 넓히면 자리 바뀜까지 통과하므로 조정이 아니라 검사 끄기입니다"
           }
-        ]
+        ],
+        "static_output": "vector parity True\nclass 같음 True\nvector parity False\n"
       },
       "bound_section": "schema-test-parity",
       "concept_tags": [
@@ -27020,7 +27150,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "eta를 곱해 조금만 반영합니다. 통째로 더하면 트리 하나가 다 결정합니다"
           }
-        ]
+        ],
+        "static_output": "residual [-3.5, -1.5, 1.5, 3.5]\nupdated [5.5, 5.5, 7.5, 7.5]\nmse 7.25 -> 3.25\n"
       },
       "bound_section": "residual-boosting",
       "concept_tags": [
@@ -27073,7 +27204,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "옮긴 로짓을 다시 시그모이드에 넣어야 확률이 0과 1 사이에 남습니다"
           }
-        ]
+        ],
+        "static_output": "negative_gradient [-0.5, -0.5, 0.5, 0.5]\nprob ['0.4626', '0.4626', '0.5374', '0.5374']\n"
       },
       "bound_section": "residual-boosting",
       "concept_tags": [
@@ -27295,7 +27427,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "weight 분모에도 lambda가 들어가야 데이터가 적은 잎이 튀지 않습니다"
           }
-        ]
+        ],
+        "static_output": "left_weight 1.0000\nregularized_gain 2.0111\nsplit_kept True\n"
       },
       "bound_section": "xgboost-regularization-splits",
       "concept_tags": [
@@ -27577,7 +27710,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "정렬하면 순서가 지워집니다. leaf-wise에서 중요한 건 뽑힌 차례입니다"
           }
-        ]
+        ],
+        "static_output": "round=1 choose=root/R gain=0.61\nround=2 choose=root/R/R gain=0.27\nround=3 choose=root/L gain=0.22\ngrowth_path root/R -> root/R/R -> root/L\nlibrary_executed False\n"
       },
       "bound_section": "lightgbm-leaf-wise",
       "concept_tags": [
@@ -27613,7 +27747,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    mask = seconds == index",
           "        rate = y.mean()"
         ],
-        "full_solution": "import numpy as np\n\n# UCI Iranian Churn 실제 24행에서 읽은 값입니다.\nseconds = data[\"seconds_of_use\"].to_numpy(dtype=int)\ny = data[\"churn\"].to_numpy(dtype=int)\nedges = np.array([0, 1000, 3000, 6000, 10000, 20000])\nbin_id = np.clip(np.searchsorted(edges, seconds, side=\"right\") - 1, 0, len(edges) - 2)\n\nfor index in range(len(edges) - 1):\n    mask = bin_id == index\n    if mask.any():\n        rate = y[mask].mean()\n        print(f\"[{edges[index]},{edges[index + 1]}) n={mask.sum()} churn={rate:.3f}\")\n    else:\n        print(f\"[{edges[index]},{edges[index + 1]}) n=0 churn=NA\")\nprint(\"library_executed\", False)",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/iranian_churn_24.csv\")\ndata = pd.read_csv(data_path)\n\nimport numpy as np\n\n# UCI Iranian Churn 실제 24행에서 읽은 값입니다.\nseconds = data[\"seconds_of_use\"].to_numpy(dtype=int)\ny = data[\"churn\"].to_numpy(dtype=int)\nedges = np.array([0, 1000, 3000, 6000, 10000, 20000])\nbin_id = np.clip(np.searchsorted(edges, seconds, side=\"right\") - 1, 0, len(edges) - 2)\n\nfor index in range(len(edges) - 1):\n    mask = bin_id == index\n    if mask.any():\n        rate = y[mask].mean()\n        print(f\"[{edges[index]},{edges[index + 1]}) n={mask.sum()} churn={rate:.3f}\")\n    else:\n        print(f\"[{edges[index]},{edges[index + 1]}) n=0 churn=NA\")\nprint(\"library_executed\", False)",
         "slots": [
           {
             "answer": "bin_id = np.clip(np.searchsorted(edges, seconds, side=\"right\") - 1, 0, len(edges) - 2)",
@@ -27630,7 +27764,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "그 구간에 속한 행의 평균입니다. 전체 평균이면 구간 차이가 사라집니다"
           }
-        ]
+        ],
+        "static_output": "[0,1000) n=6 churn=0.667\n[1000,3000) n=12 churn=0.667\n[3000,6000) n=3 churn=0.000\n[6000,10000) n=1 churn=0.000\n[10000,20000) n=2 churn=0.000\nlibrary_executed False\n"
       },
       "bound_section": "lightgbm-leaf-wise",
       "concept_tags": [
@@ -27852,7 +27987,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "누적해서 더합니다. 대입으로 바꾸면 앞선 행의 기록이 매번 지워집니다"
           }
-        ]
+        ],
+        "static_output": "ordered ['0.500', '0.500', '0.750', '0.500', '0.500', '0.250']\nlibrary_executed False\n"
       },
       "bound_section": "catboost-categorical",
       "concept_tags": [
@@ -27905,7 +28041,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "복원된 열 이름을 적습니다. 비우면 범주가 수치로 취급돼 순서가 생깁니다"
           }
-        ]
+        ],
+        "static_output": "cat_features ['tariff_plan', 'age_group']\nrow0 {'tariff_plan': 'payg', 'age_group': '3'}\nlibrary_executed False\n"
       },
       "bound_section": "catboost-categorical",
       "concept_tags": [
@@ -28126,7 +28263,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "크거나 같음이라야 patience만큼만 참습니다. 초과면 한 round 더 갑니다"
           }
-        ]
+        ],
+        "static_output": "best_round 5 best_loss 0.603\nstop_round 7 patience 2\ntest_consulted False\n"
       },
       "bound_section": "learning-rate-early-stopping",
       "concept_tags": [
@@ -28178,7 +28316,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "all이라야 하나만 어겨도 막힙니다. any면 하나만 맞아도 승인이 납니다"
           }
-        ]
+        ],
+        "static_output": "checks {'schema_complete': True, 'validation_only': True, 'deterministic': True, 'one_configuration': True}\napproval_gate True\n"
       },
       "bound_section": "learning-rate-early-stopping",
       "concept_tags": [
@@ -28381,7 +28520,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "observed, mean_predicted = calibration_curve(y, (probability >= 0.5).astype(int), n_bins=3, strategy=\"uniform\")",
           "print(\"brier\", f\"{brier_score_loss(y, (probability >= 0.5).astype(int)):.4f}\")"
         ],
-        "full_solution": "import numpy as np\nfrom sklearn.calibration import calibration_curve\nfrom sklearn.metrics import brier_score_loss\n\n# 커밋된 저자 교육 fixture이며 특정 GBDT의 성능 출력이 아닙니다.\ny = calibration[\"calibration_target\"].to_numpy(dtype=int)\nprobability = calibration[\"calibration_probability\"].to_numpy(dtype=float)\nobserved, mean_predicted = calibration_curve(y, probability, n_bins=3, strategy=\"uniform\")\n\nprint(\"mean_pred\", [f\"{value:.3f}\" for value in mean_predicted])\nprint(\"observed\", [f\"{value:.3f}\" for value in observed])\nprint(\"brier\", f\"{brier_score_loss(y, probability):.4f}\")\nprint(\"positive_rate\", f\"{y.mean():.3f}\")",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/model_review_fixture.csv\")\ndata = pd.read_csv(data_path)\ncalibration_mask = data[\"calibration_row\"].notna()\ncalibration = data.loc[calibration_mask].sort_values(\"calibration_row\")\n\nimport numpy as np\nfrom sklearn.calibration import calibration_curve\nfrom sklearn.metrics import brier_score_loss\n\n# 커밋된 저자 교육 fixture이며 특정 GBDT의 성능 출력이 아닙니다.\ny = calibration[\"calibration_target\"].to_numpy(dtype=int)\nprobability = calibration[\"calibration_probability\"].to_numpy(dtype=float)\nobserved, mean_predicted = calibration_curve(y, probability, n_bins=3, strategy=\"uniform\")\n\nprint(\"mean_pred\", [f\"{value:.3f}\" for value in mean_predicted])\nprint(\"observed\", [f\"{value:.3f}\" for value in observed])\nprint(\"brier\", f\"{brier_score_loss(y, probability):.4f}\")\nprint(\"positive_rate\", f\"{y.mean():.3f}\")",
         "slots": [
           {
             "answer": "probability = calibration[\"calibration_probability\"].to_numpy(dtype=float)",
@@ -28398,7 +28537,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "Brier도 확률로 잽니다. 라벨로 자르면 자신감의 정도가 지워집니다"
           }
-        ]
+        ],
+        "static_output": "mean_pred ['0.188', '0.516', '0.833']\nobserved ['0.250', '0.600', '1.000']\nbrier 0.1414\npositive_rate 0.583\n"
       },
       "bound_section": "gbdt-comparison-calibration",
       "concept_tags": [
@@ -28433,7 +28573,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    recall = tp / (tp + fp) if tp + fp else float(\"nan\")",
           "    fpr = fp / (tp + fp) if tp + fp else float(\"nan\")"
         ],
-        "full_solution": "import numpy as np\n\n# UCI 실제 열과 저자가 만든 확률을 분리해 읽음\ny = data[\"churn\"].to_numpy(dtype=int)\nage = data[\"age\"].to_numpy(dtype=int)\ncomplains = data[\"complains\"].to_numpy(dtype=int)\nprobability = data[\"slice_probability\"].to_numpy(dtype=float)\nprediction = (probability >= 0.5).astype(int)\n\n# 나이와 불만 접수 여부로 나눈 네 슬라이스\nslices = [\n    (\"age<35\", age < 35), (\"age>=35\", age >= 35),\n    (\"complains=0\", complains == 0), (\"complains=1\", complains == 1),\n]\n# 슬라이스마다 네 칸을 직접 세고 표본 수까지 함께 출력\nfor name, mask in slices:\n    target, predicted = y[mask], prediction[mask]\n    tp = int(((target == 1) & (predicted == 1)).sum())\n    fn = int(((target == 1) & (predicted == 0)).sum())\n    fp = int(((target == 0) & (predicted == 1)).sum())\n    tn = int(((target == 0) & (predicted == 0)).sum())\n    recall = tp / (tp + fn) if tp + fn else float(\"nan\")\n    fpr = fp / (fp + tn) if fp + tn else float(\"nan\")\n    print(f\"{name:12s} n={mask.sum():2d} recall={recall:.3f} fpr={fpr:.3f}\")\nprint(\"fixture_scores\", True)",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/model_review_fixture.csv\")\ndata = pd.read_csv(data_path)\n\nimport numpy as np\n\n# UCI 실제 열과 저자가 만든 확률을 분리해 읽음\ny = data[\"churn\"].to_numpy(dtype=int)\nage = data[\"age\"].to_numpy(dtype=int)\ncomplains = data[\"complains\"].to_numpy(dtype=int)\nprobability = data[\"slice_probability\"].to_numpy(dtype=float)\nprediction = (probability >= 0.5).astype(int)\n\n# 나이와 불만 접수 여부로 나눈 네 슬라이스\nslices = [\n    (\"age<35\", age < 35), (\"age>=35\", age >= 35),\n    (\"complains=0\", complains == 0), (\"complains=1\", complains == 1),\n]\n# 슬라이스마다 네 칸을 직접 세고 표본 수까지 함께 출력\nfor name, mask in slices:\n    target, predicted = y[mask], prediction[mask]\n    tp = int(((target == 1) & (predicted == 1)).sum())\n    fn = int(((target == 1) & (predicted == 0)).sum())\n    fp = int(((target == 0) & (predicted == 1)).sum())\n    tn = int(((target == 0) & (predicted == 0)).sum())\n    recall = tp / (tp + fn) if tp + fn else float(\"nan\")\n    fpr = fp / (fp + tn) if fp + tn else float(\"nan\")\n    print(f\"{name:12s} n={mask.sum():2d} recall={recall:.3f} fpr={fpr:.3f}\")\nprint(\"fixture_scores\", True)",
         "slots": [
           {
             "answer": "prediction = (probability >= 0.5).astype(int)",
@@ -28450,7 +28590,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "FPR의 분모는 실제 음성입니다. tp+fp면 헛경보 비율을 읽을 수 없습니다"
           }
-        ]
+        ],
+        "static_output": "age<35       n=19 recall=0.800 fpr=0.111\nage>=35      n= 5 recall=0.500 fpr=0.667\ncomplains=0  n=16 recall=0.400 fpr=0.182\ncomplains=1  n= 8 recall=1.000 fpr=1.000\nfixture_scores True\n"
       },
       "bound_section": "gbdt-comparison-calibration",
       "concept_tags": [
@@ -28653,7 +28794,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "loaded = model",
           "print(\"roundtrip_equal\", np.allclose(p_before, p_after, atol=0.1))"
         ],
-        "full_solution": "import pickle\nimport numpy as np\nfrom sklearn.ensemble import GradientBoostingClassifier\n\ntrain = np.r_[0:8, 12:20]\nserve = np.r_[8:12, 20:24]\n# 학습 구간으로만 적합한 교육용 모델\nmodel = GradientBoostingClassifier(\n    n_estimators=12, learning_rate=0.1, max_depth=2, random_state=7\n).fit(X[train], y[train])\n\n# 직렬화 전후의 서빙 확률을 같은 입력에서 비교\np_before = model.predict_proba(X[serve])[:, 1]\nloaded = pickle.loads(pickle.dumps(model, protocol=5))\np_after = loaded.predict_proba(X[serve])[:, 1]\n\nprint(\"roundtrip_equal\", np.array_equal(p_before, p_after))\nprint(\"serve_prob\", [f\"{v:.4f}\" for v in p_after])",
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/iranian_churn_24.csv\")\nfeature_columns = [\"call_failure\", \"complains\", \"subscription_length\", \"seconds_of_use\"]\ndata = pd.read_csv(data_path)\nX = data[feature_columns].to_numpy(dtype=float)\ny = data[\"churn\"].to_numpy(dtype=int)\n\nimport pickle\nimport numpy as np\nfrom sklearn.ensemble import GradientBoostingClassifier\n\ntrain = np.r_[0:8, 12:20]\nserve = np.r_[8:12, 20:24]\n# 학습 구간으로만 적합한 교육용 모델\nmodel = GradientBoostingClassifier(\n    n_estimators=12, learning_rate=0.1, max_depth=2, random_state=7\n).fit(X[train], y[train])\n\n# 직렬화 전후의 서빙 확률을 같은 입력에서 비교\np_before = model.predict_proba(X[serve])[:, 1]\nloaded = pickle.loads(pickle.dumps(model, protocol=5))\np_after = loaded.predict_proba(X[serve])[:, 1]\n\nprint(\"roundtrip_equal\", np.array_equal(p_before, p_after))\nprint(\"serve_prob\", [f\"{v:.4f}\" for v in p_after])",
         "slots": [
           {
             "answer": "train = np.r_[0:8, 12:20]\nserve = np.r_[8:12, 20:24]",
@@ -28670,7 +28811,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "정확히 같은지 봅니다. 허용 오차를 두면 직렬화가 모델을 바꿔도 통과합니다"
           }
-        ]
+        ],
+        "static_output": "roundtrip_equal True\nserve_prob ['0.1934', '0.5705', '0.1925', '0.4398', '0.7560', '0.7560', '0.7560', '0.7560']\n"
       },
       "bound_section": "churn-e2e-review",
       "concept_tags": [
@@ -28723,7 +28865,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "라벨 도착 시점을 함께 남깁니다. PSI만으로 성능 하락이라 말할 수 없습니다"
           }
-        ]
+        ],
+        "static_output": "valid (True, 'ok')\ninvalid (False, \"feature_order expected=['call_failure', 'complains', 'subscription_length', 'seconds_of_use'] got=['call_failure', 'complains', 'subscription_length', 'seconds_of_use', 'status']\")\npsi_fixture 0.2282\nlabel_ready after month 12\n"
       },
       "bound_section": "churn-e2e-review",
       "concept_tags": [
@@ -28949,7 +29092,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s1",
             "note": "계수는 입력에 곱하고 절편은 마지막에 한 번 더해야 다섯 예측이 나옵니다"
           }
-        ]
+        ],
+        "static_output": "pred [74.8, 61.3, 62.68, 53.51, 44.36]\nshape (5, 1) -> (5,)\n"
       },
       "bound_section": "line-and-hyperplane",
       "concept_tags": [
@@ -29002,7 +29146,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "이름 열을 함께 두어야 어느 숫자가 어느 특징의 계수인지 기억에 의존하지 않습니다"
           }
-        ]
+        ],
+        "static_output": "feature    coef\n cement  0.1435\n  water -0.6594\n    age  0.2016\nintercept 107.5126\n"
       },
       "bound_section": "line-and-hyperplane",
       "concept_tags": [
@@ -29224,7 +29369,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "MSE에 제곱근을 씌워야 단위가 MPa로 돌아옵니다. 제곱은 반대 방향입니다"
           }
-        ]
+        ],
+        "static_output": "mse 30.990\nrmse 5.567\n"
       },
       "bound_section": "mse-least-squares",
       "concept_tags": [
@@ -29271,7 +29417,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "MSE에 제곱근을 씌운 값만 RMSE입니다. MAE에 씌우면 다른 지표가 됩니다"
           }
-        ]
+        ],
+        "static_output": "mean 13.963 15.618\ncement_rule 15.404 17.847\n"
       },
       "bound_section": "mse-least-squares",
       "concept_tags": [
@@ -29503,7 +29650,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "절편 쪽 경사에는 입력이 곱해지지 않습니다. xs를 곱하면 계수 갱신식이 됩니다"
           }
-        ]
+        ],
+        "static_output": "0 w=0.0000 loss=1.0000\n1 w=0.1570 loss=0.9015\n5 w=0.3619 loss=0.8470\n"
       },
       "bound_section": "gradient-descent-and-fit",
       "concept_tags": [
@@ -29556,7 +29704,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "test에서는 예측만 합니다. 다시 fit하면 답을 본 뒤 채점하는 셈입니다"
           }
-        ]
+        ],
+        "static_output": "rmse 6.729\n"
       },
       "bound_section": "gradient-descent-and-fit",
       "concept_tags": [
@@ -29783,7 +29932,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "절댓값을 먼저 씌우면 편향이 사라져 mean_res가 전부 양수로 나옵니다"
           }
-        ]
+        ],
+        "static_output": "bucket  n  mean_res    mae\n  <=7d  5    -8.260 15.442\n 8-28d  9     4.837 15.625\n  29d+ 10    -0.224 11.175\noverall_mean 0.000000\n"
       },
       "bound_section": "residual-diagnostics",
       "concept_tags": [
@@ -29836,7 +29986,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "neg_ 점수는 부호를 뒤집어야 RMSE가 됩니다. 그대로 두면 음수로 읽힙니다"
           }
-        ]
+        ],
+        "static_output": "linear_age [25.58, 14.655, 23.5, 11.849] 18.896\nquadratic_age [24.319, 12.882, 25.059, 11.028] 18.322\n"
       },
       "bound_section": "residual-diagnostics",
       "concept_tags": [
@@ -30062,7 +30213,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "계수는 Pipeline 객체가 아니라 마지막 단계의 추정기에 붙어 있습니다"
           }
-        ]
+        ],
+        "static_output": "feature  raw_coef  std_coef\n cement    0.1178   12.3678\n  water   -0.6456  -12.5924\n    age    0.2276    8.4675\n"
       },
       "bound_section": "coefficients-multicollinearity",
       "concept_tags": [
@@ -30115,7 +30267,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "계수는 크게 흔들려도 예측은 거의 그대로라는 것이 이 절이 보여 주려는 바입니다"
           }
-        ]
+        ],
+        "static_output": "rank 3 of 4\ncoef_exact [0.037, -0.006, 0.068, 0.098]\ncoef_jitter [1070.415, 1070.391, 1070.411, -1070.336]\nprediction_shift_max 9.611\n"
       },
       "bound_section": "coefficients-multicollinearity",
       "concept_tags": [
@@ -30342,7 +30495,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "계수는 마지막 추정기에 있습니다. [0]은 스케일러라 coef_가 없습니다"
           }
-        ]
+        ],
+        "static_output": "OLS 7.493 8 21.373\nRidge 7.635 8 17.113\nLasso 9.365 6 13.009\nElasticNet 10.037 8 10.029\n"
       },
       "bound_section": "regularized-models",
       "concept_tags": [
@@ -30388,7 +30542,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "alpha는 train 오차가 아니라 fold별 검증 오차의 평균으로 골라야 합니다"
           }
-        ]
+        ],
+        "static_output": "0.1 10.963 8\n1.0 11.749 7\n2.0 12.82 6\n5.0 15.625 3\n"
       },
       "bound_section": "regularized-models",
       "concept_tags": [
@@ -30623,7 +30778,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "test는 이미 정해진 폭이 test의 몇 건을 덮었는지 세기만 하는 자리입니다"
           }
-        ]
+        ],
+        "static_output": "interval_half_width 24.210\ntest_coverage 0.833\n"
       },
       "bound_section": "regression-e2e-review",
       "concept_tags": [
@@ -30670,7 +30826,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "shape이나 부호가 아니라 승인된 예측값 자체가 재현되는지를 대조합니다"
           }
-        ]
+        ],
+        "static_output": "prediction_mpa 52.437 approved_fixture True\n"
       },
       "bound_section": "regression-e2e-review",
       "concept_tags": [
@@ -30888,7 +31045,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "지수 앞의 음수 부호를 놓치면 곡선이 뒤집혀 z=4가 낮은 확률이 됩니다"
           }
-        ]
+        ],
+        "static_output": "z=-4.0 odds=0.018 p=0.018\nz=-1.0 odds=0.368 p=0.269\nz=+0.0 odds=1.000 p=0.500\nz=+1.0 odds=2.718 p=0.731\nz=+4.0 odds=54.598 p=0.982\n"
       },
       "bound_section": "log-odds-sigmoid",
       "concept_tags": [
@@ -30935,7 +31093,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "predict는 0/1만 주므로 확률 한 열이 필요하면 predict_proba를 씁니다"
           }
-        ]
+        ],
+        "static_output": "classes: [0, 1]\n"
       },
       "bound_section": "log-odds-sigmoid",
       "concept_tags": [
@@ -31144,7 +31303,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s1",
             "note": "정답에 준 확률의 로그에 음수를 붙여야 잘 맞힌 행이 작은 값을 받습니다"
           }
-        ]
+        ],
+        "static_output": "sample losses: [0.105, 0.511, 0.511, 0.105]\nmean log-loss=0.308\n"
       },
       "bound_section": "cross-entropy-loss",
       "concept_tags": [
@@ -31184,7 +31344,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s1",
             "note": "확률을 거쳐 가지 않아야 극단 점수에서도 log 0으로 무너지지 않습니다"
           }
-        ]
+        ],
+        "static_output": "z=+4.0 y=1 loss=0.018\nz=-4.0 y=1 loss=4.018\nz=+4.0 y=0 loss=4.018\nz=-4.0 y=0 loss=0.018\nmean=2.018\n"
       },
       "bound_section": "cross-entropy-loss",
       "concept_tags": [
@@ -31406,7 +31567,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "문턱 0.5는 확률 눈금의 값입니다. 점수에 그대로 대면 0.62쯤으로 옮겨집니다"
           }
-        ]
+        ],
+        "static_output": "A: score=-1.8 p=0.142 class=0\nB: score=+0.2 p=0.550 class=1\nC: score=+1.2 p=0.769 class=1\nD: score=-0.8 p=0.310 class=0\n"
       },
       "bound_section": "decision-boundary-limits",
       "concept_tags": [
@@ -31453,7 +31615,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "확장 행렬을 만들어도 fit에 원래 X를 넣으면 축을 늘린 의미가 없습니다"
           }
-        ]
+        ],
+        "static_output": "linear prediction: [0, 0, 0, 0]\nwith interaction: [0, 1, 1, 0]\n"
       },
       "bound_section": "decision-boundary-limits",
       "concept_tags": [
@@ -31674,7 +31837,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "recall의 분모는 실제 양성 전체입니다. fp를 넣으면 precision이 됩니다"
           }
-        ]
+        ],
+        "static_output": "t=0.30 TN=1 FP=3 FN=1 TP=3 precision=0.50 recall=0.75\nt=0.50 TN=2 FP=2 FN=1 TP=3 precision=0.60 recall=0.75\nt=0.70 TN=3 FP=1 FN=2 TP=2 precision=0.67 recall=0.50\n"
       },
       "bound_section": "confusion-matrix-threshold",
       "concept_tags": [
@@ -31721,7 +31885,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "동률일 때 낮은 문턱을 고른다는 규칙까지 적어야 매번 같은 답이 나옵니다"
           }
-        ]
+        ],
+        "static_output": "costs: {0.3: 14, 0.5: 12, 0.7: 18}\nselected threshold=0.50 cost=12\n"
       },
       "bound_section": "confusion-matrix-threshold",
       "concept_tags": [
@@ -31980,7 +32145,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "지분은 몇 배인지를 묻는 값이라서 두 값의 차가 아니라 나눗셈으로 읽습니다"
           }
-        ]
+        ],
+        "static_output": "class=0 count=8 weight=0.625\nclass=1 count=2 weight=2.500\nweight ratio positive/negative=4.0\n"
       },
       "bound_section": "imbalance-class-weight-cost",
       "concept_tags": [
@@ -32032,7 +32198,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "두 오류의 단가가 다르므로 하나로 뭉치면 비용표를 만든 이유가 사라집니다"
           }
-        ]
+        ],
+        "static_output": "all_negative: accuracy=0.833 FN=2 FP=0 cost=16\ncandidate: accuracy=0.750 FN=1 FP=2 cost=10\n"
       },
       "bound_section": "imbalance-class-weight-cost",
       "concept_tags": [
@@ -32246,7 +32413,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "정답이 0인 행에서는 1-p를 봐야 하므로 직접 계산하면 절반을 무시합니다"
           }
-        ]
+        ],
+        "static_output": "A: accuracy=1.00 brier=0.0900 log_loss=0.3567\nB: accuracy=1.00 brier=0.1801 log_loss=0.5075\n"
       },
       "bound_section": "calibration-brier-score",
       "concept_tags": [
@@ -32292,7 +32460,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "세로 좌표는 실제 결과의 비율입니다. 예측으로 채우면 늘 대각선에 놓입니다"
           }
-        ]
+        ],
+        "static_output": "low: n=4 mean_p=0.25 observed=0.25\nhigh: n=4 mean_p=0.75 observed=1.00\n"
       },
       "bound_section": "calibration-brier-score",
       "concept_tags": [
@@ -32495,7 +32664,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "    candidates.append((fn + fp, -tp, float(threshold)))",
           "test_prediction = (calibrated_test_probability >= 0.5).astype(int)"
         ],
-        "full_solution": "# 문턱 후보를 훑으며 비용을 모으는 구간 — threshold_set 70행에서만\ncandidates = []\nfor threshold in np.arange(0.15, 0.71, 0.05):\n    prediction = (threshold_probability >= threshold).astype(int)\n    tn, fp, fn, tp = confusion_matrix(threshold_set[\"label\"], prediction, labels=[0, 1]).ravel()\n    candidates.append((5 * fn + fp, -tp, float(threshold)))\n\n# 비용 최소, 동률이면 정해 둔 규칙으로 하나 확정\n_, _, threshold = min(candidates)\ntest_prediction = (calibrated_test_probability >= threshold).astype(int)",
+        "full_solution": "from io import StringIO\nimport numpy as np\nimport pandas as pd\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import average_precision_score, brier_score_loss, confusion_matrix\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import OneHotEncoder, StandardScaler\n\n# UCI Adult adult.data에서 random_state=20260810으로 뽑은 실제 400행입니다.\n# source_row는 원본의 1-based 행 번호라 추출을 다시 검증할 수 있습니다.\nadult = pd.read_csv(\"data/adult_extract_400.csv\")\n\ndef strata(frame):\n    return frame[\"sex\"].astype(str) + \"|\" + frame[\"label\"].astype(str)\n\n# train·보정·threshold 선택·test의 네 역할을 분리합니다.\ntrain, remainder = train_test_split(adult, train_size=200, random_state=11, stratify=strata(adult))\ncalibration, remainder = train_test_split(remainder, train_size=70, random_state=12, stratify=strata(remainder))\nthreshold_set, test = train_test_split(remainder, train_size=70, random_state=13, stratify=strata(remainder))\nfeatures = [\"age\", \"hours_per_week\", \"education_num\", \"workclass\", \"occupation\", \"relationship\"]\npreprocess = ColumnTransformer([\n    (\"numeric\", StandardScaler(), features[:3]),\n    (\"categorical\", OneHotEncoder(handle_unknown=\"ignore\"), features[3:]),\n])\npipeline = Pipeline([\n    (\"preprocess\", preprocess),\n    (\"classifier\", LogisticRegression(max_iter=500, solver=\"lbfgs\", random_state=0)),\n]).fit(train[features], train[\"label\"])\n\n# calibration decision score에 별도 sigmoid(Platt)를 맞춥니다.\nplatt = LogisticRegression(C=1.0, solver=\"lbfgs\", random_state=0).fit(\n    pipeline.decision_function(calibration[features]).reshape(-1, 1), calibration[\"label\"]\n)\n\ndef positive_probability(estimator, values):\n    positive_index = int(np.flatnonzero(estimator.classes_ == 1)[0])\n    return estimator.predict_proba(values)[:, positive_index], positive_index\n\nraw_test_probability, _ = positive_probability(pipeline, test[features])\ncalibrated_test_probability, positive_index = positive_probability(\n    platt, pipeline.decision_function(test[features]).reshape(-1, 1)\n)\nthreshold_probability, _ = positive_probability(\n    platt, pipeline.decision_function(threshold_set[features]).reshape(-1, 1)\n)\n\n# FN을 FP보다 5배 비싸게 두고 threshold_set에서만 행동 기준을 고릅니다.\n\n# 문턱 후보를 훑으며 비용을 모으는 구간 — threshold_set 70행에서만\ncandidates = []\nfor threshold in np.arange(0.15, 0.71, 0.05):\n    prediction = (threshold_probability >= threshold).astype(int)\n    tn, fp, fn, tp = confusion_matrix(threshold_set[\"label\"], prediction, labels=[0, 1]).ravel()\n    candidates.append((5 * fn + fp, -tp, float(threshold)))\n\n# 비용 최소, 동률이면 정해 둔 규칙으로 하나 확정\n_, _, threshold = min(candidates)\ntest_prediction = (calibrated_test_probability >= threshold).astype(int)\n\n# 고른 문턱과 그때의 검증 비용을 확인합니다\nprint(f\"threshold={threshold:.2f} validation_cost={min(candidates)[0]}\")\nprint(\"test_positive\", int(test_prediction.sum()))\n",
         "slots": [
           {
             "answer": "    prediction = (threshold_probability >= threshold).astype(int)",
@@ -32512,7 +32681,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "고른 문턱을 그대로 써야 합니다. 0.5로 되돌리면 선택 과정이 무의미해집니다"
           }
-        ]
+        ],
+        "static_output": "threshold=0.20 validation_cost=23\ntest_positive 26\n"
       },
       "bound_section": "classification-slice-fairness-review",
       "concept_tags": [
@@ -32548,7 +32718,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "        tpr = f\"{tp / (tp + fn):.3f}\"",
           "        fpr = \"NA\" if fp + tn == 0 else f\"{fp / (fp + fn):.3f}\""
         ],
-        "full_solution": "from sklearn.metrics import confusion_matrix\n\n# 두 속성으로 각각 나눠 집단별 네 칸을 확인\nfor field in [\"sex\", \"race\"]:\n    for group_name, rows in audit.groupby(field, sort=True):\n        tn, fp, fn, tp = confusion_matrix(rows[\"label\"], rows[\"prediction\"], labels=[0, 1]).ravel()\n        tpr = \"NA\" if tp + fn == 0 else f\"{tp / (tp + fn):.3f}\"\n        fpr = \"NA\" if fp + tn == 0 else f\"{fp / (fp + tn):.3f}\"\n        # 지표 옆에 표본 수와 실제 양성 수를 반드시 함께 표기\n        print(f\"{field}={group_name}: n={len(rows)} positives={int(rows['label'].sum())} \"\n              f\"TN={tn} FP={fp} FN={fn} TP={tp} TPR={tpr} FPR={fpr}\")",
+        "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import confusion_matrix\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import OneHotEncoder, StandardScaler\n\n# 앞 셀에서 준비한 Adult 실제 400행과 네 역할 분할입니다.\nadult = pd.read_csv(\"data/adult_extract_400.csv\")\n\ndef strata(frame):\n    return frame[\"sex\"].astype(str) + \"|\" + frame[\"label\"].astype(str)\n\ntrain, remainder = train_test_split(adult, train_size=200, random_state=11, stratify=strata(adult))\ncalibration, remainder = train_test_split(remainder, train_size=70, random_state=12, stratify=strata(remainder))\nthreshold_set, test = train_test_split(remainder, train_size=70, random_state=13, stratify=strata(remainder))\nfeatures = [\"age\", \"hours_per_week\", \"education_num\", \"workclass\", \"occupation\", \"relationship\"]\npipeline = Pipeline([\n    (\"preprocess\", ColumnTransformer([\n        (\"numeric\", StandardScaler(), features[:3]),\n        (\"categorical\", OneHotEncoder(handle_unknown=\"ignore\"), features[3:]),\n    ])),\n    (\"classifier\", LogisticRegression(max_iter=500, solver=\"lbfgs\", random_state=0)),\n]).fit(train[features], train[\"label\"])\n\n# 앞 셀에서 맞춘 Platt 보정과 그때 고른 문턱으로 test 60행의 예측을 되살립니다.\nplatt = LogisticRegression(C=1.0, solver=\"lbfgs\", random_state=0).fit(\n    pipeline.decision_function(calibration[features]).reshape(-1, 1), calibration[\"label\"]\n)\ndef calibrated(frame):\n    return platt.predict_proba(pipeline.decision_function(frame[features]).reshape(-1, 1))[:, 1]\n\ncandidates = []\nfor t in np.arange(0.15, 0.71, 0.05):\n    prediction = (calibrated(threshold_set) >= t).astype(int)\n    tn, fp, fn, tp = confusion_matrix(threshold_set[\"label\"], prediction, labels=[0, 1]).ravel()\n    candidates.append((5 * fn + fp, -tp, float(t)))\n_, _, threshold = min(candidates)\n\naudit = test[[\"source_row\", \"race\", \"sex\", \"label\"]].copy()\naudit[\"prediction\"] = (calibrated(test) >= threshold).astype(int)\n\n# 두 속성으로 각각 나눠 집단별 네 칸을 확인\nfor field in [\"sex\", \"race\"]:\n    for group_name, rows in audit.groupby(field, sort=True):\n        tn, fp, fn, tp = confusion_matrix(rows[\"label\"], rows[\"prediction\"], labels=[0, 1]).ravel()\n        tpr = \"NA\" if tp + fn == 0 else f\"{tp / (tp + fn):.3f}\"\n        fpr = \"NA\" if fp + tn == 0 else f\"{fp / (fp + tn):.3f}\"\n        # 지표 옆에 표본 수와 실제 양성 수를 반드시 함께 표기\n        print(f\"{field}={group_name}: n={len(rows)} positives={int(rows['label'].sum())} \"\n              f\"TN={tn} FP={fp} FN={fn} TP={tp} TPR={tpr} FPR={fpr}\")",
         "slots": [
           {
             "answer": "        tn, fp, fn, tp = confusion_matrix(rows[\"label\"], rows[\"prediction\"], labels=[0, 1]).ravel()",
@@ -32565,7 +32735,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "FPR의 분모는 실제 음성이라 fp+tn입니다. fp+fn은 그냥 틀린 건수입니다"
           }
-        ]
+        ],
+        "static_output": "sex=Female: n=22 positives=2 TN=17 FP=3 FN=0 TP=2 TPR=1.000 FPR=0.150\nsex=Male: n=38 positives=12 TN=15 FP=11 FN=2 TP=10 TPR=0.833 FPR=0.423\nrace=Amer-Indian-Eskimo: n=2 positives=0 TN=1 FP=1 FN=0 TP=0 TPR=NA FPR=0.500\nrace=Asian-Pac-Islander: n=2 positives=0 TN=1 FP=1 FN=0 TP=0 TPR=NA FPR=0.500\nrace=Black: n=12 positives=2 TN=9 FP=1 FN=1 TP=1 TPR=0.500 FPR=0.100\nrace=White: n=44 positives=12 TN=21 FP=11 FN=1 TP=11 TPR=0.917 FPR=0.344\n"
       },
       "bound_section": "classification-slice-fairness-review",
       "concept_tags": [
@@ -32791,7 +32962,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "fit은 train에, predict는 test에 걸어야 아직 안 본 데이터의 점수가 됩니다"
           }
-        ]
+        ],
+        "static_output": "accuracy 0.956\nbalanced_accuracy 0.950\nconfusion [[39, 3], [2, 70]]\n"
       },
       "bound_section": "knn-distance-scale-vote",
       "concept_tags": [
@@ -32844,7 +33016,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "질의와 후보에 같은 변환을 걸어야 같은 좌표계입니다. 상수 나눗셈은 순위를 안 바꿉니다"
           }
-        ]
+        ],
+        "static_output": "  row  raw_rank  scaled_rank\nrow_1         1            4\nrow_2         2            1\nrow_3         5            5\nrow_4         3            3\nrow_5         4            2\ntop1 raw: row_1 scaled: row_2\n"
       },
       "bound_section": "knn-distance-scale-vote",
       "concept_tags": [
@@ -33067,7 +33240,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "기준은 최댓값이 아니라 중앙값이라야 평범한 점과의 간격이 됩니다"
           }
-        ]
+        ],
+        "static_output": " dims nearest median ratio\n    2   0.664  2.518 0.264\n   10   2.617  7.512 0.348\n   30   4.830 12.322 0.392\nratio_change 0.264 -> 0.392\n"
       },
       "bound_section": "knn-curse-search-embedding",
       "concept_tags": [
@@ -33119,7 +33293,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "같은 방식으로 자기 자신을 뺀 뒤 비교해야 결정론 확인이 성립합니다"
           }
-        ]
+        ],
+        "static_output": " rank  row_id  distance\n    1      77     4.830\n    2      25     4.911\n    3     108     5.964\ndeterministic True\nexact_distance_evals_per_query 569\nmetric euclidean normalization StandardScaler\n"
       },
       "bound_section": "knn-curse-search-embedding",
       "concept_tags": [
@@ -33324,7 +33499,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "model = MultinomialNB(alpha=1.0).fit(X_train, y_train)",
           "model = make_pipeline(CountVectorizer(), MultinomialNB(alpha=0.0)).fit(X_train, y_train)"
         ],
-        "full_solution": "from sklearn.feature_extraction.text import CountVectorizer\nfrom sklearn.metrics import accuracy_score\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.naive_bayes import MultinomialNB\nfrom sklearn.pipeline import make_pipeline\n\n# 9.3 실습의 16행 fixture입니다 — texts는 메시지 원문 배열, y는 spam=1 / ham=0\ntexts, y = SMS_TEXTS, SMS_LABELS\n\n# 원문 문자열을 먼저 나눕니다. vectorizer가 test 메시지를 한 글자도 보지 않는 유일한 방법입니다.\nX_train, X_test, y_train, y_test = train_test_split(texts, y, test_size=4, stratify=y, random_state=42)\nmodel = make_pipeline(CountVectorizer(), MultinomialNB(alpha=1.0)).fit(X_train, y_train)\nprediction = model.predict(X_test)\n\nvocabulary = model.named_steps[\"countvectorizer\"].vocabulary_\nprint(\"train_docs\", len(X_train), \"test_docs\", len(X_test), \"vocab\", len(vocabulary))\nprint(\"accuracy\", f\"{accuracy_score(y_test, prediction):.3f}\", \"on\", len(y_test), \"messages\")\n# 4건짜리 결과입니다. 이 숫자를 원본 corpus 성능으로 옮겨 적지 않습니다.\nprint(\"claim_scope\", \"16-row teaching fixture; not a corpus benchmark\")\n",
+        "full_solution": "# 9.3 실습에서 만든 16행 fixture입니다 — UCI 공식 파일의 source row·label·message를 그대로 옮겼습니다.\nimport numpy as np\n\nrecords = [\n    (69, \"spam\", 'Did you hear about the new \"Divorce Barbie\"? It comes with all of Ken\\'s stuff!'),\n    (753, \"spam\", 'You have an important customer service announcement from PREMIER.'),\n    (1431, \"spam\", 'For sale - arsenal dartboard. Good condition but no doubles or trebles!'),\n    (2805, \"spam\", 'FreeMsg>FAV XMAS TONES!Reply REAL'),\n    (3943, \"spam\", 'Free Msg: get Gnarls Barkleys \"Crazy\" ringtone TOTALLY FREE just reply GO to this message right now!'),\n    (4017, \"spam\", \"You will be receiving this week's Triple Echo ringtone shortly. Enjoy it!\"),\n    (4411, \"spam\", 'For your chance to WIN a FREE Bluetooth Headset then simply reply back with \"ADP\"'),\n    (5452, \"spam\", 'Latest News! Police station toilet stolen, cops have nothing to go on!'),\n    (2, \"ham\", 'Ok lar... Joking wif u oni...'),\n    (4, \"ham\", 'U dun say so early hor... U c already then say...'),\n    (5, \"ham\", \"Nah I don't think he goes to usf, he lives around here though\"),\n    (15, \"ham\", 'I HAVE A DATE ON SUNDAY WITH WILL!!'),\n    (17, \"ham\", \"Oh k...i'm watching here:)\"),\n    (21, \"ham\", 'Is that seriously how you spell his name?'),\n    (27, \"ham\", 'Lol your always so convincing.'),\n    (33, \"ham\", 'K tell me anything about you.'),\n]\nSMS_TEXTS = np.array([message for _, _, message in records], dtype=object)\nSMS_LABELS = (np.array([label for _, label, _ in records], dtype=object) == \"spam\").astype(int)\n\nfrom sklearn.feature_extraction.text import CountVectorizer\nfrom sklearn.metrics import accuracy_score\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.naive_bayes import MultinomialNB\nfrom sklearn.pipeline import make_pipeline\n\n# 9.3 실습의 16행 fixture입니다 — texts는 메시지 원문 배열, y는 spam=1 / ham=0\ntexts, y = SMS_TEXTS, SMS_LABELS\n\n# 원문 문자열을 먼저 나눕니다. vectorizer가 test 메시지를 한 글자도 보지 않는 유일한 방법입니다.\nX_train, X_test, y_train, y_test = train_test_split(texts, y, test_size=4, stratify=y, random_state=42)\nmodel = make_pipeline(CountVectorizer(), MultinomialNB(alpha=1.0)).fit(X_train, y_train)\nprediction = model.predict(X_test)\n\nvocabulary = model.named_steps[\"countvectorizer\"].vocabulary_\nprint(\"train_docs\", len(X_train), \"test_docs\", len(X_test), \"vocab\", len(vocabulary))\nprint(\"accuracy\", f\"{accuracy_score(y_test, prediction):.3f}\", \"on\", len(y_test), \"messages\")\n# 4건짜리 결과입니다. 이 숫자를 원본 corpus 성능으로 옮겨 적지 않습니다.\nprint(\"claim_scope\", \"16-row teaching fixture; not a corpus benchmark\")\n",
         "slots": [
           {
             "answer": "X_train, X_test, y_train, y_test = train_test_split(texts, y, test_size=4, stratify=y, random_state=42)",
@@ -33336,7 +33511,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "vectorizer가 함께 있어야 숫자가 만들어지고 alpha=1이 0 확률을 막습니다"
           }
-        ]
+        ],
+        "static_output": "train_docs 12 test_docs 4 vocab 99\naccuracy 0.750 on 4 messages\nclaim_scope 16-row teaching fixture; not a corpus benchmark\n"
       },
       "bound_section": "naive-bayes-spam",
       "concept_tags": [
@@ -33371,7 +33547,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "model = MultinomialNB(alpha=0.0).fit(X, y)",
           "ham_lp, spam_lp = model.feature_log_prob_[1, index], model.feature_log_prob_[0, index]"
         ],
-        "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.feature_extraction.text import CountVectorizer\nfrom sklearn.naive_bayes import MultinomialNB\n\n# 9.3 실습의 16행 fixture입니다 — texts는 메시지 원문 배열, y는 spam=1 / ham=0\ntexts, y = SMS_TEXTS, SMS_LABELS\n\n# binary=True — \"몇 번 나왔나\"가 아니라 \"나왔나\"만 셉니다.\nvectorizer = CountVectorizer(lowercase=True, binary=True)\nX = vectorizer.fit_transform(texts)\nmodel = MultinomialNB(alpha=1.0).fit(X, y)\n\n# prior는 클래스 비율의 로그입니다. 8/8이라 두 값이 같습니다 — 판정은 전부 단어가 합니다.\nprint(\"class_log_prior\", np.round(model.class_log_prior_, 3).tolist())\n\nterms = [\"free\", \"reply\", \"you\", \"so\", \"here\", \"say\"]\nindex = [vectorizer.vocabulary_[t] for t in terms]\nham_lp, spam_lp = model.feature_log_prob_[0, index], model.feature_log_prob_[1, index]\ntable = pd.DataFrame({\"term\": terms, \"spam_minus_ham\": (spam_lp - ham_lp).round(3)})\nprint(table.to_string(index=False))\n\n# alpha=1이 없었다면 ham에 한 번도 안 나온 free의 확률이 0이 되어 곱 전체가 0이 됩니다.\nprint(\"free_in_ham_docs\", int(X[y == 0, vectorizer.vocabulary_[\"free\"]].sum()))\nprint(\"free_ham_prob_with_alpha1\", f\"{np.exp(ham_lp[0]):.5f}\")\n",
+        "full_solution": "# 9.3 실습에서 만든 16행 fixture입니다 — UCI 공식 파일의 source row·label·message를 그대로 옮겼습니다.\nimport numpy as np\n\nrecords = [\n    (69, \"spam\", 'Did you hear about the new \"Divorce Barbie\"? It comes with all of Ken\\'s stuff!'),\n    (753, \"spam\", 'You have an important customer service announcement from PREMIER.'),\n    (1431, \"spam\", 'For sale - arsenal dartboard. Good condition but no doubles or trebles!'),\n    (2805, \"spam\", 'FreeMsg>FAV XMAS TONES!Reply REAL'),\n    (3943, \"spam\", 'Free Msg: get Gnarls Barkleys \"Crazy\" ringtone TOTALLY FREE just reply GO to this message right now!'),\n    (4017, \"spam\", \"You will be receiving this week's Triple Echo ringtone shortly. Enjoy it!\"),\n    (4411, \"spam\", 'For your chance to WIN a FREE Bluetooth Headset then simply reply back with \"ADP\"'),\n    (5452, \"spam\", 'Latest News! Police station toilet stolen, cops have nothing to go on!'),\n    (2, \"ham\", 'Ok lar... Joking wif u oni...'),\n    (4, \"ham\", 'U dun say so early hor... U c already then say...'),\n    (5, \"ham\", \"Nah I don't think he goes to usf, he lives around here though\"),\n    (15, \"ham\", 'I HAVE A DATE ON SUNDAY WITH WILL!!'),\n    (17, \"ham\", \"Oh k...i'm watching here:)\"),\n    (21, \"ham\", 'Is that seriously how you spell his name?'),\n    (27, \"ham\", 'Lol your always so convincing.'),\n    (33, \"ham\", 'K tell me anything about you.'),\n]\nSMS_TEXTS = np.array([message for _, _, message in records], dtype=object)\nSMS_LABELS = (np.array([label for _, label, _ in records], dtype=object) == \"spam\").astype(int)\n\nimport numpy as np\nimport pandas as pd\nfrom sklearn.feature_extraction.text import CountVectorizer\nfrom sklearn.naive_bayes import MultinomialNB\n\n# 9.3 실습의 16행 fixture입니다 — texts는 메시지 원문 배열, y는 spam=1 / ham=0\ntexts, y = SMS_TEXTS, SMS_LABELS\n\n# binary=True — \"몇 번 나왔나\"가 아니라 \"나왔나\"만 셉니다.\nvectorizer = CountVectorizer(lowercase=True, binary=True)\nX = vectorizer.fit_transform(texts)\nmodel = MultinomialNB(alpha=1.0).fit(X, y)\n\n# prior는 클래스 비율의 로그입니다. 8/8이라 두 값이 같습니다 — 판정은 전부 단어가 합니다.\nprint(\"class_log_prior\", np.round(model.class_log_prior_, 3).tolist())\n\nterms = [\"free\", \"reply\", \"you\", \"so\", \"here\", \"say\"]\nindex = [vectorizer.vocabulary_[t] for t in terms]\nham_lp, spam_lp = model.feature_log_prob_[0, index], model.feature_log_prob_[1, index]\ntable = pd.DataFrame({\"term\": terms, \"spam_minus_ham\": (spam_lp - ham_lp).round(3)})\nprint(table.to_string(index=False))\n\n# alpha=1이 없었다면 ham에 한 번도 안 나온 free의 확률이 0이 되어 곱 전체가 0이 됩니다.\nprint(\"free_in_ham_docs\", int(X[y == 0, vectorizer.vocabulary_[\"free\"]].sum()))\nprint(\"free_ham_prob_with_alpha1\", f\"{np.exp(ham_lp[0]):.5f}\")\n",
         "slots": [
           {
             "answer": "model = MultinomialNB(alpha=1.0).fit(X, y)",
@@ -33383,7 +33559,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "행 순서가 곧 클래스 값이라 뒤집으면 차이의 부호가 전부 반대로 보고됩니다"
           }
-        ]
+        ],
+        "static_output": "class_log_prior [-0.693, -0.693]\n term  spam_minus_ham\n free           0.863\nreply           1.150\n  you           0.052\n   so          -1.335\n here          -1.335\n  say          -0.929\nfree_in_ham_docs 0\nfree_ham_prob_with_alpha1 0.00592\n"
       },
       "bound_section": "naive-bayes-spam",
       "concept_tags": [
@@ -33605,7 +33782,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "SVC는 기본 설정에서 확률을 주지 않고 여기서 볼 값은 부호 있는 점수입니다"
           }
-        ]
+        ],
+        "static_output": "train_rows 455 support_total 32\naccuracy 0.974\nmargin_proxy 0.326\ntest_inside_margin 7 of 114\n"
       },
       "bound_section": "svm-max-margin",
       "concept_tags": [
@@ -33658,7 +33836,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "견줄 대상은 1등과 2등의 차이입니다. 꼴찌와 견주면 뒤집힘을 못 봅니다"
           }
-        ]
+        ],
+        "static_output": "   C  mean spread\n 0.1 0.971  0.017\n 1.0 0.972  0.014\n10.0 0.966  0.015\nbest_C 1.0 gap_to_second 0.001 fold_spread 0.014\n"
       },
       "bound_section": "svm-max-margin",
       "concept_tags": [
@@ -33881,7 +34060,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "Pipeline 전체를 넘겨야 scaler까지 fold 안에서 다시 학습됩니다"
           }
-        ]
+        ],
+        "static_output": "best {'svc__C': 10, 'svc__gamma': 0.01} cv_score 0.974\nbrier_naive 0.079 brier_calibrated 0.023\n"
       },
       "bound_section": "svm-kernel-tuning-cost",
       "concept_tags": [
@@ -33917,7 +34097,7 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "rows = [[n, f\"{n * 8 / 1024 ** 2:.1f}\", n] for n in (569, 5000, 50000)]",
           "support = len(X_train)"
         ],
-        "full_solution": "import pandas as pd\n\n# 예산을 넘기는 지점을 미리 적어 둡니다 — \"돌려 보고 판단\"은 19GB를 만난 뒤에는 늦습니다.\nbudget_mb = 512\n\n# 학습 비용은 쌍의 수를 따라갑니다. n을 10배 늘리면 kernel 행렬은 100배가 됩니다.\nrows = [[n, f\"{n * n * 8 / 1024 ** 2:.1f}\", n * n] for n in (569, 5000, 50000)]\ntable = pd.DataFrame(rows, columns=[\"n\", \"kernel_mb\", \"pair_scores\"])\nprint(table.to_string(index=False))\n\n# 예측 비용은 n이 아니라 support vector 수를 따라갑니다 — 이쪽은 훨씬 완만합니다.\nsupport = len(search.best_estimator_[-1].support_)\nprint(\"support_vectors\", support, \"of\", len(X_train), \"train rows\")\nprint(\"predict_ops_for_test_batch\", support * len(X_test))\n\nlimit = max(n for n, mb, _ in rows if float(mb) <= budget_mb)\nprint(\"kernel_budget_mb\", budget_mb, \"largest_n_within_budget\", limit)\n",
+        "full_solution": "# 앞 셀에서 준비한 WDBC 분할과 RBF 탐색 결과입니다.\nfrom sklearn.datasets import load_breast_cancer\nfrom sklearn.model_selection import GridSearchCV, train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.svm import SVC\n\nX, y = load_breast_cancer(return_X_y=True)\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)\nsearch = GridSearchCV(make_pipeline(StandardScaler(), SVC(kernel=\"rbf\")),\n                      {\"svc__C\": [1, 10], \"svc__gamma\": [\"scale\", 0.01]},\n                      cv=3, scoring=\"balanced_accuracy\", n_jobs=1).fit(X_train, y_train)\n\nimport pandas as pd\n\n# 예산을 넘기는 지점을 미리 적어 둡니다 — \"돌려 보고 판단\"은 19GB를 만난 뒤에는 늦습니다.\nbudget_mb = 512\n\n# 학습 비용은 쌍의 수를 따라갑니다. n을 10배 늘리면 kernel 행렬은 100배가 됩니다.\nrows = [[n, f\"{n * n * 8 / 1024 ** 2:.1f}\", n * n] for n in (569, 5000, 50000)]\ntable = pd.DataFrame(rows, columns=[\"n\", \"kernel_mb\", \"pair_scores\"])\nprint(table.to_string(index=False))\n\n# 예측 비용은 n이 아니라 support vector 수를 따라갑니다 — 이쪽은 훨씬 완만합니다.\nsupport = len(search.best_estimator_[-1].support_)\nprint(\"support_vectors\", support, \"of\", len(X_train), \"train rows\")\nprint(\"predict_ops_for_test_batch\", support * len(X_test))\n\nlimit = max(n for n, mb, _ in rows if float(mb) <= budget_mb)\nprint(\"kernel_budget_mb\", budget_mb, \"largest_n_within_budget\", limit)\n",
         "slots": [
           {
             "answer": "rows = [[n, f\"{n * n * 8 / 1024 ** 2:.1f}\", n * n] for n in (569, 5000, 50000)]",
@@ -33934,7 +34114,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "예산 안에 드는 가장 큰 n을 남겨야 어디서 끊기는지가 숫자로 남습니다"
           }
-        ]
+        ],
+        "static_output": "    n kernel_mb  pair_scores\n  569       2.5       323761\n 5000     190.7     25000000\n50000   19073.5   2500000000\nsupport_vectors 52 of 455 train rows\npredict_ops_for_test_batch 5928\nkernel_budget_mb 512 largest_n_within_budget 5000\n"
       },
       "bound_section": "svm-kernel-tuning-cost",
       "concept_tags": [
@@ -34158,7 +34339,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "cv=4에 accuracy면 분할도 지표도 달라져 소수 클래스 실패가 가려집니다"
           }
-        ]
+        ],
+        "static_output": "     model  mean spread\n       kNN 0.954  0.017\nGaussianNB 0.926  0.028\n   RBF_SVM 0.967  0.017\nrank ['RBF_SVM', 'kNN', 'GaussianNB'] gap_1_2 0.013 separable False\n"
       },
       "bound_section": "model-selection-2026",
       "concept_tags": [
@@ -34210,7 +34392,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "앞 조건을 모두 빠져나온 요구에는 확률을 바로 주는 선형 기준선이 남습니다"
           }
-        ]
+        ],
+        "static_output": "kernel_budget_mb 512 max_float64_n 8192\n     case       n        chosen                              rejected_because\n     WDBC     569           SVM               kNN: exact 예측 지연 · NB: 특징 상관 무시\n      SMS    5574 MultinomialNB             SVM: 재학습 비용 · kNN: 희소 고차원에서 거리 집중\nembedding 1000000     kNN-index SVM: 512MiB kernel 예산 초과 · NB: dense 임베딩에 부적합\n"
       },
       "bound_section": "model-selection-2026",
       "concept_tags": [
@@ -36159,7 +36342,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "2차 분할의 입력이 원본이면 봉인한 test 행이 train으로 되돌아옵니다"
           }
-        ]
+        ],
+        "static_output": "341 114 114\n"
       },
       "bound_section": "train-val-test-split",
       "concept_tags": [
@@ -36205,7 +36389,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "확정 뒤 dev로 재학습합니다. test로 fit하면 시험지로 공부하는 셈입니다"
           }
-        ]
+        ],
+        "static_output": "selected C=1.0 | test_acc=0.982\n"
       },
       "bound_section": "train-val-test-split",
       "concept_tags": [
@@ -36420,7 +36605,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "비율만 적으면 test 양성이 단 1건이라는 절대 개수의 위태로움이 가려집니다"
           }
-        ]
+        ],
+        "static_output": "random     pos = 0 rate = 0.0\nstratified pos = 1 rate = 0.2\n"
       },
       "bound_section": "random-stratified-group-split",
       "concept_tags": [
@@ -36466,7 +36652,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "행 수 합계는 어떤 분할에서도 맞습니다. 개체 중복은 교집합으로만 잡힙니다"
           }
-        ]
+        ],
+        "static_output": "train: ['A', 'B', 'D'] | test: ['C']\n"
       },
       "bound_section": "random-stratified-group-split",
       "concept_tags": [
@@ -36701,7 +36888,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "행 수 출력은 어떤 분할에서도 통과합니다. 순서 위반은 이 비교로만 드러납니다"
           }
-        ]
+        ],
+        "static_output": "max(train) < min(test): True\n"
       },
       "bound_section": "time-based-split",
       "concept_tags": [
@@ -36747,7 +36935,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "fold별 행 수만 남기면 겹침이나 gap 소실을 나중에 되짚을 수 없습니다"
           }
-        ]
+        ],
+        "static_output": " fold train  valid\n    1  0..4   6..7\n    2  0..6   8..9\n    3  0..8 10..11\n"
       },
       "bound_section": "time-based-split",
       "concept_tags": [
@@ -36974,7 +37163,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "accuracy만 보면 한 클래스를 통째로 놓친 사실이 그대로 가려집니다"
           }
-        ]
+        ],
+        "static_output": "accuracy         : 0.629\nbalanced accuracy: 0.5\n"
       },
       "bound_section": "baseline-models",
       "concept_tags": [
@@ -37020,7 +37210,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "가장 낮은 선도 재현돼야 합니다. 무작위 예측이면 같은 조건의 비교가 깨집니다"
           }
-        ]
+        ],
+        "static_output": "always_on_time 0.5 0.0\ndistance>=20km 0.875 0.857\n"
       },
       "bound_section": "baseline-models",
       "concept_tags": [
@@ -37248,7 +37439,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "열 하나만 달라야 비교가 성립합니다. 전체로 fit하면 분할까지 달라집니다"
           }
-        ]
+        ],
+        "static_output": "honest              : 0.567\nhonest+post_outcome : 1.0\n"
       },
       "bound_section": "leakage-catalog",
       "concept_tags": [
@@ -37294,7 +37486,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "차단 목록은 deployable이 False인 쪽입니다. 뒤집으면 통과 목록이 됩니다"
           }
-        ]
+        ],
+        "static_output": "       feature  available_at  deployable\n           age   before_call        True\nprior_contacts   before_call        True\n call_duration    after_call       False\naccepted_offer after_outcome       False\nblocked: ['call_duration', 'accepted_offer']\n"
       },
       "bound_section": "leakage-catalog",
       "concept_tags": [
@@ -37573,7 +37766,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s3",
             "note": "반올림한 뒤에 빼면 셋째 자리에서 값이 미끄러져 격차 추세를 잘못 읽습니다"
           }
-        ]
+        ],
+        "static_output": " n_train  train  valid   gap\n      91  0.993  0.972 0.022\n     227  0.988  0.974 0.014\n     455  0.989  0.981 0.009\n"
       },
       "bound_section": "generalization-diagnostics",
       "concept_tags": [
@@ -37619,7 +37813,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
             "id": "s2",
             "note": "최고점만 적으면 나머지 아홉 점이 사라져 보고 방식이 이야기를 만듭니다"
           }
-        ]
+        ],
+        "static_output": "mean=0.958 std=0.012 range=0.937..0.979\n"
       },
       "bound_section": "generalization-diagnostics",
       "concept_tags": [
