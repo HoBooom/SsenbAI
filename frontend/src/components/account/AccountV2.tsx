@@ -870,10 +870,9 @@ function LearningSummaryCard({ activity }: { activity: ActivityOut }) {
           </span>
         </div>
       ))}
-      <div className={`${rowBase} ${rowPad} justify-between`}>
-        <p className="m-0 min-w-0 flex-1 text-[13px] text-[#787774]">
-          난이도는 easy → medium → hard 순서로 시스템이 졸업시킵니다.
-        </p>
+      {/* 안내 문구를 걷어낸 자리 — 버튼만 남으므로 justify-end로 오른쪽 정렬을 유지한다
+          (justify-between이면 홀로 남은 버튼이 왼쪽으로 붙는다). */}
+      <div className={`${rowBase} ${rowPad} justify-end`}>
         <Link href="/curriculum" className={`${primaryBtnCls} !px-4 !py-2.5 !text-[14px]`}>
           이어서 학습하기 →
         </Link>
