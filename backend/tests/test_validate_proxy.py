@@ -16,6 +16,12 @@ from tests.content_fixtures import fixtures, seeded  # noqa: F401
 
 pytestmark = pytest.mark.integration
 
+# 2026-08-05 데모 cv 레슨 폐기(draft) — 그래도 이 파일의 기준으로 남긴다.
+# 검증 프록시 계약(변형 선택·hard→medium 폴백·archived 제외)을 시험하려면 셀 하나에
+# easy/medium/hard와 archived_implementations가 모두 있어야 하는데, 발행된 레슨
+# 중에는 그런 픽스처가 없다(math=개념 전용, ml=easy만). 발행 여부는 이 파일의
+# 관심사가 아니므로 열람 권한이 있는 instructor로 읽는다 — 발행 가드는 아래
+# test_unpublished_lesson_404_for_learner가 learner로 따로 지킨다.
 LESSON = "cv.image-classifier-cnn"
 URL = f"/notebooks/{LESSON}/cells/{{cell}}/validate"
 
@@ -46,6 +52,12 @@ def _fixture_impl(seeded, cell_id, stack):
 
 
 async def _auth(client):
+    """계약 검증용 — 미발행 레슨도 열람 가능한 instructor."""
+    tokens = await login_tokens(client, "instructor@ssenbai.dev", "ssenbai-dev")
+    return {"Authorization": f"Bearer {tokens['access_token']}"}
+
+
+async def _learner_auth(client):
     tokens = await login_tokens(client, "learner@ssenbai.dev", "ssenbai-dev")
     return {"Authorization": f"Bearer {tokens['access_token']}"}
 
@@ -261,10 +273,14 @@ async def test_unregistered_stack_422(client, seeded, engine_mock):
 
 
 async def test_unpublished_lesson_404_for_learner(client, seeded, engine_mock):
-    headers = await _auth(client)
+    # 실재하는 미발행 레슨(MVP 범위 밖이라 in_review로 남음)으로 검증한다 —
+    # 이전 상수 ml.python-numpy-foundations는 커리큘럼에 없는 이름이라
+    # "존재하지 않음"과 "미발행"을 구분하지 못했다.
+    unpublished = "programming.python-bridge"
+    headers = await _learner_auth(client)
     res = await client.post(
-        "/notebooks/ml.python-numpy-foundations/cells/cell-x/validate",
-        json={**_body("cell-x"), "notebook_id": "ml.python-numpy-foundations"},
+        f"/notebooks/{unpublished}/cells/cell-x/validate",
+        json={**_body("cell-x"), "notebook_id": unpublished},
         headers=headers,
     )
     assert res.status_code == 404

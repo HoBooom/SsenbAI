@@ -6,8 +6,9 @@
 import copy
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 
+from app.domains.curriculum.models import Lesson
 from app.domains.diagnostics import scoring
 from app.domains.diagnostics.models import DiagnosticResponse, FunnelEvent
 from scripts.seed import seed_assessments, validate_assessment_items
@@ -20,6 +21,9 @@ PHONE = "010-1234-5678"
 
 
 # ---------- 최소 뱅크 픽스처 (assessment.v1 동형 — 실제 뱅크는 병렬 저작 중) ----------
+
+UNPUBLISHED_LESSON = "math.probability-statistics"
+
 
 def _item(key, item_type, correct_id, *, binds=None, tags, stimulus=None, gap=None):
     options = []
@@ -282,9 +286,11 @@ async def test_in_review_items_not_served_by_default(client, db_session, diag_se
 async def test_recommendation_excludes_unlearnable_lessons(client, db_session, diag_seeded, monkeypatch):
     """추천 후보 = 학습 가능한 레슨만(QA 리포트 리스크 4).
 
-    픽스처: ml.training-loop-optimization은 draft 스텁(key_concepts에 train-val-split
-    보유 — 폴백 매칭 대상이지만 콘텐츠 없음), math 레슨들은 in_review(콘텐츠 시드됨).
-    ml.* 전용 태그 문항 → recommended_lesson null, math 문항 → 기존대로 추천.
+    픽스처(2026-08-05 발행 전환 반영): math는 published, programming은 in_review,
+    ml.training-loop-optimization은 draft 스텁(key_concepts 폴백 매칭 대상이나 콘텐츠 없음).
+    - 콘텐츠 없는 스텁만 가리키는 문항 → 게이트와 무관하게 recommended_lesson null
+    - 미발행(in_review) 레슨 문항 → 게이트 개방 시만 추천, 프로덕션 게이트에서는 제외
+    - 발행된 math 문항 → 두 경우 모두 추천
     """
     from app.core.config import get_settings
 
@@ -297,9 +303,20 @@ async def test_recommendation_excludes_unlearnable_lessons(client, db_session, d
             # draft ml 레슨(key_concepts 매칭됨)만 가리키는 문항 — 추천 금지
             _item("diag-t-951", "data_eval_judgment", "a",
                   tags=["ml.train-val-split", "ml.overfitting-x"]),
+            # 미발행 레슨 — 프로덕션 게이트에서만 후보에서 빠져야 한다
+            _item("diag-t-952", "code_reading", "a",
+                  binds=UNPUBLISHED_LESSON, tags=["math.probability"]),
         ],
     }
     await seed_assessments(db_session, banks=[copy.deepcopy(bank)])
+    # 게이트 의미를 보려면 미발행 레슨이 하나 필요하다. 2026-08-05 발행 전환으로
+    # math/ml이 모두 published가 됐으므로 이 테스트 안에서만 한 레슨을 내린다
+    # (진단 과목 풀은 math/ml/dl/llm/mlops뿐이라 programming 트랙은 출제되지 않는다).
+    await db_session.execute(
+        update(Lesson)
+        .where(Lesson.lesson_id == UNPUBLISHED_LESSON)
+        .values(status="in_review")
+    )
     await db_session.commit()
 
     # 추천 규칙 자체를 보는 테스트다 — 잠금(§8.7.4)이 recommended_start를 지워
@@ -338,12 +355,18 @@ async def test_recommendation_excludes_unlearnable_lessons(client, db_session, d
     # 갈 레슨이 없는 오답도 로드맵에서 사라지지 않는다 — 과목 덩어리로 남는다
     assert any(s["lesson_id"] is None for s in result["roadmap"])
 
-    # 프로덕션 기본 게이트(published만) — in_review math 레슨도 후보에서 제외됨
+    # 게이트 개방 시에는 미발행 레슨도 추천 후보다
+    assert review[by_key["diag-t-952"]]["recommended_lesson"]["lesson_id"] == UNPUBLISHED_LESSON
+
+    # 프로덕션 기본 게이트(published만) — 발행된 math는 남고 미발행 레슨만 빠진다.
     monkeypatch.setattr(get_settings(), "diag_include_in_review", False)
-    _, result2 = await _run()
-    assert all(r["recommended_lesson"] is None for r in result2["review"])
-    assert result2["recommended_start"] is None
-    assert all(s["lesson_id"] is None for s in result2["roadmap"])
+    doc2, result2 = await _run()
+    review2 = {r["item_id"]: r for r in result2["review"]}
+    by_key2 = {i["item_key"]: i["id"] for i in doc2["items"]}
+    assert review2[by_key2["diag-t-950"]]["recommended_lesson"]["lesson_id"] == "math.optimization"
+    assert review2[by_key2["diag-t-951"]]["recommended_lesson"] is None  # draft 스텁
+    assert review2[by_key2["diag-t-952"]]["recommended_lesson"] is None  # in_review
+    assert result2["recommended_start"]["lesson_id"] == "math.optimization"
 
 
 async def test_result_before_completion_409(client, diag_seeded):

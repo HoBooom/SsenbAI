@@ -22,8 +22,10 @@ from tests.content_fixtures import fixtures, seeded  # noqa: F401
 
 pytestmark = pytest.mark.integration
 
-MATH_LESSON = "math.data-representation"  # in_review, 개념 전용(flow 기반), slug=data-representation
-CV_LESSON = "cv.image-classifier-cnn"  # published — 편집 잠금 대상
+# 2026-08-05 발행 상태 전환 — math/ml은 published(편집 잠김), 데모 cv는 폐기(draft).
+# 편집 가능(미발행) 기준은 MVP 범위 밖이라 in_review로 남은 programming 트랙으로 옮겼다.
+EDITABLE_LESSON = "programming.ai-era-coding"  # in_review, 개념 전용(flow 기반) 6절
+PUBLISHED_LESSON = "math.data-representation"  # published — 편집 잠금 대상
 
 
 @pytest.fixture
@@ -33,7 +35,7 @@ def content_dir(tmp_path, monkeypatch):
     return tmp_path
 
 
-def _concept(fx, lesson_id=MATH_LESSON):
+def _concept(fx, lesson_id=EDITABLE_LESSON):
     bundle = next(b for b in fx["content_lessons"] if b["lesson"]["lesson_id"] == lesson_id)
     return copy.deepcopy(bundle["concept"])
 
@@ -43,8 +45,12 @@ async def _auth(client, email, password="ssenbai-dev"):
     return {"Authorization": f"Bearer {tokens['access_token']}"}
 
 
-def _exported_path(base: Path, lesson_id: str, slug: str) -> Path:
-    track = lesson_id.split(".", 1)[0]
+def _exported_path(base: Path, lesson_id: str) -> Path:
+    """git dual-write 경로 — slug를 따로 받지 않고 lesson_id에서 판다.
+
+    슬러그를 인자로 받던 때는 기준 레슨을 바꿀 때마다 호출부 6곳이 함께
+    어긋났다(2026-08-05 발행 전환에서 실제로 깨졌다)."""
+    track, slug = lesson_id.split(".", 1)
     return base / track / slug / "concept.json"
 
 
@@ -57,19 +63,19 @@ async def test_edit_success_response_and_export(client, db_session, seeded, cont
     concept["sections"][0]["body"]["flow"][0]["body_md"] += "  \n**추가 문장.**"
 
     res = await client.put(
-        f"/lessons/{MATH_LESSON}/concept", json={"concept": concept}, headers=headers
+        f"/lessons/{EDITABLE_LESSON}/concept", json={"concept": concept}, headers=headers
     )
     assert res.status_code == 200, res.text
     body = res.json()
     # 응답 shape (ConceptEditResponse)
-    assert body["lesson_id"] == MATH_LESSON
+    assert body["lesson_id"] == EDITABLE_LESSON
     assert body["status"] == "in_review"  # 편집으로 불변
     assert body["content_version"] == 1  # 미증분
     assert body["updated_at"]  # 잠금 토큰
     assert deep_diff(body["concept"], concept) == []  # 저장 문서 에코
 
     # git dual-write — 파일 내용이 직렬화 규약과 바이트 동일
-    path = _exported_path(content_dir, MATH_LESSON, "data-representation")
+    path = _exported_path(content_dir, EDITABLE_LESSON)
     assert path.is_file()
     assert path.read_text(encoding="utf-8") == _serialize_concept(concept)
     assert deep_diff(json.loads(path.read_text(encoding="utf-8")), concept) == []
@@ -80,7 +86,7 @@ async def test_edit_success_response_and_export(client, db_session, seeded, cont
             select(AuditLog).where(AuditLog.action == "content_edited")
         )
     ).all()
-    assert any(r.resource == f"lesson:{MATH_LESSON}" for r in rows)
+    assert any(r.resource == f"lesson:{EDITABLE_LESSON}" for r in rows)
 
 
 # ---------- 미변경 concept 왕복 무손실 ----------
@@ -89,10 +95,10 @@ async def test_unchanged_concept_roundtrip_lossless(client, seeded, content_dir)
     headers = await _auth(client, "instructor@ssenbai.dev")
     original = _concept(seeded)
     res = await client.put(
-        f"/lessons/{MATH_LESSON}/concept", json={"concept": original}, headers=headers
+        f"/lessons/{EDITABLE_LESSON}/concept", json={"concept": original}, headers=headers
     )
     assert res.status_code == 200, res.text
-    path = _exported_path(content_dir, MATH_LESSON, "data-representation")
+    path = _exported_path(content_dir, EDITABLE_LESSON)
     assert deep_diff(json.loads(path.read_text(encoding="utf-8")), original) == []
 
 
@@ -102,17 +108,17 @@ async def test_learner_forbidden(client, db_session, seeded, content_dir):
     await make_user(db_session, "edit-learner@t.dev", role="learner")
     headers = await _auth(client, "edit-learner@t.dev", password="pw-test-1234")
     res = await client.put(
-        f"/lessons/{MATH_LESSON}/concept", json={"concept": _concept(seeded)}, headers=headers
+        f"/lessons/{EDITABLE_LESSON}/concept", json={"concept": _concept(seeded)}, headers=headers
     )
     assert res.status_code == 403
     assert res.json()["error"]["code"] == "FORBIDDEN"
     # 파일 미생성(저장 미수행)
-    assert not _exported_path(content_dir, MATH_LESSON, "data-representation").exists()
+    assert not _exported_path(content_dir, EDITABLE_LESSON).exists()
 
 
 async def test_anonymous_unauthorized(client, seeded, content_dir):
     res = await client.put(
-        f"/lessons/{MATH_LESSON}/concept", json={"concept": _concept(seeded)}
+        f"/lessons/{EDITABLE_LESSON}/concept", json={"concept": _concept(seeded)}
     )
     assert res.status_code == 401
     assert res.json()["error"]["code"] == "UNAUTHORIZED"
@@ -122,9 +128,9 @@ async def test_anonymous_unauthorized(client, seeded, content_dir):
 
 async def test_published_edit_forbidden_status(client, seeded, content_dir):
     headers = await _auth(client, "instructor@ssenbai.dev")
-    concept = _concept(seeded, CV_LESSON)
+    concept = _concept(seeded, PUBLISHED_LESSON)
     res = await client.put(
-        f"/lessons/{CV_LESSON}/concept", json={"concept": concept}, headers=headers
+        f"/lessons/{PUBLISHED_LESSON}/concept", json={"concept": concept}, headers=headers
     )
     assert res.status_code == 409
     err = res.json()["error"]
@@ -137,7 +143,7 @@ async def test_published_edit_forbidden_status(client, seeded, content_dir):
 async def test_conflict_stale_token(client, seeded, content_dir):
     headers = await _auth(client, "instructor@ssenbai.dev")
     res = await client.put(
-        f"/lessons/{MATH_LESSON}/concept",
+        f"/lessons/{EDITABLE_LESSON}/concept",
         json={"concept": _concept(seeded), "expected_updated_at": "2020-01-01T00:00:00+00:00"},
         headers=headers,
     )
@@ -150,11 +156,11 @@ async def test_conflict_stale_token(client, seeded, content_dir):
 async def test_matching_token_succeeds(client, seeded, content_dir):
     headers = await _auth(client, "instructor@ssenbai.dev")
     # 편집자는 GET에서 metadata.updated_at(잠금 토큰) 노출받음
-    meta = (await client.get(f"/lessons/{MATH_LESSON}", headers=headers)).json()["metadata"]
+    meta = (await client.get(f"/lessons/{EDITABLE_LESSON}", headers=headers)).json()["metadata"]
     token = meta["updated_at"]
     assert token
     res = await client.put(
-        f"/lessons/{MATH_LESSON}/concept",
+        f"/lessons/{EDITABLE_LESSON}/concept",
         json={"concept": _concept(seeded), "expected_updated_at": token},
         headers=headers,
     )
@@ -165,7 +171,7 @@ async def test_matching_token_succeeds(client, seeded, content_dir):
 
 async def test_learner_get_lesson_has_no_lock_token(client, db_session, seeded):
     """잠금 토큰은 편집 권한자에게만 — 학습자/비인증 응답은 픽스처 동형(updated_at 부재)."""
-    res = await client.get(f"/lessons/{CV_LESSON}")  # published, anonymous
+    res = await client.get(f"/lessons/{PUBLISHED_LESSON}")  # published, anonymous
     assert res.status_code == 200
     assert "updated_at" not in res.json()["metadata"]
 
@@ -177,7 +183,7 @@ async def test_invalid_schema_version(client, seeded, content_dir):
     concept = _concept(seeded)
     concept["schema_version"] = "concept.v2"
     res = await client.put(
-        f"/lessons/{MATH_LESSON}/concept", json={"concept": concept}, headers=headers
+        f"/lessons/{EDITABLE_LESSON}/concept", json={"concept": concept}, headers=headers
     )
     assert res.status_code == 422
     err = res.json()["error"]
@@ -191,7 +197,7 @@ async def test_flow_legacy_exclusivity_violation(client, seeded, content_dir):
     concept = _concept(seeded)
     concept["sections"][0]["body"]["body_md"] = "레거시 본문과 flow 공존(금지)"
     res = await client.put(
-        f"/lessons/{MATH_LESSON}/concept", json={"concept": concept}, headers=headers
+        f"/lessons/{EDITABLE_LESSON}/concept", json={"concept": concept}, headers=headers
     )
     assert res.status_code == 422
     violations = res.json()["error"]["detail"]["violations"]
@@ -201,7 +207,7 @@ async def test_flow_legacy_exclusivity_violation(client, seeded, content_dir):
 async def test_empty_sections_rejected(client, seeded, content_dir):
     headers = await _auth(client, "instructor@ssenbai.dev")
     res = await client.put(
-        f"/lessons/{MATH_LESSON}/concept",
+        f"/lessons/{EDITABLE_LESSON}/concept",
         json={"concept": {"schema_version": "concept.v1", "sections": []}},
         headers=headers,
     )
@@ -214,7 +220,7 @@ async def test_flow_block_bad_type_rejected(client, seeded, content_dir):
     concept = _concept(seeded)
     concept["sections"][0]["body"]["flow"][0] = {"type": "banana", "body_md": "x"}
     res = await client.put(
-        f"/lessons/{MATH_LESSON}/concept", json={"concept": concept}, headers=headers
+        f"/lessons/{EDITABLE_LESSON}/concept", json={"concept": concept}, headers=headers
     )
     assert res.status_code == 422
     assert any("type" in v for v in res.json()["error"]["detail"]["violations"])
@@ -236,7 +242,7 @@ async def test_collapse_block_accepted(client, seeded, content_dir):
     concept = _concept(seeded)
     concept["sections"][0]["body"]["flow"].append(json.loads(json.dumps(_COLLAPSE)))
     res = await client.put(
-        f"/lessons/{MATH_LESSON}/concept", json={"concept": concept}, headers=headers
+        f"/lessons/{EDITABLE_LESSON}/concept", json={"concept": concept}, headers=headers
     )
     assert res.status_code == 200, res.text
     saved = res.json()["concept"]["sections"][0]["body"]["flow"][-1]
@@ -245,7 +251,7 @@ async def test_collapse_block_accepted(client, seeded, content_dir):
     assert saved["blocks"][0]["body_md"] == "접혀 있는 심화 설명입니다."
     # 정준 키 순서(type→title→default_open→blocks)로 export
     exported = json.loads(
-        _exported_path(content_dir, MATH_LESSON, "data-representation").read_text()
+        _exported_path(content_dir, EDITABLE_LESSON).read_text()
     )
     block = exported["sections"][0]["body"]["flow"][-1]
     assert list(block.keys()) == ["type", "title", "default_open", "blocks"]
@@ -257,7 +263,7 @@ async def test_collapse_without_blocks_rejected(client, seeded, content_dir):
     concept = _concept(seeded)
     concept["sections"][0]["body"]["flow"].append({**_COLLAPSE, "blocks": []})
     res = await client.put(
-        f"/lessons/{MATH_LESSON}/concept", json={"concept": concept}, headers=headers
+        f"/lessons/{EDITABLE_LESSON}/concept", json={"concept": concept}, headers=headers
     )
     assert res.status_code == 422
     assert any("blocks" in v for v in res.json()["error"]["detail"]["violations"])
@@ -268,7 +274,7 @@ async def test_collapse_without_title_rejected(client, seeded, content_dir):
     concept = _concept(seeded)
     concept["sections"][0]["body"]["flow"].append({**_COLLAPSE, "title": ""})
     res = await client.put(
-        f"/lessons/{MATH_LESSON}/concept", json={"concept": concept}, headers=headers
+        f"/lessons/{EDITABLE_LESSON}/concept", json={"concept": concept}, headers=headers
     )
     assert res.status_code == 422
     assert any("title" in v for v in res.json()["error"]["detail"]["violations"])
@@ -282,7 +288,7 @@ async def test_nested_collapse_rejected(client, seeded, content_dir):
         {**_COLLAPSE, "blocks": [json.loads(json.dumps(_COLLAPSE))]}
     )
     res = await client.put(
-        f"/lessons/{MATH_LESSON}/concept", json={"concept": concept}, headers=headers
+        f"/lessons/{EDITABLE_LESSON}/concept", json={"concept": concept}, headers=headers
     )
     assert res.status_code == 422
     violations = res.json()["error"]["detail"]["violations"]
@@ -305,7 +311,7 @@ async def test_allowed_style_spans_pass(client, seeded, content_dir):
     concept = _concept(seeded)
     concept["sections"][0]["body"]["flow"][0]["body_md"] += "  \n" + _ALLOWED_SPANS
     res = await client.put(
-        f"/lessons/{MATH_LESSON}/concept", json={"concept": concept}, headers=headers
+        f"/lessons/{EDITABLE_LESSON}/concept", json={"concept": concept}, headers=headers
     )
     assert res.status_code == 200, res.text
 
@@ -318,7 +324,7 @@ async def test_math_inequality_not_false_positive(client, seeded, content_dir):
         "  \n부등식 $x < span$ 과 $a<b$ 는 태그가 아닙니다."
     )
     res = await client.put(
-        f"/lessons/{MATH_LESSON}/concept", json={"concept": concept}, headers=headers
+        f"/lessons/{EDITABLE_LESSON}/concept", json={"concept": concept}, headers=headers
     )
     assert res.status_code == 200, res.text
 
@@ -337,7 +343,7 @@ async def test_restricted_span_rejected(client, seeded, content_dir, bad_md):
     concept = _concept(seeded)
     concept["sections"][0]["body"]["flow"][0]["body_md"] = bad_md
     res = await client.put(
-        f"/lessons/{MATH_LESSON}/concept", json={"concept": concept}, headers=headers
+        f"/lessons/{EDITABLE_LESSON}/concept", json={"concept": concept}, headers=headers
     )
     assert res.status_code == 422, res.text
     err = res.json()["error"]
@@ -346,7 +352,7 @@ async def test_restricted_span_rejected(client, seeded, content_dir, bad_md):
     # 위반 위치가 산문 md 필드 경로(flow[0].body_md)로 지목됨
     assert any("flow[0].body_md" in vv for vv in violations), violations
     # 파일 미생성(검증 실패 → 저장 미수행)
-    assert not _exported_path(content_dir, MATH_LESSON, "data-representation").exists()
+    assert not _exported_path(content_dir, EDITABLE_LESSON).exists()
 
 
 # ---------- 정준 키 순서 (FINDING-1 회귀 — JSONB 순서 스크램블 방어) ----------
@@ -368,17 +374,17 @@ async def test_scrambled_key_order_exports_canonical(client, seeded, content_dir
     assert list(scrambled.keys()) != list(original.keys())  # 실제로 뒤섞였는지 확인
 
     res = await client.put(
-        f"/lessons/{MATH_LESSON}/concept", json={"concept": scrambled}, headers=headers
+        f"/lessons/{EDITABLE_LESSON}/concept", json={"concept": scrambled}, headers=headers
     )
     assert res.status_code == 200, res.text
 
-    path = _exported_path(content_dir, MATH_LESSON, "data-representation")
+    path = _exported_path(content_dir, EDITABLE_LESSON)
     exported = path.read_text(encoding="utf-8")
     # 입력 키 순서와 무관하게 정준 직렬화와 바이트 동일(= 한 글자 편집이 최소 diff)
     assert exported == _serialize_concept(original)
     # 멱등: export를 다시 PUT해도 파일 불변
     res2 = await client.put(
-        f"/lessons/{MATH_LESSON}/concept",
+        f"/lessons/{EDITABLE_LESSON}/concept",
         json={"concept": json.loads(exported)},
         headers=headers,
     )

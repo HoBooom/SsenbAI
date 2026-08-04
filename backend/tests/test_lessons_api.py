@@ -8,8 +8,20 @@ from tests.content_fixtures import fixtures, seeded  # noqa: F401
 
 pytestmark = pytest.mark.integration
 
-LESSON = "cv.image-classifier-cnn"
-UNPUBLISHED = "ml.python-numpy-foundations"  # 픽스처 status=draft
+# 2026-08-05 발행 전환 — 스냅샷 기준을 발행된 ml 레슨으로 옮겼다(데모 cv는 폐기).
+LESSON = "ml.linear-regression"
+# 미발행 스텁(콘텐츠 디렉토리 없음) — concept/applied 404 검증에 쓴다.
+# 이전 상수 ml.python-numpy-foundations는 커리큘럼에서 사라진 이름이었다.
+UNPUBLISHED = "nlp.text-preprocessing-tokenization"  # 픽스처 status=draft
+# applied.json을 가진 유일한 레슨. 제품에서는 폐기(draft)됐지만 applied 직렬화
+# 왕복을 검증할 픽스처가 여기뿐이라, 열람 권한이 있는 instructor로 읽어 확인한다.
+APPLIED_LESSON = "cv.image-classifier-cnn"
+
+
+def _bundle(fixtures):
+    return next(
+        b for b in fixtures["content_lessons"] if b["lesson"]["lesson_id"] == LESSON
+    )
 
 
 async def _auth(client, email, password="ssenbai-dev"):
@@ -29,26 +41,31 @@ async def test_curriculum_matches_fixture(client, seeded):
 async def test_lesson_doc_matches_fixture(client, seeded):
     res = await client.get(f"/lessons/{LESSON}")
     assert res.status_code == 200
-    assert deep_diff(res.json(), seeded["lesson"]) == []
+    assert deep_diff(res.json(), _bundle(seeded)["lesson"]) == []
 
 
 async def test_concept_matches_fixture(client, seeded):
     res = await client.get(f"/lessons/{LESSON}/concept")
     assert res.status_code == 200
-    assert deep_diff(res.json(), seeded["concept"]) == []
+    assert deep_diff(res.json(), _bundle(seeded)["concept"]) == []
 
 
 async def test_notebook_matches_fixture(client, seeded):
     res = await client.get(f"/lessons/{LESSON}/notebook")
     assert res.status_code == 200
     # cell_variants 재조립 — 원본에 없던 optional 키(distractors/hints) 생략 포함 완전 동형
-    assert deep_diff(res.json(), seeded["notebook"]) == []
+    assert deep_diff(res.json(), _bundle(seeded)["notebook"]) == []
 
 
 async def test_applied_matches_fixture(client, seeded):
-    res = await client.get(f"/lessons/{LESSON}/applied")
+    headers = await _auth(client, "instructor@ssenbai.dev")
+    bundle = next(
+        b for b in seeded["content_lessons"]
+        if b["lesson"]["lesson_id"] == APPLIED_LESSON
+    )
+    res = await client.get(f"/lessons/{APPLIED_LESSON}/applied", headers=headers)
     assert res.status_code == 200
-    assert deep_diff(res.json(), seeded["applied"]) == []
+    assert deep_diff(res.json(), bundle["applied"]) == []
 
 
 # ---------- 발행 상태 가드 (api-spec §2) ----------

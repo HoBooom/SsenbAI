@@ -31,8 +31,11 @@ pytestmark = pytest.mark.integration
 
 NB_LESSON = "programming.python-bridge"  # in_review + 실습형(노트북 보유)
 NB_SLUG = "python-bridge"
-CV_LESSON = "cv.image-classifier-cnn"  # published — 편집 잠금 대상
-CONCEPT_ONLY = "math.data-representation"  # 노트북 없음 → 404 NOTEBOOK_NOT_FOUND
+# 2026-08-05 발행 전환 — ml이 published(편집 잠김), 데모 cv는 폐기(draft).
+PUBLISHED_LESSON = "ml.linear-regression"  # published + 노트북 보유 — 편집 잠금 대상
+# 노트북 없음 → 404 NOTEBOOK_NOT_FOUND. 발행 상태 가드(409)가 먼저 걸리면 안 되므로
+# 미발행이어야 한다 — math는 이제 published라 스텁으로 옮겼다.
+NO_NOTEBOOK = "nlp.text-preprocessing-tokenization"  # draft 스텁, 노트북 없음
 
 # 셀 id는 하드코딩하지 않는다 — 재저작으로 id가 바뀌면 조회가 StopIteration으로 새어
 # 테스트 전량이 조용히 무력화된다. 문서에서 대상 셀을 찾아 쓴다
@@ -443,8 +446,8 @@ async def test_anonymous_unauthorized(client, seeded, content_dir):
 async def test_published_edit_forbidden_status(client, seeded, content_dir):
     headers = await _auth(client, "instructor@ssenbai.dev")
     res = await client.put(
-        f"/lessons/{CV_LESSON}/notebook",
-        json={"notebook": _notebook(seeded, CV_LESSON)},
+        f"/lessons/{PUBLISHED_LESSON}/notebook",
+        json={"notebook": _notebook(seeded, PUBLISHED_LESSON)},
         headers=headers,
     )
     assert res.status_code == 409
@@ -457,7 +460,7 @@ async def test_concept_only_lesson_notebook_not_found(client, seeded, content_di
     """노트북 신규 생성은 슬라이스4 범위 밖(§7)."""
     headers = await _auth(client, "instructor@ssenbai.dev")
     res = await client.put(
-        f"/lessons/{CONCEPT_ONLY}/notebook",
+        f"/lessons/{NO_NOTEBOOK}/notebook",
         json={"notebook": {"schema_version": "notebook.v1", "cells": [
             {"id": "x1", "type": "markdown", "source": "새 노트북"}
         ]}},
@@ -597,7 +600,7 @@ async def test_export_failure_rolls_back(client, db_session, seeded, tmp_path, m
 
 async def test_learner_notebook_get_has_no_token(client, seeded):
     """viewer가 편집 권한자가 아니면 최상위 updated_at 키가 없다(픽스처 동형 유지)."""
-    res = await client.get(f"/lessons/{CV_LESSON}/notebook")  # published, anonymous
+    res = await client.get(f"/lessons/{PUBLISHED_LESSON}/notebook")  # published, anonymous
     assert res.status_code == 200
     assert "updated_at" not in res.json()
 
