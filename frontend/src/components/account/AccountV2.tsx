@@ -31,7 +31,8 @@ import {
   type MeOut,
   type ProfilePatch,
 } from "@/lib/account";
-import { getMyDiagnoses } from "@/lib/api";
+import { getMyDiagnoses, getProgress } from "@/lib/api";
+import { LEARN_FALLBACK_HREF, resumeHrefFrom } from "@/lib/resume";
 import type { DiagnosisHistoryEntry } from "@/lib/types";
 import { DATA_SOURCE } from "@/lib/config";
 import { GoogleIcon, GitHubIcon, KakaoIcon, NaverIcon } from "@/components/site/BrandIcons";
@@ -849,6 +850,20 @@ function HeatmapCard({ daily }: { daily: DailyActivity[] }) {
 
 function LearningSummaryCard({ activity }: { activity: ActivityOut }) {
   const lastLearned = fmtDate(activity.last_learned_at);
+
+  // [이어서 학습하기]는 내비의 같은 이름 버튼과 같은 곳으로 가야 한다 — 마지막에
+  // 학습하던 절. 이름이 같은데 목적지가 다르면 어느 쪽이 진짜인지 알 수 없다.
+  // 진도를 못 읽었거나 이력이 없으면 커리큘럼으로 보낸다(내비와 동일 규칙).
+  const [resumeHref, setResumeHref] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void getProgress().then((p) => {
+      if (alive) setResumeHref(resumeHrefFrom(p));
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const rows: { label: string; value: string; muted?: boolean }[] = [
     { label: "완료 레슨", value: `${activity.completed_lessons}개` },
     { label: "진행 중", value: `${activity.in_progress_lessons}개` },
@@ -873,7 +888,10 @@ function LearningSummaryCard({ activity }: { activity: ActivityOut }) {
       {/* 안내 문구를 걷어낸 자리 — 버튼만 남으므로 justify-end로 오른쪽 정렬을 유지한다
           (justify-between이면 홀로 남은 버튼이 왼쪽으로 붙는다). */}
       <div className={`${rowBase} ${rowPad} justify-end`}>
-        <Link href="/curriculum" className={`${primaryBtnCls} !px-4 !py-2.5 !text-[14px]`}>
+        <Link
+          href={resumeHref ?? LEARN_FALLBACK_HREF}
+          className={`${primaryBtnCls} !px-4 !py-2.5 !text-[14px]`}
+        >
           이어서 학습하기 →
         </Link>
       </div>

@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import security
 from app.domains.auth.models import AuthIdentity, AuthSession
 from app.domains.ops.models import AuditLog
-from app.domains.progress.models import Progress, UserCellState
+from app.domains.progress.models import Progress, UserCellState, UserSectionState
 from app.domains.users.models import User
 from app.domains.users.schemas import (
     AccountDeleteRequest,
@@ -132,25 +132,50 @@ async def activity_summary(db: AsyncSession, user: User) -> ActivitySummary:
             ).where(Progress.user_id == user.id)
         )
     ).one()
-    last_run = await db.scalar(
+    # 최근 학습일·히트맵은 **셀 실행과 절 열람을 함께** 센다.
+    # 셀 기록만 보면 개념 전용 레슨(현재 수학 11개 전부)은 매일 공부해도 "아직 없음"과
+    # 빈 히트맵으로 남는다 — 학습자에게는 기록이 통째로 없는 것처럼 보인다.
+    last_cell = await db.scalar(
         select(func.max(UserCellState.last_run_at)).where(UserCellState.user_id == user.id)
     )
+    last_section = await db.scalar(
+        select(func.max(UserSectionState.updated_at)).where(
+            UserSectionState.user_id == user.id
+        )
+    )
+    last_run = max((t for t in (last_cell, last_section) if t is not None), default=None)
 
-    # 최근 365일 일일 정답 셀 수 — correct_at 기준, UTC date_trunc('day') 그룹 (api-spec §1)
-    day = cast(
+    # 최근 365일 일일 활동 수 — UTC date_trunc('day') 그룹 (api-spec §1).
+    # 정답 셀 1건과 학습한 절 1건을 각각 활동 1로 세어 합산한다(히트맵은 농도 표시라
+    # 같은 절에서 둘 다 발생하면 그만큼 진하게 나오는 것이 의도에 맞다).
+    since = datetime.now(UTC) - timedelta(days=365)
+    cell_day = cast(
         func.date_trunc("day", func.timezone("UTC", UserCellState.correct_at)), Date
     )
-    since = datetime.now(UTC) - timedelta(days=365)
+    cell_days = (
+        select(cell_day.label("day"))
+        .where(
+            UserCellState.user_id == user.id,
+            UserCellState.correct_at.is_not(None),
+            UserCellState.correct_at >= since,
+        )
+    )
+    section_day = cast(
+        func.date_trunc("day", func.timezone("UTC", UserSectionState.updated_at)), Date
+    )
+    section_days = (
+        select(section_day.label("day"))
+        .where(
+            UserSectionState.user_id == user.id,
+            UserSectionState.updated_at >= since,
+        )
+    )
+    activity = cell_days.union_all(section_days).subquery()
     rows = (
         await db.execute(
-            select(day, func.count())
-            .where(
-                UserCellState.user_id == user.id,
-                UserCellState.correct_at.is_not(None),
-                UserCellState.correct_at >= since,
-            )
-            .group_by(day)
-            .order_by(day)
+            select(activity.c.day, func.count())
+            .group_by(activity.c.day)
+            .order_by(activity.c.day)
         )
     ).all()
 
