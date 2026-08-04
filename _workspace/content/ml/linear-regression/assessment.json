@@ -19,9 +19,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "가설은 같고 채워 넣은 숫자만 다르므로, 같은 가설 안의 서로 다른 두 모델입니다.",
-          "correct": true,
-          "explanation_md": "가설은 `입력 × 계수 + 절편`이라는 식의 **모양**을 못 박는 일입니다. 두 식은 모양이 같고 빈칸에 채운 수만 다르므로 같은 가설 안의 다른 모델입니다."
+          "body_md": "절편이 같으므로 사실상 같은 모델입니다.",
+          "correct": false,
+          "explanation_md": "절편이 같아도 계수가 다르면 같은 입력에 다른 예측을 냅니다. 시멘트 $300\\ \\text{kg/m}^3$에서 두 규칙은 28.0과 64.0으로 갈립니다."
         },
         {
           "id": "b",
@@ -31,9 +31,9 @@
         },
         {
           "id": "c",
-          "body_md": "절편이 같으므로 사실상 같은 모델입니다.",
-          "correct": false,
-          "explanation_md": "절편이 같아도 계수가 다르면 같은 입력에 다른 예측을 냅니다. 시멘트 $300\\ \\text{kg/m}^3$에서 두 규칙은 28.0과 64.0으로 갈립니다."
+          "body_md": "가설은 같고 채워 넣은 숫자만 다르므로, 같은 가설 안의 서로 다른 두 모델입니다.",
+          "correct": true,
+          "explanation_md": "가설은 `입력 × 계수 + 절편`이라는 식의 **모양**을 못 박는 일입니다. 두 식은 모양이 같고 빈칸에 채운 수만 다르므로 같은 가설 안의 다른 모델입니다."
         },
         {
           "id": "d",
@@ -111,9 +111,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "계수에 대해서는 여전히 선형이므로, 선형 회귀의 학습 방법을 그대로 쓸 수 있습니다.",
-          "correct": true,
-          "explanation_md": "$x^2$을 새로운 입력 열 하나로 보면 $w_1, w_2, b$는 여전히 가중합으로 들어갑니다. 원래 입력 공간에서는 곡선이지만 변환된 특징 공간에서는 초평면입니다."
+          "body_md": "항이 둘로 늘었으므로 이 식은 가설이 아니라 학습된 모델입니다.",
+          "correct": false,
+          "explanation_md": "가설과 모델을 가르는 것은 항의 개수가 아니라 빈칸이 채워졌는지 여부입니다. 이 식도 $w_1, w_2, b$가 아직 비어 있는 가설입니다."
         },
         {
           "id": "b",
@@ -123,9 +123,9 @@
         },
         {
           "id": "c",
-          "body_md": "항이 둘로 늘었으므로 이 식은 가설이 아니라 학습된 모델입니다.",
-          "correct": false,
-          "explanation_md": "가설과 모델을 가르는 것은 항의 개수가 아니라 빈칸이 채워졌는지 여부입니다. 이 식도 $w_1, w_2, b$가 아직 비어 있는 가설입니다."
+          "body_md": "계수에 대해서는 여전히 선형이므로, 선형 회귀의 학습 방법을 그대로 쓸 수 있습니다.",
+          "correct": true,
+          "explanation_md": "$x^2$을 새로운 입력 열 하나로 보면 $w_1, w_2, b$는 여전히 가중합으로 들어갑니다. 원래 입력 공간에서는 곡선이지만 변환된 특징 공간에서는 초평면입니다."
         },
         {
           "id": "d",
@@ -160,7 +160,8 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "prediction = w * cement + b"
+            "answer": "prediction = w * cement + b",
+            "note": "계수는 입력에 곱하고 절편은 마지막에 한 번 더해야 다섯 예측이 나옵니다"
           }
         ],
         "block_split": {
@@ -200,15 +201,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "X, y = rows[:, :3], rows[:, 3]"
+            "answer": "X, y = rows[:, :3], rows[:, 3]",
+            "note": "앞 세 열이 입력, 마지막 열이 정답입니다. 이 순서가 곧 계수 순서가 됩니다"
           },
           {
             "id": "s2",
-            "answer": "model = LinearRegression().fit(X, y)"
+            "answer": "model = LinearRegression().fit(X, y)",
+            "note": "fit은 입력 다음 정답 순서입니다. 뒤집으면 정답으로 입력을 맞추게 됩니다"
           },
           {
             "id": "s3",
-            "answer": "coef_table = pd.DataFrame({\"feature\": features, \"coef\": np.round(model.coef_, 4)})"
+            "answer": "coef_table = pd.DataFrame({\"feature\": features, \"coef\": np.round(model.coef_, 4)})",
+            "note": "이름 열을 함께 두어야 어느 숫자가 어느 특징의 계수인지 기억에 의존하지 않습니다"
           }
         ],
         "block_split": {
@@ -253,15 +257,15 @@
         },
         {
           "id": "b",
-          "body_md": "\"학습 시점의 열 이름과 순서를 계약 파일로 저장하고, 예측 직전에 들어온 입력의 열 이름·순서를 그 계약과 대조해 다르면 예측을 거부하도록 만들어 줘. 승인된 입력 한 건과 그때 나와야 할 예측값도 함께 저장해 대조해 줘.\"",
-          "correct": true,
-          "explanation_md": "`열 매핑이 어긋났다`는 원인 가설을 세우고, 그것을 잡아낼 검사 절차까지 함께 요청했습니다."
-        },
-        {
-          "id": "c",
           "body_md": "\"입력 배열의 shape이 $(1,3)$이 맞는지 확인하는 assert를 넣어 줘.\"",
           "correct": false,
           "explanation_md": "shape은 이미 통과했다고 확인된 상태입니다. 이미 아는 사실을 다시 확인하는 요청이라 이 사고를 잡지 못합니다."
+        },
+        {
+          "id": "c",
+          "body_md": "\"학습 시점의 열 이름과 순서를 계약 파일로 저장하고, 예측 직전에 들어온 입력의 열 이름·순서를 그 계약과 대조해 다르면 예측을 거부하도록 만들어 줘. 승인된 입력 한 건과 그때 나와야 할 예측값도 함께 저장해 대조해 줘.\"",
+          "correct": true,
+          "explanation_md": "`열 매핑이 어긋났다`는 원인 가설을 세우고, 그것을 잡아낼 검사 절차까지 함께 요청했습니다."
         },
         {
           "id": "d",
@@ -292,15 +296,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "두 예측이 모두 정확했다는 뜻입니다.",
-          "correct": false,
-          "explanation_md": "두 예측 모두 8 MPa씩 빗나갔습니다. 합이 0이 된 것은 정확해서가 아니라 부호가 서로를 지웠기 때문입니다."
-        },
-        {
-          "id": "b",
           "body_md": "부호가 상쇄된 것이므로, 틀린 정도를 재려면 절댓값이나 제곱을 먼저 씌워야 합니다.",
           "correct": true,
           "explanation_md": "부호 상쇄를 막아야 크기가 살아남습니다. 절댓값을 씌우면 MAE, 제곱을 씌우면 MSE가 됩니다."
+        },
+        {
+          "id": "b",
+          "body_md": "두 예측이 모두 정확했다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "두 예측 모두 8 MPa씩 빗나갔습니다. 합이 0이 된 것은 정확해서가 아니라 부호가 서로를 지웠기 때문입니다."
         },
         {
           "id": "c",
@@ -338,9 +342,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "큰 실수에 훨씬 무거운 벌점이 붙고, 어디서나 매끄럽게 미분되어 경사 기반 최적화와 잘 맞기 때문입니다.",
-          "correct": true,
-          "explanation_md": "잔차 20은 잔차 2보다 절댓값에서는 10배지만 제곱에서는 100배입니다. 게다가 제곱은 0 부근에서도 꺾이지 않아 방향을 정하기 쉽습니다."
+          "body_md": "절댓값은 음수 잔차를 지우지 못하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "절댓값도 부호를 지웁니다. 두 방법의 차이는 상쇄 여부가 아니라 큰 실수를 얼마나 미워하는가입니다."
         },
         {
           "id": "b",
@@ -356,9 +360,9 @@
         },
         {
           "id": "d",
-          "body_md": "절댓값은 음수 잔차를 지우지 못하기 때문입니다.",
-          "correct": false,
-          "explanation_md": "절댓값도 부호를 지웁니다. 두 방법의 차이는 상쇄 여부가 아니라 큰 실수를 얼마나 미워하는가입니다."
+          "body_md": "큰 실수에 훨씬 무거운 벌점이 붙고, 어디서나 매끄럽게 미분되어 경사 기반 최적화와 잘 맞기 때문입니다.",
+          "correct": true,
+          "explanation_md": "잔차 20은 잔차 2보다 절댓값에서는 10배지만 제곱에서는 100배입니다. 게다가 제곱은 0 부근에서도 꺾이지 않아 방향을 정하기 쉽습니다."
         }
       ],
       "explanation_md": "제곱은 큰 실수를 먼저 줄이게 만들고 최적화와도 잘 맞습니다. 대신 극단값에 약하므로, 극단값이 보이면 손실을 바꾸기 전에 데이터 품질부터 확인합니다.",
@@ -419,15 +423,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "residual = y - prediction"
+            "answer": "residual = y - prediction",
+            "note": "이 장의 잔차는 실제에서 예측을 뺀 값이라 부호 방향이 뒤집히면 안 됩니다"
           },
           {
             "id": "s2",
-            "answer": "squared = residual ** 2"
+            "answer": "squared = residual ** 2",
+            "note": "제곱해야 MSE가 되고, 절댓값을 씌우면 MAE 쪽 재료가 되어 버립니다"
           },
           {
             "id": "s3",
-            "answer": "print(\"rmse\", f\"{np.sqrt(mse):.3f}\")"
+            "answer": "print(\"rmse\", f\"{np.sqrt(mse):.3f}\")",
+            "note": "MSE에 제곱근을 씌워야 단위가 MPa로 돌아옵니다. 제곱은 반대 방향입니다"
           }
         ],
         "block_split": {
@@ -469,11 +476,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "predictions = {\"mean\": np.full_like(y, y.mean()), \"cement_rule\": 10.0 + 0.12 * cement}"
+            "answer": "predictions = {\"mean\": np.full_like(y, y.mean()), \"cement_rule\": 10.0 + 0.12 * cement}",
+            "note": "가장 게으른 기준선은 최댓값이 아니라 입력을 보지 않고 평균만 내놓는 모델입니다"
           },
           {
             "id": "s2",
-            "answer": "    rmse = mean_squared_error(y, prediction) ** 0.5"
+            "answer": "    rmse = mean_squared_error(y, prediction) ** 0.5",
+            "note": "MSE에 제곱근을 씌운 값만 RMSE입니다. MAE에 씌우면 다른 지표가 됩니다"
           }
         ],
         "block_split": {
@@ -523,15 +532,15 @@
         },
         {
           "id": "c",
-          "body_md": "\"cement 하나로 강도를 설명할 수 있는지부터 보고 싶어. 같은 10행에서 cement와 strength의 상관계수와 산점도를 출력하고, 손으로 정한 0.12·10 대신 최소제곱으로 맞춘 계수의 RMSE를 평균 기준선과 같은 지표로 나란히 찍어 줘.\"",
-          "correct": true,
-          "explanation_md": "`계수를 사람이 임의로 정해서 졌는가`와 `cement 자체가 이 타깃을 설명하지 못하는가`라는 두 가설을 가르는 확인 절차를 요청했습니다."
-        },
-        {
-          "id": "d",
           "body_md": "\"이유는 됐고 더 복잡한 트리 모델로 바꿔서 기준선을 넘겨 줘.\"",
           "correct": false,
           "explanation_md": "진단 없이 모델을 키우는 요청입니다. 특징이 타깃을 설명하지 못하는 상황이라면 모델을 키워도 같은 자리에서 막힙니다."
+        },
+        {
+          "id": "d",
+          "body_md": "\"cement 하나로 강도를 설명할 수 있는지부터 보고 싶어. 같은 10행에서 cement와 strength의 상관계수와 산점도를 출력하고, 손으로 정한 0.12·10 대신 최소제곱으로 맞춘 계수의 RMSE를 평균 기준선과 같은 지표로 나란히 찍어 줘.\"",
+          "correct": true,
+          "explanation_md": "`계수를 사람이 임의로 정해서 졌는가`와 `cement 자체가 이 타깃을 설명하지 못하는가`라는 두 가설을 가르는 확인 절차를 요청했습니다."
         }
       ],
       "explanation_md": "기준선에 지면 손실 공식이 아니라 특징·분할·문제 정의를 봅니다. 원인 가설을 세우고 같은 분할·같은 지표로 확인하는 것이 순서입니다.",
@@ -555,15 +564,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "경사가 가리키는 오르막 방향으로 이동해 손실이 커집니다. 예외도 문법 오류도 나지 않고, 로그의 loss가 올라가는 것만이 신호입니다.",
-          "correct": true,
-          "explanation_md": "경사는 손실이 가장 빠르게 커지는 방향이고 빼기 부호가 그 화살표를 뒤집는 일을 합니다. 부호를 되돌리면 매 스텝 손실이 커집니다."
-        },
-        {
-          "id": "b",
           "body_md": "문법 오류가 나서 즉시 실행이 중단됩니다.",
           "correct": false,
           "explanation_md": "부호만 바뀐 정상 코드라 예외가 나지 않습니다. 조용히 반대 방향으로 학습합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "경사가 가리키는 오르막 방향으로 이동해 손실이 커집니다. 예외도 문법 오류도 나지 않고, 로그의 loss가 올라가는 것만이 신호입니다.",
+          "correct": true,
+          "explanation_md": "경사는 손실이 가장 빠르게 커지는 방향이고 빼기 부호가 그 화살표를 뒤집는 일을 합니다. 부호를 되돌리면 매 스텝 손실이 커집니다."
         },
         {
           "id": "c",
@@ -600,9 +609,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "학습률이 너무 커서 최솟점을 건너뛰며 값이 폭주한 상태입니다.",
-          "correct": true,
-          "explanation_md": "보폭이 과하면 최솟점 반대편으로 더 멀리 넘어가고, 그 자리의 경사가 더 커져 다음 걸음이 더 커집니다. 값이 폭발하다 `nan`으로 무너집니다."
+          "body_md": "이미 바닥에 도달해 더 내려갈 곳이 없는 상태입니다.",
+          "correct": false,
+          "explanation_md": "바닥 근처에서는 loss가 거의 변하지 않습니다. 값이 폭발적으로 커지는 것과는 다른 증상입니다."
         },
         {
           "id": "b",
@@ -612,9 +621,9 @@
         },
         {
           "id": "c",
-          "body_md": "이미 바닥에 도달해 더 내려갈 곳이 없는 상태입니다.",
-          "correct": false,
-          "explanation_md": "바닥 근처에서는 loss가 거의 변하지 않습니다. 값이 폭발적으로 커지는 것과는 다른 증상입니다."
+          "body_md": "학습률이 너무 커서 최솟점을 건너뛰며 값이 폭주한 상태입니다.",
+          "correct": true,
+          "explanation_md": "보폭이 과하면 최솟점 반대편으로 더 멀리 넘어가고, 그 자리의 경사가 더 커져 다음 걸음이 더 커집니다. 값이 폭발하다 `nan`으로 무너집니다."
         },
         {
           "id": "d",
@@ -645,9 +654,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "`fit`은 '주어진 데이터로 파라미터를 학습하라'는 공통 인터페이스이고, `LinearRegression`은 경사하강 루프 대신 수치 선형대수로 최소제곱 해를 구합니다.",
-          "correct": true,
-          "explanation_md": "모델과 최적화 방법은 서로 다른 부품입니다. 실제로 무엇이 도는지는 고른 추정기가 정합니다."
+          "body_md": "`fit`은 예측만 수행하고 계수는 `predict`에서 정해집니다.",
+          "correct": false,
+          "explanation_md": "계수를 정하는 것이 `fit`이고, `predict`는 이미 정해진 값을 적용만 합니다."
         },
         {
           "id": "b",
@@ -657,9 +666,9 @@
         },
         {
           "id": "c",
-          "body_md": "`fit`은 예측만 수행하고 계수는 `predict`에서 정해집니다.",
-          "correct": false,
-          "explanation_md": "계수를 정하는 것이 `fit`이고, `predict`는 이미 정해진 값을 적용만 합니다."
+          "body_md": "`fit`은 '주어진 데이터로 파라미터를 학습하라'는 공통 인터페이스이고, `LinearRegression`은 경사하강 루프 대신 수치 선형대수로 최소제곱 해를 구합니다.",
+          "correct": true,
+          "explanation_md": "모델과 최적화 방법은 서로 다른 부품입니다. 실제로 무엇이 도는지는 고른 추정기가 정합니다."
         },
         {
           "id": "d",
@@ -693,15 +702,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "xs = (x - x.mean()) / x.std()"
+            "answer": "xs = (x - x.mean()) / x.std()",
+            "note": "평균을 빼고 표준편차로 나눠야 두 축의 보폭이 같아집니다. 최댓값 나눗셈은 중심을 옮기지 않습니다"
           },
           {
             "id": "s2",
-            "answer": "    w -= lr * 2 * np.mean(error * xs)"
+            "answer": "    w -= lr * 2 * np.mean(error * xs)",
+            "note": "경사의 반대로 가야 손실이 줄어듭니다. 더하면 손실이 커지는 쪽으로 오릅니다"
           },
           {
             "id": "s3",
-            "answer": "    b -= lr * 2 * np.mean(error)"
+            "answer": "    b -= lr * 2 * np.mean(error)",
+            "note": "절편 쪽 경사에는 입력이 곱해지지 않습니다. xs를 곱하면 계수 갱신식이 됩니다"
           }
         ],
         "block_split": {
@@ -743,15 +755,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42)"
+            "answer": "X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42)",
+            "note": "먼저 나눠야 합니다. 분할 전에 전체로 스케일하면 test 통계가 학습에 섞입니다"
           },
           {
             "id": "s2",
-            "answer": "model = make_pipeline(StandardScaler(), LinearRegression()).fit(X_train, y_train)"
+            "answer": "model = make_pipeline(StandardScaler(), LinearRegression()).fit(X_train, y_train)",
+            "note": "fit이 닿는 범위는 train까지입니다. 전체로 학습하면 평가할 곳이 남지 않습니다"
           },
           {
             "id": "s3",
-            "answer": "prediction = model.predict(X_test)"
+            "answer": "prediction = model.predict(X_test)",
+            "note": "test에서는 예측만 합니다. 다시 fit하면 답을 본 뒤 채점하는 셈입니다"
           }
         ],
         "block_split": {
@@ -881,9 +896,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "평균 구조를 잘못 지정한 문제이므로, 표본을 더 모으는 대신 곡선을 담을 수 있는 특징이나 변환을 검토합니다.",
-          "correct": true,
-          "explanation_md": "부호가 규칙적으로 뒤집히는 것은 직선이 관계의 휘어짐을 담지 못했다는 뜻입니다. 고칠 것은 표본 수가 아니라 특징의 모양입니다."
+          "body_md": "오차의 폭이 커진 것이므로 타깃에 로그 변환을 씁니다.",
+          "correct": false,
+          "explanation_md": "로그 변환은 폭이 벌어지는 이분산 신호의 처방입니다. 여기서 움직인 것은 폭이 아니라 중심입니다."
         },
         {
           "id": "b",
@@ -893,9 +908,9 @@
         },
         {
           "id": "c",
-          "body_md": "오차의 폭이 커진 것이므로 타깃에 로그 변환을 씁니다.",
-          "correct": false,
-          "explanation_md": "로그 변환은 폭이 벌어지는 이분산 신호의 처방입니다. 여기서 움직인 것은 폭이 아니라 중심입니다."
+          "body_md": "평균 구조를 잘못 지정한 문제이므로, 표본을 더 모으는 대신 곡선을 담을 수 있는 특징이나 변환을 검토합니다.",
+          "correct": true,
+          "explanation_md": "부호가 규칙적으로 뒤집히는 것은 직선이 관계의 휘어짐을 담지 못했다는 뜻입니다. 고칠 것은 표본 수가 아니라 특징의 모양입니다."
         },
         {
           "id": "d",
@@ -925,15 +940,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "전체 RMSE 하나로 정한 안전 여유가, 폭이 넓은 구간에서 가장 먼저 모자라게 됩니다.",
-          "correct": true,
-          "explanation_md": "평균으로 만든 여유는 가장 불확실한 구간에서 가장 먼저 모자랍니다. 이분산성은 점 예측보다 구간과 표준오차 쪽을 먼저 흔듭니다."
-        },
-        {
-          "id": "b",
           "body_md": "계수의 부호가 뒤집혀 방향 해석이 반대가 됩니다.",
           "correct": false,
           "explanation_md": "폭이 달라지는 것은 분산 구조의 문제입니다. 계수 부호가 직관과 반대로 뒤집히는 증상은 공선성 쪽에서 나옵니다."
+        },
+        {
+          "id": "b",
+          "body_md": "전체 RMSE 하나로 정한 안전 여유가, 폭이 넓은 구간에서 가장 먼저 모자라게 됩니다.",
+          "correct": true,
+          "explanation_md": "평균으로 만든 여유는 가장 불확실한 구간에서 가장 먼저 모자랍니다. 이분산성은 점 예측보다 구간과 표준오차 쪽을 먼저 흔듭니다."
         },
         {
           "id": "c",
@@ -973,11 +988,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "residual = y - model.predict(age)"
+            "answer": "residual = y - model.predict(age)",
+            "note": "부호가 남아야 어느 구간이 과대·과소인지 읽힙니다. 순서를 뒤집으면 방향이 반대가 됩니다"
           },
           {
             "id": "s2",
-            "answer": "    values = residual[labels == label]"
+            "answer": "    values = residual[labels == label]",
+            "note": "절댓값을 먼저 씌우면 편향이 사라져 mean_res가 전부 양수로 나옵니다"
           }
         ],
         "block_split": {
@@ -1018,15 +1035,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "cv = KFold(n_splits=4, shuffle=True, random_state=42)"
+            "answer": "cv = KFold(n_splits=4, shuffle=True, random_state=42)",
+            "note": "seed까지 고정해야 두 모델이 같은 fold를 보게 되어 비교가 성립합니다"
           },
           {
             "id": "s2",
-            "answer": "    \"quadratic_age\": make_pipeline(PolynomialFeatures(2, include_bias=False), LinearRegression()),"
+            "answer": "    \"quadratic_age\": make_pipeline(PolynomialFeatures(2, include_bias=False), LinearRegression()),",
+            "note": "Pipeline은 변환이 먼저이고 추정기가 끝입니다. 뒤집으면 학습 결과를 다시 변환합니다"
           },
           {
             "id": "s3",
-            "answer": "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\")"
+            "answer": "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\")",
+            "note": "neg_ 점수는 부호를 뒤집어야 RMSE가 됩니다. 그대로 두면 음수로 읽힙니다"
           }
         ],
         "block_split": {
@@ -1065,9 +1085,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"평균 차이 0.574가 fold 사이의 변동보다 훨씬 작아 아직 우열의 근거가 아닌 것 같아. 24행보다 큰 표본에서 같은 두 모델을 반복 교차검증으로 비교하고, 2차 모델의 잔차를 재령 구간으로 잘라 U자 구조가 실제로 줄었는지 함께 출력해 줘.\"",
-          "correct": true,
-          "explanation_md": "`곡률 가설이 아직 확인되지 않았다`는 판단을 세우고, 더 큰 검증과 잔차 재확인이라는 두 절차를 요청했습니다."
+          "body_md": "\"차수를 3차·4차·5차까지 올려 평균 RMSE가 가장 낮은 차수를 찾아 줘.\"",
+          "correct": false,
+          "explanation_md": "곡률 가설이 아직 확인되지 않았는데 복잡도만 올리는 요청입니다. 24행에서는 고차 다항식이 훈련 데이터에 과적합하기 쉽습니다."
         },
         {
           "id": "b",
@@ -1083,9 +1103,9 @@
         },
         {
           "id": "d",
-          "body_md": "\"차수를 3차·4차·5차까지 올려 평균 RMSE가 가장 낮은 차수를 찾아 줘.\"",
-          "correct": false,
-          "explanation_md": "곡률 가설이 아직 확인되지 않았는데 복잡도만 올리는 요청입니다. 24행에서는 고차 다항식이 훈련 데이터에 과적합하기 쉽습니다."
+          "body_md": "\"평균 차이 0.574가 fold 사이의 변동보다 훨씬 작아 아직 우열의 근거가 아닌 것 같아. 24행보다 큰 표본에서 같은 두 모델을 반복 교차검증으로 비교하고, 2차 모델의 잔차를 재령 구간으로 잘라 U자 구조가 실제로 줄었는지 함께 출력해 줘.\"",
+          "correct": true,
+          "explanation_md": "`곡률 가설이 아직 확인되지 않았다`는 판단을 세우고, 더 큰 검증과 잔차 재확인이라는 두 절차를 요청했습니다."
         }
       ],
       "explanation_md": "fold 사이의 흔들림보다 두 모델의 평균 차이가 작으면 그 차이는 아직 우열의 근거가 아닙니다. 다음 단계는 배포가 아니라 더 큰 검증입니다.",
@@ -1109,9 +1129,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"물과 재령이 같을 때, 시멘트 $1\\ \\text{kg/m}^3$당 예측 강도가 평균 0.12 MPa 오릅니다.\"",
-          "correct": true,
-          "explanation_md": "`다른 입력이 같을 때`·`평균적으로`·`예측이`라는 세 단서가 모두 붙어 있어 모델 안의 사실을 정확히 옮겼습니다."
+          "body_md": "\"시멘트 계수가 물 계수보다 절댓값이 작으므로 시멘트는 덜 중요합니다.\"",
+          "correct": false,
+          "explanation_md": "단위가 서로 다른 원단위 계수의 절댓값은 그대로 견줄 수 없습니다. $1\\ \\text{kg/m}^3$과 1일은 같은 크기의 변화가 아닙니다."
         },
         {
           "id": "b",
@@ -1127,9 +1147,9 @@
         },
         {
           "id": "d",
-          "body_md": "\"시멘트 계수가 물 계수보다 절댓값이 작으므로 시멘트는 덜 중요합니다.\"",
-          "correct": false,
-          "explanation_md": "단위가 서로 다른 원단위 계수의 절댓값은 그대로 견줄 수 없습니다. $1\\ \\text{kg/m}^3$과 1일은 같은 크기의 변화가 아닙니다."
+          "body_md": "\"물과 재령이 같을 때, 시멘트 $1\\ \\text{kg/m}^3$당 예측 강도가 평균 0.12 MPa 오릅니다.\"",
+          "correct": true,
+          "explanation_md": "`다른 입력이 같을 때`·`평균적으로`·`예측이`라는 세 단서가 모두 붙어 있어 모델 안의 사실을 정확히 옮겼습니다."
         }
       ],
       "hint_md": "계수 $w_j$가 전제하고 있는 조건은 무엇이었습니까?",
@@ -1154,9 +1174,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "단위를 바꾼 것만으로 순위가 달라지므로, 원단위 계수의 절댓값으로 중요도를 매기면 안 된다는 뜻입니다.",
-          "correct": true,
-          "explanation_md": "같은 모델·같은 데이터인데 눈금만 바꿔도 순위가 뒤집힙니다. 순위가 눈금에 따라 달라진다는 사실 자체가 원단위 비교를 금지하는 근거입니다."
+          "body_md": "표준화를 하면 예측 성능이 좋아진다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "표준화는 좌표계를 바꿀 뿐이며 규제 없는 OLS의 예측 자체를 바꾸지 않습니다."
         },
         {
           "id": "b",
@@ -1172,9 +1192,9 @@
         },
         {
           "id": "d",
-          "body_md": "표준화를 하면 예측 성능이 좋아진다는 뜻입니다.",
-          "correct": false,
-          "explanation_md": "표준화는 좌표계를 바꿀 뿐이며 규제 없는 OLS의 예측 자체를 바꾸지 않습니다."
+          "body_md": "단위를 바꾼 것만으로 순위가 달라지므로, 원단위 계수의 절댓값으로 중요도를 매기면 안 된다는 뜻입니다.",
+          "correct": true,
+          "explanation_md": "같은 모델·같은 데이터인데 눈금만 바꿔도 순위가 뒤집힙니다. 순위가 눈금에 따라 달라진다는 사실 자체가 원단위 비교를 금지하는 근거입니다."
         }
       ],
       "explanation_md": "원단위 계수는 업무 문장을 쓰는 자리에, 표준화 계수는 특징끼리 견주는 자리에 씁니다. 둘은 서로 다른 질문의 답이라 서로를 대체하지 않습니다.",
@@ -1198,9 +1218,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "예측은 대체로 유지되지만 계수 배분이 정해지지 않아 **설명**이 무너진 상태입니다.",
-          "correct": true,
-          "explanation_md": "계수 범위가 예측 변화의 약 100배입니다. 총합이 유지되므로 예측은 버티지만, 어느 특징에 공을 돌릴지는 정해지지 않습니다."
+          "body_md": "rank가 3이라는 것은 데이터에 결측이 3개 있다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "rank는 결측 개수가 아니라 서로 독립인 방향의 개수입니다. 네 열 중 하나가 나머지의 합이라 독립 방향이 셋뿐인 것입니다."
         },
         {
           "id": "b",
@@ -1210,9 +1230,9 @@
         },
         {
           "id": "c",
-          "body_md": "rank가 3이라는 것은 데이터에 결측이 3개 있다는 뜻입니다.",
-          "correct": false,
-          "explanation_md": "rank는 결측 개수가 아니라 서로 독립인 방향의 개수입니다. 네 열 중 하나가 나머지의 합이라 독립 방향이 셋뿐인 것입니다."
+          "body_md": "예측은 대체로 유지되지만 계수 배분이 정해지지 않아 **설명**이 무너진 상태입니다.",
+          "correct": true,
+          "explanation_md": "계수 범위가 예측 변화의 약 100배입니다. 총합이 유지되므로 예측은 버티지만, 어느 특징에 공을 돌릴지는 정해지지 않습니다."
         },
         {
           "id": "d",
@@ -1247,11 +1267,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "scaled = make_pipeline(StandardScaler(), LinearRegression()).fit(X, y)"
+            "answer": "scaled = make_pipeline(StandardScaler(), LinearRegression()).fit(X, y)",
+            "note": "Pipeline은 표준화가 먼저이고 회귀가 뒤여야 표준화된 입력으로 계수가 학습됩니다"
           },
           {
             "id": "s2",
-            "answer": "                      \"std_coef\": np.round(scaled[-1].coef_, 4)})"
+            "answer": "                      \"std_coef\": np.round(scaled[-1].coef_, 4)})",
+            "note": "계수는 Pipeline 객체가 아니라 마지막 단계의 추정기에 붙어 있습니다"
           }
         ],
         "block_split": {
@@ -1292,15 +1314,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "binder = base.sum(axis=1, keepdims=True)"
+            "answer": "binder = base.sum(axis=1, keepdims=True)",
+            "note": "행마다 세 재료를 더해야 열이 하나 늘어납니다. axis=0은 열별 합입니다"
           },
           {
             "id": "s2",
-            "answer": "print(\"rank\", np.linalg.matrix_rank(X_exact), \"of\", X_exact.shape[1])"
+            "answer": "print(\"rank\", np.linalg.matrix_rank(X_exact), \"of\", X_exact.shape[1])",
+            "note": "rank 결손은 교란이 하나도 섞이지 않은 정확한 합 행렬에서만 드러납니다"
           },
           {
             "id": "s3",
-            "answer": "print(\"prediction_shift_max\", f\"{np.max(np.abs(exact.predict(X_exact) - jitter.predict(X_jitter))):.3f}\")"
+            "answer": "print(\"prediction_shift_max\", f\"{np.max(np.abs(exact.predict(X_exact) - jitter.predict(X_jitter))):.3f}\")",
+            "note": "계수는 크게 흔들려도 예측은 거의 그대로라는 것이 이 절이 보여 주려는 바입니다"
           }
         ],
         "block_split": {
@@ -1339,15 +1364,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"`water`와 `water_binder_ratio`가 같은 정보를 중복해 담아 계수 배분이 흔들리는 것이 아닌지 의심돼. 두 열의 상관계수와 각 특징의 VIF를 출력하고, 부트스트랩 30회로 다시 학습해 water 계수의 부호와 범위가 얼마나 흔들리는지 보여 줘.\"",
-          "correct": true,
-          "explanation_md": "중복 특징이라는 원인 가설을 세우고, 상관·VIF·재표집 안정성이라는 겹쳐 보는 확인 절차를 요청했습니다."
-        },
-        {
-          "id": "b",
           "body_md": "\"부호가 반대이니 water 계수에 $-1$을 곱해서 보고서에 적어 줘.\"",
           "correct": false,
           "explanation_md": "계수를 손으로 뒤집으면 모델과 보고서가 어긋납니다. 숫자를 고칠 자리가 아니라 원인을 확인할 자리입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"`water`와 `water_binder_ratio`가 같은 정보를 중복해 담아 계수 배분이 흔들리는 것이 아닌지 의심돼. 두 열의 상관계수와 각 특징의 VIF를 출력하고, 부트스트랩 30회로 다시 학습해 water 계수의 부호와 범위가 얼마나 흔들리는지 보여 줘.\"",
+          "correct": true,
+          "explanation_md": "중복 특징이라는 원인 가설을 세우고, 상관·VIF·재표집 안정성이라는 겹쳐 보는 확인 절차를 요청했습니다."
         },
         {
           "id": "c",
@@ -1383,9 +1408,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "규제가 train 오차를 조금 높이는 것은 예상된 결과이며, 규제가 실제로 작동했다는 확인입니다.",
-          "correct": true,
-          "explanation_md": "규제 모델은 손실에 계수 비용이 얹혀 있어 train 오차를 끝까지 밀어붙일 수 없습니다. 그 대가로 계수가 작고 안정적인 해를 얻습니다."
+          "body_md": "alpha가 너무 작아 규제가 작동하지 않은 상태입니다.",
+          "correct": false,
+          "explanation_md": "규제가 아무 일도 하지 않았다면 train RMSE가 OLS와 같아야 합니다. 값이 올라간 것 자체가 작동의 증거입니다."
         },
         {
           "id": "b",
@@ -1395,9 +1420,9 @@
         },
         {
           "id": "c",
-          "body_md": "alpha가 너무 작아 규제가 작동하지 않은 상태입니다.",
-          "correct": false,
-          "explanation_md": "규제가 아무 일도 하지 않았다면 train RMSE가 OLS와 같아야 합니다. 값이 올라간 것 자체가 작동의 증거입니다."
+          "body_md": "규제가 train 오차를 조금 높이는 것은 예상된 결과이며, 규제가 실제로 작동했다는 확인입니다.",
+          "correct": true,
+          "explanation_md": "규제 모델은 손실에 계수 비용이 얹혀 있어 train 오차를 끝까지 밀어붙일 수 없습니다. 그 대가로 계수가 작고 안정적인 해를 얻습니다."
         },
         {
           "id": "d",
@@ -1429,9 +1454,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "절댓값 벌점은 계수 크기와 무관하게 줄인 만큼 그대로 아끼므로 작은 계수도 0까지 밀 동기가 있고, 제곱 벌점은 큰 계수를 줄일 때 훨씬 많이 아끼므로 이미 작아진 계수를 0까지 끌고 갈 동기가 거의 없습니다.",
-          "correct": true,
-          "explanation_md": "계수를 $0.2 \\to 0.1$로 줄일 때 L1은 0.1을 아끼지만 L2는 0.03만 아낍니다. 같은 폭을 줄여도 아끼는 양이 크기에 따라 달라집니다."
+          "body_md": "Lasso는 학습 전에 상관이 낮은 특징을 미리 제거하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "사전 제거 단계가 따로 있는 것이 아니라, 학습 과정에서 일부 계수가 0으로 수렴하는 것입니다."
         },
         {
           "id": "b",
@@ -1447,9 +1472,9 @@
         },
         {
           "id": "d",
-          "body_md": "Lasso는 학습 전에 상관이 낮은 특징을 미리 제거하기 때문입니다.",
-          "correct": false,
-          "explanation_md": "사전 제거 단계가 따로 있는 것이 아니라, 학습 과정에서 일부 계수가 0으로 수렴하는 것입니다."
+          "body_md": "절댓값 벌점은 계수 크기와 무관하게 줄인 만큼 그대로 아끼므로 작은 계수도 0까지 밀 동기가 있고, 제곱 벌점은 큰 계수를 줄일 때 훨씬 많이 아끼므로 이미 작아진 계수를 0까지 끌고 갈 동기가 거의 없습니다.",
+          "correct": true,
+          "explanation_md": "계수를 $0.2 \\to 0.1$로 줄일 때 L1은 0.1을 아끼지만 L2는 0.03만 아낍니다. 같은 폭을 줄여도 아끼는 양이 크기에 따라 달라집니다."
         }
       ],
       "explanation_md": "L1 제약의 마름모는 꼭짓점이 축 위에 있어 접점에서 한 좌표가 정확히 0이 되고, L2의 원은 테두리가 매끄러워 그런 자리가 잘 나오지 않습니다.",
@@ -1474,9 +1499,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "밀리미터 표현에서는 L1 벌점이 $|0.002|$뿐이라, 중요해서가 아니라 단위가 커서 그 특징이 살아남습니다.",
-          "correct": true,
-          "explanation_md": "규제는 기여분이 아니라 계수 숫자에 직접 값을 매깁니다. 단위가 큰 열은 같은 기여를 더 작은 계수로 표현하므로 벌점을 거의 물지 않습니다."
+          "body_md": "단위가 큰 쪽이 벌점을 더 많이 물어 먼저 0이 됩니다.",
+          "correct": false,
+          "explanation_md": "방향이 반대입니다. 입력 단위가 커지면 같은 기여를 더 작은 계수로 표현하므로 벌점을 **덜** 뭅니다."
         },
         {
           "id": "b",
@@ -1486,9 +1511,9 @@
         },
         {
           "id": "c",
-          "body_md": "단위가 큰 쪽이 벌점을 더 많이 물어 먼저 0이 됩니다.",
-          "correct": false,
-          "explanation_md": "방향이 반대입니다. 입력 단위가 커지면 같은 기여를 더 작은 계수로 표현하므로 벌점을 **덜** 뭅니다."
+          "body_md": "밀리미터 표현에서는 L1 벌점이 $|0.002|$뿐이라, 중요해서가 아니라 단위가 커서 그 특징이 살아남습니다.",
+          "correct": true,
+          "explanation_md": "규제는 기여분이 아니라 계수 숫자에 직접 값을 매깁니다. 단위가 큰 열은 같은 기여를 더 작은 계수로 표현하므로 벌점을 거의 물지 않습니다."
         },
         {
           "id": "d",
@@ -1522,11 +1547,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    model = make_pipeline(StandardScaler(), estimator).fit(X, y)"
+            "answer": "    model = make_pipeline(StandardScaler(), estimator).fit(X, y)",
+            "note": "표준화를 Pipeline에 넣어야 벌점이 열의 단위 크기에 끌리지 않습니다"
           },
           {
             "id": "s2",
-            "answer": "    coef = model[-1].coef_"
+            "answer": "    coef = model[-1].coef_",
+            "note": "계수는 마지막 추정기에 있습니다. [0]은 스케일러라 coef_가 없습니다"
           }
         ],
         "block_split": {
@@ -1567,11 +1594,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    model = make_pipeline(StandardScaler(), Lasso(alpha=alpha, max_iter=100000))"
+            "answer": "    model = make_pipeline(StandardScaler(), Lasso(alpha=alpha, max_iter=100000))",
+            "note": "Pipeline째 넘겨야 fold 안쪽에서 스케일러가 다시 학습되고 통계가 새지 않습니다"
           },
           {
             "id": "s2",
-            "answer": "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\").mean()"
+            "answer": "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\").mean()",
+            "note": "alpha는 train 오차가 아니라 fold별 검증 오차의 평균으로 골라야 합니다"
           }
         ],
         "block_split": {
@@ -1608,15 +1637,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"지워서 아낄 수집 비용이 없는데 오차만 약 43% 커졌으니 큰 alpha를 고를 이유가 없어 보여. 0.01~1.0 구간을 로그 간격으로 더 촘촘히 훑어 4-fold 평균 검증 RMSE가 가장 낮은 alpha를 찾고, 그 alpha에서 어떤 특징이 남는지도 함께 출력해 줘.\"",
-          "correct": true,
-          "explanation_md": "희소성과 오차의 교환이 이 문제에서 남는 장사가 아니라는 근거를 세우고, 탐색 범위를 좁혀 다시 검증하는 절차를 요청했습니다."
-        },
-        {
-          "id": "b",
           "body_md": "\"계수가 가장 적은 alpha=5.0이 가장 간결하니 그것으로 확정해 줘.\"",
           "correct": false,
           "explanation_md": "희소성만을 위해 큰 예측 손실을 지불하는 선택입니다. 지워도 아낄 비용이 없다면 남는 것은 오차 손해뿐입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"지워서 아낄 수집 비용이 없는데 오차만 약 43% 커졌으니 큰 alpha를 고를 이유가 없어 보여. 0.01~1.0 구간을 로그 간격으로 더 촘촘히 훑어 4-fold 평균 검증 RMSE가 가장 낮은 alpha를 찾고, 그 alpha에서 어떤 특징이 남는지도 함께 출력해 줘.\"",
+          "correct": true,
+          "explanation_md": "희소성과 오차의 교환이 이 문제에서 남는 장사가 아니라는 근거를 세우고, 탐색 범위를 좁혀 다시 검증하는 절차를 요청했습니다."
         },
         {
           "id": "c",
@@ -1699,9 +1728,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "모델이 train 행에 맞춰졌으므로 그 잔차가 실제보다 작게 나오고, 그 폭으로 만든 구간은 지나치게 좁아져 배포 후 예측이 자주 범위를 벗어납니다.",
-          "correct": true,
-          "explanation_md": "계수를 맞춘 행에서 잰 잔차는 낙관적입니다. calibration을 따로 떼어 두는 이유가 바로 이것입니다."
+          "body_md": "train 잔차는 부호가 있어 절댓값 분위수를 계산할 수 없습니다.",
+          "correct": false,
+          "explanation_md": "어느 데이터의 잔차든 절댓값을 취할 수 있습니다. 부호는 계산의 장애물이 아닙니다."
         },
         {
           "id": "b",
@@ -1711,9 +1740,9 @@
         },
         {
           "id": "c",
-          "body_md": "train 잔차는 부호가 있어 절댓값 분위수를 계산할 수 없습니다.",
-          "correct": false,
-          "explanation_md": "어느 데이터의 잔차든 절댓값을 취할 수 있습니다. 부호는 계산의 장애물이 아닙니다."
+          "body_md": "모델이 train 행에 맞춰졌으므로 그 잔차가 실제보다 작게 나오고, 그 폭으로 만든 구간은 지나치게 좁아져 배포 후 예측이 자주 범위를 벗어납니다.",
+          "correct": true,
+          "explanation_md": "계수를 맞춘 행에서 잰 잔차는 낙관적입니다. calibration을 따로 떼어 두는 이유가 바로 이것입니다."
         },
         {
           "id": "d",
@@ -1744,15 +1773,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "승인된 입력과 그때 나와야 할 예측값을 짝으로 저장해 두고, 배포 직전에 그 값이 재현되는지 대조하는 fixture입니다.",
-          "correct": true,
-          "explanation_md": "이름과 shape 뒤에 한 겹을 더 두는 장치입니다. 값의 의미가 섞이면 fixture 예측이 어긋나므로 release가 중단됩니다."
-        },
-        {
-          "id": "b",
           "body_md": "예측값이 100 MPa를 넘으면 거부하는 상한 규칙입니다.",
           "correct": false,
           "explanation_md": "임계값 아래에서 뒤섞인 요청은 그대로 통과합니다. 원인은 값의 크기가 아니라 열의 매핑입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "승인된 입력과 그때 나와야 할 예측값을 짝으로 저장해 두고, 배포 직전에 그 값이 재현되는지 대조하는 fixture입니다.",
+          "correct": true,
+          "explanation_md": "이름과 shape 뒤에 한 겹을 더 두는 장치입니다. 값의 의미가 섞이면 fixture 예측이 어긋나므로 release가 중단됩니다."
         },
         {
           "id": "c",
@@ -1793,15 +1822,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "model = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(X_train, y_train)"
+            "answer": "model = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(X_train, y_train)",
+            "note": "학습은 train까지입니다. calibration까지 학습하면 오차 폭이 낙관적으로 좁아집니다"
           },
           {
             "id": "s2",
-            "answer": "cal_abs = np.abs(y_cal - model.predict(X_cal))"
+            "answer": "cal_abs = np.abs(y_cal - model.predict(X_cal))",
+            "note": "폭은 calibration에서만 정합니다. test로 정하면 덮개율이 저절로 맞습니다"
           },
           {
             "id": "s3",
-            "answer": "coverage = np.mean((y_test >= prediction - half_width) & (y_test <= prediction + half_width))"
+            "answer": "coverage = np.mean((y_test >= prediction - half_width) & (y_test <= prediction + half_width))",
+            "note": "test는 이미 정해진 폭이 test의 몇 건을 덮었는지 세기만 하는 자리입니다"
           }
         ],
         "block_split": {
@@ -1843,11 +1875,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "frame = pd.DataFrame([payload], columns=features)"
+            "answer": "frame = pd.DataFrame([payload], columns=features)",
+            "note": "열 순서는 dict 키가 아니라 features 목록이 정해야 계약이 지켜집니다"
           },
           {
             "id": "s2",
-            "answer": "fixture_pass = bool(np.isclose(prediction, approved_prediction, atol=0.001))"
+            "answer": "fixture_pass = bool(np.isclose(prediction, approved_prediction, atol=0.001))",
+            "note": "shape이나 부호가 아니라 승인된 예측값 자체가 재현되는지를 대조합니다"
           }
         ],
         "block_split": {
@@ -1885,9 +1919,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"입력 분포가 옮겨 간 것은 맞지만 실제 오차가 나빠졌다는 증거는 아직 없어. 라벨이 이미 도착한 과거 구간의 MAE와 coverage를 먼저 계산하고, 최근 요청의 열별 분포를 학습 데이터와 비교해 상류에서 단위나 열 이름이 바뀌지 않았는지 함께 확인해 줘.\"",
-          "correct": true,
-          "explanation_md": "대리 신호와 실제 성능을 갈라 두고, 라벨이 있는 구간의 성능·업무 변화·데이터 계약 위반을 순서대로 확인하는 절차를 요청했습니다."
+          "body_md": "\"test RMSE 12.668을 다시 계산해서 성능이 유지되는지 확인해 줘.\"",
+          "correct": false,
+          "explanation_md": "test 6행은 배포 전에 이미 한 번 쓴 고정된 행이라 지금 들어오는 요청 분포에 대해서는 아무것도 말해 주지 않습니다."
         },
         {
           "id": "b",
@@ -1903,9 +1937,9 @@
         },
         {
           "id": "d",
-          "body_md": "\"test RMSE 12.668을 다시 계산해서 성능이 유지되는지 확인해 줘.\"",
-          "correct": false,
-          "explanation_md": "test 6행은 배포 전에 이미 한 번 쓴 고정된 행이라 지금 들어오는 요청 분포에 대해서는 아무것도 말해 주지 않습니다."
+          "body_md": "\"입력 분포가 옮겨 간 것은 맞지만 실제 오차가 나빠졌다는 증거는 아직 없어. 라벨이 이미 도착한 과거 구간의 MAE와 coverage를 먼저 계산하고, 최근 요청의 열별 분포를 학습 데이터와 비교해 상류에서 단위나 열 이름이 바뀌지 않았는지 함께 확인해 줘.\"",
+          "correct": true,
+          "explanation_md": "대리 신호와 실제 성능을 갈라 두고, 라벨이 있는 구간의 성능·업무 변화·데이터 계약 위반을 순서대로 확인하는 절차를 요청했습니다."
         }
       ],
       "explanation_md": "대리 신호는 경고등이지 진단이 아닙니다. 입력이 달라져도 잘 맞힐 수 있고, 입력이 그대로여도 관계가 변해 성능만 떨어질 수 있습니다.",

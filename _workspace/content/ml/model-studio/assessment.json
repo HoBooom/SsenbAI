@@ -20,9 +20,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "무게 열의 숫자 범위가 커서 거리를 사실상 혼자 정한 것이며, 무게가 분류에 더 중요한 특징이라는 근거는 어디에도 없습니다.",
-          "correct": true,
-          "explanation_md": "거리는 열별 차이를 그대로 더하므로 범위가 큰 열이 합계를 지배합니다. 무게가 100~300을 오가는 동안 당도는 5~20 안에서만 움직이므로, 같은 '한 칸'이라도 무게 쪽 숫자가 훨씬 큽니다. 중요도가 아니라 눈금 크기가 만든 결과입니다."
+          "body_md": "거리 계산 전에 결측값만 채우면 두 열이 같은 자격으로 들어갑니다.",
+          "correct": false,
+          "explanation_md": "결측 처리는 거리 계산을 가능하게 만들 뿐 눈금을 맞추지는 않습니다. 결측이 하나도 없어도 무게와 당도의 범위 차이는 그대로 남습니다."
         },
         {
           "id": "b",
@@ -38,9 +38,9 @@
         },
         {
           "id": "d",
-          "body_md": "거리 계산 전에 결측값만 채우면 두 열이 같은 자격으로 들어갑니다.",
-          "correct": false,
-          "explanation_md": "결측 처리는 거리 계산을 가능하게 만들 뿐 눈금을 맞추지는 않습니다. 결측이 하나도 없어도 무게와 당도의 범위 차이는 그대로 남습니다."
+          "body_md": "무게 열의 숫자 범위가 커서 거리를 사실상 혼자 정한 것이며, 무게가 분류에 더 중요한 특징이라는 근거는 어디에도 없습니다.",
+          "correct": true,
+          "explanation_md": "거리는 열별 차이를 그대로 더하므로 범위가 큰 열이 합계를 지배합니다. 무게가 100~300을 오가는 동안 당도는 5~20 안에서만 움직이므로, 같은 '한 칸'이라도 무게 쪽 숫자가 훨씬 큽니다. 중요도가 아니라 눈금 크기가 만든 결과입니다."
         }
       ],
       "hint_md": "두 후보의 차이는 20과 4입니다. 그런데 두 열이 원래 움직이는 범위는 각각 얼마였습니까.",
@@ -150,15 +150,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)"
+            "answer": "X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)",
+            "note": "먼저 나눠야 test의 평균·표준편차가 기준 계산에 섞여 들지 않습니다"
           },
           {
             "id": "s2",
-            "answer": "model = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=5, weights=\"distance\"))"
+            "answer": "model = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=5, weights=\"distance\"))",
+            "note": "scaler를 Pipeline에 넣어야 fit이 train에 갇히고 거리도 같은 눈금이 됩니다"
           },
           {
             "id": "s3",
-            "answer": "model.fit(X_train, y_train)\nprediction = model.predict(X_test)"
+            "answer": "model.fit(X_train, y_train)\nprediction = model.predict(X_test)",
+            "note": "fit은 train에, predict는 test에 걸어야 아직 안 본 데이터의 점수가 됩니다"
           }
         ],
         "block_split": {
@@ -200,15 +203,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "raw = np.linalg.norm(candidates - query, axis=1)"
+            "answer": "raw = np.linalg.norm(candidates - query, axis=1)",
+            "note": "원 단위 거리를 먼저 재 두어야 표준화 뒤 순위와 견줄 대상이 생깁니다"
           },
           {
             "id": "s2",
-            "answer": "scaler = StandardScaler().fit(X)"
+            "answer": "scaler = StandardScaler().fit(X)",
+            "note": "표 전체에 fit해야 기준 눈금이 후보 다섯 행에 휘둘리지 않습니다"
           },
           {
             "id": "s3",
-            "answer": "scaled = np.linalg.norm(scaler.transform(candidates) - scaler.transform(query.reshape(1, -1)), axis=1)"
+            "answer": "scaled = np.linalg.norm(scaler.transform(candidates) - scaler.transform(query.reshape(1, -1)), axis=1)",
+            "note": "질의와 후보에 같은 변환을 걸어야 같은 좌표계입니다. 상수 나눗셈은 순위를 안 바꿉니다"
           }
         ],
         "block_split": {
@@ -246,15 +252,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"악성 3건을 놓친 원인을 이웃 구성에서 찾을 수 있게, 그 3행 각각의 최근접 이웃 5개의 라벨과 거리를 출력하고 $k$·`weights` 후보별 악성 재현율을 같은 fold에서 비교하는 코드를 만들어줘\"",
-          "correct": true,
-          "explanation_md": "증상(악성 3건 누락)에서 원인이 있을 만한 자리(이웃 구성)를 지목하고, 그것을 눈으로 확인할 수 있는 출력과 후보 비교 절차를 함께 요구합니다. 이웃 다섯이 어느 쪽 라벨로 채워졌는지를 보면 $k$를 줄여야 하는지 가중을 바꿔야 하는지가 갈립니다."
-        },
-        {
-          "id": "b",
           "body_md": "\"$k$를 1부터 30까지 바꿔 가며 test에서 accuracy가 가장 높은 값을 찾아줘\"",
           "correct": false,
           "explanation_md": "두 가지가 동시에 잘못됩니다. test가 선택에 개입하면 더 이상 마지막 채점이 아니고, 여기서 문제가 된 것은 accuracy가 가리고 있는 3건과 2건의 비대칭이라 accuracy를 기준으로 고르면 같은 실패가 그대로 남습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"악성 3건을 놓친 원인을 이웃 구성에서 찾을 수 있게, 그 3행 각각의 최근접 이웃 5개의 라벨과 거리를 출력하고 $k$·`weights` 후보별 악성 재현율을 같은 fold에서 비교하는 코드를 만들어줘\"",
+          "correct": true,
+          "explanation_md": "증상(악성 3건 누락)에서 원인이 있을 만한 자리(이웃 구성)를 지목하고, 그것을 눈으로 확인할 수 있는 출력과 후보 비교 절차를 함께 요구합니다. 이웃 다섯이 어느 쪽 라벨로 채워졌는지를 보면 $k$를 줄여야 하는지 가중을 바꿔야 하는지가 갈립니다."
         },
         {
           "id": "c",
@@ -291,9 +297,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "가장 가까운 이웃이 평범한 점과 구별되는 정도가 줄었다는 뜻이고, 이 값이 1에 가까워질수록 '가깝다'는 말이 정보를 잃습니다.",
-          "correct": true,
-          "explanation_md": "비가 0.264라면 최근접이 평범한 점보다 네 배 가까이 붙어 있다는 뜻이라 누가 이웃인지 한눈에 갈립니다. 0.392가 되면 그 간격이 눈에 띄게 줄고, 1에 닿으면 아무 점이나 거리가 비슷해져 이웃이라는 개념 자체가 흐려집니다."
+          "body_md": "비가 커졌으므로 이웃 검색 품질이 좋아졌다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "방향이 반대입니다. 이 비는 작을수록 최근접이 도드라진다는 뜻이고, 커질수록 최근접과 평범한 점의 간격이 좁아집니다."
         },
         {
           "id": "b",
@@ -309,9 +315,9 @@
         },
         {
           "id": "d",
-          "body_md": "비가 커졌으므로 이웃 검색 품질이 좋아졌다는 뜻입니다.",
-          "correct": false,
-          "explanation_md": "방향이 반대입니다. 이 비는 작을수록 최근접이 도드라진다는 뜻이고, 커질수록 최근접과 평범한 점의 간격이 좁아집니다."
+          "body_md": "가장 가까운 이웃이 평범한 점과 구별되는 정도가 줄었다는 뜻이고, 이 값이 1에 가까워질수록 '가깝다'는 말이 정보를 잃습니다.",
+          "correct": true,
+          "explanation_md": "비가 0.264라면 최근접이 평범한 점보다 네 배 가까이 붙어 있다는 뜻이라 누가 이웃인지 한눈에 갈립니다. 0.392가 되면 그 간격이 눈에 띄게 줄고, 1에 닿으면 아무 점이나 거리가 비슷해져 이웃이라는 개념 자체가 흐려집니다."
         }
       ],
       "hint_md": "이 비가 1이 되면 최근접 거리와 중앙값 거리가 같아집니다. 그때 '가장 가까운 이웃'은 어떤 의미가 남습니까.",
@@ -338,15 +344,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "거리는 무관한 열의 차이도 똑같이 더하므로, 그 열에서 우연히 큰 값을 가진 점이 순위를 잃습니다. 열을 하나 더 넣는 일은 정보를 하나 더 주는 일이 아니라 거리 계산에 표를 하나 더 주는 일입니다.",
-          "correct": true,
-          "explanation_md": "점1만 크게 움직인 이유는 그 점의 잡음 좌표가 우연히 컸기 때문입니다. 신호 축이 만든 0.54 대 0.86이라는 뚜렷한 격차가 아무 의미 없는 여덟 개의 잔돈에 파묻혔습니다. 정보가 아니라 우연이 순위를 뒤집었습니다."
-        },
-        {
-          "id": "b",
           "body_md": "점1의 라벨이 잘못 붙어 있다는 신호입니다.",
           "correct": false,
           "explanation_md": "여기서 잰 것은 거리뿐이고 라벨은 계산에 들어가지 않았습니다. 좌표가 달라진 것도 아니고 신호 축의 값은 그대로입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "거리는 무관한 열의 차이도 똑같이 더하므로, 그 열에서 우연히 큰 값을 가진 점이 순위를 잃습니다. 열을 하나 더 넣는 일은 정보를 하나 더 주는 일이 아니라 거리 계산에 표를 하나 더 주는 일입니다.",
+          "correct": true,
+          "explanation_md": "점1만 크게 움직인 이유는 그 점의 잡음 좌표가 우연히 컸기 때문입니다. 신호 축이 만든 0.54 대 0.86이라는 뚜렷한 격차가 아무 의미 없는 여덟 개의 잔돈에 파묻혔습니다. 정보가 아니라 우연이 순위를 뒤집었습니다."
         },
         {
           "id": "c",
@@ -419,15 +425,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "Z = StandardScaler().fit_transform(X)"
+            "answer": "Z = StandardScaler().fit_transform(X)",
+            "note": "열 눈금을 먼저 맞춰야 뒤의 거리 비교가 차원에 관한 이야기가 됩니다"
           },
           {
             "id": "s2",
-            "answer": "distance = np.linalg.norm(Z[1:, :dims] - query[:dims], axis=1)"
+            "answer": "distance = np.linalg.norm(Z[1:, :dims] - query[:dims], axis=1)",
+            "note": "원 단위로 재면 큰 열이 거리를 독점해 차원 효과가 눈금 효과에 묻힙니다"
           },
           {
             "id": "s3",
-            "answer": "f\"{distance.min() / np.median(distance):.3f}\""
+            "answer": "f\"{distance.min() / np.median(distance):.3f}\"",
+            "note": "기준은 최댓값이 아니라 중앙값이라야 평범한 점과의 간격이 됩니다"
           }
         ],
         "block_split": {
@@ -469,15 +478,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "index = NearestNeighbors(n_neighbors=4, algorithm=\"brute\", metric=\"euclidean\").fit(Z)"
+            "answer": "index = NearestNeighbors(n_neighbors=4, algorithm=\"brute\", metric=\"euclidean\").fit(Z)",
+            "note": "질의 행을 색인에 남겨야 돌아오는 row_id가 원래 번호와 어긋나지 않습니다"
           },
           {
             "id": "s2",
-            "answer": "served_id, served_distance = neighbor_id[0][1:], distance[0][1:]"
+            "answer": "served_id, served_distance = neighbor_id[0][1:], distance[0][1:]",
+            "note": "1위는 언제나 자기 자신이라 앞에서 셋을 자르면 이웃이 하나 줄어듭니다"
           },
           {
             "id": "s3",
-            "answer": "again = index.kneighbors(Z[[0]])[1][0][1:]"
+            "answer": "again = index.kneighbors(Z[[0]])[1][0][1:]",
+            "note": "같은 방식으로 자기 자신을 뺀 뒤 비교해야 결정론 확인이 성립합니다"
           }
         ],
         "block_split": {
@@ -566,15 +578,15 @@
         },
         {
           "id": "b",
-          "body_md": "스팸 메일 중 `무료`가 들어 있는 비율이 0.4라는 것뿐이며, `무료`가 들어 있는 메일 중 스팸의 비율은 이 값만으로 알 수 없습니다.",
-          "correct": true,
-          "explanation_md": "주어진 값은 스팸을 조건으로 잡고 센 비율입니다. 반대 방향을 알려면 정상 메일에서 `무료`가 나오는 비율과 스팸이 원래 얼마나 흔한지(prior)가 함께 필요하고, 그 뒤집기를 담당하는 것이 Bayes 정리입니다."
-        },
-        {
-          "id": "c",
           "body_md": "`무료`가 들어 있으면 스팸일 확률이 0.4보다 큽니다.",
           "correct": false,
           "explanation_md": "정상 메일이 스팸보다 훨씬 많고 그 안에도 `무료`가 자주 나온다면, `무료`가 들어 있는 메일 중 스팸의 비율은 0.4보다 훨씬 작을 수 있습니다. 한쪽 방향의 값만으로는 크기 비교조차 할 수 없습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "스팸 메일 중 `무료`가 들어 있는 비율이 0.4라는 것뿐이며, `무료`가 들어 있는 메일 중 스팸의 비율은 이 값만으로 알 수 없습니다.",
+          "correct": true,
+          "explanation_md": "주어진 값은 스팸을 조건으로 잡고 센 비율입니다. 반대 방향을 알려면 정상 메일에서 `무료`가 나오는 비율과 스팸이 원래 얼마나 흔한지(prior)가 함께 필요하고, 그 뒤집기를 담당하는 것이 Bayes 정리입니다."
         },
         {
           "id": "d",
@@ -688,11 +700,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "X_train, X_test, y_train, y_test = train_test_split(texts, y, test_size=4, stratify=y, random_state=42)"
+            "answer": "X_train, X_test, y_train, y_test = train_test_split(texts, y, test_size=4, stratify=y, random_state=42)",
+            "note": "나누는 대상은 벡터가 아니라 원문입니다. 먼저 벡터화하면 test 단어가 열이 됩니다"
           },
           {
             "id": "s2",
-            "answer": "model = make_pipeline(CountVectorizer(), MultinomialNB(alpha=1.0)).fit(X_train, y_train)"
+            "answer": "model = make_pipeline(CountVectorizer(), MultinomialNB(alpha=1.0)).fit(X_train, y_train)",
+            "note": "vectorizer가 함께 있어야 숫자가 만들어지고 alpha=1이 0 확률을 막습니다"
           }
         ],
         "block_split": {
@@ -733,11 +747,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "model = MultinomialNB(alpha=1.0).fit(X, y)"
+            "answer": "model = MultinomialNB(alpha=1.0).fit(X, y)",
+            "note": "alpha가 0이면 ham에 없던 free 하나가 ham 점수를 통째로 0으로 만듭니다"
           },
           {
             "id": "s2",
-            "answer": "ham_lp, spam_lp = model.feature_log_prob_[0, index], model.feature_log_prob_[1, index]"
+            "answer": "ham_lp, spam_lp = model.feature_log_prob_[0, index], model.feature_log_prob_[1, index]",
+            "note": "행 순서가 곧 클래스 값이라 뒤집으면 차이의 부호가 전부 반대로 보고됩니다"
           }
         ],
         "block_split": {
@@ -825,15 +841,15 @@
         },
         {
           "id": "b",
-          "body_md": "앞으로 들어올 점은 훈련 점과 정확히 같은 자리에 오지 않으므로, 가장 가까운 점과의 여유가 큰 경계가 그 흔들림을 더 많이 흡수하기 때문입니다.",
-          "correct": true,
-          "explanation_md": "margin은 '앞으로 들어올 점이 얼마나 어긋나도 이 판정이 버티는가'를 재는 기준입니다. 경계가 어느 한쪽 점에 바짝 붙어 있으면 측정값이 조금만 흔들려도 반대편으로 넘어가지만, 여유를 두고 그은 경계는 그 정도 흔들림을 흡수합니다."
-        },
-        {
-          "id": "c",
           "body_md": "여유가 큰 경계는 훈련 표본을 더 많이 사용하기 때문입니다.",
           "correct": false,
           "explanation_md": "오히려 반대에 가깝습니다. 최대 margin 경계를 실제로 붙잡는 것은 경계 주변의 소수 support vector이고, 멀리 있는 점은 결과에 기여하지 않습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "앞으로 들어올 점은 훈련 점과 정확히 같은 자리에 오지 않으므로, 가장 가까운 점과의 여유가 큰 경계가 그 흔들림을 더 많이 흡수하기 때문입니다.",
+          "correct": true,
+          "explanation_md": "margin은 '앞으로 들어올 점이 얼마나 어긋나도 이 판정이 버티는가'를 재는 기준입니다. 경계가 어느 한쪽 점에 바짝 붙어 있으면 측정값이 조금만 흔들려도 반대편으로 넘어가지만, 여유를 두고 그은 경계는 그 정도 흔들림을 흡수합니다."
         },
         {
           "id": "d",
@@ -947,15 +963,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "model = make_pipeline(StandardScaler(), SVC(kernel=\"linear\", C=1.0)).fit(X_train, y_train)"
+            "answer": "model = make_pipeline(StandardScaler(), SVC(kernel=\"linear\", C=1.0)).fit(X_train, y_train)",
+            "note": "SVM은 내적으로 계산하므로 scaler가 없으면 margin의 뜻이 열마다 달라집니다"
           },
           {
             "id": "s2",
-            "answer": "f\"{1 / np.linalg.norm(svc.coef_):.3f}\""
+            "answer": "f\"{1 / np.linalg.norm(svc.coef_):.3f}\"",
+            "note": "w가 길수록 여유는 좁아지므로 역수라야 크고 작음의 뜻이 맞습니다"
           },
           {
             "id": "s3",
-            "answer": "score = model.decision_function(X_test)"
+            "answer": "score = model.decision_function(X_test)",
+            "note": "SVC는 기본 설정에서 확률을 주지 않고 여기서 볼 값은 부호 있는 점수입니다"
           }
         ],
         "block_split": {
@@ -998,15 +1017,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "cv = StratifiedKFold(n_splits=4, shuffle=True, random_state=42)"
+            "answer": "cv = StratifiedKFold(n_splits=4, shuffle=True, random_state=42)",
+            "note": "cv 객체를 루프 밖에서 한 번만 만들어야 세 C가 같은 fold를 봅니다"
           },
           {
             "id": "s2",
-            "answer": "score = cross_val_score(model, X, y, cv=cv, scoring=make_scorer(balanced_accuracy_score))"
+            "answer": "score = cross_val_score(model, X, y, cv=cv, scoring=make_scorer(balanced_accuracy_score))",
+            "note": "루프 안에서 새로 만들면 C 차이인지 분할 차이인지 구별할 수 없습니다"
           },
           {
             "id": "s3",
-            "answer": "gap = float(means.max() - np.sort(means)[-2])"
+            "answer": "gap = float(means.max() - np.sort(means)[-2])",
+            "note": "견줄 대상은 1등과 2등의 차이입니다. 꼴찌와 견주면 뒤집힘을 못 봅니다"
           }
         ],
         "block_split": {
@@ -1050,9 +1072,9 @@
         },
         {
           "id": "b",
-          "body_md": "\"1등과 2등의 평균 차이 0.001이 fold 퍼짐 0.014보다 작다는 점을 근거로, 세 $C$에서 support vector 수와 margin 대용값을 같은 fold로 함께 뽑아 점수 외의 근거로 고르는 절차를 만들어줘\"",
-          "correct": true,
-          "explanation_md": "점수가 결정하지 못한다는 사실을 먼저 확정하고, 그 자리를 대신 결정할 증거를 요구합니다. 세 값이 사실상 같다면 여유가 넓은 쪽이 이상치에 덜 휘둘리고 support vector가 적은 쪽이 예측이 가볍습니다."
+          "body_md": "\"balanced accuracy 대신 accuracy로 다시 재서 순위를 확인해줘\"",
+          "correct": false,
+          "explanation_md": "지표를 뒤로 무르는 요청입니다. 클래스가 기울어 있어 balanced accuracy를 쓰던 상황이고, 지표를 바꾼다고 fold 흔들림이 줄지도 않습니다."
         },
         {
           "id": "c",
@@ -1062,9 +1084,9 @@
         },
         {
           "id": "d",
-          "body_md": "\"balanced accuracy 대신 accuracy로 다시 재서 순위를 확인해줘\"",
-          "correct": false,
-          "explanation_md": "지표를 뒤로 무르는 요청입니다. 클래스가 기울어 있어 balanced accuracy를 쓰던 상황이고, 지표를 바꾼다고 fold 흔들림이 줄지도 않습니다."
+          "body_md": "\"1등과 2등의 평균 차이 0.001이 fold 퍼짐 0.014보다 작다는 점을 근거로, 세 $C$에서 support vector 수와 margin 대용값을 같은 fold로 함께 뽑아 점수 외의 근거로 고르는 절차를 만들어줘\"",
+          "correct": true,
+          "explanation_md": "점수가 결정하지 못한다는 사실을 먼저 확정하고, 그 자리를 대신 결정할 증거를 요구합니다. 세 값이 사실상 같다면 여유가 넓은 쪽이 이상치에 덜 휘둘리고 support vector가 적은 쪽이 예측이 가볍습니다."
         }
       ],
       "explanation_md": "평균 차이가 fold 퍼짐보다 작으면 순위는 선택의 근거가 되지 못합니다. 그럴 때는 점수를 더 정밀하게 재려 하지 말고, margin·support vector 수·비용처럼 **점수가 아닌 성질**을 근거로 끌어와야 합니다.",
@@ -1142,15 +1164,15 @@
         },
         {
           "id": "b",
-          "body_md": "한 값의 최선이 다른 값에 따라 달라지므로 $C$와 `gamma`를 따로 고를 수 없고 조합으로 비교해야 한다는 뜻입니다.",
-          "correct": true,
-          "explanation_md": "$C$ 행을 고정하면 `gamma`의 승자가 바뀝니다. 두 손잡이가 서로 얽혀 있으므로 각각 최선을 찾아 합치는 방식으로는 최선 조합에 닿지 못합니다. 후보를 조합으로 세워 같은 fold에서 비교하는 이유입니다."
-        },
-        {
-          "id": "c",
           "body_md": "$C$가 클수록 성능이 좋아진다는 뜻입니다.",
           "correct": false,
           "explanation_md": "$C=10$이 이긴 것은 `gamma=0.01`과 짝지었을 때뿐이고, `gamma=scale`과 짝지으면 0.961로 오히려 가장 낮습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "한 값의 최선이 다른 값에 따라 달라지므로 $C$와 `gamma`를 따로 고를 수 없고 조합으로 비교해야 한다는 뜻입니다.",
+          "correct": true,
+          "explanation_md": "$C$ 행을 고정하면 `gamma`의 승자가 바뀝니다. 두 손잡이가 서로 얽혀 있으므로 각각 최선을 찾아 합치는 방식으로는 최선 조합에 닿지 못합니다. 후보를 조합으로 세워 같은 fold에서 비교하는 이유입니다."
         },
         {
           "id": "d",
@@ -1218,15 +1240,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "search = GridSearchCV(base, {\"svc__C\": [1, 10], \"svc__gamma\": [\"scale\", 0.01]}, cv=3,\n                      scoring=\"balanced_accuracy\", n_jobs=1).fit(X_train, y_train)"
+            "answer": "search = GridSearchCV(base, {\"svc__C\": [1, 10], \"svc__gamma\": [\"scale\", 0.01]}, cv=3,\n                      scoring=\"balanced_accuracy\", n_jobs=1).fit(X_train, y_train)",
+            "note": "튜닝은 train 안에서만 해야 test가 후보 선택에 개입하지 않습니다"
           },
           {
             "id": "s2",
-            "answer": "naive = (raw_score - raw_score.min()) / (raw_score.max() - raw_score.min())"
+            "answer": "naive = (raw_score - raw_score.min()) / (raw_score.max() - raw_score.min())",
+            "note": "min-max는 범위만 0~1로 만들 뿐이라 비교용 오답 예시로 남겨 둡니다"
           },
           {
             "id": "s3",
-            "answer": "model = CalibratedClassifierCV(search.best_estimator_, method=\"sigmoid\", cv=3).fit(X_train, y_train)"
+            "answer": "model = CalibratedClassifierCV(search.best_estimator_, method=\"sigmoid\", cv=3).fit(X_train, y_train)",
+            "note": "Pipeline 전체를 넘겨야 scaler까지 fold 안에서 다시 학습됩니다"
           }
         ],
         "block_split": {
@@ -1268,15 +1293,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "rows = [[n, f\"{n * n * 8 / 1024 ** 2:.1f}\", n * n] for n in (569, 5000, 50000)]"
+            "answer": "rows = [[n, f\"{n * n * 8 / 1024 ** 2:.1f}\", n * n] for n in (569, 5000, 50000)]",
+            "note": "학습 비용은 쌍의 수라 n²입니다. 비례로 두면 19GB 자리를 0.4MB로 읽습니다"
           },
           {
             "id": "s2",
-            "answer": "support = len(search.best_estimator_[-1].support_)"
+            "answer": "support = len(search.best_estimator_[-1].support_)",
+            "note": "예측 비용은 train 행 수가 아니라 support vector 수를 따라갑니다"
           },
           {
             "id": "s3",
-            "answer": "limit = max(n for n, mb, _ in rows if float(mb) <= budget_mb)"
+            "answer": "limit = max(n for n, mb, _ in rows if float(mb) <= budget_mb)",
+            "note": "예산 안에 드는 가장 큰 n을 남겨야 어디서 끊기는지가 숫자로 남습니다"
           }
         ],
         "block_split": {
@@ -1320,15 +1348,15 @@
         },
         {
           "id": "b",
-          "body_md": "\"선형 모델·커널 근사(랜덤 푸리에·Nyström)·어려운 건만 넘기는 2단계 검사기를 후보로 두고, 각각 PR-AUC와 함께 support vector 수·모델 크기·p95 지연을 같은 test에서 한 표로 뽑는 비교 절차를 만들어줘\"",
-          "correct": true,
-          "explanation_md": "지연 예산이라는 탈락 조건이 이미 확정된 상황이므로, 다음 할 일은 그 조건을 통과할 수 있는 대안들을 같은 조건에서 재는 것입니다. 후보 비교표에 점수뿐 아니라 support vector 수·모델 크기·지연이 함께 들어가야 배포 가능 여부가 표에서 바로 읽힙니다."
-        },
-        {
-          "id": "c",
           "body_md": "\"PR-AUC가 더 높으니 RBF SVM 그대로 배포하는 코드를 작성해줘\"",
           "correct": false,
           "explanation_md": "35ms는 허용 시간 10ms의 세 배가 넘습니다. 점수가 높아도 예산을 넘으면 배포 후보가 아니고, 20만 행에서는 $n^2$ 학습 비용까지 다시 걸립니다."
+        },
+        {
+          "id": "c",
+          "body_md": "\"선형 모델·커널 근사(랜덤 푸리에·Nyström)·어려운 건만 넘기는 2단계 검사기를 후보로 두고, 각각 PR-AUC와 함께 support vector 수·모델 크기·p95 지연을 같은 test에서 한 표로 뽑는 비교 절차를 만들어줘\"",
+          "correct": true,
+          "explanation_md": "지연 예산이라는 탈락 조건이 이미 확정된 상황이므로, 다음 할 일은 그 조건을 통과할 수 있는 대안들을 같은 조건에서 재는 것입니다. 후보 비교표에 점수뿐 아니라 support vector 수·모델 크기·지연이 함께 들어가야 배포 가능 여부가 표에서 바로 읽힙니다."
         },
         {
           "id": "d",
@@ -1489,15 +1517,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "cv = StratifiedKFold(n_splits=4, shuffle=True, random_state=42)"
+            "answer": "cv = StratifiedKFold(n_splits=4, shuffle=True, random_state=42)",
+            "note": "cv 객체를 먼저 하나 만들어 셋에 넘겨야 같은 조각을 본 비교가 됩니다"
           },
           {
             "id": "s2",
-            "answer": "models = {\n    \"kNN\": make_pipeline(StandardScaler(), KNeighborsClassifier(5)),\n    \"GaussianNB\": GaussianNB(),\n    \"RBF_SVM\": make_pipeline(StandardScaler(), SVC(C=1.0, gamma=\"scale\")),\n}"
+            "answer": "models = {\n    \"kNN\": make_pipeline(StandardScaler(), KNeighborsClassifier(5)),\n    \"GaussianNB\": GaussianNB(),\n    \"RBF_SVM\": make_pipeline(StandardScaler(), SVC(C=1.0, gamma=\"scale\")),\n}",
+            "note": "거리·내적을 쓰는 둘만 scaler가 필요하고 GaussianNB는 열마다 따로 봅니다"
           },
           {
             "id": "s3",
-            "answer": "score = cross_val_score(model, X, y, cv=cv, scoring=\"balanced_accuracy\")"
+            "answer": "score = cross_val_score(model, X, y, cv=cv, scoring=\"balanced_accuracy\")",
+            "note": "cv=4에 accuracy면 분할도 지표도 달라져 소수 클래스 실패가 가려집니다"
           }
         ],
         "block_split": {
@@ -1537,15 +1568,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "if sparse and updates:\n        return \"MultinomialNB\", \"SVM: 재학습 비용 · kNN: 희소 고차원에서 거리 집중\""
+            "answer": "if sparse and updates:\n        return \"MultinomialNB\", \"SVM: 재학습 비용 · kNN: 희소 고차원에서 거리 집중\"",
+            "note": "희소하면서 자주 갱신되는 문제는 다른 조건을 보기 전에 확정됩니다"
           },
           {
             "id": "s2",
-            "answer": "if n <= MAX_FLOAT64_KERNEL_N and not updates:\n        return \"SVM\", \"kNN: exact 예측 지연 · NB: 특징 상관 무시\""
+            "answer": "if n <= MAX_FLOAT64_KERNEL_N and not updates:\n        return \"SVM\", \"kNN: exact 예측 지연 · NB: 특징 상관 무시\"",
+            "note": "예산 안이어도 갱신이 잦으면 SVM은 후보가 아니라 조건을 함께 겁니다"
           },
           {
             "id": "s3",
-            "answer": "return \"linear-baseline\", \"kNN: exact 검색 지연·이웃 비율 보정 필요 · SVM: 512MiB kernel 예산 초과\""
+            "answer": "return \"linear-baseline\", \"kNN: exact 검색 지연·이웃 비율 보정 필요 · SVM: 512MiB kernel 예산 초과\"",
+            "note": "앞 조건을 모두 빠져나온 요구에는 확률을 바로 주는 선형 기준선이 남습니다"
           }
         ],
         "block_split": {
@@ -1590,15 +1624,15 @@
         },
         {
           "id": "b",
-          "body_md": "\"기능어가 상위 특징에 올라왔으니 불용어 목록으로 지우고 다시 학습해줘\"",
-          "correct": false,
-          "explanation_md": "기능어는 증상이지 원인이 아닙니다. 메타데이터가 그대로 남아 있는 한 모델은 여전히 헤더와 서명을 근거로 삼고, 점수만 그대로인 채 진단만 어려워집니다."
-        },
-        {
-          "id": "c",
           "body_md": "\"`remove=('headers', 'footers', 'quotes')`로 메타데이터를 걷어내고 학습·평가 양쪽에서 다시 재서 macro-F1이 얼마나 떨어지는지, 상위 특징이 어떻게 바뀌는지 함께 뽑아줘\"",
           "correct": true,
           "explanation_md": "알고리즘과 하이퍼파라미터는 그대로 두고 **입력에 무엇이 들어 있었는가**만 바꿔 두 값을 비교하는 절차입니다. 떨어진 폭이 곧 지름길의 크기이고, 남은 값이 본문에서 읽어 낸 실력입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "\"기능어가 상위 특징에 올라왔으니 불용어 목록으로 지우고 다시 학습해줘\"",
+          "correct": false,
+          "explanation_md": "기능어는 증상이지 원인이 아닙니다. 메타데이터가 그대로 남아 있는 한 모델은 여전히 헤더와 서명을 근거로 삼고, 점수만 그대로인 채 진단만 어려워집니다."
         },
         {
           "id": "d",
@@ -1636,9 +1670,9 @@
         },
         {
           "id": "b",
-          "body_md": "\"unknown token 비율 상승이 새 주제·새 표현 유입 때문인지 확인하는 절차와, 지금의 $n$·희소성·갱신 주기로 후보를 다시 좁혀 같은 fold에서 비교하고 탈락 사유까지 기록하는 표를 만들어줘\"",
-          "correct": true,
-          "explanation_md": "증상(unknown token 3%→11%)의 원인을 먼저 규명하고, 조건이 바뀌었으니 선택 자체를 다시 심의하도록 요구합니다. ledger에 남긴 사유는 조건부 문장이므로, 조건이 바뀌면 그 사유가 유효한지 다시 봐야 합니다."
+          "body_md": "\"성능이 떨어졌으니 `alpha`를 조정해 다시 올려줘\"",
+          "correct": false,
+          "explanation_md": "unknown token 비율이 오른 것은 어휘가 세상의 변화를 못 따라갔다는 신호입니다. smoothing 세기는 그 갱신 문제와 다른 축이라 손잡이를 돌려도 원인이 남습니다."
         },
         {
           "id": "c",
@@ -1648,9 +1682,9 @@
         },
         {
           "id": "d",
-          "body_md": "\"성능이 떨어졌으니 `alpha`를 조정해 다시 올려줘\"",
-          "correct": false,
-          "explanation_md": "unknown token 비율이 오른 것은 어휘가 세상의 변화를 못 따라갔다는 신호입니다. smoothing 세기는 그 갱신 문제와 다른 축이라 손잡이를 돌려도 원인이 남습니다."
+          "body_md": "\"unknown token 비율 상승이 새 주제·새 표현 유입 때문인지 확인하는 절차와, 지금의 $n$·희소성·갱신 주기로 후보를 다시 좁혀 같은 fold에서 비교하고 탈락 사유까지 기록하는 표를 만들어줘\"",
+          "correct": true,
+          "explanation_md": "증상(unknown token 3%→11%)의 원인을 먼저 규명하고, 조건이 바뀌었으니 선택 자체를 다시 심의하도록 요구합니다. ledger에 남긴 사유는 조건부 문장이므로, 조건이 바뀌면 그 사유가 유효한지 다시 봐야 합니다."
         }
       ],
       "explanation_md": "선택은 한 번 내리고 끝나는 결정이 아니라 사유와 재검토일을 함께 적어 두는 기록입니다. `n`이 70배가 되고 unknown token 비율이 세 배 넘게 오른 것은 여섯 달 전 사유의 전제가 바뀌었다는 뜻이므로, 그때 선택한 모델과 탈락시킨 모델을 같은 조건에서 다시 세워 봐야 합니다.",

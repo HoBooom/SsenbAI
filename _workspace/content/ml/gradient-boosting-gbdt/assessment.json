@@ -65,9 +65,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "절대 오차나 로지스틱 손실처럼 다른 손실을 쓸 때마다 '잔차'를 새로 정의하지 않아도 되도록, 손실이 줄어드는 방향이라는 하나의 절차로 묶기 위해서입니다.",
-          "correct": true,
-          "explanation_md": "제곱 오차 $\\tfrac12(y-F)^2$의 음의 gradient는 $y-F$ — 손으로 계산한 잔차 그대로입니다. 잔차 부스팅은 gradient boosting의 특수한 경우였고, 손실이 바뀌어도 같은 절차를 쓸 수 있게 됩니다."
+          "body_md": "분류 문제에서는 잔차를 정의할 수 없어 gradient만 쓸 수 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "분류에서도 $y-p$라는 차이는 정의됩니다. 실제로 로지스틱 손실의 음의 gradient가 바로 그 값입니다. 문제는 '정의할 수 없다'가 아니라 손실마다 달라진다는 데 있습니다."
         },
         {
           "id": "b",
@@ -83,9 +83,9 @@
         },
         {
           "id": "d",
-          "body_md": "분류 문제에서는 잔차를 정의할 수 없어 gradient만 쓸 수 있기 때문입니다.",
-          "correct": false,
-          "explanation_md": "분류에서도 $y-p$라는 차이는 정의됩니다. 실제로 로지스틱 손실의 음의 gradient가 바로 그 값입니다. 문제는 '정의할 수 없다'가 아니라 손실마다 달라진다는 데 있습니다."
+          "body_md": "절대 오차나 로지스틱 손실처럼 다른 손실을 쓸 때마다 '잔차'를 새로 정의하지 않아도 되도록, 손실이 줄어드는 방향이라는 하나의 절차로 묶기 위해서입니다.",
+          "correct": true,
+          "explanation_md": "제곱 오차 $\\tfrac12(y-F)^2$의 음의 gradient는 $y-F$ — 손으로 계산한 잔차 그대로입니다. 잔차 부스팅은 gradient boosting의 특수한 경우였고, 손실이 바뀌어도 같은 절차를 쓸 수 있게 됩니다."
         }
       ],
       "explanation_md": "gradient는 손실이 가장 빨리 커지는 방향이므로 부호를 뒤집은 음의 gradient가 손실이 가장 빨리 줄어드는 방향입니다. 새 트리는 그 값을 근사하고, 제곱 오차에서 그 값이 마침 잔차와 같습니다.",
@@ -110,9 +110,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "확률은 0과 1 사이에 갇혀 있어 계속 더하면 범위를 벗어나지만, 로짓은 실수 전체에서 자유롭게 더할 수 있고 시그모이드가 항상 0~1로 되돌려 주기 때문입니다.",
-          "correct": true,
-          "explanation_md": "가법 모델이 안전하게 성립하는 공간이 로짓입니다. 같은 크기의 로짓 수정이라도 현재 확률 위치에 따라 확률 변화량은 달라집니다."
+          "body_md": "확률을 더하면 계산이 느려져 학습 시간이 크게 늘기 때문입니다.",
+          "correct": false,
+          "explanation_md": "속도 문제가 아니라 값의 범위 문제입니다. 확률에 계속 더하면 0~1 밖의 값이 나와 확률로 해석할 수 없게 됩니다."
         },
         {
           "id": "b",
@@ -122,9 +122,9 @@
         },
         {
           "id": "c",
-          "body_md": "확률을 더하면 계산이 느려져 학습 시간이 크게 늘기 때문입니다.",
-          "correct": false,
-          "explanation_md": "속도 문제가 아니라 값의 범위 문제입니다. 확률에 계속 더하면 0~1 밖의 값이 나와 확률로 해석할 수 없게 됩니다."
+          "body_md": "확률은 0과 1 사이에 갇혀 있어 계속 더하면 범위를 벗어나지만, 로짓은 실수 전체에서 자유롭게 더할 수 있고 시그모이드가 항상 0~1로 되돌려 주기 때문입니다.",
+          "correct": true,
+          "explanation_md": "가법 모델이 안전하게 성립하는 공간이 로짓입니다. 같은 크기의 로짓 수정이라도 현재 확률 위치에 따라 확률 변화량은 달라집니다."
         },
         {
           "id": "d",
@@ -158,15 +158,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "pred0 = np.full_like(y, y.mean())"
+            "answer": "pred0 = np.full_like(y, y.mean())",
+            "note": "모든 행을 같은 값에서 시작해야 이후 수정이 온전히 트리의 몫이 됩니다"
           },
           {
             "id": "s2",
-            "answer": "residual = y - pred0"
+            "answer": "residual = y - pred0",
+            "note": "잔차는 실제값에서 예측을 뺀 방향입니다. 뒤집으면 수정이 반대로 갑니다"
           },
           {
             "id": "s3",
-            "answer": "pred1 = pred0 + eta * weak_tree"
+            "answer": "pred1 = pred0 + eta * weak_tree",
+            "note": "eta를 곱해 조금만 반영합니다. 통째로 더하면 트리 하나가 다 결정합니다"
           }
         ],
         "block_split": {
@@ -208,15 +211,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "negative_gradient = y - p0"
+            "answer": "negative_gradient = y - p0",
+            "note": "음의 gradient는 y에서 p를 뺀 값입니다. 뒤집으면 확률이 반대로 움직입니다"
           },
           {
             "id": "s2",
-            "answer": "updated_logits = logits + eta * negative_gradient"
+            "answer": "updated_logits = logits + eta * negative_gradient",
+            "note": "이동은 확률이 아니라 로짓 위에서 합니다. eta가 빠지면 보폭이 커집니다"
           },
           {
             "id": "s3",
-            "answer": "p1 = 1.0 / (1.0 + np.exp(-updated_logits))"
+            "answer": "p1 = 1.0 / (1.0 + np.exp(-updated_logits))",
+            "note": "옮긴 로짓을 다시 시그모이드에 넣어야 확률이 0과 1 사이에 남습니다"
           }
         ],
         "block_split": {
@@ -255,9 +261,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "잔차를 `실제값 - 예측값`으로 계산했는지, 새 예측이 `기준 예측 + 학습률 × 트리 출력`인지 두 줄을 각각 출력해 확인하고, 학습률을 곱하는 위치가 어긋났을 가능성부터 검증하는 절차를 제시해 줘.",
-          "correct": true,
-          "explanation_md": "한 round만 돌렸는데 손실이 커졌다면 방향이나 갱신식 자체를 의심해야 합니다. 부호와 갱신식이라는 두 가설을 세우고 각각을 출력으로 확인하는 절차를 요청했습니다."
+          "body_md": "트리를 200그루까지 늘리고 검증 손실 곡선을 그려 줘.",
+          "correct": false,
+          "explanation_md": "한 round의 갱신이 손실을 키우는 상태에서 round를 늘리면 잘못된 방향으로 더 멀리 갑니다. 게다가 검증 곡선과 조기 정지는 이 절의 범위 밖입니다."
         },
         {
           "id": "b",
@@ -267,9 +273,9 @@
         },
         {
           "id": "c",
-          "body_md": "트리를 200그루까지 늘리고 검증 손실 곡선을 그려 줘.",
-          "correct": false,
-          "explanation_md": "한 round의 갱신이 손실을 키우는 상태에서 round를 늘리면 잘못된 방향으로 더 멀리 갑니다. 게다가 검증 곡선과 조기 정지는 이 절의 범위 밖입니다."
+          "body_md": "잔차를 `실제값 - 예측값`으로 계산했는지, 새 예측이 `기준 예측 + 학습률 × 트리 출력`인지 두 줄을 각각 출력해 확인하고, 학습률을 곱하는 위치가 어긋났을 가능성부터 검증하는 절차를 제시해 줘.",
+          "correct": true,
+          "explanation_md": "한 round만 돌렸는데 손실이 커졌다면 방향이나 갱신식 자체를 의심해야 합니다. 부호와 갱신식이라는 두 가설을 세우고 각각을 출력으로 확인하는 절차를 요청했습니다."
         },
         {
           "id": "d",
@@ -427,15 +433,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    return gradient_sum * gradient_sum / (hessian_sum + reg_lambda)"
+            "answer": "    return gradient_sum * gradient_sum / (hessian_sum + reg_lambda)",
+            "note": "분모의 lambda가 잎 하나가 낼 수 있는 주장의 크기를 눌러 줍니다"
           },
           {
             "id": "s2",
-            "answer": "gain = 0.5 * (\n    structure_score(gl, hl)\n    + structure_score(gr, hr)\n    - structure_score(gl + gr, hl + hr)\n) - gamma"
+            "answer": "gain = 0.5 * (\n    structure_score(gl, hl)\n    + structure_score(gr, hr)\n    - structure_score(gl + gr, hl + hr)\n) - gamma",
+            "note": "부모 점수를 빼야 나누기 전에 이미 얻던 몫까지 새 분할의 공으로 안 셉니다"
           },
           {
             "id": "s3",
-            "answer": "left_weight = -gl / (hl + reg_lambda)"
+            "answer": "left_weight = -gl / (hl + reg_lambda)",
+            "note": "weight 분모에도 lambda가 들어가야 데이터가 적은 잎이 튀지 않습니다"
           }
         ],
         "block_split": {
@@ -477,19 +486,23 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "X_test = X[test_index].copy()"
+            "answer": "X_test = X[test_index].copy()",
+            "note": "copy를 빼면 슬라이스에 쓴 값이 원본 X까지 바꿔 train도 오염됩니다"
           },
           {
             "id": "s2",
-            "answer": "X_test[0, 3] = np.nan"
+            "answer": "X_test[0, 3] = np.nan",
+            "note": "NaN이라야 학습된 기본 방향을 검사합니다. 0.0은 그냥 다른 관측값입니다"
           },
           {
             "id": "s3",
-            "answer": "model.fit(X[train_index], y[train_index])"
+            "answer": "model.fit(X[train_index], y[train_index])",
+            "note": "train 인덱스로만 fit합니다. 전체로 배우면 test가 학습에 들어갑니다"
           },
           {
             "id": "s4",
-            "answer": "probability = model.predict_proba(X_test)[:, 1]"
+            "answer": "probability = model.predict_proba(X_test)[:, 1]",
+            "note": "확률이 필요하므로 predict_proba입니다. predict는 0과 1만 돌려줍니다"
           }
         ],
         "block_split": {
@@ -575,15 +588,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "잎 한 개를 쓸 기회를 손실 감소가 가장 큰 곳에 몰아 쓰기 때문에 오차가 몰린 영역을 빨리 잡지만, 작은 표본에서 우연히 생긴 패턴도 큰 이득으로 보여 그 영역을 계속 세분화할 수 있습니다.",
-          "correct": true,
-          "explanation_md": "장점과 위험이 같은 선택에서 함께 나옵니다. 12명짜리 잎에서 우연히 모두 이탈한 규칙도 훈련 데이터에서는 큰 이득으로 보입니다. 그래서 잎 support 제약과 검증이 함께 가야 합니다."
-        },
-        {
-          "id": "b",
           "body_md": "모든 잎을 같은 깊이로 나누므로 트리가 대칭이 되어 해석이 쉬워지지만, 그만큼 표현력이 줄어듭니다.",
           "correct": false,
           "explanation_md": "같은 깊이로 고르게 나누는 것은 level-wise입니다. leaf-wise는 비대칭 트리를 만들고 해석이 더 어려워지는 쪽입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "잎 한 개를 쓸 기회를 손실 감소가 가장 큰 곳에 몰아 쓰기 때문에 오차가 몰린 영역을 빨리 잡지만, 작은 표본에서 우연히 생긴 패턴도 큰 이득으로 보여 그 영역을 계속 세분화할 수 있습니다.",
+          "correct": true,
+          "explanation_md": "장점과 위험이 같은 선택에서 함께 나옵니다. 12명짜리 잎에서 우연히 모두 이탈한 규칙도 훈련 데이터에서는 큰 이득으로 보입니다. 그래서 잎 support 제약과 검증이 함께 가야 합니다."
         },
         {
           "id": "c",
@@ -702,15 +715,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    leaf = max(gains, key=lambda name: (gains[name], name))"
+            "answer": "    leaf = max(gains, key=lambda name: (gains[name], name))",
+            "note": "후보는 그 시점의 모든 잎이고 기준은 gain 최댓값입니다. 깊이가 아닙니다"
           },
           {
             "id": "s2",
-            "answer": "    chosen.append(leaf)"
+            "answer": "    chosen.append(leaf)",
+            "note": "고른 순서를 그대로 쌓아야 어느 잎이 언제 뽑혔는지 성장 경로가 남습니다"
           },
           {
             "id": "s3",
-            "answer": "print(\"growth_path\", \" -> \".join(chosen))"
+            "answer": "print(\"growth_path\", \" -> \".join(chosen))",
+            "note": "정렬하면 순서가 지워집니다. leaf-wise에서 중요한 건 뽑힌 차례입니다"
           }
         ],
         "block_split": {
@@ -752,15 +768,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "bin_id = np.clip(np.searchsorted(edges, seconds, side=\"right\") - 1, 0, len(edges) - 2)"
+            "answer": "bin_id = np.clip(np.searchsorted(edges, seconds, side=\"right\") - 1, 0, len(edges) - 2)",
+            "note": "clip으로 양 끝을 막아야 경계 밖 값이 없는 구간으로 새지 않습니다"
           },
           {
             "id": "s2",
-            "answer": "    mask = bin_id == index"
+            "answer": "    mask = bin_id == index",
+            "note": "구간 번호로 고릅니다. 초 단위 값과 번호를 비교하면 늘 빈 구간이 됩니다"
           },
           {
             "id": "s3",
-            "answer": "        rate = y[mask].mean()"
+            "answer": "        rate = y[mask].mean()",
+            "note": "그 구간에 속한 행의 평균입니다. 전체 평균이면 구간 차이가 사라집니다"
           }
         ],
         "block_split": {
@@ -799,15 +818,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "두 번째 설정에서 만들어진 잎들의 학습 표본 수 분포를 뽑고, 표본이 아주 적은 잎들이 검증 데이터에서는 몇 행을 받는지 세어 '작은 잎이 훈련에서만 완벽한가'라는 가설을 확인하는 절차를 제시해 줘.",
-          "correct": true,
-          "explanation_md": "훈련 0.99 / 검증 0.79는 작은 support의 잎을 외웠다는 가설을 가리킵니다. 그 가설을 잎 support 분포와 검증 쪽 행 수로 직접 확인하도록 요청했습니다."
-        },
-        {
-          "id": "b",
           "body_md": "검증 AUC가 더 높게 나오도록 `num_leaves`를 5부터 300까지 훑어서 가장 좋은 값을 찾아 줘.",
           "correct": false,
           "explanation_md": "값을 훑으면 이번 데이터에서 좋은 숫자는 나오지만 왜 무너졌는지는 남지 않습니다. 게다가 같은 검증 세트로 반복 탐색하면 검증에도 과적합합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "두 번째 설정에서 만들어진 잎들의 학습 표본 수 분포를 뽑고, 표본이 아주 적은 잎들이 검증 데이터에서는 몇 행을 받는지 세어 '작은 잎이 훈련에서만 완벽한가'라는 가설을 확인하는 절차를 제시해 줘.",
+          "correct": true,
+          "explanation_md": "훈련 0.99 / 검증 0.79는 작은 support의 잎을 외웠다는 가설을 가리킵니다. 그 가설을 잎 support 분포와 검증 쪽 행 수로 직접 확인하도록 요청했습니다."
         },
         {
           "id": "c",
@@ -845,9 +864,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "각 행에 적용되는 평균 안에 **그 행의 정답이 포함되어** 있어, 모델이 입력 특징을 통해 자기 정답을 미리 보게 되는 것입니다.",
-          "correct": true,
-          "explanation_md": "범주가 여러 번 등장해도 사정은 같고, 범주가 희귀할수록 자기 정답이 차지하는 몫이 커집니다. 훈련에서는 매우 잘 맞지만 새 데이터에서 무너집니다."
+          "body_md": "범주 수가 많아 열이 폭발적으로 늘어나는 것입니다.",
+          "correct": false,
+          "explanation_md": "차원 폭발은 원-핫 인코딩의 문제입니다. 타깃 인코딩은 한 칸으로 줄이는 대신 다른 문제를 들여옵니다."
         },
         {
           "id": "b",
@@ -857,9 +876,9 @@
         },
         {
           "id": "c",
-          "body_md": "범주 수가 많아 열이 폭발적으로 늘어나는 것입니다.",
-          "correct": false,
-          "explanation_md": "차원 폭발은 원-핫 인코딩의 문제입니다. 타깃 인코딩은 한 칸으로 줄이는 대신 다른 문제를 들여옵니다."
+          "body_md": "각 행에 적용되는 평균 안에 **그 행의 정답이 포함되어** 있어, 모델이 입력 특징을 통해 자기 정답을 미리 보게 되는 것입니다.",
+          "correct": true,
+          "explanation_md": "범주가 여러 번 등장해도 사정은 같고, 범주가 희귀할수록 자기 정답이 차지하는 몫이 커집니다. 훈련에서는 매우 잘 맞지만 새 데이터에서 무너집니다."
         },
         {
           "id": "d",
@@ -890,9 +909,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "ordered statistics는 **특징**을 만들 때 순서를 쓰고 ordered boosting은 **gradient**를 만들 때 순서를 쓰므로, 범주 변환 쪽 누수를 막았다고 gradient 쪽 자기 참조까지 자동으로 사라지지는 않습니다.",
-          "correct": true,
-          "explanation_md": "두 레일의 동기는 '현재 행의 정답을 현재 행의 신호에 바로 넣지 않는다'로 같지만 작용 지점이 다릅니다. 서로를 대신하지 못합니다."
+          "body_md": "ordered boosting은 범주형 변수가 없으면 아무 역할도 하지 않습니다.",
+          "correct": false,
+          "explanation_md": "ordered boosting은 범주형 유무와 무관하게 유한 표본에서 잔차 추정에 남는 편향(prediction shift)을 다루는 설계입니다."
         },
         {
           "id": "b",
@@ -902,9 +921,9 @@
         },
         {
           "id": "c",
-          "body_md": "ordered boosting은 범주형 변수가 없으면 아무 역할도 하지 않습니다.",
-          "correct": false,
-          "explanation_md": "ordered boosting은 범주형 유무와 무관하게 유한 표본에서 잔차 추정에 남는 편향(prediction shift)을 다루는 설계입니다."
+          "body_md": "ordered statistics는 **특징**을 만들 때 순서를 쓰고 ordered boosting은 **gradient**를 만들 때 순서를 쓰므로, 범주 변환 쪽 누수를 막았다고 gradient 쪽 자기 참조까지 자동으로 사라지지는 않습니다.",
+          "correct": true,
+          "explanation_md": "두 레일의 동기는 '현재 행의 정답을 현재 행의 신호에 바로 넣지 않는다'로 같지만 작용 지점이 다릅니다. 서로를 대신하지 못합니다."
         },
         {
           "id": "d",
@@ -971,15 +990,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "positive_so_far = defaultdict(float)\ncount_so_far = defaultdict(int)"
+            "answer": "positive_so_far = defaultdict(float)\ncount_so_far = defaultdict(int)",
+            "note": "카운터를 비워 두고 시작해야 첫 등장 범주가 prior 하나만 받습니다"
           },
           {
             "id": "s2",
-            "answer": "    ordered.append((positive_so_far[category] + prior) / (count_so_far[category] + 1.0))"
+            "answer": "    ordered.append((positive_so_far[category] + prior) / (count_so_far[category] + 1.0))",
+            "note": "현재 행의 라벨을 카운터에 넣기 전에 계산해야 자기 정답을 되받지 않습니다"
           },
           {
             "id": "s3",
-            "answer": "    positive_so_far[category] += target\n    count_so_far[category] += 1"
+            "answer": "    positive_so_far[category] += target\n    count_so_far[category] += 1",
+            "note": "누적해서 더합니다. 대입으로 바꾸면 앞선 행의 기록이 매번 지워집니다"
           }
         ],
         "block_split": {
@@ -1021,15 +1043,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "plan_name = {1: \"payg\", 2: \"contract\"}"
+            "answer": "plan_name = {1: \"payg\", 2: \"contract\"}",
+            "note": "코드를 이름으로 되돌립니다. 1과 2에는 업무상 크기 순서가 없습니다"
           },
           {
             "id": "s2",
-            "answer": "    {\"tariff_plan\": plan_name[row[\"tariff_plan_code\"]], \"age_group\": str(row[\"age_group\"])}"
+            "answer": "    {\"tariff_plan\": plan_name[row[\"tariff_plan_code\"]], \"age_group\": str(row[\"age_group\"])}",
+            "note": "문자열로 넘겨야 트리가 1.5보다 작은가 같은 가짜 순서를 배우지 않습니다"
           },
           {
             "id": "s3",
-            "answer": "    \"cat_features\": [\"tariff_plan\", \"age_group\"],"
+            "answer": "    \"cat_features\": [\"tariff_plan\", \"age_group\"],",
+            "note": "복원된 열 이름을 적습니다. 비우면 범주가 수치로 취급돼 순서가 생깁니다"
           }
         ],
         "block_split": {
@@ -1068,15 +1093,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "인코딩을 학습 fold 안에서만 적합하도록 순서를 바꾸고 같은 고객의 행이 학습과 검증에 동시에 들어가지 않게 그룹 분할로 다시 나눈 뒤, AUC가 얼마나 내려가는지 비교해 누수 가설을 확인하는 절차를 제시해 줘.",
-          "correct": true,
-          "explanation_md": "0.99라는 값 자체가 누수 신호입니다. 원인 후보 둘(분할 전 인코딩·고객 행 중복)을 모두 제거한 조건에서 점수를 다시 재 비교하는 검증 절차를 요청했습니다."
-        },
-        {
-          "id": "b",
           "body_md": "과적합으로 보이니 정규화를 강하게 걸고 트리 깊이를 줄여서 다시 학습해 줘.",
           "correct": false,
           "explanation_md": "규제 파라미터는 누수를 해결하지 못합니다. 평가 자체가 오염된 상태에서 모델을 단순하게 만들면 오염된 점수가 조금 내려갈 뿐입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "인코딩을 학습 fold 안에서만 적합하도록 순서를 바꾸고 같은 고객의 행이 학습과 검증에 동시에 들어가지 않게 그룹 분할로 다시 나눈 뒤, AUC가 얼마나 내려가는지 비교해 누수 가설을 확인하는 절차를 제시해 줘.",
+          "correct": true,
+          "explanation_md": "0.99라는 값 자체가 누수 신호입니다. 원인 후보 둘(분할 전 인코딩·고객 행 중복)을 모두 제거한 조건에서 점수를 다시 재 비교하는 검증 절차를 요청했습니다."
         },
         {
           "id": "c",
@@ -1238,15 +1263,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    if loss < best - min_delta:"
+            "answer": "    if loss < best - min_delta:",
+            "note": "min_delta를 빼야 충분히 좋아졌을 때만 갱신됩니다. 더하면 반대가 됩니다"
           },
           {
             "id": "s2",
-            "answer": "        best, best_round, stale = loss, round_no, 0"
+            "answer": "        best, best_round, stale = loss, round_no, 0",
+            "note": "개선이면 stale도 0으로 되돌립니다. 남겨 두면 엉뚱한 round에 멈춥니다"
           },
           {
             "id": "s3",
-            "answer": "    if stale >= patience:\n        stop_round = round_no\n        break"
+            "answer": "    if stale >= patience:\n        stop_round = round_no\n        break",
+            "note": "크거나 같음이라야 patience만큼만 참습니다. 초과면 한 round 더 갑니다"
           }
         ],
         "block_split": {
@@ -1288,15 +1316,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    \"validation_only\": request[\"eval_partition\"] == \"validation\","
+            "answer": "    \"validation_only\": request[\"eval_partition\"] == \"validation\",",
+            "note": "평가는 validation에만 열어 둡니다. test를 허용하면 봉인이 풀립니다"
           },
           {
             "id": "s2",
-            "answer": "    \"deterministic\": request[\"random_state\"] == 17 and request[\"n_jobs\"] == 1,"
+            "answer": "    \"deterministic\": request[\"random_state\"] == 17 and request[\"n_jobs\"] == 1,",
+            "note": "재현성은 seed와 thread 고정입니다. 트리 수는 재현과 상관이 없습니다"
           },
           {
             "id": "s3",
-            "answer": "print(\"approval_gate\", all(checks.values()))"
+            "answer": "print(\"approval_gate\", all(checks.values()))",
+            "note": "all이라야 하나만 어겨도 막힙니다. any면 하나만 맞아도 승인이 납니다"
           }
         ],
         "block_split": {
@@ -1335,9 +1366,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "훈련·검증 격차가 남는 원인이 학습률이 아니라 트리 한 그루의 표현력이라는 가설을 세우고, `max_depth`와 잎 최소 표본 수만 한 번에 하나씩 낮춰 가며 최적 round·훈련/검증 격차·모델 크기를 함께 기록해 비교해 줘.",
-          "correct": true,
-          "explanation_md": "학습률만 낮췄는데 격차가 그대로라는 사실이 '한 트리가 너무 복잡하다'는 다음 가설을 가리킵니다. 한 번에 하나의 실패 가설만 바꾸고 증거를 기록하도록 요청했습니다."
+          "body_md": "학습률과 트리 수가 왜 한 쌍인지 다시 설명해 줘.",
+          "correct": false,
+          "explanation_md": "그 관계는 이미 두 번의 실험으로 확인했습니다. 지금 필요한 것은 남아 있는 격차의 다른 원인을 좁히는 일입니다."
         },
         {
           "id": "b",
@@ -1353,9 +1384,9 @@
         },
         {
           "id": "d",
-          "body_md": "학습률과 트리 수가 왜 한 쌍인지 다시 설명해 줘.",
-          "correct": false,
-          "explanation_md": "그 관계는 이미 두 번의 실험으로 확인했습니다. 지금 필요한 것은 남아 있는 격차의 다른 원인을 좁히는 일입니다."
+          "body_md": "훈련·검증 격차가 남는 원인이 학습률이 아니라 트리 한 그루의 표현력이라는 가설을 세우고, `max_depth`와 잎 최소 표본 수만 한 번에 하나씩 낮춰 가며 최적 round·훈련/검증 격차·모델 크기를 함께 기록해 비교해 줘.",
+          "correct": true,
+          "explanation_md": "학습률만 낮췄는데 격차가 그대로라는 사실이 '한 트리가 너무 복잡하다'는 다음 가설을 가리킵니다. 한 번에 하나의 실패 가설만 바꾸고 증거를 기록하도록 요청했습니다."
         }
       ],
       "explanation_md": "튜닝은 값을 뒤지는 일이 아니라 **어떤 실패 가설을 다루는지 정하고 그 증거를 남기는 일**입니다. 한 번에 하나의 가설씩 바꾸고 best round·격차·모델 크기·지연 시간을 함께 기록해야 되돌릴 수 있습니다.",
@@ -1380,9 +1411,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "재현율이 0이라 연락할 이탈 고객을 한 명도 찾지 못하기 때문입니다. 정확도는 다수 클래스를 맞힌 성적표입니다.",
-          "correct": true,
-          "explanation_md": "불균형에서 정확도는 음성 다수를 맞힌 점수입니다. 무엇을 놓쳤는지(재현율)와 얼마나 헛되이 연락했는지(정밀도)는 따로 읽어야 합니다."
+          "body_md": "정확도는 확률이 잘 보정되었을 때만 계산할 수 있는 지표이기 때문입니다.",
+          "correct": false,
+          "explanation_md": "정확도는 보정과 무관하게 계산됩니다. 보정은 확률을 믿을 수 있는지에 대한 별개의 시험입니다."
         },
         {
           "id": "b",
@@ -1398,9 +1429,9 @@
         },
         {
           "id": "d",
-          "body_md": "정확도는 확률이 잘 보정되었을 때만 계산할 수 있는 지표이기 때문입니다.",
-          "correct": false,
-          "explanation_md": "정확도는 보정과 무관하게 계산됩니다. 보정은 확률을 믿을 수 있는지에 대한 별개의 시험입니다."
+          "body_md": "재현율이 0이라 연락할 이탈 고객을 한 명도 찾지 못하기 때문입니다. 정확도는 다수 클래스를 맞힌 성적표입니다.",
+          "correct": true,
+          "explanation_md": "불균형에서 정확도는 음성 다수를 맞힌 점수입니다. 무엇을 놓쳤는지(재현율)와 얼마나 헛되이 연락했는지(정밀도)는 따로 읽어야 합니다."
         }
       ],
       "explanation_md": "불균형 문제에서는 PR-AUC, 특정 정밀도에서의 재현율, Precision@K·Recall@K가 더 직접적입니다. 다만 PR-AUC는 양성 비율의 영향을 받으므로 서로 다른 데이터셋의 값을 그대로 비교해서는 안 됩니다.",
@@ -1504,15 +1535,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "probability = calibration[\"calibration_probability\"].to_numpy(dtype=float)"
+            "answer": "probability = calibration[\"calibration_probability\"].to_numpy(dtype=float)",
+            "note": "연속 확률을 넘겨야 합니다. 0과 1로 자르면 구간이 두 점으로 무너집니다"
           },
           {
             "id": "s2",
-            "answer": "observed, mean_predicted = calibration_curve(y, probability, n_bins=3, strategy=\"uniform\")"
+            "answer": "observed, mean_predicted = calibration_curve(y, probability, n_bins=3, strategy=\"uniform\")",
+            "note": "확률을 그대로 묶어야 예측 확률과 관측 빈도가 얼마나 어긋났는지 보입니다"
           },
           {
             "id": "s3",
-            "answer": "print(\"brier\", f\"{brier_score_loss(y, probability):.4f}\")"
+            "answer": "print(\"brier\", f\"{brier_score_loss(y, probability):.4f}\")",
+            "note": "Brier도 확률로 잽니다. 라벨로 자르면 자신감의 정도가 지워집니다"
           }
         ],
         "block_split": {
@@ -1554,15 +1588,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "prediction = (probability >= 0.5).astype(int)"
+            "answer": "prediction = (probability >= 0.5).astype(int)",
+            "note": "임계값으로 라벨을 만들어야 네 칸을 셉니다. 확률 그대로는 셀 수 없습니다"
           },
           {
             "id": "s2",
-            "answer": "    recall = tp / (tp + fn) if tp + fn else float(\"nan\")"
+            "answer": "    recall = tp / (tp + fn) if tp + fn else float(\"nan\")",
+            "note": "재현율의 분모는 실제 양성입니다. tp+fp로 두면 정밀도가 돼 버립니다"
           },
           {
             "id": "s3",
-            "answer": "    fpr = fp / (fp + tn) if fp + tn else float(\"nan\")"
+            "answer": "    fpr = fp / (fp + tn) if fp + tn else float(\"nan\")",
+            "note": "FPR의 분모는 실제 음성입니다. tp+fp면 헛경보 비율을 읽을 수 없습니다"
           }
         ],
         "block_split": {
@@ -1601,9 +1638,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "그 슬라이스의 예측 확률 분포와 실제 양성 수를 먼저 뽑아 '모델이 `complains`를 사실상 단독 규칙으로 쓰고 있다'는 가설을 세우고, 표본 8건이 결론을 내리기에 충분한지 신뢰구간과 함께 판단하는 절차를 제시해 줘.",
-          "correct": true,
-          "explanation_md": "recall 1.0과 FPR 1.0이 같이 나온 것은 성능이 아니라 '전원 양성'이라는 행동의 부작용입니다. 원인 가설과 support 검증을 함께 요청했습니다."
+          "body_md": "전체 재현율이 0.63으로 낮으니 임계값을 0.2로 낮춰서 다시 계산해 줘.",
+          "correct": false,
+          "explanation_md": "임계값을 낮추면 이 슬라이스의 FPR 1.000은 그대로인 채 다른 슬라이스의 오탐만 늘어납니다. 원인을 확인하기 전의 조정입니다."
         },
         {
           "id": "b",
@@ -1613,9 +1650,9 @@
         },
         {
           "id": "c",
-          "body_md": "전체 재현율이 0.63으로 낮으니 임계값을 0.2로 낮춰서 다시 계산해 줘.",
-          "correct": false,
-          "explanation_md": "임계값을 낮추면 이 슬라이스의 FPR 1.000은 그대로인 채 다른 슬라이스의 오탐만 늘어납니다. 원인을 확인하기 전의 조정입니다."
+          "body_md": "그 슬라이스의 예측 확률 분포와 실제 양성 수를 먼저 뽑아 '모델이 `complains`를 사실상 단독 규칙으로 쓰고 있다'는 가설을 세우고, 표본 8건이 결론을 내리기에 충분한지 신뢰구간과 함께 판단하는 절차를 제시해 줘.",
+          "correct": true,
+          "explanation_md": "recall 1.0과 FPR 1.0이 같이 나온 것은 성능이 아니라 '전원 양성'이라는 행동의 부작용입니다. 원인 가설과 support 검증을 함께 요청했습니다."
         },
         {
           "id": "d",
@@ -1646,9 +1683,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "문서에 시점 정의가 분명하지 않아 9개월 말 상태인지 12개월 말 상태인지 확정할 수 없고, 그러면 잘 맞는 이유가 신호인지 누수인지 구분할 수 없기 때문입니다.",
-          "correct": true,
-          "explanation_md": "넣을 열의 기준은 '쓸모 있는가'가 아니라 '점수를 내는 순간에 그 값을 알고 있었는가'입니다. 모델은 그 열이 언제 만들어진 값인지 모르고, 시점을 아는 것은 사람뿐입니다."
+          "body_md": "`Age`에서 파생된 중복 정보라 같은 정보를 두 번 넣게 되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "중복 파생 때문에 뺀 열은 `Age Group`입니다. `Status`의 제외 사유는 시점 정의의 불명확함입니다."
         },
         {
           "id": "b",
@@ -1658,9 +1695,9 @@
         },
         {
           "id": "c",
-          "body_md": "`Age`에서 파생된 중복 정보라 같은 정보를 두 번 넣게 되기 때문입니다.",
-          "correct": false,
-          "explanation_md": "중복 파생 때문에 뺀 열은 `Age Group`입니다. `Status`의 제외 사유는 시점 정의의 불명확함입니다."
+          "body_md": "문서에 시점 정의가 분명하지 않아 9개월 말 상태인지 12개월 말 상태인지 확정할 수 없고, 그러면 잘 맞는 이유가 신호인지 누수인지 구분할 수 없기 때문입니다.",
+          "correct": true,
+          "explanation_md": "넣을 열의 기준은 '쓸모 있는가'가 아니라 '점수를 내는 순간에 그 값을 알고 있었는가'입니다. 모델은 그 열이 언제 만들어진 값인지 모르고, 시점을 아는 것은 사람뿐입니다."
         },
         {
           "id": "d",
@@ -1691,15 +1728,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "특징 열의 순서, 라이브러리 버전, 보정기, 임곗값처럼 파일 밖에 있는 구성요소가 결정을 바꾸는데 모델 파일에는 그 이력이 없기 때문입니다.",
-          "correct": true,
-          "explanation_md": "모델 bytes가 같다는 사실은 의사결정까지 같다는 보장이 아닙니다. 데이터·특징·모델+보정기·임곗값·서빙 스키마·monitoring·승인에 함께 버전을 매겨야 같은 결정을 재현할 수 있습니다."
-        },
-        {
-          "id": "b",
           "body_md": "모델 파일 형식이 pickle이라 서버의 파이썬 버전에 따라 확률이 달라지기 때문입니다.",
           "correct": false,
           "explanation_md": "직렬화 형식은 하나의 후보일 뿐입니다. 형식을 JSON·UBJ로 바꿔도 특징 순서·보정기·임곗값이 다르면 결정은 여전히 달라집니다."
+        },
+        {
+          "id": "b",
+          "body_md": "특징 열의 순서, 라이브러리 버전, 보정기, 임곗값처럼 파일 밖에 있는 구성요소가 결정을 바꾸는데 모델 파일에는 그 이력이 없기 때문입니다.",
+          "correct": true,
+          "explanation_md": "모델 bytes가 같다는 사실은 의사결정까지 같다는 보장이 아닙니다. 데이터·특징·모델+보정기·임곗값·서빙 스키마·monitoring·승인에 함께 버전을 매겨야 같은 결정을 재현할 수 있습니다."
         },
         {
           "id": "c",
@@ -1771,15 +1808,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "train = np.r_[0:8, 12:20]\nserve = np.r_[8:12, 20:24]"
+            "answer": "train = np.r_[0:8, 12:20]\nserve = np.r_[8:12, 20:24]",
+            "note": "학습과 서빙 구간이 겹치면 왕복이 같아도 그 확률로 말할 것이 없습니다"
           },
           {
             "id": "s2",
-            "answer": "loaded = pickle.loads(pickle.dumps(model, protocol=5))"
+            "answer": "loaded = pickle.loads(pickle.dumps(model, protocol=5))",
+            "note": "실제로 저장하고 다시 읽어야 검사입니다. 같은 객체면 언제나 통과합니다"
           },
           {
             "id": "s3",
-            "answer": "print(\"roundtrip_equal\", np.array_equal(p_before, p_after))"
+            "answer": "print(\"roundtrip_equal\", np.array_equal(p_before, p_after))",
+            "note": "정확히 같은지 봅니다. 허용 오차를 두면 직렬화가 모델을 바꿔도 통과합니다"
           }
         ],
         "block_split": {
@@ -1821,15 +1861,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    if got != feature_order:"
+            "answer": "    if got != feature_order:",
+            "note": "순서까지 비교합니다. 집합 비교면 열이 뒤바뀐 요청이 그대로 통과합니다"
           },
           {
             "id": "s2",
-            "answer": "        terms.append((l - r) * math.log(l / r))"
+            "answer": "        terms.append((l - r) * math.log(l / r))",
+            "note": "차이에 로그 비를 곱해야 어느 쪽으로 얼마나 쏠렸는지가 값에 담깁니다"
           },
           {
             "id": "s3",
-            "answer": "print(\"label_ready\", \"after month 12\")"
+            "answer": "print(\"label_ready\", \"after month 12\")",
+            "note": "라벨 도착 시점을 함께 남깁니다. PSI만으로 성능 하락이라 말할 수 없습니다"
           }
         ],
         "block_split": {
@@ -1868,9 +1911,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "모델 bytes가 같으니 원인이 모델 밖에 있다는 가설을 세우고, 같은 입력 한 건에 대해 노트북과 서버의 특징 열 순서·dtype·단위·보정기 버전을 차례로 출력해 어느 단계에서 값이 갈라지는지 좁히는 절차를 제시해 줘.",
-          "correct": true,
-          "explanation_md": "checksum이 같다는 사실이 이미 하나의 가설을 지웠습니다. 남은 후보는 모델 밖의 구성요소이고, 같은 입력을 단계별로 찍어 갈라지는 지점을 좁히는 검증 절차를 요청했습니다."
+          "body_md": "서버에서 같은 데이터로 모델을 다시 학습해 노트북과 확률이 맞을 때까지 seed를 바꿔 줘.",
+          "correct": false,
+          "explanation_md": "재학습은 확인해야 할 계약을 지웁니다. 게다가 seed를 바꿔 맞춘 확률은 원인을 설명하지 못하고 다음 배포에서 다시 어긋납니다."
         },
         {
           "id": "b",
@@ -1880,9 +1923,9 @@
         },
         {
           "id": "c",
-          "body_md": "서버에서 같은 데이터로 모델을 다시 학습해 노트북과 확률이 맞을 때까지 seed를 바꿔 줘.",
-          "correct": false,
-          "explanation_md": "재학습은 확인해야 할 계약을 지웁니다. 게다가 seed를 바꿔 맞춘 확률은 원인을 설명하지 못하고 다음 배포에서 다시 어긋납니다."
+          "body_md": "모델 bytes가 같으니 원인이 모델 밖에 있다는 가설을 세우고, 같은 입력 한 건에 대해 노트북과 서버의 특징 열 순서·dtype·단위·보정기 버전을 차례로 출력해 어느 단계에서 값이 갈라지는지 좁히는 절차를 제시해 줘.",
+          "correct": true,
+          "explanation_md": "checksum이 같다는 사실이 이미 하나의 가설을 지웠습니다. 남은 후보는 모델 밖의 구성요소이고, 같은 입력을 단계별로 찍어 갈라지는 지점을 좁히는 검증 절차를 요청했습니다."
         },
         {
           "id": "d",

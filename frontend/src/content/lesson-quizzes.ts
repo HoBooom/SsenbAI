@@ -8443,9 +8443,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "드문 것과 벗어난 것은 같지 않으므로, 계획된 고부하 운전처럼 드물지만 정상인 값이 큐에 오르고 값 하나하나는 흔한 범위인 누적 이탈은 큐에 오르지 못합니다.",
-          "correct": true,
-          "explanation_md": "희귀성과 비정상성을 등호로 묶은 것이 이 규칙의 결함입니다. 설 연휴 매출 급증은 드물어도 예상된 일이고, 센서가 계속 3도씩 높게 읽는 상태는 값마다 흔한 범위 안에 있어도 이상입니다.",
+          "body_md": "드문 값은 대부분 측정 오류이므로 이 규칙은 사실상 센서 오류 탐지기로 잘 작동합니다.",
+          "correct": false,
+          "explanation_md": "오류는 갈라 두어야 할 다섯 낱말 가운데 하나일 뿐입니다. 드문 값에는 오류·새로움·위험이 섞여 있고 각각 조치가 다르므로 한 규칙으로 뭉뚱그릴 수 없습니다.",
           "id": "a"
         },
         {
@@ -8461,9 +8461,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "드문 값은 대부분 측정 오류이므로 이 규칙은 사실상 센서 오류 탐지기로 잘 작동합니다.",
-          "correct": false,
-          "explanation_md": "오류는 갈라 두어야 할 다섯 낱말 가운데 하나일 뿐입니다. 드문 값에는 오류·새로움·위험이 섞여 있고 각각 조치가 다르므로 한 규칙으로 뭉뚱그릴 수 없습니다.",
+          "body_md": "드문 것과 벗어난 것은 같지 않으므로, 계획된 고부하 운전처럼 드물지만 정상인 값이 큐에 오르고 값 하나하나는 흔한 범위인 누적 이탈은 큐에 오르지 못합니다.",
+          "correct": true,
+          "explanation_md": "희귀성과 비정상성을 등호로 묶은 것이 이 규칙의 결함입니다. 설 연휴 매출 급증은 드물어도 예상된 일이고, 센서가 계속 3도씩 높게 읽는 상태는 값마다 흔한 범위 안에 있어도 이상입니다.",
           "id": "d"
         }
       ],
@@ -8489,9 +8489,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "가까이 붙은 초과점을 하나의 조사 단위로 묶는 규칙, 즉 무엇을 한 건으로 셀지와 재알림 억제 시간이 정해져 있지 않았습니다.",
-          "correct": true,
-          "explanation_md": "초과점을 그대로 티켓으로 만들면 한 번 흔들린 설비가 여러 장을 만듭니다. 관찰 단위를 에피소드로 정하고 얼마나 가까워야 같은 묶음인지를 정해야 검토 부담이 결정됩니다.",
+          "body_md": "이것은 정의가 아니라 모델의 문제이므로 더 정확한 탐지기로 바꿔야 합니다.",
+          "correct": false,
+          "explanation_md": "탐지기를 바꿔도 초과점을 티켓으로 옮기는 규칙이 그대로면 같은 일이 반복됩니다. 무엇을 한 건으로 볼지는 모델 밖에서 정하는 값입니다.",
           "id": "a"
         },
         {
@@ -8507,9 +8507,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "이것은 정의가 아니라 모델의 문제이므로 더 정확한 탐지기로 바꿔야 합니다.",
-          "correct": false,
-          "explanation_md": "탐지기를 바꿔도 초과점을 티켓으로 옮기는 규칙이 그대로면 같은 일이 반복됩니다. 무엇을 한 건으로 볼지는 모델 밖에서 정하는 값입니다.",
+          "body_md": "가까이 붙은 초과점을 하나의 조사 단위로 묶는 규칙, 즉 무엇을 한 건으로 셀지와 재알림 억제 시간이 정해져 있지 않았습니다.",
+          "correct": true,
+          "explanation_md": "초과점을 그대로 티켓으로 만들면 한 번 흔들린 설비가 여러 장을 만듭니다. 관찰 단위를 에피소드로 정하고 얼마나 가까워야 같은 묶음인지를 정해야 검토 부담이 결정됩니다.",
           "id": "d"
         }
       ],
@@ -8571,11 +8571,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "frame[\"context_limit\"] = frame[\"machine\"].map(limits)",
-            "id": "s1"
+            "id": "s1",
+            "note": "설비마다 다른 상한을 행에 붙여야 같은 65가 A와 B에서 다르게 읽힙니다"
           },
           {
             "answer": "frame[\"alert\"] = frame[\"torque\"] > frame[\"context_limit\"]",
-            "id": "s2"
+            "id": "s2",
+            "note": "전역 상수나 전체 평균을 기준으로 대면 정의에서 맥락을 다시 지우게 됩니다"
           }
         ]
       },
@@ -8614,11 +8616,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "global_z = (values - values.mean()) / values.std(ddof=0)",
-            "id": "s1"
+            "id": "s1",
+            "note": "전역 기준을 먼저 만들어 두어야 뒤의 맥락 기준과 나란히 견줄 수 있습니다"
           },
           {
             "answer": "    context_z[mask] = (values[mask] - values[mask].mean()) / values[mask].std(ddof=0)",
-            "id": "s2"
+            "id": "s2",
+            "note": "분자와 분모 모두 그 모드 안 값이라야 합니다. 한쪽만 전역이면 도로 전역입니다"
           }
         ]
       },
@@ -8654,9 +8658,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"설비 mode별 torque 분포와 현재 전역 상한 70을 같은 표에 놓고 어느 행이 어느 쪽에서 잘못 분류되는지 세어 줘. 그다음 A·B 각각의 상한 후보를 몇 개 놓고 후보별 조사 건수가 어떻게 달라지는지 비교해 줘\"",
-          "correct": true,
-          "explanation_md": "\"전역 상한이 모드 차이를 흡수한다\"는 가설을 세우고, 잘못 분류되는 행을 세는 검증과 대안별 조사량이라는 판단 근거를 함께 요청합니다. 다음 결정에 필요한 것이 정확히 이 두 가지입니다.",
+          "body_md": "\"각 행이 실제로 고장일 확률을 계산해서 확률 순으로 정렬해 줘\"",
+          "correct": false,
+          "explanation_md": "이 자리에는 정답 라벨이 없고, 규칙이 만든 alert는 조사 후보이지 고장 확률이 아닙니다. 확률을 요구하는 순간 없는 정보를 만들어 내라는 요청이 됩니다.",
           "id": "a"
         },
         {
@@ -8672,9 +8676,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "\"각 행이 실제로 고장일 확률을 계산해서 확률 순으로 정렬해 줘\"",
-          "correct": false,
-          "explanation_md": "이 자리에는 정답 라벨이 없고, 규칙이 만든 alert는 조사 후보이지 고장 확률이 아닙니다. 확률을 요구하는 순간 없는 정보를 만들어 내라는 요청이 됩니다.",
+          "body_md": "\"설비 mode별 torque 분포와 현재 전역 상한 70을 같은 표에 놓고 어느 행이 어느 쪽에서 잘못 분류되는지 세어 줘. 그다음 A·B 각각의 상한 후보를 몇 개 놓고 후보별 조사 건수가 어떻게 달라지는지 비교해 줘\"",
+          "correct": true,
+          "explanation_md": "\"전역 상한이 모드 차이를 흡수한다\"는 가설을 세우고, 잘못 분류되는 행을 세는 검증과 대안별 조사량이라는 판단 근거를 함께 요청합니다. 다음 결정에 필요한 것이 정확히 이 두 가지입니다.",
           "id": "d"
         }
       ],
@@ -8698,9 +8702,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "정답 라벨이 없어 \"잘 나눈다\"를 판정할 기준 자체가 없고, 필요한 것은 분류 성능이 아니라 각 점을 혼자로 만드는 데 드는 자르기 횟수이기 때문입니다.",
-          "correct": true,
-          "explanation_md": "이상 점수는 라벨 없이 만들어야 하므로 불순도 같은 기준을 쓸 수 없습니다. 무작위로 잘라도 멀리 떨어진 점은 자를 수 있는 구간이 넓어 빨리 혼자가 되고, 그 횟수 차이만으로 순서가 만들어집니다.",
+          "body_md": "무작위 분할이 데이터의 밀도를 직접 추정해 주기 때문입니다.",
+          "correct": false,
+          "explanation_md": "이 방법의 출발점은 밀도를 직접 추정하지 **않는** 데 있습니다. 밀도 추정은 특징이 늘수록 비싸지고 불안정해지므로, 고립에 드는 횟수를 세는 쪽으로 질문을 바꾼 것입니다.",
           "id": "a"
         },
         {
@@ -8710,9 +8714,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "무작위 분할이 데이터의 밀도를 직접 추정해 주기 때문입니다.",
-          "correct": false,
-          "explanation_md": "이 방법의 출발점은 밀도를 직접 추정하지 **않는** 데 있습니다. 밀도 추정은 특징이 늘수록 비싸지고 불안정해지므로, 고립에 드는 횟수를 세는 쪽으로 질문을 바꾼 것입니다.",
+          "body_md": "정답 라벨이 없어 \"잘 나눈다\"를 판정할 기준 자체가 없고, 필요한 것은 분류 성능이 아니라 각 점을 혼자로 만드는 데 드는 자르기 횟수이기 때문입니다.",
+          "correct": true,
+          "explanation_md": "이상 점수는 라벨 없이 만들어야 하므로 불순도 같은 기준을 쓸 수 없습니다. 무작위로 잘라도 멀리 떨어진 점은 자를 수 있는 구간이 넓어 빨리 혼자가 되고, 그 횟수 차이만으로 순서가 만들어집니다.",
           "id": "c"
         },
         {
@@ -8744,9 +8748,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "math_model_link",
       "options": [
         {
-          "body_md": "트리 하나를 만들 때 쓰는 표본이 많아지면 정상 점도 이상 점도 경로가 함께 길어지므로, 표본 크기가 다른 상황을 같은 잣대로 읽으려면 기준 길이가 필요하기 때문입니다.",
-          "correct": true,
-          "explanation_md": "$c(n)$은 표본 $n$개에서 무작위로 나눌 때 기대되는 평균 경로 길이입니다. 이 값으로 나누면 \"경로 3.0은 짧은 것인가\"라는 질문에 표본 크기와 무관하게 답할 수 있고, 점수 0.5가 평범함의 자리가 됩니다.",
+          "body_md": "특징 수가 늘어날 때 생기는 거리 왜곡을 보정하기 위해서입니다.",
+          "correct": false,
+          "explanation_md": "$c(n)$은 표본 크기 $n$만의 함수이고 특징 수는 들어가지 않습니다. 무관한 특징 문제는 정규화가 아니라 특징을 고르는 단계에서 다뤄야 합니다.",
           "id": "a"
         },
         {
@@ -8756,9 +8760,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "특징 수가 늘어날 때 생기는 거리 왜곡을 보정하기 위해서입니다.",
-          "correct": false,
-          "explanation_md": "$c(n)$은 표본 크기 $n$만의 함수이고 특징 수는 들어가지 않습니다. 무관한 특징 문제는 정규화가 아니라 특징을 고르는 단계에서 다뤄야 합니다.",
+          "body_md": "트리 하나를 만들 때 쓰는 표본이 많아지면 정상 점도 이상 점도 경로가 함께 길어지므로, 표본 크기가 다른 상황을 같은 잣대로 읽으려면 기준 길이가 필요하기 때문입니다.",
+          "correct": true,
+          "explanation_md": "$c(n)$은 표본 $n$개에서 무작위로 나눌 때 기대되는 평균 경로 길이입니다. 이 값으로 나누면 \"경로 3.0은 짧은 것인가\"라는 질문에 표본 크기와 무관하게 답할 수 있고, 점수 0.5가 평범함의 자리가 됩니다.",
           "id": "c"
         },
         {
@@ -8825,11 +8829,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "scores = model.decision_function(X)",
-            "id": "s1"
+            "id": "s1",
+            "note": "sklearn 방향을 그대로 둡니다. 낮을수록 이상이고 0 아래가 이상 쪽입니다"
           },
           {
             "answer": "print(\"outlier index:\", np.where(labels == -1)[0].tolist())",
-            "id": "s2"
+            "id": "s2",
+            "note": "이상 쪽 라벨은 -1입니다. 1을 고르면 가장 정상적인 행이 큐에 올라옵니다"
           }
         ]
       },
@@ -8869,11 +8875,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    depths.append(np.asarray(path.sum(axis=1)).ravel().astype(int) - 1)",
-            "id": "s1"
+            "id": "s1",
+            "note": "방문 노드 수는 지나온 간선보다 늘 하나 많아 root 하나를 빼야 합니다"
           },
           {
             "answer": "means = depth_matrix.mean(axis=0)",
-            "id": "s2"
+            "id": "s2",
+            "note": "행이 트리이므로 axis=0으로 평균 내야 트리가 아닌 probe별 평균이 됩니다"
           }
         ]
       },
@@ -8909,9 +8917,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"특징 40개 가운데 무관하거나 중복인 것이 자르기 예산을 쓰고 있는지 확인하고 싶어. 트리들이 각 특징을 분할에 고른 비율을 세고, 도메인 근거가 있는 소수 특징만 남긴 경우와 전체를 쓴 경우의 상위 20건 겹침을 시드 다섯 개로 비교해 줘\"",
-          "correct": true,
-          "explanation_md": "\"쓸모없는 특징이 자르기 예산을 잡아먹는다\"는 가설을 세우고 특징별 분할 선택 비율과 특징 부분집합별 순위 겹침이라는 두 갈래 검증을 요청합니다. 트리 수를 늘려도 겹침이 멈춘다는 관찰과 정확히 맞물립니다.",
+          "body_md": "\"contamination을 0.05로 낮춰서 조사 큐에 들어오는 행을 줄여 줘\"",
+          "correct": false,
+          "explanation_md": "contamination은 점수를 라벨로 바꾸는 기준선을 옮길 뿐 점수의 순위를 바꾸지 않습니다. 흔들리는 것은 순위이므로 이 값을 만지면 증상도 원인도 그대로입니다.",
           "id": "a"
         },
         {
@@ -8921,9 +8929,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "\"contamination을 0.05로 낮춰서 조사 큐에 들어오는 행을 줄여 줘\"",
-          "correct": false,
-          "explanation_md": "contamination은 점수를 라벨로 바꾸는 기준선을 옮길 뿐 점수의 순위를 바꾸지 않습니다. 흔들리는 것은 순위이므로 이 값을 만지면 증상도 원인도 그대로입니다.",
+          "body_md": "\"특징 40개 가운데 무관하거나 중복인 것이 자르기 예산을 쓰고 있는지 확인하고 싶어. 트리들이 각 특징을 분할에 고른 비율을 세고, 도메인 근거가 있는 소수 특징만 남긴 경우와 전체를 쓴 경우의 상위 20건 겹침을 시드 다섯 개로 비교해 줘\"",
+          "correct": true,
+          "explanation_md": "\"쓸모없는 특징이 자르기 예산을 잡아먹는다\"는 가설을 세우고 특징별 분할 선택 비율과 특징 부분집합별 순위 겹침이라는 두 갈래 검증을 요청합니다. 트리 수를 늘려도 겹침이 멈춘다는 관찰과 정확히 맞물립니다.",
           "id": "c"
         },
         {
@@ -8999,9 +9007,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "기본값 `novelty=False`는 학습 데이터 내부 탐색 계약이라 새 점을 받는 경로 자체가 열려 있지 않습니다. 서빙에는 깨끗한 정상 데이터로 `novelty=True`로 학습한 별도 객체가 필요합니다.",
-          "correct": true,
-          "explanation_md": "두 모드의 차이는 성능이 아니라 **데이터의 역할에 대한 계약**입니다. 과거 탐색과 신규 판정은 서로 다른 객체를 요구하며, 신규 판정용 객체는 기준이 될 정상 데이터로 학습해야 합니다.",
+          "body_md": "`negative_outlier_factor_`를 새 점에 대해 다시 계산해 쓰면 같은 객체로 서빙할 수 있습니다.",
+          "correct": false,
+          "explanation_md": "그 속성은 학습 표본의 값이고 새 점에는 존재하지 않습니다. 억지로 다시 계산하면 탐색 결과와 서빙 결과가 같은 이름 아래 다른 계약으로 섞입니다.",
           "id": "a"
         },
         {
@@ -9011,9 +9019,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "`negative_outlier_factor_`를 새 점에 대해 다시 계산해 쓰면 같은 객체로 서빙할 수 있습니다.",
-          "correct": false,
-          "explanation_md": "그 속성은 학습 표본의 값이고 새 점에는 존재하지 않습니다. 억지로 다시 계산하면 탐색 결과와 서빙 결과가 같은 이름 아래 다른 계약으로 섞입니다.",
+          "body_md": "기본값 `novelty=False`는 학습 데이터 내부 탐색 계약이라 새 점을 받는 경로 자체가 열려 있지 않습니다. 서빙에는 깨끗한 정상 데이터로 `novelty=True`로 학습한 별도 객체가 필요합니다.",
+          "correct": true,
+          "explanation_md": "두 모드의 차이는 성능이 아니라 **데이터의 역할에 대한 계약**입니다. 과거 탐색과 신규 판정은 서로 다른 객체를 요구하며, 신규 판정용 객체는 기준이 될 정상 데이터로 학습해야 합니다.",
           "id": "c"
         },
         {
@@ -9079,11 +9087,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "labels = lof.fit_predict(X)",
-            "id": "s1"
+            "id": "s1",
+            "note": "novelty=False 객체에는 predict가 없어 fit_predict로 한 번에 얻습니다"
           },
           {
             "answer": "print(\"negative factors:\", [round(float(value), 3) for value in lof.negative_outlier_factor_])",
-            "id": "s2"
+            "id": "s2",
+            "note": "train 내부 점수는 이 속성에만 남습니다. decision_function은 신규 요청용입니다"
           }
         ]
       },
@@ -9123,11 +9133,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "lof = LocalOutlierFactor(n_neighbors=15, contamination=0.1, novelty=True).fit(X_train)",
-            "id": "s1"
+            "id": "s1",
+            "note": "새 점을 판정하려면 novelty=True로 학습해 두어야 그 경로가 열립니다"
           },
           {
             "answer": "ocsvm = make_pipeline(StandardScaler(), OneClassSVM(kernel=\"rbf\", gamma=0.1, nu=0.05)).fit(X_train)",
-            "id": "s2"
+            "id": "s2",
+            "note": "RBF는 거리를 재므로 스케일러가 없으면 회전 속도 하나가 거리를 정합니다"
           }
         ]
       },
@@ -9166,9 +9178,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"두 점수의 방향·기준선·척도가 서로 달라 평균이 뜻을 잃은 것인지 확인하고 싶어. 각 모델의 점수 이름·방향·0 기준선·스케일러를 어댑터 표로 정리하고, 평균 정렬과 모델별 순위를 합친 정렬의 상위 20건이 얼마나 겹치는지 비교해 줘\"",
-          "correct": true,
-          "explanation_md": "\"척도가 다른 값을 평균해서 정렬이 망가졌다\"는 가설을 세우고, 각 점수의 계약을 표로 드러내는 일과 두 정렬 방식의 상위 목록 비교라는 검증을 함께 요청합니다.",
+          "body_md": "\"OCSVM을 빼고 LOF 점수만 써서 큐를 만들어 줘\"",
+          "correct": false,
+          "explanation_md": "원인을 확인하기 전에 한쪽을 없애는 선택입니다. 두 모델을 함께 둔 이유가 서로 다른 구조를 보기 위해서였다면, 진단 없이 버리면 그 이유까지 함께 사라집니다.",
           "id": "a"
         },
         {
@@ -9184,9 +9196,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "\"OCSVM을 빼고 LOF 점수만 써서 큐를 만들어 줘\"",
-          "correct": false,
-          "explanation_md": "원인을 확인하기 전에 한쪽을 없애는 선택입니다. 두 모델을 함께 둔 이유가 서로 다른 구조를 보기 위해서였다면, 진단 없이 버리면 그 이유까지 함께 사라집니다.",
+          "body_md": "\"두 점수의 방향·기준선·척도가 서로 달라 평균이 뜻을 잃은 것인지 확인하고 싶어. 각 모델의 점수 이름·방향·0 기준선·스케일러를 어댑터 표로 정리하고, 평균 정렬과 모델별 순위를 합친 정렬의 상위 20건이 얼마나 겹치는지 비교해 줘\"",
+          "correct": true,
+          "explanation_md": "\"척도가 다른 값을 평균해서 정렬이 망가졌다\"는 가설을 세우고, 각 점수의 계약을 표로 드러내는 일과 두 정렬 방식의 상위 목록 비교라는 검증을 함께 요청합니다.",
           "id": "d"
         }
       ],
@@ -9210,15 +9222,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "행들의 점수 순위는 그대로이고, 점수를 `-1`과 `1`로 자르는 기준선의 위치만 이동해 이상으로 표시되는 행 수가 늘어납니다.",
-          "correct": true,
-          "explanation_md": "Isolation Forest에서 contamination은 경로 길이로 점수를 만드는 일에는 관여하지 않고, 그 점수를 라벨로 바꾸는 기준선(offset)을 어디에 둘지를 정합니다. 그래서 순위는 하나도 바뀌지 않고 잘리는 자리만 움직입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "데이터에서 이상 비율이 실제로 5%로 측정됐다는 뜻이므로 현장 고장률 추정치를 갱신해야 합니다.",
           "correct": false,
           "explanation_md": "contamination은 측정값이 아니라 **가정**입니다. 과거 확정 사건 발생률, 도메인 경험, 하루 검토 가능 건수 같은 근거로 사람이 넣는 숫자이지 데이터가 알려 준 사실이 아닙니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "행들의 점수 순위는 그대로이고, 점수를 `-1`과 `1`로 자르는 기준선의 위치만 이동해 이상으로 표시되는 행 수가 늘어납니다.",
+          "correct": true,
+          "explanation_md": "Isolation Forest에서 contamination은 경로 길이로 점수를 만드는 일에는 관여하지 않고, 그 점수를 라벨로 바꾸는 기준선(offset)을 어디에 둘지를 정합니다. 그래서 순위는 하나도 바뀌지 않고 잘리는 자리만 움직입니다.",
           "id": "b"
         },
         {
@@ -9255,9 +9267,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "재현율이 높은 0.70은 조사팀이 감당할 수 없어 애초에 운영할 수 없는 값이며, 어느 기준이 옳은지는 데이터가 아니라 놓침 비용·오경보 비용·처리량이 정합니다.",
-          "correct": true,
-          "explanation_md": "0.70은 하루 1,000건을 요구하는데 용량은 200건입니다. 경보 기준은 모델 성능이 가장 높아지는 지점이 아니라 두 실수의 비용과 처리량이 정하는 운영 값입니다.",
+          "body_md": "두 기준 모두 부적절하므로 정밀도와 재현율이 같아지는 기준을 찾아 그 값을 쓰면 됩니다.",
+          "correct": false,
+          "explanation_md": "두 값이 같아지는 지점에는 아무 운영상의 의미가 없습니다. 균형점을 정하는 것은 두 실수의 비용이지 두 지표의 크기 비교가 아닙니다.",
           "id": "a"
         },
         {
@@ -9273,9 +9285,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "두 기준 모두 부적절하므로 정밀도와 재현율이 같아지는 기준을 찾아 그 값을 쓰면 됩니다.",
-          "correct": false,
-          "explanation_md": "두 값이 같아지는 지점에는 아무 운영상의 의미가 없습니다. 균형점을 정하는 것은 두 실수의 비용이지 두 지표의 크기 비교가 아닙니다.",
+          "body_md": "재현율이 높은 0.70은 조사팀이 감당할 수 없어 애초에 운영할 수 없는 값이며, 어느 기준이 옳은지는 데이터가 아니라 놓침 비용·오경보 비용·처리량이 정합니다.",
+          "correct": true,
+          "explanation_md": "0.70은 하루 1,000건을 요구하는데 용량은 200건입니다. 경보 기준은 모델 성능이 가장 높아지는 지점이 아니라 두 실수의 비용과 처리량이 정하는 운영 값입니다.",
           "id": "d"
         }
       ],
@@ -9336,11 +9348,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "print(\"relation max error:\", f\"{np.max(np.abs(decision - (raw - model.offset_))):.6f}\")",
-            "id": "s1"
+            "id": "s1",
+            "note": "관계는 score_samples에서 offset_을 뺀 것이라 부호를 더하면 어긋납니다"
           },
           {
             "answer": "print(\"negative decisions:\", int((decision < 0).sum()))",
-            "id": "s2"
+            "id": "s2",
+            "note": "0이라는 기준선이 붙은 쪽은 decision입니다. raw에는 offset이 남아 있습니다"
           }
         ]
       },
@@ -9380,11 +9394,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "order = np.argsort(-anomaly_score)",
-            "id": "s1"
+            "id": "s1",
+            "note": "음수를 붙여야 높은 점수가 먼저입니다. 빼면 가장 정상적인 행이 위로 옵니다"
           },
           {
             "answer": "    threshold = anomaly_score[selected[-1]]",
-            "id": "s2"
+            "id": "s2",
+            "note": "실제로 잘리는 자리는 마지막으로 포함된 행이라 [0]은 컷오프가 아닙니다"
           }
         ]
       },
@@ -9420,9 +9436,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"알림이 는 원인이 입력·버전·설비 구성 중 어디인지 나눠 보고 싶어. 먼저 새 설비 3대의 단위와 결측이 계약과 맞는지 확인하고, 그다음 잠긴 회고 점수를 그대로 다시 흘리면서 contamination 변경만·경보 기준 변경만·새 설비 유입만 각각 적용했을 때의 알림 수를 비교해 줘\"",
-          "correct": true,
-          "explanation_md": "\"세 변경 중 무엇이 얼마나 기여했는가\"를 가설로 세우고, 입력 품질을 먼저 확인한 뒤 한 축씩만 바꿔 비교하는 검증 절차를 요청합니다. 되돌릴 대상을 근거로 고를 수 있게 됩니다.",
+          "body_md": "\"contamination을 0.01로 되돌리고 모델을 다시 학습해 줘\"",
+          "correct": false,
+          "explanation_md": "세 변경 중 하나를 근거 없이 지목한 요청입니다. 되돌린 뒤 알림이 줄어도 경보 기준 변경과 새 설비 유입의 기여는 여전히 가려져 있습니다.",
           "id": "a"
         },
         {
@@ -9432,9 +9448,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "\"contamination을 0.01로 되돌리고 모델을 다시 학습해 줘\"",
-          "correct": false,
-          "explanation_md": "세 변경 중 하나를 근거 없이 지목한 요청입니다. 되돌린 뒤 알림이 줄어도 경보 기준 변경과 새 설비 유입의 기여는 여전히 가려져 있습니다.",
+          "body_md": "\"알림이 는 원인이 입력·버전·설비 구성 중 어디인지 나눠 보고 싶어. 먼저 새 설비 3대의 단위와 결측이 계약과 맞는지 확인하고, 그다음 잠긴 회고 점수를 그대로 다시 흘리면서 contamination 변경만·경보 기준 변경만·새 설비 유입만 각각 적용했을 때의 알림 수를 비교해 줘\"",
+          "correct": true,
+          "explanation_md": "\"세 변경 중 무엇이 얼마나 기여했는가\"를 가설로 세우고, 입력 품질을 먼저 확인한 뒤 한 축씩만 바꿔 비교하는 검증 절차를 요청합니다. 되돌릴 대상을 근거로 고를 수 있게 됩니다.",
           "id": "c"
         },
         {
@@ -9590,11 +9606,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    precision = y_fault[selected].mean()",
-            "id": "s1"
+            "id": "s1",
+            "note": "정밀도의 분모는 검토한 k건입니다. 확인된 사건 전체로 나누면 재현율이 됩니다"
           },
           {
             "answer": "    recall = y_fault[selected].sum() / y_fault.sum()",
-            "id": "s2"
+            "id": "s2",
+            "note": "재현율의 분모를 k로 두면 정밀도와 같은 값이 되어 놓친 사건이 사라집니다"
           }
         ]
       },
@@ -9633,11 +9651,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "model.fit(X_past_normal)",
-            "id": "s1"
+            "id": "s1",
+            "note": "미래 구간까지 학습에 섞으면 평가 구간이 더 이상 채점지가 아니게 됩니다"
           },
           {
             "answer": "selected = np.argsort(-future_score)[:10]",
-            "id": "s2"
+            "id": "s2",
+            "note": "정답을 보고 상위 열 건을 고르면 채점지를 먼저 보고 답을 고친 셈이 됩니다"
           }
         ]
       },
@@ -9674,9 +9694,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"큐 밖 낮은 점수 구간의 놓침을 셀 수 있게 하고 싶어. 설비 종류와 점수 구간으로 계층을 나눠 큐 밖에서도 일부를 무작위로 뽑아 검토하는 설계를 만들고, 계층마다 다른 추출 확률을 보존해 전체 재현율을 구간과 함께 추정하는 절차를 적어 줘\"",
-          "correct": true,
-          "explanation_md": "\"경보된 것만 검토해서 놓침이 보이지 않는다\"는 진단을 세우고 계층 무작위 표본과 역확률 가중이라는 검증 절차를 요청합니다. 추출 확률이 작으면 추정이 흔들리므로 구간을 함께 요구한 점도 맞습니다.",
+          "body_md": "\"보고된 놓침 2건을 학습 데이터에 이상으로 넣고 모델을 다시 학습해 줘\"",
+          "correct": false,
+          "explanation_md": "두 건은 우연히 정비 기록에 남은 사례라 전체 놓침을 대표하지 않습니다. 이대로 학습에 넣으면 알려진 유형에만 맞춰지고, 얼마나 놓치고 있는지는 여전히 모릅니다.",
           "id": "a"
         },
         {
@@ -9686,9 +9706,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "\"보고된 놓침 2건을 학습 데이터에 이상으로 넣고 모델을 다시 학습해 줘\"",
-          "correct": false,
-          "explanation_md": "두 건은 우연히 정비 기록에 남은 사례라 전체 놓침을 대표하지 않습니다. 이대로 학습에 넣으면 알려진 유형에만 맞춰지고, 얼마나 놓치고 있는지는 여전히 모릅니다.",
+          "body_md": "\"큐 밖 낮은 점수 구간의 놓침을 셀 수 있게 하고 싶어. 설비 종류와 점수 구간으로 계층을 나눠 큐 밖에서도 일부를 무작위로 뽑아 검토하는 설계를 만들고, 계층마다 다른 추출 확률을 보존해 전체 재현율을 구간과 함께 추정하는 절차를 적어 줘\"",
+          "correct": true,
+          "explanation_md": "\"경보된 것만 검토해서 놓침이 보이지 않는다\"는 진단을 세우고 계층 무작위 표본과 역확률 가중이라는 검증 절차를 요청합니다. 추출 확률이 작으면 추정이 흔들리므로 구간을 함께 요구한 점도 맞습니다.",
           "id": "c"
         },
         {
@@ -9719,9 +9739,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "0으로 채운 값은 정상 범위 한가운데처럼 보여 센서가 끊긴 설비가 오히려 \"아주 정상\"인 상태로 점수를 받습니다. 계약과 어긋난 요청은 채우지 말고 격리해야 합니다.",
-          "correct": true,
-          "explanation_md": "결측을 0으로 메우면 문제가 있는 설비가 가장 조용한 설비가 됩니다. 단위·범위·시각 순서·필수 값 누락을 계약과 대조하는 관문을 두고, 어긋난 요청은 점수를 만들지 않은 채 데이터 품질 알림으로 보냅니다.",
+          "body_md": "0 대신 평균으로 채우면 같은 문제가 해결됩니다.",
+          "correct": false,
+          "explanation_md": "평균으로 채워도 없는 값을 있는 것처럼 만드는 일은 그대로입니다. 이 요청은 점수를 만들 자격이 없으므로 채우는 방식이 아니라 격리 여부가 결정할 문제입니다.",
           "id": "a"
         },
         {
@@ -9737,9 +9757,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "0 대신 평균으로 채우면 같은 문제가 해결됩니다.",
-          "correct": false,
-          "explanation_md": "평균으로 채워도 없는 값을 있는 것처럼 만드는 일은 그대로입니다. 이 요청은 점수를 만들 자격이 없으므로 채우는 방식이 아니라 격리 여부가 결정할 문제입니다.",
+          "body_md": "0으로 채운 값은 정상 범위 한가운데처럼 보여 센서가 끊긴 설비가 오히려 \"아주 정상\"인 상태로 점수를 받습니다. 계약과 어긋난 요청은 채우지 말고 격리해야 합니다.",
+          "correct": true,
+          "explanation_md": "결측을 0으로 메우면 문제가 있는 설비가 가장 조용한 설비가 됩니다. 단위·범위·시각 순서·필수 값 누락을 계약과 대조하는 관문을 두고, 어긋난 요청은 점수를 만들지 않은 채 데이터 품질 알림으로 보냅니다.",
           "id": "d"
         }
       ],
@@ -9764,9 +9784,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "탐지기(스케일러·특징 순서·점수 방향)와 정책(기준선·상위 $k$건·cooldown)을 독립 버전으로 기록하고, 잠근 회고 구간의 점수를 그대로 다시 흘리며 한 축씩만 바꿔 알림 수를 비교하는 것입니다.",
-          "correct": true,
-          "explanation_md": "한 덩어리로 배포하면 무엇을 되돌릴지 알 수 없어 원인을 찾는 대신 모델부터 바꾸게 됩니다. 같은 점수 기록을 다시 흘리며 한 축씩 바꾸면 알림 증가분이 어느 상자에서 나왔는지 갈립니다.",
+          "body_md": "cooldown을 늘려 알림 수를 8건에 맞춘 뒤 다음 배포에서 원인을 보는 것입니다.",
+          "correct": false,
+          "explanation_md": "숫자를 맞추면 증상은 사라지지만 원인은 다음 배포로 미뤄지고, 그때는 변경이 하나 더 쌓여 분해가 더 어려워집니다.",
           "id": "a"
         },
         {
@@ -9782,9 +9802,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "cooldown을 늘려 알림 수를 8건에 맞춘 뒤 다음 배포에서 원인을 보는 것입니다.",
-          "correct": false,
-          "explanation_md": "숫자를 맞추면 증상은 사라지지만 원인은 다음 배포로 미뤄지고, 그때는 변경이 하나 더 쌓여 분해가 더 어려워집니다.",
+          "body_md": "탐지기(스케일러·특징 순서·점수 방향)와 정책(기준선·상위 $k$건·cooldown)을 독립 버전으로 기록하고, 잠근 회고 구간의 점수를 그대로 다시 흘리며 한 축씩만 바꿔 알림 수를 비교하는 것입니다.",
+          "correct": true,
+          "explanation_md": "한 덩어리로 배포하면 무엇을 되돌릴지 알 수 없어 원인을 찾는 대신 모델부터 바꾸게 됩니다. 같은 점수 기록을 다시 흘리며 한 축씩 바꾸면 알림 증가분이 어느 상자에서 나왔는지 갈립니다.",
           "id": "d"
         }
       ],
@@ -9845,11 +9865,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "frame = data.loc[data[\"fixture\"].eq(\"episode\"), REQUIRED_COLUMNS].sort_values(\"event_time\").copy()",
-            "id": "s1"
+            "id": "s1",
+            "note": "정렬을 빼면 파일에 들어온 순서가 에피소드 경계를 정해 재처리가 어긋납니다"
           },
           {
             "answer": "    if row.score >= threshold and row.minute - last >= cooldown:",
-            "id": "s2"
+            "id": "s2",
+            "note": "두 조건이 함께 있어야 합니다. 하나만 남기면 초과점마다 티켓이 나갑니다"
           }
         ]
       },
@@ -9889,11 +9911,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "mature = alerts[alerts[\"mature\"]]",
-            "id": "s1"
+            "id": "s1",
+            "note": "미성숙 건을 0으로 채우면 아직 모르는 알림이 오경보로 분모에 들어옵니다"
           },
           {
             "answer": "print(\"mature precision:\", f\"{mature['fault'].mean():.3f}\")",
-            "id": "s2"
+            "id": "s2",
+            "note": "pending은 음성 라벨이 아니므로 분모에서 빼고 건수만 따로 보고합니다"
           }
         ]
       },
@@ -9929,9 +9953,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"최근 구간의 빈 칸이 성능 하락인지 라벨 미성숙인지 가르고 싶어. 라벨 성숙 기한 30일을 기준으로 각 기간의 성숙·미성숙 건수를 세고, 스키마 오류·알림 발생률·대기 시간처럼 라벨 없이 볼 수 있는 지표와 정밀도·재현율·선행 시간처럼 라벨이 익어야 나오는 지표를 표에서 분리해 줘\"",
-          "correct": true,
-          "explanation_md": "\"빈 칸의 정체가 무엇인가\"를 먼저 가르고 즉시 지표와 지연 지표를 분리하는 검증을 요청합니다. 이 분리가 없으면 라벨이 아직 안 익은 기간을 성능 악화로 오해하게 됩니다.",
+          "body_md": "\"알림이 부담이니 cooldown을 8분으로 늘려서 티켓 수부터 줄여 줘\"",
+          "correct": false,
+          "explanation_md": "티켓 수는 지금의 문제가 아니고, 묶는 간격을 늘리면 한 구간 안의 두 번째 악화가 가려집니다. 진단해야 할 것을 바꾸지 않고 관측만 줄이는 선택입니다.",
           "id": "a"
         },
         {
@@ -9947,9 +9971,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "\"알림이 부담이니 cooldown을 8분으로 늘려서 티켓 수부터 줄여 줘\"",
-          "correct": false,
-          "explanation_md": "티켓 수는 지금의 문제가 아니고, 묶는 간격을 늘리면 한 구간 안의 두 번째 악화가 가려집니다. 진단해야 할 것을 바꾸지 않고 관측만 줄이는 선택입니다.",
+          "body_md": "\"최근 구간의 빈 칸이 성능 하락인지 라벨 미성숙인지 가르고 싶어. 라벨 성숙 기한 30일을 기준으로 각 기간의 성숙·미성숙 건수를 세고, 스키마 오류·알림 발생률·대기 시간처럼 라벨 없이 볼 수 있는 지표와 정밀도·재현율·선행 시간처럼 라벨이 익어야 나오는 지표를 표에서 분리해 줘\"",
+          "correct": true,
+          "explanation_md": "\"빈 칸의 정체가 무엇인가\"를 먼저 가르고 즉시 지표와 지연 지표를 분리하는 검증을 요청합니다. 이 분리가 없으면 라벨이 아직 안 익은 기간을 성능 악화로 오해하게 됩니다.",
           "id": "d"
         }
       ],
@@ -10054,15 +10078,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "`max_samples`를 낮춰 트리마다 뽑는 행 수를 줄이면 같은 환자의 행이 겹칠 확률이 사라집니다.",
-          "correct": false,
-          "explanation_md": "`max_samples`는 뽑는 행 수를 줄일 뿐 **환자 단위 경계를 알지 못합니다.** 겹칠 확률이 조금 낮아질 수는 있어도 같은 환자가 양쪽에 등장하는 구조 자체는 남습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "같은 환자의 행이 학습 쪽과 평가 쪽에 동시에 들어갔을 수 있으므로, **먼저 group 경계로 train·validation·test를 고정하고** 그다음 train 안에서만 부트스트랩합니다.",
           "correct": true,
           "explanation_md": "한 환자의 여러 행은 서로 거의 같은 정보를 담고 있어 독립이 아닙니다. 이런 행을 흩뿌리면 모델이 질병 패턴이 아니라 **그 환자 고유의 신호**를 외운 뒤 좋은 점수를 냅니다. 고칠 자리는 재표집이 아니라 split입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "`max_samples`를 낮춰 트리마다 뽑는 행 수를 줄이면 같은 환자의 행이 겹칠 확률이 사라집니다.",
+          "correct": false,
+          "explanation_md": "`max_samples`는 뽑는 행 수를 줄일 뿐 **환자 단위 경계를 알지 못합니다.** 겹칠 확률이 조금 낮아질 수는 있어도 같은 환자가 양쪽에 등장하는 구조 자체는 남습니다.",
           "id": "b"
         },
         {
@@ -10104,15 +10128,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "sample = rng.integers(0, 6, size=6)",
-            "id": "s1"
+            "id": "s1",
+            "note": "복원추출이라 같은 행이 두 번 뽑히고 그 대가로 안 뽑히는 행이 생깁니다"
           },
           {
             "answer": "counts = np.bincount(sample, minlength=6)",
-            "id": "s2"
+            "id": "s2",
+            "note": "행별 등장 횟수를 세는 자리라 unique를 먼저 씌우면 중복 정보가 사라집니다"
           },
           {
             "answer": "oob = np.where(counts == 0)[0]",
-            "id": "s3"
+            "id": "s3",
+            "note": "OOB는 한 번도 안 뽑힌 행이라 0인 자리입니다. 1은 이미 학습에 쓰인 행입니다"
           }
         ]
       },
@@ -10154,15 +10181,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    sample = np.random.default_rng(seed).integers(0, rows, size=rows)",
-            "id": "s1"
+            "id": "s1",
+            "note": "순열은 모든 행을 한 번씩 쓰므로 남는 행이 없어 OOB가 아예 생기지 않습니다"
           },
           {
             "answer": "    oob = np.setdiff1d(np.arange(rows), np.unique(sample))",
-            "id": "s2"
+            "id": "s2",
+            "note": "표본에 없는 행이 OOB이므로 전체에서 등장 행을 빼는 방향이어야 합니다"
           },
           {
             "answer": "oob_trees = (membership == 0).sum(axis=0)",
-            "id": "s3"
+            "id": "s3",
+            "note": "격자가 트리×행이라 행마다 세려면 트리 축을 접습니다. axis=1은 트리별 수입니다"
           }
         ]
       },
@@ -10211,15 +10241,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "\"행이 환자 단위로 독립이 아닐 가능성을 전제로, 환자 ID 기준 group split과 지금의 무작위 split을 같은 후보에서 비교하는 절차와 확인할 지표를 알려줘\"",
-          "correct": true,
-          "explanation_md": "0.96과 0.71의 격차, seed에 둔감한 점, 한 환자에 여러 행이 있다는 구조가 모두 **group leakage** 가설을 가리킵니다. 가설을 명시하고 그것을 확인·반증할 비교 설계를 요청했으므로, 돌아온 답을 사람이 검증할 수 있습니다.",
-          "id": "c"
-        },
-        {
           "body_md": "\"신규 병원 데이터에서 정확도가 0.9를 넘도록 하이퍼파라미터를 튜닝해 줘\"",
           "correct": false,
           "explanation_md": "원인 진단 없이 목표 숫자만 제시하는 요청입니다. 게다가 신규 데이터의 점수를 보며 설정을 고치면 그 데이터는 더 이상 독립 평가가 아니게 되어, 다음번 격차를 잴 자가 사라집니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"행이 환자 단위로 독립이 아닐 가능성을 전제로, 환자 ID 기준 group split과 지금의 무작위 split을 같은 후보에서 비교하는 절차와 확인할 지표를 알려줘\"",
+          "correct": true,
+          "explanation_md": "0.96과 0.71의 격차, seed에 둔감한 점, 한 환자에 여러 행이 있다는 구조가 모두 **group leakage** 가설을 가리킵니다. 가설을 명시하고 그것을 확인·반증할 비교 설계를 요청했으므로, 돌아온 답을 사람이 검증할 수 있습니다.",
           "id": "d"
         }
       ],
@@ -10290,9 +10320,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "$\\rho$가 0이 아니면 $T$를 아무리 키워도 분산이 $\\rho\\sigma^2$ 언저리에서 멈추므로, 장기 한계를 정하는 것은 트리 수가 아니라 다양성입니다.",
-          "correct": true,
-          "explanation_md": "식은 두 조각입니다. $T$로 나뉘는 독립 성분과 나뉘지 않는 상관 성분입니다. 뒤 조각이 바닥을 만들기 때문에, 상관이 높으면 트리를 늘리는 투자가 어느 지점부터 회수되지 않습니다.",
+          "body_md": "$\\rho$가 크면 개별 트리의 분산 $\\sigma^2$이 함께 작아지므로 결국 같은 값으로 수렴합니다.",
+          "correct": false,
+          "explanation_md": "$\\sigma^2$과 $\\rho$는 식에서 서로 독립적인 자리를 차지합니다. 상관이 높다고 개별 트리가 저절로 안정되지는 않으며, 오히려 바닥만 높아집니다.",
           "id": "a"
         },
         {
@@ -10302,9 +10332,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "$\\rho$가 크면 개별 트리의 분산 $\\sigma^2$이 함께 작아지므로 결국 같은 값으로 수렴합니다.",
-          "correct": false,
-          "explanation_md": "$\\sigma^2$과 $\\rho$는 식에서 서로 독립적인 자리를 차지합니다. 상관이 높다고 개별 트리가 저절로 안정되지는 않으며, 오히려 바닥만 높아집니다.",
+          "body_md": "$\\rho$가 0이 아니면 $T$를 아무리 키워도 분산이 $\\rho\\sigma^2$ 언저리에서 멈추므로, 장기 한계를 정하는 것은 트리 수가 아니라 다양성입니다.",
+          "correct": true,
+          "explanation_md": "식은 두 조각입니다. $T$로 나뉘는 독립 성분과 나뉘지 않는 상관 성분입니다. 뒤 조각이 바닥을 만들기 때문에, 상관이 높으면 트리를 늘리는 투자가 어느 지점부터 회수되지 않습니다.",
           "id": "c"
         },
         {
@@ -10372,15 +10402,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    return (1.0 / trees) * (1.0 + (trees - 1) * rho)",
-            "id": "s1"
+            "id": "s1",
+            "note": "부호를 빼기로 두면 상관이 클수록 분산이 준다는 반대 결론이 나옵니다"
           },
           {
             "answer": "    {f\"rho={rho:.2f}\": [averaged_variance(t, rho) for t in tree_counts] for rho in correlations},",
-            "id": "s2"
+            "id": "s2",
+            "note": "상관을 열로, 트리 수를 행으로 채워야 두 축의 효과가 표에서 갈립니다"
           },
           {
             "answer": "print(\"floor as T grows:\", [f\"{rho:.2f}\" for rho in correlations])",
-            "id": "s3"
+            "id": "s3",
+            "note": "T가 커질 때 남는 값이 바닥이므로 트리 수가 아니라 상관 목록을 찍습니다"
           }
         ]
       },
@@ -10422,15 +10455,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "mean_probability = tree_probability.mean(axis=0)",
-            "id": "s1"
+            "id": "s1",
+            "note": "행이 트리, 열이 요청이라 요청별 값을 얻으려면 트리 축을 접어야 합니다"
           },
           {
             "answer": "soft_class = (mean_probability >= 0.5).astype(int)",
-            "id": "s2"
+            "id": "s2",
+            "note": "soft는 평균한 뒤 한 번만 자릅니다. 먼저 자르면 그것은 표의 비율입니다"
           },
           {
             "answer": "votes = (tree_probability >= 0.5).sum(axis=0)",
-            "id": "s3"
+            "id": "s3",
+            "note": "hard는 트리마다 먼저 자르고 셉니다. axis=1이면 요청 축을 접어 버립니다"
           }
         ]
       },
@@ -10524,15 +10560,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "유난히 강한 특징 하나가 모든 트리의 루트를 독점하는 것을 막아 트리 오차의 상관을 낮추기 위해서입니다.",
-          "correct": true,
-          "explanation_md": "루트가 같으면 그 아래 구조도 닮아 가고 오차가 강하게 상관됩니다. 그 특징이 후보에서 빠진 노드에서는 다른 열이 첫 질문을 만들게 되므로, 개별 트리는 조금 약해져도 **서로 다르게 틀리는** 트리가 만들어집니다.",
-          "id": "c"
-        },
-        {
           "body_md": "매 분기에서 비교할 열이 줄어들어 학습 계산량을 아끼는 것이 주된 목적입니다.",
           "correct": false,
           "explanation_md": "계산량이 줄어드는 것은 부수 효과일 뿐입니다. 목적이 속도였다면 후보를 줄이는 대신 트리를 줄이거나 깊이를 제한하는 편이 훨씬 직접적입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "유난히 강한 특징 하나가 모든 트리의 루트를 독점하는 것을 막아 트리 오차의 상관을 낮추기 위해서입니다.",
+          "correct": true,
+          "explanation_md": "루트가 같으면 그 아래 구조도 닮아 가고 오차가 강하게 상관됩니다. 그 특징이 후보에서 빠진 노드에서는 다른 열이 첫 질문을 만들게 되므로, 개별 트리는 조금 약해져도 **서로 다르게 틀리는** 트리가 만들어집니다.",
           "id": "d"
         }
       ],
@@ -10562,9 +10598,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "a"
         },
         {
-          "body_md": "트리 하나가 볼 수 있는 최대 깊이를 5로 제한합니다.",
-          "correct": false,
-          "explanation_md": "깊이를 제한하는 것은 `max_depth`입니다. `max_features`는 노드마다 **후보로 볼 열의 개수**를 정할 뿐 트리의 모양을 직접 제한하지 않습니다.",
+          "body_md": "분기 노드마다 30개 중 5개를 새로 추첨해, 그 노드에서는 뽑힌 5개의 분할점만 비교하게 합니다.",
+          "correct": true,
+          "explanation_md": "행을 뽑는 부트스트랩이 **트리당 한 번**인 것과 달리, 열을 뽑는 추첨은 **분기마다 반복**됩니다. 그래서 루트에서 못 본 특징이 아래쪽 노드에서는 후보로 등장할 수 있습니다.",
           "id": "b"
         },
         {
@@ -10574,9 +10610,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "분기 노드마다 30개 중 5개를 새로 추첨해, 그 노드에서는 뽑힌 5개의 분할점만 비교하게 합니다.",
-          "correct": true,
-          "explanation_md": "행을 뽑는 부트스트랩이 **트리당 한 번**인 것과 달리, 열을 뽑는 추첨은 **분기마다 반복**됩니다. 그래서 루트에서 못 본 특징이 아래쪽 노드에서는 후보로 등장할 수 있습니다.",
+          "body_md": "트리 하나가 볼 수 있는 최대 깊이를 5로 제한합니다.",
+          "correct": false,
+          "explanation_md": "깊이를 제한하는 것은 `max_depth`입니다. `max_features`는 노드마다 **후보로 볼 열의 개수**를 정할 뿐 트리의 모양을 직접 제한하지 않습니다.",
           "id": "d"
         }
       ],
@@ -10637,11 +10673,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "forest = RandomForestClassifier(\n    n_estimators=6, max_depth=2, max_features=1,\n    bootstrap=True, random_state=0, n_jobs=1\n)",
-            "id": "s1"
+            "id": "s1",
+            "note": "후보를 하나로 좁혀야 강한 열의 루트 독점이 끊기는지 볼 수 있습니다"
           },
           {
             "answer": "roots = [int(tree.tree_.feature[0]) for tree in forest.estimators_]",
-            "id": "s2"
+            "id": "s2",
+            "note": "tree_.feature의 0번이 루트입니다. 끝 원소는 루트가 아닌 노드를 가리킵니다"
           }
         ]
       },
@@ -10683,15 +10721,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    tree_probability = np.vstack([\n        tree.predict_proba(X)[:, 1] for tree in forest.estimators_\n    ])",
-            "id": "s1"
+            "id": "s1",
+            "note": "상관은 확률끼리 재야 합니다. 하드 라벨은 0과 1뿐이라 차이가 뭉개집니다"
           },
           {
             "answer": "    correlation = np.corrcoef(tree_probability)",
-            "id": "s2"
+            "id": "s2",
+            "note": "corrcoef는 행끼리 잽니다. 전치하면 트리가 아니라 표본끼리의 상관입니다"
           },
           {
             "answer": "    mean_correlation = correlation[\n        np.triu_indices_from(correlation, k=1)\n    ].mean()",
-            "id": "s3"
+            "id": "s3",
+            "note": "대각선의 1.0까지 평균하면 값이 위로 끌려 올라가 비교가 무너집니다"
           }
         ]
       },
@@ -10728,15 +10769,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"상관은 이미 낮으므로 개별 트리가 신호 열을 거의 못 보고 있다는 가설을 두고, 정보 열의 비율을 먼저 추정한 뒤 `max_features`를 키운 후보들과 함께 개별 트리 성능·상관을 비교할 절차를 알려줘\"",
-          "correct": true,
-          "explanation_md": "낮은 상관과 낮은 성능이 함께 나타나면 원인은 다양성 부족이 아니라 **개별 트리의 신호 자체가 약한 것**입니다. 가설을 명시하고 신호 열 비율과 후보 수를 함께 확인하는 절차를 요청했으므로 다음 행동이 결정됩니다.",
-          "id": "a"
-        },
-        {
           "body_md": "\"트리를 1,000그루로 늘려 F1을 0.6 이상으로 만들어 줘\"",
           "correct": false,
           "explanation_md": "트리 수는 평균의 **안정성**을 바꾸는 손잡이입니다. 개별 트리가 잡음으로 분기하고 있다면 그런 트리를 아무리 많이 평균해도 없는 신호가 생기지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"상관은 이미 낮으므로 개별 트리가 신호 열을 거의 못 보고 있다는 가설을 두고, 정보 열의 비율을 먼저 추정한 뒤 `max_features`를 키운 후보들과 함께 개별 트리 성능·상관을 비교할 절차를 알려줘\"",
+          "correct": true,
+          "explanation_md": "낮은 상관과 낮은 성능이 함께 나타나면 원인은 다양성 부족이 아니라 **개별 트리의 신호 자체가 약한 것**입니다. 가설을 명시하고 신호 열 비율과 후보 수를 함께 확인하는 절차를 요청했으므로 다음 행동이 결정됩니다.",
           "id": "b"
         },
         {
@@ -10830,15 +10871,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "`n_estimators`는 여러 트리 평균의 **안정성**을, `max_depth`는 트리 한 그루의 **표현력**을 바꾸므로, 개별 트리의 적절한 복잡도를 먼저 정하고 그 설정에서 트리 수의 plateau를 찾습니다.",
-          "correct": true,
-          "explanation_md": "얕은 트리를 1,000그루 모아도 각 트리가 표현하지 못하는 경계는 배울 수 없고, 아주 깊은 트리를 10그루만 쓰면 개별 트리의 불안정함이 충분히 평균되지 않습니다. 그래서 순서가 생깁니다.",
-          "id": "c"
-        },
-        {
           "body_md": "둘 다 모델 용량을 키우는 손잡이이므로 함께 키우면 항상 성능이 오릅니다.",
           "correct": false,
           "explanation_md": "트리를 더한다고 표현력이 늘지는 않습니다. `n_estimators`는 평균에 참여하는 모델 수를 늘릴 뿐이라, 어느 지점부터는 성능 이득 없이 시간과 메모리만 증가합니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "`n_estimators`는 여러 트리 평균의 **안정성**을, `max_depth`는 트리 한 그루의 **표현력**을 바꾸므로, 개별 트리의 적절한 복잡도를 먼저 정하고 그 설정에서 트리 수의 plateau를 찾습니다.",
+          "correct": true,
+          "explanation_md": "얕은 트리를 1,000그루 모아도 각 트리가 표현하지 못하는 경계는 배울 수 없고, 아주 깊은 트리를 10그루만 쓰면 개별 트리의 불안정함이 충분히 평균되지 않습니다. 그래서 순서가 생깁니다.",
           "id": "d"
         }
       ],
@@ -10900,15 +10941,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "forest = RandomForestClassifier(\n    n_estimators=80, max_depth=4, oob_score=True,\n    bootstrap=True, random_state=0, n_jobs=1\n)",
-            "id": "s1"
+            "id": "s1",
+            "note": "OOB는 남는 행에서 나오므로 bootstrap을 끄면 계산 자체가 성립하지 않습니다"
           },
           {
             "answer": "print(\"oob accuracy:\", f\"{forest.oob_score_:.3f}\")",
-            "id": "s2"
+            "id": "s2",
+            "note": "학습 점수는 자기가 본 행의 점수라 OOB 자리에 쓰면 대조가 사라집니다"
           },
           {
             "answer": "head = pd.DataFrame({\n    \"row\": range(4),\n    \"oob_p1\": forest.oob_decision_function_[:4, 1].round(3),\n    \"y\": y[:4],\n})",
-            "id": "s3"
+            "id": "s3",
+            "note": "oob_decision_function_은 그 행을 안 본 트리만 모으고 predict_proba는 본 트리도 넣습니다"
           }
         ]
       },
@@ -10949,15 +10993,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "for tree_count, depth in ((40, 3), (80, 3), (80, None)):",
-            "id": "s1"
+            "id": "s1",
+            "note": "트리 수와 깊이를 각각 한 번씩 움직여야 두 축의 효과가 갈라집니다"
           },
           {
             "answer": "    forest = RandomForestClassifier(\n        n_estimators=tree_count, max_depth=depth,\n        oob_score=True, random_state=2, n_jobs=1\n    )",
-            "id": "s2"
+            "id": "s2",
+            "note": "oob_score를 켜야 별도 holdout 없이도 비교에 쓸 점수가 나옵니다"
           },
           {
             "answer": "    nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)",
-            "id": "s3"
+            "id": "s3",
+            "note": "비용 축은 트리 수가 아니라 총 node 수라야 깊이가 만든 차이를 담습니다"
           }
         ]
       },
@@ -11084,15 +11131,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "트리 수를 늘려 MDI를 더 많은 트리에서 평균하면 이 편향이 사라집니다.",
-          "correct": false,
-          "explanation_md": "편향은 트리마다 같은 방향으로 작용하므로 평균해도 남습니다. 모든 트리가 같은 이유로 그 열을 유리하게 보기 때문입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "값이 거의 모두 다른 열은 자를 자리가 수백 개라 학습표에 가장 잘 맞는 자리를 고를 수 있어 불순도가 줄어든 것처럼 보입니다. held-out permutation으로 다시 재어 감소가 거의 0이면 이 함정을 의심합니다.",
           "correct": true,
           "explanation_md": "MDI는 **자를 자리가 많은 열**에 유리한 구조적 편향이 있습니다. 이 착시는 train 안에서만 성립하므로, 평가 데이터에서 재는 permutation과 대조하면 갈립니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "트리 수를 늘려 MDI를 더 많은 트리에서 평균하면 이 편향이 사라집니다.",
+          "correct": false,
+          "explanation_md": "편향은 트리마다 같은 방향으로 작용하므로 평균해도 남습니다. 모든 트리가 같은 이유로 그 열을 유리하게 보기 때문입니다.",
           "id": "b"
         },
         {
@@ -11166,15 +11213,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "noise_id = rng.permutation(np.arange(X.shape[0]))",
-            "id": "s1"
+            "id": "s1",
+            "note": "타깃과 무관하되 고유값이 많아야 카나리아입니다. y를 넣으면 그냥 누수입니다"
           },
           {
             "answer": "X_train, X_test, y_train, y_test = train_test_split(\n    X_augmented, y, test_size=0.35, stratify=y, random_state=0\n)",
-            "id": "s2"
+            "id": "s2",
+            "note": "카나리아를 붙인 표를 나눠야 그 열이 심사 대상 안으로 들어옵니다"
           },
           {
             "answer": "forest.fit(X_train, y_train)",
-            "id": "s3"
+            "id": "s3",
+            "note": "train에만 fit해야 뒤이어 나오는 held-out 점수를 대조로 쓸 수 있습니다"
           }
         ]
       },
@@ -11214,11 +11264,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "result = permutation_importance(\n    forest, X_test, y_test,\n    n_repeats=10, random_state=0, n_jobs=1, scoring=\"accuracy\"\n)",
-            "id": "s1"
+            "id": "s1",
+            "note": "train에서 재면 외운 정도에 가깝고 1회만 섞으면 결과가 우연에 흔들립니다"
           },
           {
             "answer": "print(\"random_id: mdi\", f\"{forest.feature_importances_[4]:.3f}\",\n      \"perm\", f\"{result.importances_mean[4]:.3f}\",\n      \"+/-\", f\"{result.importances_std[4]:.3f}\")",
-            "id": "s2"
+            "id": "s2",
+            "note": "평균만 찍으면 그 차이가 반복의 잡음 폭 안인지 판단할 수 없습니다"
           }
         ]
       },
@@ -11267,15 +11319,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "\"상관 0.95인 두 열이 서로를 대신해 단독 permutation이 낮게 나왔다는 가설을 두고, 상관 cluster를 만들어 묶음 permutation으로 다시 재는 절차와 보고에 함께 적을 조건(지표·반복 수·평가 데이터·상관 처리)을 정리해 줘\"",
-          "correct": true,
-          "explanation_md": "단독 permutation이 낮은데 묶어서 빼면 크게 나빠지는 것은 **대체 가능성**의 전형적인 신호입니다. 가설을 명시하고 그것을 확인할 묶음 실험과 보고 조건을 함께 요청했습니다.",
-          "id": "c"
-        },
-        {
           "body_md": "\"permutation 상위 5개 열만 남기고 나머지를 정리한 파이프라인을 만들어 줘\"",
           "correct": false,
           "explanation_md": "상관 묶음이 있는 데이터에서 단독 중요도 순위로 열을 자르면, 서로 대신해 주던 열들이 한꺼번에 사라져 성능이 무너집니다. 지금 관측된 것이 정확히 그 위험입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"상관 0.95인 두 열이 서로를 대신해 단독 permutation이 낮게 나왔다는 가설을 두고, 상관 cluster를 만들어 묶음 permutation으로 다시 재는 절차와 보고에 함께 적을 조건(지표·반복 수·평가 데이터·상관 처리)을 정리해 줘\"",
+          "correct": true,
+          "explanation_md": "단독 permutation이 낮은데 묶어서 빼면 크게 나빠지는 것은 **대체 가능성**의 전형적인 신호입니다. 가설을 명시하고 그것을 확인할 묶음 실험과 보고 조건을 함께 요청했습니다.",
           "id": "d"
         }
       ],
@@ -11345,9 +11397,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "트리는 분기를 열 인덱스로 저장하므로, 학습 때와 서빙 때 열 순서가 다르면 **아무 오류 없이 조용히 틀린 답**이 나오기 때문입니다.",
-          "correct": true,
-          "explanation_md": "값이 여전히 실수이고 열 개수도 맞으면 예외가 나지 않습니다. 산림 배포에서 가장 자주 나는 사고가 이것이라, 순서를 계약으로 못박고 모델 앞에서 거절합니다.",
+          "body_md": "열 순서를 고정해 두면 누락된 열을 0으로 자동으로 채울 수 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "누락 열을 조용히 0으로 채우는 것이 바로 피해야 할 동작입니다. 학습 때의 의미가 깨지므로 채우지 않고 명시적으로 거절합니다.",
           "id": "a"
         },
         {
@@ -11363,9 +11415,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "열 순서를 고정해 두면 누락된 열을 0으로 자동으로 채울 수 있기 때문입니다.",
-          "correct": false,
-          "explanation_md": "누락 열을 조용히 0으로 채우는 것이 바로 피해야 할 동작입니다. 학습 때의 의미가 깨지므로 채우지 않고 명시적으로 거절합니다.",
+          "body_md": "트리는 분기를 열 인덱스로 저장하므로, 학습 때와 서빙 때 열 순서가 다르면 **아무 오류 없이 조용히 틀린 답**이 나오기 때문입니다.",
+          "correct": true,
+          "explanation_md": "값이 여전히 실수이고 열 개수도 맞으면 예외가 나지 않습니다. 산림 배포에서 가장 자주 나는 사고가 이것이라, 순서를 계약으로 못박고 모델 앞에서 거절합니다.",
           "id": "d"
         }
       ],
@@ -11428,15 +11480,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    nodes = sum(int(tree.tree_.node_count) for tree in forest.estimators_)",
-            "id": "s1"
+            "id": "s1",
+            "note": "len은 트리 수일 뿐이라 깊이가 만든 구조 비용 차이를 담지 못합니다"
           },
           {
             "answer": "    accuracy = forest.score(X_test, y_test)",
-            "id": "s2"
+            "id": "s2",
+            "note": "같은 holdout에서 재야 비교가 성립합니다. train 점수는 위로 부풀어 있습니다"
           },
           {
             "answer": "print(\"latency_p95_ms: not measured here\")",
-            "id": "s3"
+            "id": "s3",
+            "note": "재지 않은 지연을 node 수로 환산해 적으면 추정치가 사양서로 굳습니다"
           }
         ]
       },
@@ -11478,15 +11533,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    if request[\"feature_names\"] != required_names:\n        raise ValueError(\"E101 feature_names\")",
-            "id": "s1"
+            "id": "s1",
+            "note": "집합 비교는 순서를 보지 않아 열이 뒤바뀐 요청이 조용히 통과합니다"
           },
           {
             "answer": "    if not np.isfinite(values).all():\n        raise ValueError(\"E104 missing_or_nonfinite\")",
-            "id": "s2"
+            "id": "s2",
+            "note": "isnan만 보면 inf가 빠져나가므로 값 전체가 유한한지 확인합니다"
           },
           {
             "answer": "    values = validate_request(request)",
-            "id": "s3"
+            "id": "s3",
+            "note": "진입점에서 검증을 거쳐야 합니다. 배열만 만들면 게이트가 무력해집니다"
           }
         ]
       },
@@ -11528,15 +11586,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "a"
         },
         {
-          "body_md": "\"node 수는 비용의 proxy일 뿐이라는 전제로, 목표 환경에서 CPU·thread·배치 크기·warm-up을 고정해 두 후보의 p50·p95·p99와 cold start를 실제로 재는 절차와 기록할 항목을 정리해 줘\"",
-          "correct": true,
-          "explanation_md": "지금 판단을 막고 있는 것은 정확히 **측정되지 않은 축**입니다. 무엇을 어떤 조건에서 재고 무엇을 기록할지를 요청했으므로, 결과가 돌아오면 예산선과 Pareto 전선 위에서 선택할 수 있습니다.",
-          "id": "b"
-        },
-        {
           "body_md": "\"정확도가 더 높은 large로 확정하고 배포 문서를 작성해 줘\"",
           "correct": false,
           "explanation_md": "정확도 0.006을 얻는 대가로 node가 8.5배입니다. 예산 충족 여부를 모르는 상태에서 확정하면, 가장 높은 점수의 후보가 예산 안에 있으리라는 보장 없이 배포를 밀어붙이는 셈이 됩니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"node 수는 비용의 proxy일 뿐이라는 전제로, 목표 환경에서 CPU·thread·배치 크기·warm-up을 고정해 두 후보의 p50·p95·p99와 cold start를 실제로 재는 절차와 기록할 항목을 정리해 줘\"",
+          "correct": true,
+          "explanation_md": "지금 판단을 막고 있는 것은 정확히 **측정되지 않은 축**입니다. 무엇을 어떤 조건에서 재고 무엇을 기록할지를 요청했으므로, 결과가 돌아오면 예산선과 Pareto 전선 위에서 선택할 수 있습니다.",
           "id": "c"
         },
         {
@@ -11698,15 +11756,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "Z = StandardScaler().fit_transform(X)",
-            "id": "s1"
+            "id": "s1",
+            "note": "단위가 다른 네 축만 표준화합니다. 여기에 종 이름을 끼우면 정답이 거리에 새어 듭니다"
           },
           {
             "answer": "model = KMeans(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(Z)",
-            "id": "s2"
+            "id": "s2",
+            "note": "fit에 들어가는 것이 Z뿐이어야 종 이름을 안 보고 묶었다고 말할 수 있습니다"
           },
           {
             "answer": "print(\"posthoc_ari\", f\"{adjusted_rand_score(y_audit, model.labels_):.4f}\")",
-            "id": "s3"
+            "id": "s3",
+            "note": "군집 번호는 뜻이 없어 정확도가 무의미합니다. 번호 치환에 불변인 ARI로 감사합니다"
           }
         ]
       },
@@ -11748,15 +11809,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "same_pairs_a = a[:, None] == a[None, :]",
-            "id": "s1"
+            "id": "s1",
+            "note": "라벨을 정렬해 비교하면 어떤 점끼리 묶였는지가 사라지므로 쌍으로 봅니다"
           },
           {
             "answer": "print(\"partition_ari\", f\"{adjusted_rand_score(a, b):.1f}\")",
-            "id": "s2"
+            "id": "s2",
+            "note": "번호만 뒤바뀌어도 일치율은 무너지므로 치환에 불변인 ARI로 잽니다"
           },
           {
             "answer": "print(\"action_ready\", False)",
-            "id": "s3"
+            "id": "s3",
+            "note": "분할이 안정한 것과 행동해도 되는 것은 다른 증거라 승인을 닫아 둡니다"
           }
         ]
       },
@@ -11792,15 +11856,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "“ARI $1.0$이 12행이라는 표본 크기와 균형 잡힌 구성 때문에 나온 값일 가능성을 확인하고 싶습니다. 표본을 늘렸을 때·시드를 바꿨을 때·종 비율을 불균형하게 바꿨을 때 이 값이 어떻게 변하는지 비교하는 실험 절차를 설계해 주세요.”",
-          "correct": true,
-          "explanation_md": "관찰된 숫자가 어디에서 왔는지를 통제된 변화로 확인하는 요청입니다. 원인 가설(작고 균형 잡힌 표본)이 문면에 들어 있고 검증 절차를 요구합니다.",
-          "id": "a"
-        },
-        {
           "body_md": "“실루엣 $0.4892$는 낮은 편이니 $0.7$ 이상이 나오도록 특징 조합과 $k$를 바꿔 주세요.”",
           "correct": false,
           "explanation_md": "진단 없이 점수만 올리라는 요청입니다. 게다가 실루엣은 목표가 아니라 첫째 층의 참고 지표이고, 점수에 맞춰 특징과 $k$를 고르면 기준을 사후에 바꾸는 일이 됩니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "“ARI $1.0$이 12행이라는 표본 크기와 균형 잡힌 구성 때문에 나온 값일 가능성을 확인하고 싶습니다. 표본을 늘렸을 때·시드를 바꿨을 때·종 비율을 불균형하게 바꿨을 때 이 값이 어떻게 변하는지 비교하는 실험 절차를 설계해 주세요.”",
+          "correct": true,
+          "explanation_md": "관찰된 숫자가 어디에서 왔는지를 통제된 변화로 확인하는 요청입니다. 원인 가설(작고 균형 잡힌 표본)이 문면에 들어 있고 검증 절차를 요구합니다.",
           "id": "b"
         },
         {
@@ -11836,9 +11900,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "math_model_link",
       "options": [
         {
-          "body_md": "소속이 고정돼 있을 때 그 점들과의 제곱거리 합을 가장 작게 만드는 대표점이 산술평균이기 때문입니다.",
-          "correct": true,
-          "explanation_md": "갱신 단계는 어림짐작이 아니라 목적함수 $J$를 실제로 최소화하는 선택입니다.",
+          "body_md": "평균을 쓰면 실루엣 계수가 직접 최대화되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "K-means가 직접 줄이는 값은 제곱거리 합 $J$이지 실루엣이 아닙니다. 실루엣은 결과를 사후에 채점하는 별개의 지표입니다.",
           "id": "a"
         },
         {
@@ -11848,9 +11912,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "평균을 쓰면 실루엣 계수가 직접 최대화되기 때문입니다.",
-          "correct": false,
-          "explanation_md": "K-means가 직접 줄이는 값은 제곱거리 합 $J$이지 실루엣이 아닙니다. 실루엣은 결과를 사후에 채점하는 별개의 지표입니다.",
+          "body_md": "소속이 고정돼 있을 때 그 점들과의 제곱거리 합을 가장 작게 만드는 대표점이 산술평균이기 때문입니다.",
+          "correct": true,
+          "explanation_md": "갱신 단계는 어림짐작이 아니라 목적함수 $J$를 실제로 최소화하는 선택입니다.",
           "id": "c"
         },
         {
@@ -11964,15 +12028,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    labels = squared.argmin(axis=1)",
-            "id": "s1"
+            "id": "s1",
+            "note": "가장 가까운 중심을 고르는 단계라 argmax면 가장 먼 중심에 붙어 버립니다"
           },
           {
             "answer": "    updated = np.vstack([points[labels == j].mean(axis=0) for j in range(2)])",
-            "id": "s2"
+            "id": "s2",
+            "note": "K-means가 줄이는 것은 제곱거리 합이라 중심은 중앙값이 아니라 평균입니다"
           },
           {
             "answer": "print(\"centers_stable\", np.allclose(centers_1, centers_2))",
-            "id": "s3"
+            "id": "s3",
+            "note": "부동소수점 좌표는 정확히 같아지지 않으므로 허용 오차를 둔 비교가 필요합니다"
           }
         ]
       },
@@ -12012,15 +12079,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "config = dict(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\")",
-            "id": "s1"
+            "id": "s1",
+            "note": "k와 시드를 함께 고정해 두 실행에 넘겨야 달라진 원인이 스케일뿐이 됩니다"
           },
           {
             "answer": "Z = StandardScaler().fit_transform(X)",
-            "id": "s2"
+            "id": "s2",
+            "note": "군집 번호가 아니라 원래 네 축을 표준화해야 같은 정보로 다시 묶습니다"
           },
           {
             "answer": "print(\"partition_ari\", f\"{adjusted_rand_score(raw_labels, std_labels):.4f}\")",
-            "id": "s3"
+            "id": "s3",
+            "note": "두 실행의 번호는 서로 무관하게 붙으므로 일치율 대신 ARI로 비교합니다"
           }
         ]
       },
@@ -12101,9 +12171,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "이 회원은 B의 전형적인 사례가 아니라 B와 C의 경계에 있는 사례이며, 한 유형만 밀어붙이기보다 두 유형을 함께 검토하는 편이 안전합니다.",
-          "correct": true,
-          "explanation_md": "하드 군집화가 버렸던 “얼마나 아슬아슬했는가”가 바로 이 숫자로 남습니다.",
+          "body_md": "세 성분 모두 이 회원을 잘 설명하지 못한다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "책임도는 성분들끼리의 상대적인 몫이라 설명력 자체를 말해 주지 않습니다. “이 점이 그럴듯한가”에 답하는 것은 혼합 밀도 $p(x)$입니다.",
           "id": "a"
         },
         {
@@ -12113,9 +12183,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "세 성분 모두 이 회원을 잘 설명하지 못한다는 뜻입니다.",
-          "correct": false,
-          "explanation_md": "책임도는 성분들끼리의 상대적인 몫이라 설명력 자체를 말해 주지 않습니다. “이 점이 그럴듯한가”에 답하는 것은 혼합 밀도 $p(x)$입니다.",
+          "body_md": "이 회원은 B의 전형적인 사례가 아니라 B와 C의 경계에 있는 사례이며, 한 유형만 밀어붙이기보다 두 유형을 함께 검토하는 편이 안전합니다.",
+          "correct": true,
+          "explanation_md": "하드 군집화가 버렸던 “얼마나 아슬아슬했는가”가 바로 이 숫자로 남습니다.",
           "id": "c"
         },
         {
@@ -12147,9 +12217,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "두 성분 모두 그 점을 거의 설명하지 못하는데 상대 비율만 한쪽으로 크게 기운 상태이므로, 이 관측은 이상치 후보로 따로 봐야 합니다.",
-          "correct": true,
-          "explanation_md": "책임도는 “어느 성분 쪽인가”에, 혼합 밀도는 “모델이 설명할 수 있는 영역 안에 있는가”에 답합니다.",
+          "body_md": "밀도가 낮다는 것은 그 관측이 두 성분의 경계에 있다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "경계에 있는 점은 최대 책임도가 $0.5$ 부근으로 낮게 나옵니다. 여기서는 책임도가 $0.99$이므로 경계가 아니라 바깥입니다.",
           "id": "a"
         },
         {
@@ -12165,9 +12235,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "밀도가 낮다는 것은 그 관측이 두 성분의 경계에 있다는 뜻입니다.",
-          "correct": false,
-          "explanation_md": "경계에 있는 점은 최대 책임도가 $0.5$ 부근으로 낮게 나옵니다. 여기서는 책임도가 $0.99$이므로 경계가 아니라 바깥입니다.",
+          "body_md": "두 성분 모두 그 점을 거의 설명하지 못하는데 상대 비율만 한쪽으로 크게 기운 상태이므로, 이 관측은 이상치 후보로 따로 봐야 합니다.",
+          "correct": true,
+          "explanation_md": "책임도는 “어느 성분 쪽인가”에, 혼합 밀도는 “모델이 설명할 수 있는 영역 안에 있는가”에 답합니다.",
           "id": "d"
         }
       ],
@@ -12229,15 +12299,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "responsibility = weighted / weighted.sum(axis=1, keepdims=True)",
-            "id": "s1"
+            "id": "s1",
+            "note": "한 점을 성분들이 나눠 갖는 비율이므로 행 방향으로 합을 1에 맞춥니다"
           },
           {
             "answer": "effective_count = responsibility.sum(axis=0)",
-            "id": "s2"
+            "id": "s2",
+            "note": "그 성분이 실제로 붙들고 있는 유효 표본 수라 점을 따라 열 방향으로 더합니다"
           },
           {
             "answer": "updated_means = (responsibility * X[:, None]).sum(axis=0) / effective_count",
-            "id": "s3"
+            "id": "s3",
+            "note": "전체 N으로 나누면 몫이 작은 성분의 평균까지 0쪽으로 끌려 내려갑니다"
           }
         ]
       },
@@ -12279,15 +12352,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "probability = model.predict_proba(X)",
-            "id": "s1"
+            "id": "s1",
+            "note": "predict는 하드 라벨만 주어 경계의 애매함이 그 자리에서 사라집니다"
           },
           {
             "answer": "print(\"ambiguous_count\", int((probability.max(axis=1) < 0.8).sum()))",
-            "id": "s2"
+            "id": "s2",
+            "note": "애매한 행은 최대 소속도가 임계에 못 미치는 쪽이라 부등호가 뜻을 뒤집습니다"
           },
           {
             "answer": "print(\"probability_row_sums\", np.allclose(probability.sum(axis=1), 1.0))",
-            "id": "s3"
+            "id": "s3",
+            "note": "행마다 소속도 합이 1이라는 계약이므로 열이 아니라 행으로 더해 확인합니다"
           }
         ]
       },
@@ -12322,9 +12398,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "“최대 책임도가 낮은 14행이 어디에 몰려 있는지 확인하고 싶습니다. 이 행들의 혼합 밀도까지 함께 뽑아 ‘두 성분 사이에 걸친 행’과 ‘분포 바깥에 있는 행’으로 나눠 주고, 각각을 사람 검토 큐로 보낼 기준을 제안해 주세요.”",
-          "correct": true,
-          "explanation_md": "애매함의 원인을 두 갈래(경계 대 바깥)로 가르고, 그 구분을 실제 처리 절차로 옮기는 요청입니다. GMM을 쓰기로 한 이유가 바로 이 정보를 남기는 데 있었습니다.",
+          "body_md": "“`reg_covar`를 더 작게 잡아 가능도를 올리고 경계를 뚜렷하게 만들어 주세요.”",
+          "correct": false,
+          "explanation_md": "`reg_covar`는 공분산이 $0$으로 붕괴하는 특이점을 막는 장치입니다. 줄이면 가능도가 비정상적으로 커지는 쪽으로 끌려갈 위험만 커지고, 경계의 애매함과는 다른 이야기입니다.",
           "id": "a"
         },
         {
@@ -12334,9 +12410,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "“`reg_covar`를 더 작게 잡아 가능도를 올리고 경계를 뚜렷하게 만들어 주세요.”",
-          "correct": false,
-          "explanation_md": "`reg_covar`는 공분산이 $0$으로 붕괴하는 특이점을 막는 장치입니다. 줄이면 가능도가 비정상적으로 커지는 쪽으로 끌려갈 위험만 커지고, 경계의 애매함과는 다른 이야기입니다.",
+          "body_md": "“최대 책임도가 낮은 14행이 어디에 몰려 있는지 확인하고 싶습니다. 이 행들의 혼합 밀도까지 함께 뽑아 ‘두 성분 사이에 걸친 행’과 ‘분포 바깥에 있는 행’으로 나눠 주고, 각각을 사람 검토 큐로 보낼 기준을 제안해 주세요.”",
+          "correct": true,
+          "explanation_md": "애매함의 원인을 두 갈래(경계 대 바깥)로 가르고, 그 구분을 실제 처리 절차로 옮기는 요청입니다. GMM을 쓰기로 한 이유가 바로 이 정보를 남기는 데 있었습니다.",
           "id": "c"
         },
         {
@@ -12411,15 +12487,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "빽빽한 쪽에 맞추면 성긴 쪽이 여러 조각으로 끊기고, 성긴 쪽에 맞추면 빽빽한 쪽 인근 무리들이 하나로 합쳐집니다.",
-          "correct": true,
-          "explanation_md": "하나의 $\\varepsilon$으로 두 밀도를 동시에 만족시킬 수 없다는 것이 DBSCAN의 대표적인 약점이고 HDBSCAN이 나온 이유입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "두 영역의 밀도가 평균으로 섞여 중간 밀도의 군집 하나가 만들어집니다.",
           "correct": false,
           "explanation_md": "DBSCAN은 밀도를 평균 내지 않습니다. 각 점의 반경 안 이웃 수를 그대로 세기 때문에 한쪽은 조각나고 다른 쪽은 병합되는 식으로 어긋납니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "빽빽한 쪽에 맞추면 성긴 쪽이 여러 조각으로 끊기고, 성긴 쪽에 맞추면 빽빽한 쪽 인근 무리들이 하나로 합쳐집니다.",
+          "correct": true,
+          "explanation_md": "하나의 $\\varepsilon$으로 두 밀도를 동시에 만족시킬 수 없다는 것이 DBSCAN의 대표적인 약점이고 HDBSCAN이 나온 이유입니다.",
           "id": "b"
         },
         {
@@ -12457,9 +12533,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "책임도는 모든 성분에 대해 합이 $1$인 벡터이고, 멤버십 강도는 선택된 군집 하나에 대한 스칼라이며 잡음의 $0$은 “선택된 어느 군집에도 들어가지 않았다”는 뜻입니다.",
-          "correct": true,
-          "explanation_md": "두 출력의 계약이 다릅니다. 섞어서 비교하면 경계점·잡음·분포 밖 점을 모두 잘못 읽게 됩니다.",
+          "body_md": "책임도는 하드 배정 뒤에 계산되고 멤버십 강도는 그 전에 계산됩니다.",
+          "correct": false,
+          "explanation_md": "순서가 반대입니다. 책임도가 먼저 나오고 하드 배정은 그 최댓값을 고른 결과이며, 멤버십 강도는 군집이 선택된 뒤에 그 군집에 대해 계산됩니다.",
           "id": "a"
         },
         {
@@ -12475,9 +12551,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "책임도는 하드 배정 뒤에 계산되고 멤버십 강도는 그 전에 계산됩니다.",
-          "correct": false,
-          "explanation_md": "순서가 반대입니다. 책임도가 먼저 나오고 하드 배정은 그 최댓값을 고른 결과이며, 멤버십 강도는 군집이 선택된 뒤에 그 군집에 대해 계산됩니다.",
+          "body_md": "책임도는 모든 성분에 대해 합이 $1$인 벡터이고, 멤버십 강도는 선택된 군집 하나에 대한 스칼라이며 잡음의 $0$은 “선택된 어느 군집에도 들어가지 않았다”는 뜻입니다.",
+          "correct": true,
+          "explanation_md": "두 출력의 계약이 다릅니다. 섞어서 비교하면 경계점·잡음·분포 밖 점을 모두 잘못 읽게 됩니다.",
           "id": "d"
         }
       ],
@@ -12507,15 +12583,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    min_samples=3,",
-            "id": "s1"
+            "id": "s1",
+            "note": "DBSCAN은 군집 수를 입력으로 받지 않고 반경과 최소 이웃 수만 받습니다"
           },
           {
             "answer": "print(\"cluster_count\", len(set(model.labels_) - {-1}))",
-            "id": "s2"
+            "id": "s2",
+            "note": "라벨에 남은 -1은 군집이 아니므로 빼고 세야 군집 수가 맞게 나옵니다"
           },
           {
             "answer": "print(\"noise_indices\", np.flatnonzero(model.labels_ == -1).tolist())",
-            "id": "s3"
+            "id": "s3",
+            "note": "잡음의 표식은 0이 아니라 -1이며 0은 이미 첫 번째 정상 군집입니다"
           }
         ]
       },
@@ -12555,15 +12634,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    min_samples=5,",
-            "id": "s1"
+            "id": "s1",
+            "note": "min_samples를 따로 고정해야 최소 크기만 바꿔도 잡음 판정이 함께 흔들리지 않습니다"
           },
           {
             "answer": "clustered = model.labels_ >= 0",
-            "id": "s2"
+            "id": "s2",
+            "note": "0번도 선택된 군집이라 0 초과로 자르면 한 군집이 통째로 잡음에 섞입니다"
           },
           {
             "answer": "print(\"noise_probabilities\", np.round(model.probabilities_[~clustered], 3).tolist())",
-            "id": "s3"
+            "id": "s3",
+            "note": "잡음 쪽 강도를 보려는 자리라 마스크를 뒤집어 반대쪽 행을 읽습니다"
           }
         ]
       },
@@ -12599,15 +12681,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "“그 두 행이 실제로 희소한 것인지 지금 설정 때문인지 가르고 싶습니다. `min_samples`를 고정한 채 `eps`만 여러 값으로 바꿔 두 행의 역할이 언제 바뀌는지 표로 만들고, 두 행을 지웠을 때 나머지 점들의 이웃 관계가 어떻게 달라지는지도 함께 보여 주세요.”",
-          "correct": true,
-          "explanation_md": "`-1`의 원인을 설정 대 데이터로 가르고, 삭제가 무엇을 함께 잃게 하는지까지 확인하는 요청입니다. 한 번에 한 축만 흔든다는 규율도 지킵니다.",
-          "id": "a"
-        },
-        {
           "body_md": "“노이즈가 $0$이 되도록 `eps`를 키운 설정을 찾아 주세요.”",
           "correct": false,
           "explanation_md": "잡음 최소화는 이 절의 성공 기준이 아닙니다. $\\varepsilon$을 키우면 사이에 놓인 몇 점이 다리 역할을 해 서로 다른 두 집단이 하나로 합쳐질 수 있습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "“그 두 행이 실제로 희소한 것인지 지금 설정 때문인지 가르고 싶습니다. `min_samples`를 고정한 채 `eps`만 여러 값으로 바꿔 두 행의 역할이 언제 바뀌는지 표로 만들고, 두 행을 지웠을 때 나머지 점들의 이웃 관계가 어떻게 달라지는지도 함께 보여 주세요.”",
+          "correct": true,
+          "explanation_md": "`-1`의 원인을 설정 대 데이터로 가르고, 삭제가 무엇을 함께 잃게 하는지까지 확인하는 요청입니다. 한 번에 한 축만 흔든다는 규율도 지킵니다.",
           "id": "b"
         },
         {
@@ -12689,9 +12771,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "두 숫자는 서로 다른 원인을 재고 있어서, 초기화에는 약간의 민감성이 있지만 데이터 구성에는 강하다는 서로 다른 사실이 평균에서 사라지기 때문입니다.",
-          "correct": true,
-          "explanation_md": "원인이 다르면 대응도 다릅니다. 앞이 약하면 `n_init`이나 초기화 방법을 바꾸고, 뒤가 약하면 데이터나 경계 자체를 의심합니다.",
+          "body_md": "부분표본 쪽이 표본 수가 적어 신뢰도가 낮으므로 평균에 넣으면 왜곡되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "부분표본 실험은 신뢰도가 낮은 참고값이 아니라 “데이터 구성이 바뀌어도 버티는가”를 묻는 독립된 증거입니다.",
           "id": "a"
         },
         {
@@ -12701,9 +12783,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "부분표본 쪽이 표본 수가 적어 신뢰도가 낮으므로 평균에 넣으면 왜곡되기 때문입니다.",
-          "correct": false,
-          "explanation_md": "부분표본 실험은 신뢰도가 낮은 참고값이 아니라 “데이터 구성이 바뀌어도 버티는가”를 묻는 독립된 증거입니다.",
+          "body_md": "두 숫자는 서로 다른 원인을 재고 있어서, 초기화에는 약간의 민감성이 있지만 데이터 구성에는 강하다는 서로 다른 사실이 평균에서 사라지기 때문입니다.",
+          "correct": true,
+          "explanation_md": "원인이 다르면 대응도 다릅니다. 앞이 약하면 `n_init`이나 초기화 방법을 바꾸고, 뒤가 약하면 데이터나 경계 자체를 의심합니다.",
           "id": "c"
         },
         {
@@ -12772,15 +12854,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    adjusted_rand_score(labels[i], labels[j])",
-            "id": "s1"
+            "id": "s1",
+            "note": "시드마다 번호가 새로 붙으므로 완전 일치 비교는 거의 항상 거짓이 됩니다"
           },
           {
             "answer": "subsample = KMeans(3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(X[keep])",
-            "id": "s2"
+            "id": "s2",
+            "note": "남긴 80% 행에만 fit해야 데이터 구성이 유일한 원인으로 남습니다"
           },
           {
             "answer": "print(\"stability_is_action_effect\", False)",
-            "id": "s3"
+            "id": "s3",
+            "note": "흔들어도 같은 분할이라는 사실이 그 분할에 효과가 있다는 뜻은 아닙니다"
           }
         ]
       },
@@ -12821,15 +12906,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    support = sorted(np.bincount(current[current >= 0]).tolist())",
-            "id": "s1"
+            "id": "s1",
+            "note": "-1을 함께 세면 잡음이 support 표에 군집 하나처럼 끼어들어 표가 어긋납니다"
           },
           {
             "answer": "adjacent = [adjusted_rand_score(labels[i], labels[i + 1]) for i in range(2)]",
-            "id": "s2"
+            "id": "s2",
+            "note": "이웃한 후보끼리 비교해야 분할이 어느 구간에서 바뀌는지가 드러납니다"
           },
           {
             "answer": "print(\"chosen_eps\", None)",
-            "id": "s3"
+            "id": "s3",
+            "note": "안정 구간이 보여도 선택은 도메인 심의 몫이라 비워 두는 것이 결론입니다"
           }
         ]
       },
@@ -12866,9 +12954,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "“두 흔들림의 원인이 같은지 갈라 보고 싶습니다. 먼저 K-means++와 `n_init`을 올려 초기화 요인을 제거한 뒤에도 네 번째 군집의 분열이 남는지 확인하고, 남는다면 그 영역의 점들이 두 덩어리인지 연속적인 중간 영역인지 볼 수 있는 진단을 제안해 주세요.”",
-          "correct": true,
-          "explanation_md": "초기값 원인과 데이터 구성 원인을 순서대로 배제하는 요청입니다. 초기화를 고쳐도 남는 분열은 “거기에 경계가 없다”는 신호일 수 있습니다.",
+          "body_md": "“네 번째 군집이 자주 갈리므로 $k=5$로 늘려 갈라진 두 덩어리를 각각 군집으로 만들어 주세요.”",
+          "correct": false,
+          "explanation_md": "불안정의 원인을 진단하지 않고 손잡이를 한 칸 더 돌리는 요청입니다. 그 영역이 연속적인 중간 지대라면 $k$를 늘려도 경계는 여전히 흔들립니다.",
           "id": "a"
         },
         {
@@ -12878,9 +12966,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "“네 번째 군집이 자주 갈리므로 $k=5$로 늘려 갈라진 두 덩어리를 각각 군집으로 만들어 주세요.”",
-          "correct": false,
-          "explanation_md": "불안정의 원인을 진단하지 않고 손잡이를 한 칸 더 돌리는 요청입니다. 그 영역이 연속적인 중간 지대라면 $k$를 늘려도 경계는 여전히 흔들립니다.",
+          "body_md": "“두 흔들림의 원인이 같은지 갈라 보고 싶습니다. 먼저 K-means++와 `n_init`을 올려 초기화 요인을 제거한 뒤에도 네 번째 군집의 분열이 남는지 확인하고, 남는다면 그 영역의 점들이 두 덩어리인지 연속적인 중간 영역인지 볼 수 있는 진단을 제안해 주세요.”",
+          "correct": true,
+          "explanation_md": "초기값 원인과 데이터 구성 원인을 순서대로 배제하는 요청입니다. 초기화를 고쳐도 남는 분열은 “거기에 경계가 없다”는 신호일 수 있습니다.",
           "id": "c"
         },
         {
@@ -12911,9 +12999,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "한 행이 여러 조건을 동시에 위반할 수 있어 조건별 계수에서 중복으로 세어지기 때문입니다.",
-          "correct": true,
-          "explanation_md": "취소 송장이면서 수량이 음수인 행은 두 조건에서 각각 한 번씩 세어집니다. 그래서 조건마다 독립으로 세고 제외 총량은 따로 계산합니다.",
+          "body_md": "고객 ID 결측 행 일부가 나중에 채워져 다시 포함되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "이 집계에서 결측 행이 되살아나는 경로는 없습니다. 결측 행은 고객 단위 분석에서 빠지고 별도 큐로 갑니다.",
           "id": "a"
         },
         {
@@ -12929,9 +13017,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "고객 ID 결측 행 일부가 나중에 채워져 다시 포함되기 때문입니다.",
-          "correct": false,
-          "explanation_md": "이 집계에서 결측 행이 되살아나는 경로는 없습니다. 결측 행은 고객 단위 분석에서 빠지고 별도 큐로 갑니다.",
+          "body_md": "한 행이 여러 조건을 동시에 위반할 수 있어 조건별 계수에서 중복으로 세어지기 때문입니다.",
+          "correct": true,
+          "explanation_md": "취소 송장이면서 수량이 음수인 행은 두 조건에서 각각 한 번씩 세어집니다. 그래서 조건마다 독립으로 세고 제외 총량은 따로 계산합니다.",
           "id": "d"
         }
       ],
@@ -12957,15 +13045,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "번호는 실행마다 뒤바뀌므로 다음 실행에서 다른 사람들이 `VIP`가 되고, `VIP`는 관찰이 아니라 데이터에 없던 판정을 끼워 넣는 이름이기 때문입니다.",
-          "correct": true,
-          "explanation_md": "관찰된 것은 “이 집단은 최근에 자주, 많이 샀다”이고 “이 사람들이 더 가치 있다”는 데이터에 없던 말입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "매출은 Monetary 하나로만 계산되므로 세 축을 모두 반영한 이름이 아니기 때문입니다.",
           "correct": false,
           "explanation_md": "세 축을 모두 반영한 이름을 붙여도 문제는 남습니다. 번호에 이름을 붙였다는 사실과 관찰을 판정으로 바꿨다는 사실이 그대로이기 때문입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "번호는 실행마다 뒤바뀌므로 다음 실행에서 다른 사람들이 `VIP`가 되고, `VIP`는 관찰이 아니라 데이터에 없던 판정을 끼워 넣는 이름이기 때문입니다.",
+          "correct": true,
+          "explanation_md": "관찰된 것은 “이 집단은 최근에 자주, 많이 샀다”이고 “이 사람들이 더 가치 있다”는 데이터에 없던 말입니다.",
           "id": "b"
         },
         {
@@ -13003,15 +13091,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "K-means는 각 군집이 대표 중심 주위의 둥근 덩어리라고 보고, GMM은 데이터가 여러 정규분포의 혼합에서 나왔다고 보며, HDBSCAN은 군집을 이웃이 빽빽하게 이어진 영역으로 봅니다.",
-          "correct": true,
-          "explanation_md": "K-means는 “대표점에서 가까운가”, GMM은 “이 분포에서 나왔을 법한가”, 밀도 기반은 “주변이 빽빽한가”를 묻습니다. 질문이 다르므로 답이 다른 것은 이상한 일이 아닙니다.",
-          "id": "a"
-        },
-        {
           "body_md": "셋 다 군집이 둥글다고 가정하며, 차이는 군집 수를 입력으로 받는지 여부뿐입니다.",
           "correct": false,
           "explanation_md": "GMM은 공분산으로 크기와 방향이 다른 타원을 표현하고, HDBSCAN은 휜 띠나 고리도 이웃의 연쇄로 잡습니다. 둥글다는 가정은 K-means 쪽 이야기입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "K-means는 각 군집이 대표 중심 주위의 둥근 덩어리라고 보고, GMM은 데이터가 여러 정규분포의 혼합에서 나왔다고 보며, HDBSCAN은 군집을 이웃이 빽빽하게 이어진 영역으로 봅니다.",
+          "correct": true,
+          "explanation_md": "K-means는 “대표점에서 가까운가”, GMM은 “이 분포에서 나왔을 법한가”, 밀도 기반은 “주변이 빽빽한가”를 묻습니다. 질문이 다르므로 답이 다른 것은 이상한 일이 아닙니다.",
           "id": "b"
         },
         {
@@ -13053,15 +13141,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "print(\"quantity_le_0\", sum(row[2] <= 0 for row in rows))",
-            "id": "s1"
+            "id": "s1",
+            "note": "걸러 내기 전 원본에서 세야 어떤 행이 왜 빠졌는지 계보가 남습니다"
           },
           {
             "answer": "reference_date = date(2011, 12, 10)",
-            "id": "s2"
+            "id": "s2",
+            "note": "기준일을 고정해야 Recency 변화가 고객 탓인지 실행 시점 탓인지 갈립니다"
           },
           {
             "answer": "    current[\"money\"] += quantity * price",
-            "id": "s3"
+            "id": "s3",
+            "note": "금액은 단가만이 아니라 수량을 곱해야 그 거래가 실제로 낸 값이 됩니다"
           }
         ]
       },
@@ -13103,15 +13194,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "transformed = np.c_[rfm[:, 0], np.log1p(rfm[:, 1]), np.log1p(rfm[:, 2])]",
-            "id": "s1"
+            "id": "s1",
+            "note": "긴 꼬리를 갖는 축은 Frequency와 Monetary이고 Recency는 일수라 그대로 둡니다"
           },
           {
             "answer": "    profile_by_raw[raw_label] = \"profile_\" + hashlib.sha256(signature.encode()).hexdigest()[:8]",
-            "id": "s2"
+            "id": "s2",
+            "note": "이름을 실행 번호로 붙이면 다시 돌릴 때마다 같은 집단이 다른 이름을 답니다"
           },
           {
             "answer": "print(\"production_approval\", False)",
-            "id": "s3"
+            "id": "s3",
+            "note": "사람 검토 흐름을 시험한 것뿐이라 승인은 코드가 열 수 있는 값이 아닙니다"
           }
         ]
       },
@@ -13147,9 +13241,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "“발송 전에 효과를 잴 수 있는 상태인지 확인하고 싶습니다. 각 프로필 안에서 무작위로 대조군을 빼는 방식, 1차 지표와 보호 지표의 정의, 중단 조건을 포함한 실험 설계안을 만들고, 사람 검토에서 무엇을 확인해야 하는지 목록으로 정리해 주세요.”",
-          "correct": true,
-          "explanation_md": "정책이 채워졌다는 사실과 효과가 검증됐다는 사실을 갈라 놓고, 남은 게이트인 사람 검토와 홀드아웃을 실제 설계로 옮기는 요청입니다.",
+          "body_md": "“매출이 가장 높은 프로필에 `VIP`, 가장 낮은 프로필에 `저가치`라는 이름을 붙여 주세요.”",
+          "correct": false,
+          "explanation_md": "중립 ID를 쓴 이유를 정면으로 되돌리는 요청입니다. 관찰을 판정으로 바꾸는 일이고, 번호가 뒤바뀌면 다음 실행에서 다른 사람들이 그 이름을 받습니다.",
           "id": "a"
         },
         {
@@ -13159,9 +13253,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "“매출이 가장 높은 프로필에 `VIP`, 가장 낮은 프로필에 `저가치`라는 이름을 붙여 주세요.”",
-          "correct": false,
-          "explanation_md": "중립 ID를 쓴 이유를 정면으로 되돌리는 요청입니다. 관찰을 판정으로 바꾸는 일이고, 번호가 뒤바뀌면 다음 실행에서 다른 사람들이 그 이름을 받습니다.",
+          "body_md": "“발송 전에 효과를 잴 수 있는 상태인지 확인하고 싶습니다. 각 프로필 안에서 무작위로 대조군을 빼는 방식, 1차 지표와 보호 지표의 정의, 중단 조건을 포함한 실험 설계안을 만들고, 사람 검토에서 무엇을 확인해야 하는지 목록으로 정리해 주세요.”",
+          "correct": true,
+          "explanation_md": "정책이 채워졌다는 사실과 효과가 검증됐다는 사실을 갈라 놓고, 남은 게이트인 사람 검토와 홀드아웃을 실제 설계로 옮기는 요청입니다.",
           "id": "c"
         },
         {
@@ -13285,9 +13379,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "거래 하나에 그 고객의 모든 달 등급이 붙어 행이 불어나고, 8월 3일에는 아직 존재하지 않던 8월 말 값이 특징으로 들어갑니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 행 폭발과 미래 정보 누수가 함께 일어납니다. 사건 시각과 같거나 그보다 이전인 기록 중 가장 최근 값만 붙이는 as-of join이 필요합니다.",
+          "body_md": "조인 방향이 잘못되었을 뿐이므로 등급표를 왼쪽에 두고 거래를 붙이면 해결됩니다.",
+          "correct": false,
+          "explanation_md": "왼쪽·오른쪽을 바꿔도 `고객 × 월`과 `거래`라는 두 grain이 다대다로 만나는 사실은 바뀌지 않습니다. 시점 조건이 없으면 어느 방향이든 같은 결과입니다.",
           "id": "a"
         },
         {
@@ -13297,9 +13391,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "조인 방향이 잘못되었을 뿐이므로 등급표를 왼쪽에 두고 거래를 붙이면 해결됩니다.",
-          "correct": false,
-          "explanation_md": "왼쪽·오른쪽을 바꿔도 `고객 × 월`과 `거래`라는 두 grain이 다대다로 만나는 사실은 바뀌지 않습니다. 시점 조건이 없으면 어느 방향이든 같은 결과입니다.",
+          "body_md": "거래 하나에 그 고객의 모든 달 등급이 붙어 행이 불어나고, 8월 3일에는 아직 존재하지 않던 8월 말 값이 특징으로 들어갑니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 행 폭발과 미래 정보 누수가 함께 일어납니다. 사건 시각과 같거나 그보다 이전인 기록 중 가장 최근 값만 붙이는 as-of join이 필요합니다.",
           "id": "c"
         },
         {
@@ -13334,11 +13428,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "lines[\"line_value_gbp\"] = lines[\"Quantity\"] * lines[\"UnitPrice\"]\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "수량과 단가가 한 행 안에 있는 거래선 grain에서 먼저 곱해야 합니다"
           },
           {
             "answer": "invoices = lines.groupby(\"InvoiceNo\", as_index=False).agg(line_count=(\"StockCode\", \"size\"), revenue_gbp=(\"line_value_gbp\", \"sum\"))\n",
-            "id": "s2"
+            "id": "s2",
+            "note": "as_index=False라야 송장 키가 열에 남아 다음 단계 조인이 안전합니다"
           }
         ]
       },
@@ -13378,11 +13474,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "joined = orders.merge(customers, on=\"CustomerID\", validate=\"many_to_one\")\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "여러 송장이 한 고객을 보므로 many_to_one이고 오른쪽 키 중복을 잡습니다"
           },
           {
             "answer": "key_duplicates = int(customers.duplicated([\"CustomerID\"]).sum())\nprint(\"customer key duplicates:\", key_duplicates)\nprint(\"rows before/after:\", len(orders), len(joined))\nprint(\"revenue preserved:\", joined[\"revenue_gbp\"].sum() == orders[\"revenue_gbp\"].sum())\n",
-            "id": "s2"
+            "id": "s2",
+            "note": "행 수 보존과 합계 보존은 서로 다른 사고를 잡으므로 둘 다 찍어야 합니다"
           }
         ]
       },
@@ -13417,9 +13515,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"조인 뒤 행이 3→7로 늘었어. 오른쪽 고객 표의 `CustomerID` 중복 건수를 먼저 세어 보여 주고, 기대 관계를 `many_to_one`으로 선언한 merge로 바꿔서 어디서 실패하는지 알려 줘.\"",
-          "correct": true,
-          "explanation_md": "원인 가설(오른쪽 키 중복)을 세우고, 그것을 확인하는 검사와 실패 지점을 드러내는 선언을 함께 요청합니다. 결과를 고치기 전에 무엇이 깨졌는지를 확정하는 순서입니다.",
+          "body_md": "\"조인 때문에 매출이 부풀었으니 매출 합계를 원래 값에 맞추는 보정 계수를 계산해서 곱해 줘.\"",
+          "correct": false,
+          "explanation_md": "숫자만 맞추고 원인을 덮습니다. 보정 계수는 이번 파일에서만 성립하며, 어느 고객이 몇 배로 복제되었는지는 여전히 알 수 없습니다.",
           "id": "a"
         },
         {
@@ -13429,9 +13527,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "\"조인 때문에 매출이 부풀었으니 매출 합계를 원래 값에 맞추는 보정 계수를 계산해서 곱해 줘.\"",
-          "correct": false,
-          "explanation_md": "숫자만 맞추고 원인을 덮습니다. 보정 계수는 이번 파일에서만 성립하며, 어느 고객이 몇 배로 복제되었는지는 여전히 알 수 없습니다.",
+          "body_md": "\"조인 뒤 행이 3→7로 늘었어. 오른쪽 고객 표의 `CustomerID` 중복 건수를 먼저 세어 보여 주고, 기대 관계를 `many_to_one`으로 선언한 merge로 바꿔서 어디서 실패하는지 알려 줘.\"",
+          "correct": true,
+          "explanation_md": "원인 가설(오른쪽 키 중복)을 세우고, 그것을 확인하는 검사와 실패 지점을 드러내는 선언을 함께 요청합니다. 결과를 고치기 전에 무엇이 깨졌는지를 확정하는 순서입니다.",
           "id": "c"
         },
         {
@@ -13505,9 +13603,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "단위·허용 범위·결측의 뜻·가용 시점·민감도·계약 버전처럼 dtype 칸에 적을 자리가 없는 정보를 함께 적어야 합니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. `float64`는 두 해석을 모두 허용하므로 이름과 자료형만으로는 이 사고를 막을 수 없습니다. schema는 이름 목록이 아니라 의미를 담은 실행 계약입니다.",
+          "body_md": "열 이름을 `amount_value`처럼 더 길게 바꾸면 됩니다.",
+          "correct": false,
+          "explanation_md": "이름을 길게 쓰는 것 자체는 규칙이 아닙니다. `amount_krw`처럼 단위를 이름에 넣는 것은 도움이 되지만, 허용 범위·결측 의미·가용 시점은 여전히 빠져 있습니다.",
           "id": "a"
         },
         {
@@ -13517,9 +13615,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "열 이름을 `amount_value`처럼 더 길게 바꾸면 됩니다.",
-          "correct": false,
-          "explanation_md": "이름을 길게 쓰는 것 자체는 규칙이 아닙니다. `amount_krw`처럼 단위를 이름에 넣는 것은 도움이 되지만, 허용 범위·결측 의미·가용 시점은 여전히 빠져 있습니다.",
+          "body_md": "단위·허용 범위·결측의 뜻·가용 시점·민감도·계약 버전처럼 dtype 칸에 적을 자리가 없는 정보를 함께 적어야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. `float64`는 두 해석을 모두 허용하므로 이름과 자료형만으로는 이 사고를 막을 수 없습니다. schema는 이름 목록이 아니라 의미를 담은 실행 계약입니다.",
           "id": "c"
         },
         {
@@ -13551,15 +13649,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "의미 드리프트이며 구조 검사로는 원리적으로 잡을 수 없으므로, 정의 변경을 사람이 신고하는 절차가 있어야 합니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 이름·타입·shape가 모두 그대로라 스키마 검사와 타입 검사를 전부 통과합니다. 잡히는 것은 성능 하락뿐이고, 그때는 이미 며칠이 지난 뒤입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "데이터 드리프트이므로 분포 모니터링의 임계치를 낮추면 잡힙니다.",
           "correct": false,
           "explanation_md": "분포 변화가 함께 나타날 수는 있지만 원인이 다릅니다. 데이터 드리프트는 계약 안에서 값의 분포가 옮겨 간 것이고, 여기서는 계약 자체가 소리 없이 바뀌었습니다. 임계치 조정으로는 정의 변경을 설명할 수 없습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "의미 드리프트이며 구조 검사로는 원리적으로 잡을 수 없으므로, 정의 변경을 사람이 신고하는 절차가 있어야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 이름·타입·shape가 모두 그대로라 스키마 검사와 타입 검사를 전부 통과합니다. 잡히는 것은 성능 하락뿐이고, 그때는 이미 며칠이 지난 뒤입니다.",
           "id": "b"
         },
         {
@@ -13673,9 +13771,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "원래 비어 있던 값과 변환에 실패한 값이 같은 결측으로 합쳐져, 원천 팀에 무엇을 요청해야 하는지 구별할 수 없게 됩니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 두 숫자는 원인도 대처도 다릅니다. 원래 결측은 수집 규칙의 문제이고 변환 실패는 표기나 계약의 문제인데, 합쳐진 뒤에는 되돌릴 수 없습니다.",
+          "body_md": "잃는 것은 없습니다. 결측은 어차피 나중에 대치할 예정이므로 원인 구분은 필요하지 않습니다.",
+          "correct": false,
+          "explanation_md": "대치 방법 자체가 원인에 따라 달라집니다. 구조적 결측을 채우면 없던 사실을 만들고, 지연 결측은 운영에서 훨씬 늘어납니다. 원인을 지우면 대치의 근거도 사라집니다.",
           "id": "a"
         },
         {
@@ -13691,9 +13789,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "잃는 것은 없습니다. 결측은 어차피 나중에 대치할 예정이므로 원인 구분은 필요하지 않습니다.",
-          "correct": false,
-          "explanation_md": "대치 방법 자체가 원인에 따라 달라집니다. 구조적 결측을 채우면 없던 사실을 만들고, 지연 결측은 운영에서 훨씬 늘어납니다. 원인을 지우면 대치의 근거도 사라집니다.",
+          "body_md": "원래 비어 있던 값과 변환에 실패한 값이 같은 결측으로 합쳐져, 원천 팀에 무엇을 요청해야 하는지 구별할 수 없게 됩니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 두 숫자는 원인도 대처도 다릅니다. 원래 결측은 수집 규칙의 문제이고 변환 실패는 표기나 계약의 문제인데, 합쳐진 뒤에는 되돌릴 수 없습니다.",
           "id": "d"
         }
       ],
@@ -13717,15 +13815,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "운영 시점에는 학습 때보다 결측이 훨씬 많아지므로, 학습에서 정한 대치 규칙과 성능이 배포 후 그대로 유지되지 않습니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 지연 결측은 시간이 지나면 값이 채워지므로 과거 데이터에서는 적게 보이고 예측 시점에서는 크게 보입니다. 학습 분포와 서빙 분포가 구조적으로 어긋납니다.",
-          "id": "a"
-        },
-        {
           "body_md": "지연 결측은 무작위 결측과 통계적으로 같으므로 중앙값 대치로 동일하게 처리하면 됩니다.",
           "correct": false,
           "explanation_md": "결측이 시점에 따라 몰려 있으므로 무작위가 아닙니다. 같은 규칙으로 채우면 최근 행만 대치값으로 가득 차고 모델은 그 대치값을 신호로 배웁니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "운영 시점에는 학습 때보다 결측이 훨씬 많아지므로, 학습에서 정한 대치 규칙과 성능이 배포 후 그대로 유지되지 않습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 지연 결측은 시간이 지나면 값이 채워지므로 과거 데이터에서는 적게 보이고 예측 시점에서는 크게 보입니다. 학습 분포와 서빙 분포가 구조적으로 어긋납니다.",
           "id": "b"
         },
         {
@@ -13765,7 +13863,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "normalized = raw.replace(r\"^\\s*(\\?|NA|N/A)?\\s*$\", pd.NA, regex=True)\noriginal_missing = normalized.isna().sum()\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "표식을 pd.NA로 먼저 통일한 뒤 세야 결측률이 실제보다 낮게 나오지 않습니다"
           }
         ]
       },
@@ -13804,7 +13903,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "report = pd.DataFrame({\n    \"original_missing\": original_missing,\n    \"parse_failed\": parsed.isna().sum() - original_missing,\n    \"valid\": parsed.notna().sum(),\n})\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "변환 후 결측에는 원래 결측이 그대로 들어 있어 빼야 파싱 실패만 남습니다"
           }
         ]
       },
@@ -13840,9 +13940,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"결측률이 0%에서 24%로 뛰었어. `coerce` 이전 원본 문자열을 기준으로 `원래 결측`·`파싱 실패`·`범위 위반`을 따로 세어 주고, 실패한 원본 값을 개인정보 가린 표본 10건만 보여 줘.\"",
-          "correct": true,
-          "explanation_md": "24%가 어디에서 왔는지를 원인별로 나눠 세게 하고, 판단에 필요한 만큼의 실패 표본을 함께 요청합니다. 실제 값 몇 건을 보면 표기 규칙이 바뀐 것인지 값이 오지 않은 것인지 바로 갈립니다.",
+          "body_md": "\"pandas에서 결측을 다루는 방법들을 정리해서 알려 줘.\"",
+          "correct": false,
+          "explanation_md": "일반론은 이 파일에서 무엇이 달라졌는지 알려 주지 않습니다. 지금 필요한 것은 방법 목록이 아니라 24%의 출처입니다.",
           "id": "a"
         },
         {
@@ -13858,9 +13958,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "\"pandas에서 결측을 다루는 방법들을 정리해서 알려 줘.\"",
-          "correct": false,
-          "explanation_md": "일반론은 이 파일에서 무엇이 달라졌는지 알려 주지 않습니다. 지금 필요한 것은 방법 목록이 아니라 24%의 출처입니다.",
+          "body_md": "\"결측률이 0%에서 24%로 뛰었어. `coerce` 이전 원본 문자열을 기준으로 `원래 결측`·`파싱 실패`·`범위 위반`을 따로 세어 주고, 실패한 원본 값을 개인정보 가린 표본 10건만 보여 줘.\"",
+          "correct": true,
+          "explanation_md": "24%가 어디에서 왔는지를 원인별로 나눠 세게 하고, 판단에 필요한 만큼의 실패 표본을 함께 요청합니다. 실제 값 몇 건을 보면 표기 규칙이 바뀐 것인지 값이 오지 않은 것인지 바로 갈립니다.",
           "id": "d"
         }
       ],
@@ -13884,9 +13984,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "적재할 때마다 값이 달라지는 메타데이터 열 때문에 두 행의 모든 열이 같지 않아, 비교 대상 열을 명시적으로 골라 넘겨야 합니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. `drop_duplicates()`는 기본적으로 모든 열을 비교하므로 `loaded_at`이 하나만 달라도 두 행을 서로 다른 행으로 봅니다. 조용히 통과하는 것이 이 함수의 가장 위험한 동작입니다.",
+          "body_md": "인덱스가 서로 달라 같은 행으로 인식되지 않기 때문입니다.",
+          "correct": false,
+          "explanation_md": "`drop_duplicates()`는 인덱스를 비교하지 않고 열 값만 비교합니다. 인덱스를 초기화해도 결과는 같습니다.",
           "id": "a"
         },
         {
@@ -13902,9 +14002,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "인덱스가 서로 달라 같은 행으로 인식되지 않기 때문입니다.",
-          "correct": false,
-          "explanation_md": "`drop_duplicates()`는 인덱스를 비교하지 않고 열 값만 비교합니다. 인덱스를 초기화해도 결과는 같습니다.",
+          "body_md": "적재할 때마다 값이 달라지는 메타데이터 열 때문에 두 행의 모든 열이 같지 않아, 비교 대상 열을 명시적으로 골라 넘겨야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. `drop_duplicates()`는 기본적으로 모든 열을 비교하므로 `loaded_at`이 하나만 달라도 두 행을 서로 다른 행으로 봅니다. 조용히 통과하는 것이 이 함수의 가장 위험한 동작입니다.",
           "id": "d"
         }
       ],
@@ -13974,15 +14074,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "단위가 원에서 천 원으로 바뀐 schema drift일 수 있으며, 이런 층은 dtype이 그대로라 구조 검사를 통과하므로 범위·단위·시간대까지 계약과 대조해야 합니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 단위·허용 값·의미·필수성 층의 변화는 파이프라인을 멈추지 않습니다. 그래서 스키마 검사를 열 목록과 dtype 비교로 끝내면 안 됩니다.",
-          "id": "a"
-        },
-        {
           "body_md": "값이 여전히 숫자이고 결측도 없으므로 데이터 품질에는 문제가 없습니다.",
           "correct": false,
           "explanation_md": "품질 검사를 통과했다는 사실이 의미가 보존됐다는 뜻은 아닙니다. 이대로 학습하면 과거 행과 새 행이 서로 다른 단위로 섞입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "단위가 원에서 천 원으로 바뀐 schema drift일 수 있으며, 이런 층은 dtype이 그대로라 구조 검사를 통과하므로 범위·단위·시간대까지 계약과 대조해야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 단위·허용 값·의미·필수성 층의 변화는 파이프라인을 멈추지 않습니다. 그래서 스키마 검사를 열 목록과 dtype 비교로 끝내면 안 됩니다.",
           "id": "b"
         },
         {
@@ -14022,7 +14122,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "exact_duplicate_rows = int(events.duplicated().sum())\ndeduplicated = events.drop_duplicates()\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "열 지정 없이 세야 키만 겹친 E2가 정확 중복으로 함께 섞여 들지 않습니다"
           }
         ]
       },
@@ -14061,7 +14162,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "variation = deduplicated.groupby(\"event_id\").nunique(dropna=False)\nconflicting_keys = sorted(variation.index[variation.max(axis=1) > 1].tolist())\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "충돌은 키가 겹쳤는가가 아니라 그 키 안에서 값이 갈렸는가를 묻는 것입니다"
           }
         ]
       },
@@ -14097,9 +14199,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"중복률이 0.2%→18%로 뛰었고 같은 시점에 `order_id` dtype이 바뀌었어. 스키마 버전을 먼저 인식해 표준 형태로 정규화한 다음, 배치·원천별로 정확 중복과 키 중복을 나눠 세어 두 사건이 같은 원인인지 보여 줘.\"",
-          "correct": true,
-          "explanation_md": "정규화를 먼저 하고 중복을 판정하는 순서를 지정합니다. 표기가 갈린 상태에서 센 중복률은 원본 형태의 차이일 뿐이므로, 순서를 뒤집으면 어느 쪽도 답이 나오지 않습니다.",
+          "body_md": "\"중복 제거 성능을 높이도록 코드를 최적화해 줘.\"",
+          "correct": false,
+          "explanation_md": "속도는 지금 문제가 아닙니다. 무엇을 같은 사건으로 볼지가 흔들린 상황에서 최적화는 잘못된 판정을 더 빨리 반복하게 만듭니다.",
           "id": "a"
         },
         {
@@ -14115,9 +14217,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "\"중복 제거 성능을 높이도록 코드를 최적화해 줘.\"",
-          "correct": false,
-          "explanation_md": "속도는 지금 문제가 아닙니다. 무엇을 같은 사건으로 볼지가 흔들린 상황에서 최적화는 잘못된 판정을 더 빨리 반복하게 만듭니다.",
+          "body_md": "\"중복률이 0.2%→18%로 뛰었고 같은 시점에 `order_id` dtype이 바뀌었어. 스키마 버전을 먼저 인식해 표준 형태로 정규화한 다음, 배치·원천별로 정확 중복과 키 중복을 나눠 세어 두 사건이 같은 원인인지 보여 줘.\"",
+          "correct": true,
+          "explanation_md": "정규화를 먼저 하고 중복을 판정하는 순서를 지정합니다. 표기가 갈린 상태에서 센 중복률은 원본 형태의 차이일 뿐이므로, 순서를 뒤집으면 어느 쪽도 답이 나오지 않습니다.",
           "id": "d"
         }
       ],
@@ -14141,9 +14243,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "평균 계산은 정확하지만 어느 시간대도 대표하지 못하므로, 중앙값·분위수·최솟값·최댓값을 사다리로 함께 봐야 합니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 요약값은 저마다 다른 질문에 답합니다. 하나만 골라 보고하면 나머지 질문의 답을 버리는 셈이고, 자전거를 몇 대 배치할지 같은 결정은 그 숫자로 답할 수 없습니다.",
+          "body_md": "평균 대신 중앙값 하나로 바꾸면 이 질문에 답할 수 있습니다.",
+          "correct": false,
+          "explanation_md": "중앙값도 여전히 중심 하나입니다. 꼬리의 크기를 놓치고, 시간대별 차이도 그대로 사라집니다. 중심을 바꾸는 것이 아니라 사다리로 늘리는 것이 답입니다.",
           "id": "a"
         },
         {
@@ -14153,9 +14255,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "평균 대신 중앙값 하나로 바꾸면 이 질문에 답할 수 있습니다.",
-          "correct": false,
-          "explanation_md": "중앙값도 여전히 중심 하나입니다. 꼬리의 크기를 놓치고, 시간대별 차이도 그대로 사라집니다. 중심을 바꾸는 것이 아니라 사다리로 늘리는 것이 답입니다.",
+          "body_md": "평균 계산은 정확하지만 어느 시간대도 대표하지 못하므로, 중앙값·분위수·최솟값·최댓값을 사다리로 함께 봐야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 요약값은 저마다 다른 질문에 답합니다. 하나만 골라 보고하면 나머지 질문의 답을 버리는 셈이고, 자전거를 몇 대 배치할지 같은 결정은 그 숫자로 답할 수 없습니다.",
           "id": "c"
         },
         {
@@ -14186,15 +14288,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "IQR은 조사 후보를 찾는 규칙이지 현실 여부를 판정하는 권위가 아니므로, 계약 범위·원시 사건·주변 시간대·외부 행사를 확인한 뒤 처리 방법을 정합니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 같은 큰 값이라도 단위 오류이면 고치고, 중복 집계이면 정본화하고, 실제 행사이면 보존한 채 꼬리 성능을 따로 검증합니다. 처리가 정반대이므로 원인 확인이 먼저입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "통계적 규칙이 표시한 값이므로 삭제하는 것이 표준 처리입니다.",
           "correct": false,
           "explanation_md": "삭제하면 사기 거래나 기록적 수요처럼 예측 대상 그 자체를 지울 수 있습니다. 규칙은 어디를 볼지 알려 줄 뿐 무엇이 현실인지 알려 주지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "IQR은 조사 후보를 찾는 규칙이지 현실 여부를 판정하는 권위가 아니므로, 계약 범위·원시 사건·주변 시간대·외부 행사를 확인한 뒤 처리 방법을 정합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 같은 큰 값이라도 단위 오류이면 고치고, 중복 집계이면 정본화하고, 실제 행사이면 보존한 채 꼬리 성능을 따로 검증합니다. 처리가 정반대이므로 원인 확인이 먼저입니다.",
           "id": "b"
         },
         {
@@ -14230,15 +14332,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "모델이 서비스 중단을 `낮은 수요`로 학습하고, 다음 중단 때 수요가 낮을 것이라고 예측합니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 0은 관측했고 결과가 영이라는 뜻이고 결측은 모른다는 뜻인데, 합치면 그 구분이 되돌릴 수 없이 사라집니다. `cnt == casual + registered` 같은 불변식이 0의 진위를 확인하는 단서가 됩니다.",
-          "id": "a"
-        },
-        {
           "body_md": "0이 많아져 분포가 왼쪽으로 치우칠 뿐 학습 자체에는 영향이 없습니다.",
           "correct": false,
           "explanation_md": "치우침은 증상일 뿐입니다. 문제는 서로 다른 사건이 같은 값으로 기록되어 모델이 잘못된 규칙을 안정적으로 배운다는 것입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "모델이 서비스 중단을 `낮은 수요`로 학습하고, 다음 중단 때 수요가 낮을 것이라고 예측합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 0은 관측했고 결과가 영이라는 뜻이고 결측은 모른다는 뜻인데, 합치면 그 구분이 되돌릴 수 없이 사라집니다. `cnt == casual + registered` 같은 불변식이 0의 진위를 확인하는 단서가 됩니다.",
           "id": "b"
         },
         {
@@ -14279,11 +14381,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "minimum = int(counts.min())\nmedian = float(np.median(counts))\np90 = float(np.quantile(counts, 0.90))\nmaximum = int(counts.max())\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "중앙값 자리에 평균을 넣으면 사다리 전체가 144 한 건에 끌려가 버립니다"
           },
           {
             "answer": "print(f\"min={minimum} median={median:.1f} p90={p90:.1f} max={maximum}\")\nprint(f\"mean={counts.mean():.1f} max/median={maximum / median:.1f}\")\n",
-            "id": "s2"
+            "id": "s2",
+            "note": "평균과 표준편차만 찍으면 꼬리가 얼마나 먼지가 어디에도 드러나지 않습니다"
           }
         ]
       },
@@ -14323,11 +14427,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "counts = weather.value_counts().sort_index()\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "정렬을 이름순으로 고정해야 달마다 순서가 흔들리지 않고 월별 비교가 됩니다"
           },
           {
             "answer": "rare_categories = sorted(counts[counts < 2].index.tolist())\n",
-            "id": "s2"
+            "id": "s2",
+            "note": "희귀 판정은 건수로 합니다. 분모가 10이면 10%도 실제로는 1건뿐입니다"
           }
         ]
       },
@@ -14406,15 +14512,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"학습에 없던 `hail`이 서빙에 들어와. 최근 로그에서 미등록 범주가 전체의 몇 %인지 먼저 세어 주고, `OTHER`로 매핑하되 그 비율을 기록하고 임계치를 넘으면 경보하는 정책을 코드와 계약 문구로 같이 제안해 줘.\"",
-          "correct": true,
-          "explanation_md": "지금 규모를 먼저 재고, 그 위에 처리 정책과 감시 장치를 함께 요청합니다. 미등록 범주는 반드시 나타나므로 `unknown` 처리 정책·`기타` 기준·사전 갱신 절차를 미리 정해 두는 것이 이 절의 결론입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "\"`hail`이 들어오면 오류가 나니까 예외를 잡아서 그 행을 건너뛰도록 고쳐 줘.\"",
           "correct": false,
           "explanation_md": "실패는 사라지지만 그 요청이 조용히 사라집니다. 미등록 범주가 늘어나도 아무도 모르고, 특정 날씨의 예측이 통째로 빠진 사실도 남지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"학습에 없던 `hail`이 서빙에 들어와. 최근 로그에서 미등록 범주가 전체의 몇 %인지 먼저 세어 주고, `OTHER`로 매핑하되 그 비율을 기록하고 임계치를 넘으면 경보하는 정책을 코드와 계약 문구로 같이 제안해 줘.\"",
+          "correct": true,
+          "explanation_md": "지금 규모를 먼저 재고, 그 위에 처리 정책과 감시 장치를 함께 요청합니다. 미등록 범주는 반드시 나타나므로 `unknown` 처리 정책·`기타` 기준·사전 갱신 절차를 미리 정해 두는 것이 이 절의 결론입니다.",
           "id": "b"
         },
         {
@@ -14539,15 +14645,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "예측 시점에는 없는 사후 정보가 정답에 섞이는 누수이며, 모델은 그 정보를 볼 수 없으므로 실제 성능은 오르지 않습니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. annotation unit은 모델 입력과 함께 정해야 합니다. 사람이 더 많이 봤거나 미래를 봤다면 재현할 수 없는 정답이 만들어집니다.",
-          "id": "a"
-        },
-        {
           "body_md": "합의율이 오른 것은 좋은 신호이므로 문제가 없고, 오히려 다른 label에도 같은 힌트를 넣어야 합니다.",
           "correct": false,
           "explanation_md": "합의했다는 것과 맞혔다는 것은 다릅니다. 여기서는 모두가 같은 사후 정보를 봤기 때문에 답이 같아진 것이고, 그 정답은 모델이 재현할 수 없습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "예측 시점에는 없는 사후 정보가 정답에 섞이는 누수이며, 모델은 그 정보를 볼 수 없으므로 실제 성능은 오르지 않습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. annotation unit은 모델 입력과 함께 정해야 합니다. 사람이 더 많이 봤거나 미래를 봤다면 재현할 수 없는 정답이 만들어집니다.",
           "id": "b"
         },
         {
@@ -14583,9 +14689,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "내용을 보지 않고 전부 `정상`이라고 찍어도 90%가 나오므로, 우연 일치를 보정한 값과 클래스별 불일치를 함께 봐야 합니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 단순 합의율은 우연히 같아진 경우를 빼지 않습니다. Cohen's kappa처럼 우연의 몫을 빼고 남은 여지로 나눈 값이 이 문제를 보완합니다.",
+          "body_md": "클래스 불균형이 심하므로 소수 클래스를 오버샘플링해 다시 재면 됩니다.",
+          "correct": false,
+          "explanation_md": "합의율은 label 품질을 재는 지표이지 학습 데이터 구성이 아닙니다. 표본을 늘려도 우연 일치의 몫이 사라지지는 않습니다.",
           "id": "a"
         },
         {
@@ -14601,9 +14707,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "클래스 불균형이 심하므로 소수 클래스를 오버샘플링해 다시 재면 됩니다.",
-          "correct": false,
-          "explanation_md": "합의율은 label 품질을 재는 지표이지 학습 데이터 구성이 아닙니다. 표본을 늘려도 우연 일치의 몫이 사라지지는 않습니다.",
+          "body_md": "내용을 보지 않고 전부 `정상`이라고 찍어도 90%가 나오므로, 우연 일치를 보정한 값과 클래스별 불일치를 함께 봐야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 단순 합의율은 우연히 같아진 경우를 빼지 않습니다. Cohen's kappa처럼 우연의 몫을 빼고 남은 여지로 나눈 값이 이 문제를 보완합니다.",
           "id": "d"
         }
       ],
@@ -14628,9 +14734,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "공통 guideline이나 교육 자료가 틀린 것이므로 문서를 고쳐야 하며, 사람을 다시 교육해도 같은 결과가 나옵니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 두 사람이 서로 다르게 판단한 것이 아니라 같은 기준을 따라 함께 틀렸습니다. 개인의 부주의라면 합의율이 먼저 떨어졌을 것입니다.",
+          "body_md": "합의율이 95%로 높으므로 label 품질은 충분하고 정확도 차이는 무시해도 됩니다.",
+          "correct": false,
+          "explanation_md": "합의율은 판단이 일관적인지를 재고 정확도는 판단이 올바른지를 잽니다. 일관되게 틀린 정답은 모델에 그대로 전달됩니다.",
           "id": "a"
         },
         {
@@ -14646,9 +14752,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "합의율이 95%로 높으므로 label 품질은 충분하고 정확도 차이는 무시해도 됩니다.",
-          "correct": false,
-          "explanation_md": "합의율은 판단이 일관적인지를 재고 정확도는 판단이 올바른지를 잽니다. 일관되게 틀린 정답은 모델에 그대로 전달됩니다.",
+          "body_md": "공통 guideline이나 교육 자료가 틀린 것이므로 문서를 고쳐야 하며, 사람을 다시 교육해도 같은 결과가 나옵니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 두 사람이 서로 다르게 판단한 것이 아니라 같은 기준을 따라 함께 틀렸습니다. 개인의 부주의라면 합의율이 먼저 떨어졌을 것입니다.",
           "id": "d"
         }
       ],
@@ -14721,11 +14827,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "annotations[\"majority\"] = annotations[label_cols].mode(axis=1)[0]\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "첫 검수자의 답을 정답으로 삼으면 다수결이 아니라 한 사람 기준을 배웁니다"
           },
           {
             "answer": "annotations[\"unanimous\"] = annotations[label_cols].nunique(axis=1).eq(1)\n",
-            "id": "s2"
+            "id": "s2",
+            "note": "만장일치는 고유값이 하나일 때입니다. 3이면 오히려 셋 다 갈린 행입니다"
           }
         ]
       },
@@ -14766,11 +14874,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "changed = labels[labels[\"label_v1\"] != labels[\"label_v2\"]].copy()\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "사유 열은 사람이 적는 메타라 누락될 수 있으니 두 label 값끼리 비교합니다"
           },
           {
             "answer": "transitions = changed.groupby([\"label_v1\", \"label_v2\"]).size().sort_index()\n",
-            "id": "s2"
+            "id": "s2",
+            "note": "도착 클래스만 세면 방향을 잃어 ham->spam과 그 반대가 구별되지 않습니다"
           }
         ]
       },
@@ -14894,15 +15004,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "별도 정보와 결합하면 다시 연결할 수 있는 가명처리이므로 여전히 개인정보이며, 익명화는 재식별이 매우 어렵도록 희소성과 외부 결합 가능성까지 검토해야 합니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 가명처리는 위험을 줄이지만 개인정보가 아니게 되는 것은 아닙니다. 두 낱말을 섞어 쓰면 접근 권한과 보존 규칙이 실제보다 느슨해집니다.",
-          "id": "a"
-        },
-        {
           "body_md": "식별자를 지웠으므로 익명화가 맞고, 기록 문구만 더 정확히 쓰면 됩니다.",
           "correct": false,
           "explanation_md": "문구의 문제가 아닙니다. 재연결 키가 어딘가에 남아 있고 준식별자도 그대로이므로 위험의 성격 자체가 다릅니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "별도 정보와 결합하면 다시 연결할 수 있는 가명처리이므로 여전히 개인정보이며, 익명화는 재식별이 매우 어렵도록 희소성과 외부 결합 가능성까지 검토해야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 가명처리는 위험을 줄이지만 개인정보가 아니게 되는 것은 아닙니다. 두 낱말을 섞어 쓰면 접근 권한과 보존 규칙이 실제보다 느슨해집니다.",
           "id": "b"
         },
         {
@@ -14938,9 +15048,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "지역·직업·교육 같은 proxy가 이미 그 정보를 대신하고 있다는 뜻이므로, 열 삭제로 편향이 사라졌다고 결론지을 수 없습니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 민감 속성 포함·제외 모델의 비교 감사는 바로 이 사실을 확인하려고 합니다. 빼도 결과가 같다면 다른 열이 그 일을 하고 있다는 신호입니다.",
+          "body_md": "민감 속성을 모두 지웠으므로 공정성 감사는 더 이상 필요하지 않습니다.",
+          "correct": false,
+          "explanation_md": "정반대입니다. 성별이나 인종 정보가 아예 없으면 집단별 거절률과 오류율을 잴 방법 자체가 사라집니다. 그래서 감사용으로는 분리 보관하는 설계가 필요합니다.",
           "id": "a"
         },
         {
@@ -14956,9 +15066,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "민감 속성을 모두 지웠으므로 공정성 감사는 더 이상 필요하지 않습니다.",
-          "correct": false,
-          "explanation_md": "정반대입니다. 성별이나 인종 정보가 아예 없으면 집단별 거절률과 오류율을 잴 방법 자체가 사라집니다. 그래서 감사용으로는 분리 보관하는 설계가 필요합니다.",
+          "body_md": "지역·직업·교육 같은 proxy가 이미 그 정보를 대신하고 있다는 뜻이므로, 열 삭제로 편향이 사라졌다고 결론지을 수 없습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 민감 속성 포함·제외 모델의 비교 감사는 바로 이 사실을 확인하려고 합니다. 빼도 결과가 같다면 다른 열이 그 일을 하고 있다는 신호입니다.",
           "id": "d"
         }
       ],
@@ -14986,7 +15096,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "zone_of = {\n    \"direct_identifier\": \"restricted\",\n    \"quasi_identifier\": \"restricted\",\n    \"protected_attribute\": \"audit_only\",\n    \"candidate_feature\": \"candidate_review\",\n    \"target\": \"target\",\n}\nregistry[\"zone\"] = registry[\"class\"].map(zone_of)\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "보호 속성을 삭제 구역에 넣으면 집단별 오류를 잴 방법 자체가 사라집니다"
           }
         ]
       },
@@ -15025,7 +15136,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "candidate_review = sorted(registry.loc[registry[\"zone\"] == \"candidate_review\", \"column\"])\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "허용 목록으로 뽑아야 기본값이 금지입니다. 뒤집으면 타깃까지 딸려 옵니다"
           }
         ]
       },
@@ -15060,15 +15172,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"이 사용이 당초 수집 목적과 양립하는지부터 판단하고 싶어. 대상자·결과가 쓰이는 결정·공유 상대·보관 기간이 원래 고지와 어떻게 달라지는지 표로 정리하고, 동의의 유효성 요건과 예상 피해를 함께 적어 줘.\"",
-          "correct": true,
-          "explanation_md": "질문의 형태를 `데이터가 있으니 활용한다`에서 `이 사용이 당초 목적과 양립하는가`로 되돌립니다. 목적·대상자·결정·보관 기간·공유 상대가 달라지면 허용 여부도 달라지므로, 그 차이를 먼저 드러내는 것이 판단의 입력입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "\"위치 이력으로 병원 방문을 추정하는 모델의 정확도를 최대한 높이는 방법을 알려 줘.\"",
           "correct": false,
           "explanation_md": "정당성 판단을 건너뛰고 성능부터 올립니다. 모델 점수 향상은 목적 밖 사용을 정당화하지 않으며, 원본에 없던 민감 정보를 새로 만들어 내는 사용입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"이 사용이 당초 수집 목적과 양립하는지부터 판단하고 싶어. 대상자·결과가 쓰이는 결정·공유 상대·보관 기간이 원래 고지와 어떻게 달라지는지 표로 정리하고, 동의의 유효성 요건과 예상 피해를 함께 적어 줘.\"",
+          "correct": true,
+          "explanation_md": "질문의 형태를 `데이터가 있으니 활용한다`에서 `이 사용이 당초 목적과 양립하는가`로 되돌립니다. 목적·대상자·결정·보관 기간·공유 상대가 달라지면 허용 여부도 달라지므로, 그 차이를 먼저 드러내는 것이 판단의 입력입니다.",
           "id": "b"
         },
         {
@@ -15104,9 +15216,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "전체 지표 하나는 한 집단에 몰린 실패를 삼키므로, 집단별로 표본 수·양성 수·선택률·TPR·FPR을 같은 표에 펼쳐 봐야 합니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 평균은 유지되면서 특정 집단에서만 무너지는 것이 이 사고의 전형입니다. 그래서 출시 승인 전에 사전에 정한 집단별 지표를 같은 테스트 셋에서 계산합니다.",
+          "body_md": "지역 정보를 모델 입력에서 제거하면 반려 편중이 해소됩니다.",
+          "correct": false,
+          "explanation_md": "지역을 빼도 다른 열이 proxy로 그 정보를 대신할 수 있습니다. 게다가 지역을 아예 삭제하면 편중이 있는지 측정할 방법 자체가 사라집니다.",
           "id": "a"
         },
         {
@@ -15122,9 +15234,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "지역 정보를 모델 입력에서 제거하면 반려 편중이 해소됩니다.",
-          "correct": false,
-          "explanation_md": "지역을 빼도 다른 열이 proxy로 그 정보를 대신할 수 있습니다. 게다가 지역을 아예 삭제하면 편중이 있는지 측정할 방법 자체가 사라집니다.",
+          "body_md": "전체 지표 하나는 한 집단에 몰린 실패를 삼키므로, 집단별로 표본 수·양성 수·선택률·TPR·FPR을 같은 표에 펼쳐 봐야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 평균은 유지되면서 특정 집단에서만 무너지는 것이 이 사고의 전형입니다. 그래서 출시 승인 전에 사전에 정한 집단별 지표를 같은 테스트 셋에서 계산합니다.",
           "id": "d"
         }
       ],
@@ -15149,9 +15261,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "어느 오류가 중요한지는 그 오류가 누구에게 어떤 피해를 주는지가 정하기 때문입니다. 앞은 놓침이 피해이므로 재현율을, 뒤는 양성 판정 자체가 불이익이므로 위양성률을 봅니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 지원이 필요한 학생을 놓치면 도움을 받지 못하고, 부정행위로 잘못 지목되면 그 자체가 불이익입니다. 지표 선택은 통계적 기호가 아니라 피해의 방향을 따릅니다.",
+          "body_md": "분류 문제에서는 정확도 하나로 두 상황을 모두 판단할 수 있습니다.",
+          "correct": false,
+          "explanation_md": "정확도는 두 종류의 오류를 한 숫자로 합쳐 버립니다. 어느 쪽 오류가 얼마나 났는지 보이지 않으므로 피해의 방향을 판단할 수 없습니다.",
           "id": "a"
         },
         {
@@ -15167,9 +15279,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "분류 문제에서는 정확도 하나로 두 상황을 모두 판단할 수 있습니다.",
-          "correct": false,
-          "explanation_md": "정확도는 두 종류의 오류를 한 숫자로 합쳐 버립니다. 어느 쪽 오류가 얼마나 났는지 보이지 않으므로 피해의 방향을 판단할 수 없습니다.",
+          "body_md": "어느 오류가 중요한지는 그 오류가 누구에게 어떤 피해를 주는지가 정하기 때문입니다. 앞은 놓침이 피해이므로 재현율을, 뒤는 양성 판정 자체가 불이익이므로 위양성률을 봅니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 지원이 필요한 학생을 놓치면 도움을 받지 못하고, 부정행위로 잘못 지목되면 그 자체가 불이익입니다. 지표 선택은 통계적 기호가 아니라 피해의 방향을 따릅니다.",
           "id": "d"
         }
       ],
@@ -15193,9 +15305,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "`문제 없음`이 아니라 `판단할 증거 부족`으로 표시하고, 분모·기간·불확실성을 함께 적습니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 두 문장은 전혀 다른 뜻입니다. 작은 셀의 비율은 쉽게 흔들리므로 0%가 안전을 증명하지 않으며, 최소 보고 인원과 집계 억제 규칙도 함께 필요합니다.",
+          "body_md": "표본이 작으므로 그 셀을 표에서 빼고 나머지만 보고합니다.",
+          "correct": false,
+          "explanation_md": "빼 버리면 데이터가 없는 집단이 문제 없는 집단으로 착각됩니다. 수집 범위의 한계는 지우는 것이 아니라 기록하는 것입니다.",
           "id": "a"
         },
         {
@@ -15205,9 +15317,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "표본이 작으므로 그 셀을 표에서 빼고 나머지만 보고합니다.",
-          "correct": false,
-          "explanation_md": "빼 버리면 데이터가 없는 집단이 문제 없는 집단으로 착각됩니다. 수집 범위의 한계는 지우는 것이 아니라 기록하는 것입니다.",
+          "body_md": "`문제 없음`이 아니라 `판단할 증거 부족`으로 표시하고, 분모·기간·불확실성을 함께 적습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 두 문장은 전혀 다른 뜻입니다. 작은 셀의 비율은 쉽게 흔들리므로 0%가 안전을 증명하지 않으며, 최소 보고 인원과 집계 억제 규칙도 함께 필요합니다.",
           "id": "c"
         },
         {
@@ -15241,7 +15353,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    positives = group_rows[group_rows[\"actual\"] == 1]\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "TPR의 분모는 실제 양성입니다. 예측 양성으로 두면 정밀도가 되어 버립니다"
           }
         ]
       },
@@ -15280,7 +15393,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    rows.append({\n        \"group\": group_name,\n        \"n\": len(group_rows),\n        \"n_positive\": len(positives),\n        \"selection_rate\": round(group_rows[\"selected\"].mean(), 2),\n        \"tpr\": round(positives[\"selected\"].mean(), 2),\n    })\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "분모가 같은 행에 없으면 읽는 사람은 0.50과 0.25만 보고 확정해 버립니다"
           }
         ]
       },
@@ -15316,9 +15430,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"각 셀의 분모가 4라 이 차이를 확정할 수 없어. 같은 정의로 감사 기간을 늘려 support를 키운 뒤 선택률·TPR·FPR을 신뢰구간과 함께 다시 내고, 최소 보고 인원 기준도 같이 제안해 줘.\"",
-          "correct": true,
-          "explanation_md": "차이를 결론으로 받지 않고 그것을 확정할 수 있는 조건부터 만듭니다. 선택률은 두 배 차이인데 TPR은 같다는 사실도 분모가 커진 뒤에야 해석할 수 있습니다.",
+          "body_md": "\"두 집단의 선택률 차이가 통계적으로 유의한지 검정해서 유의하지 않으면 편향 없음으로 보고해 줘.\"",
+          "correct": false,
+          "explanation_md": "유의하지 않다는 결과를 `편향 없음`으로 옮겨 적는 것이 문제입니다. 증거가 부족한 상태는 문제가 없는 상태와 다르며, 피해 규모가 크면 추가 수집이나 제한적 배포를 먼저 택합니다.",
           "id": "a"
         },
         {
@@ -15328,9 +15442,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "\"두 집단의 선택률 차이가 통계적으로 유의한지 검정해서 유의하지 않으면 편향 없음으로 보고해 줘.\"",
-          "correct": false,
-          "explanation_md": "유의하지 않다는 결과를 `편향 없음`으로 옮겨 적는 것이 문제입니다. 증거가 부족한 상태는 문제가 없는 상태와 다르며, 피해 규모가 크면 추가 수집이나 제한적 배포를 먼저 택합니다.",
+          "body_md": "\"각 셀의 분모가 4라 이 차이를 확정할 수 없어. 같은 정의로 감사 기간을 늘려 support를 키운 뒤 선택률·TPR·FPR을 신뢰구간과 함께 다시 내고, 최소 보고 인원 기준도 같이 제안해 줘.\"",
+          "correct": true,
+          "explanation_md": "차이를 결론으로 받지 않고 그것을 확정할 수 있는 조건부터 만듭니다. 선택률은 두 배 차이인데 TPR은 같다는 사실도 분모가 커진 뒤에야 해석할 수 있습니다.",
           "id": "c"
         },
         {
@@ -15360,9 +15474,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "기술적으로 접근할 수 있다는 사실은 사용 허가가 아니며, 파일은 열리는데 목적이 금지되어 있거나 라이선스 자체가 없는 경우가 가장 흔한 함정입니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 접근 가능성과 사용 권리는 서로 다른 축입니다. 기술적 가능성·법적 허용·윤리적 적절성 세 층 중 하나라도 답이 비어 있으면 `사용 가능`으로 확정하지 않습니다.",
+          "body_md": "학습에만 쓰고 원본을 배포하지 않으면 어떤 조건도 적용되지 않습니다.",
+          "correct": false,
+          "explanation_md": "학습 사용 자체를 제한하는 조건이 있고, 정제본·임베딩·특징 벡터가 파생물로 취급될 수도 있습니다. 배포하지 않았다는 사실만으로 조건이 사라지지 않습니다.",
           "id": "a"
         },
         {
@@ -15378,9 +15492,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "학습에만 쓰고 원본을 배포하지 않으면 어떤 조건도 적용되지 않습니다.",
-          "correct": false,
-          "explanation_md": "학습 사용 자체를 제한하는 조건이 있고, 정제본·임베딩·특징 벡터가 파생물로 취급될 수도 있습니다. 배포하지 않았다는 사실만으로 조건이 사라지지 않습니다.",
+          "body_md": "기술적으로 접근할 수 있다는 사실은 사용 허가가 아니며, 파일은 열리는데 목적이 금지되어 있거나 라이선스 자체가 없는 경우가 가장 흔한 함정입니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 접근 가능성과 사용 권리는 서로 다른 축입니다. 기술적 가능성·법적 허용·윤리적 적절성 세 층 중 하나라도 답이 비어 있으면 `사용 가능`으로 확정하지 않습니다.",
           "id": "d"
         }
       ],
@@ -15438,15 +15552,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "법적 허용과 제품적 적절성은 다른 층이므로, 법적으로 가능해도 편향·개인정보·피해 가능성을 고려하면 부적절할 수 있습니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. card는 `이 데이터가 무엇이고 어떻게 책임 있게 써야 하는가`를 설명하고 라이선스는 `권리자가 무엇을 허용하는가`를 정합니다. 두 문서는 같은 문서가 아닙니다.",
-          "id": "a"
-        },
-        {
           "body_md": "라이선스가 상위 문서이므로 card의 경고는 참고 사항일 뿐입니다.",
           "correct": false,
           "explanation_md": "라이선스는 권리 문제만 답합니다. 편향 경고는 그 데이터로 내린 결정이 사람에게 어떤 피해를 주는지에 관한 것이라 권리로 상쇄되지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "법적 허용과 제품적 적절성은 다른 층이므로, 법적으로 가능해도 편향·개인정보·피해 가능성을 고려하면 부적절할 수 있습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. card는 `이 데이터가 무엇이고 어떻게 책임 있게 써야 하는가`를 설명하고 라이선스는 `권리자가 무엇을 허용하는가`를 정합니다. 두 문서는 같은 문서가 아닙니다.",
           "id": "b"
         },
         {
@@ -15482,9 +15596,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "취득 시각·byte 수·SHA-256 checksum을 기록한 snapshot이 필요했습니다. URL과 파일 이름은 같은 내용을 보장하지 않습니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 원천이 과거 데이터를 조용히 정정할 수 있으므로, 학습에 실제로 사용한 바이트를 고정해 두어야 그때 그 파일인지 확인할 수 있습니다.",
+          "body_md": "checksum이 같으면 데이터가 올바르다는 뜻이므로 checksum만 있으면 충분했습니다.",
+          "correct": false,
+          "explanation_md": "checksum은 바이트가 같다는 강한 증거일 뿐 데이터 의미가 올바르다는 뜻은 아닙니다. 원본에 있던 오류는 그대로 보존됩니다.",
           "id": "a"
         },
         {
@@ -15494,9 +15608,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "checksum이 같으면 데이터가 올바르다는 뜻이므로 checksum만 있으면 충분했습니다.",
-          "correct": false,
-          "explanation_md": "checksum은 바이트가 같다는 강한 증거일 뿐 데이터 의미가 올바르다는 뜻은 아닙니다. 원본에 있던 오류는 그대로 보존됩니다.",
+          "body_md": "취득 시각·byte 수·SHA-256 checksum을 기록한 snapshot이 필요했습니다. URL과 파일 이름은 같은 내용을 보장하지 않습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 원천이 과거 데이터를 조용히 정정할 수 있으므로, 학습에 실제로 사용한 바이트를 고정해 두어야 그때 그 파일인지 확인할 수 있습니다.",
           "id": "c"
         },
         {
@@ -15527,15 +15641,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "같은 날 다시 만들면 충돌하고 내용이 왜 다른지도 알 수 없으므로, 날짜는 검색용 메타데이터로 두고 불변 버전 ID와 콘텐츠 해시를 따로 둡니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 이름 버전은 사람에게 변화의 의미를 전달하고 콘텐츠 해시는 기계에게 동일성을 증명합니다. 둘 다 필요하며 날짜는 어느 쪽도 하지 못합니다.",
-          "id": "a"
-        },
-        {
           "body_md": "날짜가 들어 있으므로 순서가 명확해 버전 전략으로 충분합니다.",
           "correct": false,
           "explanation_md": "순서만 알 수 있고 무엇이 왜 바뀌었는지는 알 수 없습니다. 스키마가 바뀐 것인지 기간이 늘어난 것인지 label이 수정된 것인지 이름에서 읽히지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "같은 날 다시 만들면 충돌하고 내용이 왜 다른지도 알 수 없으므로, 날짜는 검색용 메타데이터로 두고 불변 버전 ID와 콘텐츠 해시를 따로 둡니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 이름 버전은 사람에게 변화의 의미를 전달하고 콘텐츠 해시는 기계에게 동일성을 증명합니다. 둘 다 필요하며 날짜는 어느 쪽도 하지 못합니다.",
           "id": "b"
         },
         {
@@ -15572,15 +15686,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "분할이 고정되지 않은 것입니다. 무작위 분할은 라이브러리 버전이나 행 순서 변화에 흔들리므로 각 표본의 분할 소속을 파일로 저장하거나 안정적인 ID 해시로 결정론적으로 나눠야 합니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 데이터 해시가 같아도 분할이 달라지면 평가 점수가 달라지고, 그러면 모델이 좋아진 것인지 운이 좋았던 것인지 판정할 수 없습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "데이터 해시가 같으므로 데이터에는 문제가 없고 모델이 실제로 좋아진 것입니다.",
           "correct": false,
           "explanation_md": "판정할 근거가 없습니다. 분할이 흔들렸다면 같은 모델도 다른 점수를 내므로, 좋아졌다는 결론 자체를 세울 수 없습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "분할이 고정되지 않은 것입니다. 무작위 분할은 라이브러리 버전이나 행 순서 변화에 흔들리므로 각 표본의 분할 소속을 파일로 저장하거나 안정적인 ID 해시로 결정론적으로 나눠야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 데이터 해시가 같아도 분할이 달라지면 평가 점수가 달라지고, 그러면 모델이 좋아진 것인지 운이 좋았던 것인지 판정할 수 없습니다.",
           "id": "b"
         },
         {
@@ -15621,11 +15735,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "payload = fixture_csv.encode(\"utf-8\")\nsha256 = hashlib.sha256(payload).hexdigest()\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "인코딩을 명시해야 같은 내용이 환경에 따라 다른 hash로 갈리지 않습니다"
           },
           {
             "answer": "manifest = {\"artifact_id\": \"retail_fixture_v1\", \"bytes\": len(payload), \"sha256\": sha256, \"encoding\": \"utf-8\"}\n",
-            "id": "s2"
+            "id": "s2",
+            "note": "경로나 다운로드 여부만 적으면 그때 그 파일인지 나중에 확인할 수 없습니다"
           }
         ]
       },
@@ -15664,7 +15780,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "affected = {\"raw_v1\"}\nfor node in order:\n    if any(parent in affected for parent in parents[node]):\n        affected.add(node)\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "부모가 먼저 오는 위상 순서로 돌아야 손자 세대까지 영향이 빠짐없이 전파됩니다"
           }
         ]
       },
@@ -15700,9 +15817,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"두 `run_id`의 raw snapshot 해시, 계약 버전, split 파일, 코드 커밋을 각각 대조해서 무엇이 달라졌는지 표로 보여 줘. 네 가지가 모두 같다면 환경 차이로 좁혀서 라이브러리 버전과 컨테이너 digest도 비교해 줘.\"",
-          "correct": true,
-          "explanation_md": "달라진 축을 하나씩 분리해 원인을 특정합니다. 하나가 다르면 그것이 원인이고, 넷이 모두 같은데 결과가 다르면 그때 환경 문제로 좁힙니다. 이 판정 가능성이 lineage와 run_id를 남긴 이유입니다.",
+          "body_md": "\"모델이 불안정한 것 같으니 하이퍼파라미터를 다시 튜닝해서 성능을 올려 줘.\"",
+          "correct": false,
+          "explanation_md": "데이터·계약·분할·코드 중 무엇이 달라졌는지 모르는 상태에서 모델만 건드립니다. 원인이 raw 정정이었다면 튜닝으로는 아무것도 설명되지 않습니다.",
           "id": "a"
         },
         {
@@ -15712,9 +15829,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "\"모델이 불안정한 것 같으니 하이퍼파라미터를 다시 튜닝해서 성능을 올려 줘.\"",
-          "correct": false,
-          "explanation_md": "데이터·계약·분할·코드 중 무엇이 달라졌는지 모르는 상태에서 모델만 건드립니다. 원인이 raw 정정이었다면 튜닝으로는 아무것도 설명되지 않습니다.",
+          "body_md": "\"두 `run_id`의 raw snapshot 해시, 계약 버전, split 파일, 코드 커밋을 각각 대조해서 무엇이 달라졌는지 표로 보여 줘. 네 가지가 모두 같다면 환경 차이로 좁혀서 라이브러리 버전과 컨테이너 digest도 비교해 줘.\"",
+          "correct": true,
+          "explanation_md": "달라진 축을 하나씩 분리해 원인을 특정합니다. 하나가 다르면 그것이 원인이고, 넷이 모두 같은데 결과가 다르면 그때 환경 문제로 좁힙니다. 이 판정 가능성이 lineage와 run_id를 남긴 이유입니다.",
           "id": "c"
         },
         {
@@ -15745,9 +15862,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"근거 URL과 확인 날짜를 댈 수 있는 항목만 verified로 두고, 나머지는 추측하지 말고 unknown으로 되돌려 줘. checksum 칸은 비워 두고 내가 실제 bytes로 계산할 자리로 남겨 줘. 응답 끝에 사용한 모델 버전과 내 프롬프트 원문도 붙여 줘.\"",
-          "correct": true,
-          "explanation_md": "추측으로 채워진 칸을 `unknown`으로 되돌리고, checksum은 실제 바이트를 계산하는 단계에서만 verified가 되도록 자리를 남깁니다. 사용한 모델 버전과 프롬프트 원문을 함께 보존해야 이 초안의 출처가 lineage에 남습니다.",
+          "body_md": "\"checksum 예시 값이 형식에 맞는지 검사하고 맞으면 그대로 확정해 줘.\"",
+          "correct": false,
+          "explanation_md": "형식 검사는 그 해시가 우리 파일의 해시인지 답해 주지 않습니다. checksum은 사람이나 AI가 대필할 수 있는 값이 아닙니다.",
           "id": "a"
         },
         {
@@ -15757,9 +15874,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "\"checksum 예시 값이 형식에 맞는지 검사하고 맞으면 그대로 확정해 줘.\"",
-          "correct": false,
-          "explanation_md": "형식 검사는 그 해시가 우리 파일의 해시인지 답해 주지 않습니다. checksum은 사람이나 AI가 대필할 수 있는 값이 아닙니다.",
+          "body_md": "\"근거 URL과 확인 날짜를 댈 수 있는 항목만 verified로 두고, 나머지는 추측하지 말고 unknown으로 되돌려 줘. checksum 칸은 비워 두고 내가 실제 bytes로 계산할 자리로 남겨 줘. 응답 끝에 사용한 모델 버전과 내 프롬프트 원문도 붙여 줘.\"",
+          "correct": true,
+          "explanation_md": "추측으로 채워진 칸을 `unknown`으로 되돌리고, checksum은 실제 바이트를 계산하는 단계에서만 verified가 되도록 자리를 남깁니다. 사용한 모델 버전과 프롬프트 원문을 함께 보존해야 이 초안의 출처가 lineage에 남습니다.",
           "id": "c"
         },
         {
@@ -15793,15 +15910,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "이 고객의 경로에는 `prior` 질문이 없으므로, 모델은 이전 접촉 값을 보지도 않았습니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. decision path는 쓰인 정보와 쓰이지 않은 정보를 갈라 주는 기록입니다. 이 고객은 루트에서 왼쪽으로 빠져 `prior` 노드를 만나지 않았으므로 그 값은 이 예측의 근거가 될 수 없습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "설명에 임계값 $400$이 빠져 있어서 문장이 불완전합니다.",
           "correct": false,
           "explanation_md": "숫자를 덧붙이는 문제가 아닙니다. 아예 방문하지 않은 노드의 조건을 근거로 든 것이라, 임계값을 채워 넣어도 사실이 되지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "이 고객의 경로에는 `prior` 질문이 없으므로, 모델은 이전 접촉 값을 보지도 않았습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. decision path는 쓰인 정보와 쓰이지 않은 정보를 갈라 주는 기록입니다. 이 고객은 루트에서 왼쪽으로 빠져 `prior` 노드를 만나지 않았으므로 그 값은 이 예측의 근거가 될 수 없습니다.",
           "id": "b"
         },
         {
@@ -15918,11 +16035,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "model = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X, y)\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "읽기 예산을 미리 못 박아야 승인 자리에서 소리 내어 읽을 규칙이 남습니다"
           },
           {
             "answer": "rules = export_text(model, feature_names=list(X.columns), decimals=0)\n",
-            "id": "s2"
+            "id": "s2",
+            "note": "이름을 넘기지 않으면 규칙이 balance가 아니라 feature_2로 찍힙니다"
           }
         ]
       },
@@ -15962,11 +16081,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "visited = model.decision_path(row).indices.tolist()\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "설명에 필요한 것은 그 한 건이 지나간 노드 전부입니다. 전체 데이터가 아닙니다"
           },
           {
             "answer": "leaf = int(model.apply(row)[0])\n",
-            "id": "s2"
+            "id": "s2",
+            "note": "apply는 도착한 잎 하나만 돌려줍니다. 경로와 도착지는 서로 다른 값입니다"
           }
         ]
       },
@@ -16002,15 +16123,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"노드 ID는 재학습하면 다른 질문에 붙는다는 가정이 맞는지부터 확인하고 싶습니다. 현재 로그 스키마에서 `path`만으로 당시 질문을 복원할 수 있는지 판정하는 절차를 적어 주고, 복원이 불가능하다면 앞으로 어떤 필드를 함께 남겨야 하는지 목록으로 보여 주세요.\"",
-          "correct": true,
-          "explanation_md": "맞습니다. 원인 가설(노드 ID가 모델 버전에 종속)을 세우고, 지금 로그로 복원이 되는지 판정하는 절차부터 요청했습니다. 그다음에야 무엇을 고칠지 정할 수 있습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "\"`path=[0, 2, 4]`를 고객이 이해할 수 있는 한국어 설명 문장으로 바꿔 주세요.\"",
           "correct": false,
           "explanation_md": "그 번호가 어떤 질문이었는지 모르는 상태에서 문장을 만들면 근거 없는 설명이 만들어집니다. 매끄러운 문장일수록 검증되지 않은 주장이 사실처럼 읽힙니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"노드 ID는 재학습하면 다른 질문에 붙는다는 가정이 맞는지부터 확인하고 싶습니다. 현재 로그 스키마에서 `path`만으로 당시 질문을 복원할 수 있는지 판정하는 절차를 적어 주고, 복원이 불가능하다면 앞으로 어떤 필드를 함께 남겨야 하는지 목록으로 보여 주세요.\"",
+          "correct": true,
+          "explanation_md": "맞습니다. 원인 가설(노드 ID가 모델 버전에 종속)을 세우고, 지금 로그로 복원이 되는지 판정하는 절차부터 요청했습니다. 그다음에야 무엇을 고칠지 정할 수 있습니다.",
           "id": "b"
         },
         {
@@ -16093,9 +16214,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "다수 클래스가 가중치를 거의 다 가져가므로, 이득이 커 보여도 희귀 양성의 recall이 떨어질 수 있습니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 불균형 데이터에서는 소수 클래스 몇 건이 한쪽에서 사라져도 가중 불순도가 거의 움직이지 않습니다. 자식별 클래스 절대 개수와 업무상 오류 비용을 함께 봐야 하는 이유입니다.",
+          "body_md": "양성이 줄었다는 것은 계산 오류의 신호이므로 불순도 함수를 다시 구현해야 합니다.",
+          "correct": false,
+          "explanation_md": "계산은 정상입니다. 한쪽 자식의 양성이 줄어드는 것은 분할의 정상적인 결과이며, 문제는 그 손실이 요약 숫자에 거의 나타나지 않는다는 점입니다.",
           "id": "a"
         },
         {
@@ -16111,9 +16232,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "양성이 줄었다는 것은 계산 오류의 신호이므로 불순도 함수를 다시 구현해야 합니다.",
-          "correct": false,
-          "explanation_md": "계산은 정상입니다. 한쪽 자식의 양성이 줄어드는 것은 분할의 정상적인 결과이며, 문제는 그 손실이 요약 숫자에 거의 나타나지 않는다는 점입니다.",
+          "body_md": "다수 클래스가 가중치를 거의 다 가져가므로, 이득이 커 보여도 희귀 양성의 recall이 떨어질 수 있습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 불균형 데이터에서는 소수 클래스 몇 건이 한쪽에서 사라져도 가중 불순도가 거의 움직이지 않습니다. 자식별 클래스 절대 개수와 업무상 오류 비용을 함께 봐야 하는 이유입니다.",
           "id": "d"
         }
       ],
@@ -16173,11 +16294,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "cutoffs = (balance[:-1] + balance[1:]) / 2.0\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "관측값을 그대로 경계로 쓰면 그 값을 가진 행을 어느 쪽에 둘지가 흐려집니다"
           },
           {
             "answer": "    w_left, w_right = len(left) / len(y), len(right) / len(y)\n",
-            "id": "s2"
+            "id": "s2",
+            "note": "자식은 크기 비율로 가중해야 합니다. 절반씩 주면 작은 자식이 과대평가됩니다"
           }
         ]
       },
@@ -16217,11 +16340,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    model = DecisionTreeClassifier(criterion=criterion, max_depth=2, random_state=42).fit(balance, y)\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "criterion 하나만 바꾸고 깊이와 seed를 고정해야 비교가 성립합니다"
           },
           {
             "answer": "tied = np.hstack([balance, balance])\n",
-            "id": "s2"
+            "id": "s2",
+            "note": "같은 열을 옆으로 붙여야 동률 후보가 둘 생깁니다. vstack은 행 수를 어긋냅니다"
           }
         ]
       },
@@ -16257,9 +16382,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"두 후보의 이득이 사실상 동률이라 승자가 계산 조건으로 정해지고 있다는 가설을 검증하고 싶습니다. 루트 후보별 불순도 감소량을 상위 다섯 개까지 출력하고, feature 열 순서와 라이브러리 버전을 함께 기록하는 코드를 작성해 주세요.\"",
-          "correct": true,
-          "explanation_md": "맞습니다. 원인 가설(근소한 이득 차이)을 세우고 그것을 확인할 수치를 뽑는 절차를 요청했습니다. 후보별 점수를 봐야 동률인지 진짜 구조 변화인지 갈립니다.",
+          "body_md": "\"`random_state`를 $42$로 고정했는데도 결과가 달라지는 것은 버그이니 sklearn 이슈를 찾아 주세요.\"",
+          "correct": false,
+          "explanation_md": "seed만 고정하면 안전하다고 본 것이 오해입니다. 열 순서나 라이브러리 버전이 바뀌면 동률 후보의 승자가 달라질 수 있으므로 버그로 단정할 근거가 없습니다.",
           "id": "a"
         },
         {
@@ -16275,9 +16400,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "\"`random_state`를 $42$로 고정했는데도 결과가 달라지는 것은 버그이니 sklearn 이슈를 찾아 주세요.\"",
-          "correct": false,
-          "explanation_md": "seed만 고정하면 안전하다고 본 것이 오해입니다. 열 순서나 라이브러리 버전이 바뀌면 동률 후보의 승자가 달라질 수 있으므로 버그로 단정할 근거가 없습니다.",
+          "body_md": "\"두 후보의 이득이 사실상 동률이라 승자가 계산 조건으로 정해지고 있다는 가설을 검증하고 싶습니다. 루트 후보별 불순도 감소량을 상위 다섯 개까지 출력하고, feature 열 순서와 라이브러리 버전을 함께 기록하는 코드를 작성해 주세요.\"",
+          "correct": true,
+          "explanation_md": "맞습니다. 원인 가설(근소한 이득 차이)을 세우고 그것을 확인할 수치를 뽑는 절차를 요청했습니다. 후보별 점수를 봐야 동률인지 진짜 구조 변화인지 갈립니다.",
           "id": "d"
         }
       ],
@@ -16302,9 +16427,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "잎마다 표본이 거의 하나씩 남을 때까지 쪼갠 결과이므로, 일반적인 규칙이 아니라 학습 데이터의 우연까지 외웠다는 신호로 읽습니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 판단 기준은 train 점수 자체가 아니라 train과 검증의 격차입니다. train이 올라가는 동안 cv가 $0.809$에서 $0.756$으로 내려갔다면 추가된 깊이는 잡음을 배운 것입니다.",
+          "body_md": "train이 완벽하므로 이 트리를 채택하고, cv가 낮은 것은 검증 분할이 나빴다고 보면 됩니다.",
+          "correct": false,
+          "explanation_md": "완벽한 train 점수는 근거가 아니라 경고입니다. 검증 분할을 의심하려면 여러 fold에서 같은 방향의 격차가 나타나지 않아야 하는데, cv는 이미 fold 다섯 개의 평균입니다.",
           "id": "a"
         },
         {
@@ -16320,9 +16445,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "train이 완벽하므로 이 트리를 채택하고, cv가 낮은 것은 검증 분할이 나빴다고 보면 됩니다.",
-          "correct": false,
-          "explanation_md": "완벽한 train 점수는 근거가 아니라 경고입니다. 검증 분할을 의심하려면 여러 fold에서 같은 방향의 격차가 나타나지 않아야 하는데, cv는 이미 fold 다섯 개의 평균입니다.",
+          "body_md": "잎마다 표본이 거의 하나씩 남을 때까지 쪼갠 결과이므로, 일반적인 규칙이 아니라 학습 데이터의 우연까지 외웠다는 신호로 읽습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 판단 기준은 train 점수 자체가 아니라 train과 검증의 격차입니다. train이 올라가는 동안 cv가 $0.809$에서 $0.756$으로 내려갔다면 추가된 깊이는 잡음을 배운 것입니다.",
           "id": "d"
         }
       ],
@@ -16348,9 +16473,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "`min_samples_leaf`입니다. 결론 하나가 서려면 최소 몇 건이 뒷받침해야 하는지를 정하므로, 경로가 짧든 길든 근거가 얇은 잎이 사라집니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. `min_samples_leaf`는 결론의 근거량을 자릅니다. 값을 $20$으로 두면 고객 한 명만을 위한 잎은 생길 수 없고, 잎 확률과 임계값도 덜 흔들립니다.",
+          "body_md": "둘 다 같은 것을 제한하므로 어느 쪽을 써도 결과가 같습니다.",
+          "correct": false,
+          "explanation_md": "레버마다 같은 트리에서 잘라 내는 부분이 다릅니다. 하나는 경로의 길이를, 다른 하나는 잎의 지지도를 자릅니다.",
           "id": "a"
         },
         {
@@ -16366,9 +16491,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "둘 다 같은 것을 제한하므로 어느 쪽을 써도 결과가 같습니다.",
-          "correct": false,
-          "explanation_md": "레버마다 같은 트리에서 잘라 내는 부분이 다릅니다. 하나는 경로의 길이를, 다른 하나는 잎의 지지도를 자릅니다.",
+          "body_md": "`min_samples_leaf`입니다. 결론 하나가 서려면 최소 몇 건이 뒷받침해야 하는지를 정하므로, 경로가 짧든 길든 근거가 얇은 잎이 사라집니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. `min_samples_leaf`는 결론의 근거량을 자릅니다. 값을 $20$으로 두면 고객 한 명만을 위한 잎은 생길 수 없고, 잎 확률과 임계값도 덜 흔들립니다.",
           "id": "d"
         }
       ],
@@ -16428,11 +16553,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    cv = cross_val_score(DecisionTreeClassifier(max_depth=depth, random_state=42),\n                         X_train, y_train, cv=5).mean()\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "후보는 train 안 교차검증으로 고릅니다. train 점수로 고르면 늘 최대 깊이가 뽑힙니다"
           },
           {
             "answer": "best_depth = depths[int(np.argmax(cv_means))]\n",
-            "id": "s2"
+            "id": "s2",
+            "note": "test 점수로 고르면 그 점수가 더는 미래 성능의 추정치가 아니게 됩니다"
           }
         ]
       },
@@ -16472,11 +16599,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    model = DecisionTreeClassifier(random_state=42, ccp_alpha=alpha).fit(X_train, y_train)\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "깊이까지 함께 묶으면 ccp_alpha가 무엇을 잘랐는지 보이지 않습니다"
           },
           {
             "answer": "final = DecisionTreeClassifier(random_state=42, ccp_alpha=best_alpha).fit(X_train, y_train)\n",
-            "id": "s2"
+            "id": "s2",
+            "note": "최종 모델도 선택 근거가 만들어진 train에서 다시 학습해야 평가가 남습니다"
           }
         ]
       },
@@ -16558,9 +16687,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "값이 비어 있다는 사실 자체가 예측에 쓸모 있는 정보인데, 조용히 채우면 그 정보가 사라지기 때문입니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 결측 여부가 원래 값과 얽혀 있는 상황(MNAR)에서는 빈칸이 단순 누락이 아니라 신호입니다. 대치는 값을 복원하는 것이 아니라 입력을 완성하기 위한 약속이므로, 채운 값과 비어 있었다는 사실을 분리해 둡니다.",
+          "body_md": "지시 열이 있어야 트리가 결측 행을 항상 같은 자식으로 보내도록 강제할 수 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "지시 열은 결측 여부를 후보 질문으로 쓸 수 있게 할 뿐 특정 방향을 강제하지 않습니다. 어느 자식으로 보낼지는 학습 결과로 정해집니다.",
           "id": "a"
         },
         {
@@ -16570,9 +16699,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "지시 열이 있어야 트리가 결측 행을 항상 같은 자식으로 보내도록 강제할 수 있기 때문입니다.",
-          "correct": false,
-          "explanation_md": "지시 열은 결측 여부를 후보 질문으로 쓸 수 있게 할 뿐 특정 방향을 강제하지 않습니다. 어느 자식으로 보낼지는 학습 결과로 정해집니다.",
+          "body_md": "값이 비어 있다는 사실 자체가 예측에 쓸모 있는 정보인데, 조용히 채우면 그 정보가 사라지기 때문입니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 결측 여부가 원래 값과 얽혀 있는 상황(MNAR)에서는 빈칸이 단순 누락이 아니라 신호입니다. 대치는 값을 복원하는 것이 아니라 입력을 완성하기 위한 약속이므로, 채운 값과 비어 있었다는 사실을 분리해 둡니다.",
           "id": "c"
         },
         {
@@ -16647,15 +16776,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "예측은 대체로 유지되었지만 구조는 바뀌었으므로, 규칙 문장을 정책으로 쓰는 용도라면 성능과 별도로 구조 안정성을 보고해야 합니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 예측 안정성과 구조 안정성은 다른 값입니다. 자동 ranking이라면 예측 일치율이 중요하지만, 어제까지 안내하던 기준 문장이 바뀌는 용도에서는 구조 변화가 더 큰 사건입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "일치율이 $0.875$로 높으므로 구조 변화는 표기 차이일 뿐이고 같은 모델로 취급해도 됩니다.",
           "correct": false,
           "explanation_md": "임계값이 $1.0$만큼 이동하면 그 구간의 고객은 실제로 반대쪽 가지로 갑니다. 평균이 비슷하다는 사실이 규칙 문장이 같다는 뜻은 아닙니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "예측은 대체로 유지되었지만 구조는 바뀌었으므로, 규칙 문장을 정책으로 쓰는 용도라면 성능과 별도로 구조 안정성을 보고해야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 예측 안정성과 구조 안정성은 다른 값입니다. 자동 ranking이라면 예측 일치율이 중요하지만, 어제까지 안내하던 기준 문장이 바뀌는 용도에서는 구조 변화가 더 큰 사건입니다.",
           "id": "b"
         },
         {
@@ -16695,11 +16824,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    (\"cat\", make_pipeline(SimpleImputer(strategy=\"most_frequent\"),\n                          OneHotEncoder(handle_unknown=\"ignore\")), [\"job\"]),\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "이 인자가 없으면 처음 보는 직업 코드 하나에서 요청이 예외로 죽어 버립니다"
           },
           {
             "answer": "model = make_pipeline(pre, DecisionTreeClassifier(max_depth=2, random_state=42)).fit(df, y)\n",
-            "id": "s2"
+            "id": "s2",
+            "note": "대치값과 범주 사전은 학습 데이터에서만 정해져야 서빙 값이 새지 않습니다"
           }
         ]
       },
@@ -16739,11 +16870,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "y_changed = y_original.copy()\ny_changed[3] = 1\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "copy 없이 고치면 원본 라벨까지 함께 바뀌어 비교할 대상이 사라집니다"
           },
           {
             "answer": "print(f\"prediction agreement={np.mean(pred_a == pred_b):.3f}\")\n",
-            "id": "s2"
+            "id": "s2",
+            "note": "재야 할 값은 각자의 train 점수가 아니라 두 모델이 같은 답을 낸 비율입니다"
           }
         ]
       },
@@ -16779,9 +16912,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"단일 트리의 구조적 불안정성이 원인이라는 가설을 확인하고 싶습니다. 부트스트랩 표본 $200$개로 재학습해 루트 feature의 등장 빈도와 임계값 분포, 원본 모델과의 행별 예측 일치율을 계산하는 코드를 작성해 주세요.\"",
-          "correct": true,
-          "explanation_md": "맞습니다. 흔들림의 크기를 재는 것이 먼저입니다. 루트가 표본마다 갈린다면 지금 뽑힌 첫 질문은 이번 표본의 우연일 수 있고, 그 판정 없이는 정책 문구를 고칠 수도 지킬 수도 없습니다.",
+          "body_md": "\"두 정책 문장 중 어느 쪽이 더 설득력 있는지 평가하고 더 나은 문장을 골라 주세요.\"",
+          "correct": false,
+          "explanation_md": "문장의 설득력은 근거가 아닙니다. 선명하게 읽히는 규칙일수록 검증 없이 통과되기 쉬우므로, 골라야 할 것은 문장이 아니라 흔들림의 크기입니다.",
           "id": "a"
         },
         {
@@ -16791,9 +16924,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "\"두 정책 문장 중 어느 쪽이 더 설득력 있는지 평가하고 더 나은 문장을 골라 주세요.\"",
-          "correct": false,
-          "explanation_md": "문장의 설득력은 근거가 아닙니다. 선명하게 읽히는 규칙일수록 검증 없이 통과되기 쉬우므로, 골라야 할 것은 문장이 아니라 흔들림의 크기입니다.",
+          "body_md": "\"단일 트리의 구조적 불안정성이 원인이라는 가설을 확인하고 싶습니다. 부트스트랩 표본 $200$개로 재학습해 루트 feature의 등장 빈도와 임계값 분포, 원본 모델과의 행별 예측 일치율을 계산하는 코드를 작성해 주세요.\"",
+          "correct": true,
+          "explanation_md": "맞습니다. 흔들림의 크기를 재는 것이 먼저입니다. 루트가 표본마다 갈린다면 지금 뽑힌 첫 질문은 이번 표본의 우연일 수 있고, 그 판정 없이는 정책 문구를 고칠 수도 지킬 수도 없습니다.",
           "id": "c"
         },
         {
@@ -16825,15 +16958,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "`noise_id`는 후보 경계가 많아 train에서 우연히 라벨을 가르는 분할을 여러 번 얻었을 뿐, holdout에서는 예측이 그 열에 기대지 않았습니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. MDI는 학습 구조 안에서 달성한 감소만 집계하므로 과적합한 분할도 그대로 적립됩니다. permutation은 holdout에서 관계를 끊어 일반화 의존을 직접 확인하므로 이 착시가 걷힙니다.",
-          "id": "a"
-        },
-        {
           "body_md": "두 지표의 눈금이 달라 생긴 차이이므로, 같은 범위로 정규화하면 순위가 일치합니다.",
           "correct": false,
           "explanation_md": "눈금 문제가 아닙니다. 같은 열의 MDI가 얕은 트리에서는 $0.029$, 깊이를 풀면 $0.499$까지 움직이는 것처럼, 두 지표는 재는 대상 자체가 다릅니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "`noise_id`는 후보 경계가 많아 train에서 우연히 라벨을 가르는 분할을 여러 번 얻었을 뿐, holdout에서는 예측이 그 열에 기대지 않았습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. MDI는 학습 구조 안에서 달성한 감소만 집계하므로 과적합한 분할도 그대로 적립됩니다. permutation은 holdout에서 관계를 끊어 일반화 의존을 직접 확인하므로 이 착시가 걷힙니다.",
           "id": "b"
         },
         {
@@ -16870,15 +17003,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "모델이 예측할 때 그 열의 패턴에 많이 의존했다는 사실뿐이며, 방향도 개입 효과도 따라 나오지 않습니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 중요도는 모델이 사용한 연관성의 요약입니다. 값이 오를 때 예측이 어느 쪽으로 움직이는지는 PDP·ALE 같은 별도 분석이, 개입 효과는 무작위 실험이나 식별 가정이 있어야 합니다.",
-          "id": "a"
-        },
-        {
           "body_md": "최근 접속일이 이탈을 결정하는 가장 강한 원인이라는 사실입니다. 다만 효과 크기는 따로 추정해야 합니다.",
           "correct": false,
           "explanation_md": "원인이라는 결론 자체가 나오지 않습니다. 효과 크기의 문제가 아니라, 연관성에서 인과로 넘어가는 단계에 별도의 설계가 필요합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "모델이 예측할 때 그 열의 패턴에 많이 의존했다는 사실뿐이며, 방향도 개입 효과도 따라 나오지 않습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 중요도는 모델이 사용한 연관성의 요약입니다. 값이 오를 때 예측이 어느 쪽으로 움직이는지는 PDP·ALE 같은 별도 분석이, 개입 효과는 무작위 실험이나 식별 가정이 있어야 합니다.",
           "id": "b"
         },
         {
@@ -16951,11 +17084,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "mdi = model.feature_importances_\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "MDI는 학습 중 분기가 줄인 불순도의 합이라 모델을 다시 돌리지 않습니다"
           },
           {
             "answer": "perm = permutation_importance(model, X_test, y_test, n_repeats=20,\n                              random_state=42, scoring=\"accuracy\")\n",
-            "id": "s2"
+            "id": "s2",
+            "note": "train에서 돌리면 외운 분할이 값을 지켜 MDI와 같은 착시가 반복됩니다"
           }
         ]
       },
@@ -16995,11 +17130,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "model = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X_train, y_train)\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "심의 자료로 내놓을 트리는 읽기 예산을 걸어 따로 학습해야 읽을 수 있습니다"
           },
           {
             "answer": "    path = model.decision_path(row).indices.tolist()\n",
-            "id": "s2"
+            "id": "s2",
+            "note": "이의 제기에 답할 것은 도착한 잎 하나가 아니라 그 행이 지나간 노드 목록입니다"
           }
         ]
       },
@@ -17035,9 +17172,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"후보 경계가 많은 열이 MDI를 부풀렸다는 가설을 확인하고 싶습니다. 열마다 고유값 수·MDI·holdout permutation importance·해당 열로 갈린 잎의 최소 표본 수를 한 표로 출력하고, train에서만 높은 열을 표시하는 코드를 작성해 주세요.\"",
-          "correct": true,
-          "explanation_md": "맞습니다. 고카디널리티 편향을 가설로 세우고, 그것을 판정할 수치를 나란히 뽑는 절차를 요청했습니다. holdout에서 무너지는지 확인해야 슬라이드 문장을 유지할지 정할 수 있습니다.",
+          "body_md": "\"보고서 순위가 안정되도록 모델의 정확도를 더 끌어올려 주세요.\"",
+          "correct": false,
+          "explanation_md": "정확도와 중요도 순위의 타당성은 다른 문제입니다. 점수가 올라도 ID 열이 상위에 남아 있으면 같은 잘못된 문장이 그대로 나갑니다.",
           "id": "a"
         },
         {
@@ -17053,9 +17190,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "\"보고서 순위가 안정되도록 모델의 정확도를 더 끌어올려 주세요.\"",
-          "correct": false,
-          "explanation_md": "정확도와 중요도 순위의 타당성은 다른 문제입니다. 점수가 올라도 ID 열이 상위에 남아 있으면 같은 잘못된 문장이 그대로 나갑니다.",
+          "body_md": "\"후보 경계가 많은 열이 MDI를 부풀렸다는 가설을 확인하고 싶습니다. 열마다 고유값 수·MDI·holdout permutation importance·해당 열로 갈린 잎의 최소 표본 수를 한 표로 출력하고, train에서만 높은 열을 표시하는 코드를 작성해 주세요.\"",
+          "correct": true,
+          "explanation_md": "맞습니다. 고카디널리티 편향을 가설로 세우고, 그것을 판정할 수치를 나란히 뽑는 절차를 요청했습니다. holdout에서 무너지는지 확인해야 슬라이드 문장을 유지할지 정할 수 있습니다.",
           "id": "d"
         }
       ],
@@ -17126,9 +17263,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "$37$세부터 $39$세까지가 통째로 반대쪽 가지로 옮겨 가므로, 아무도 검증한 적 없는 새 산출물이 하나 만들어지는 것입니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 검증받은 것은 $36.5$ 버전이고 $40$ 버전은 재 본 적이 없습니다. 정책은 원 모델의 성능과 안전성을 자동으로 물려받지 않으므로, 고정 holdout에서 원 모델과의 행별 일치율·정책 자체 성능·뒤집힌 행의 오판 비용을 다시 재야 합니다.",
+          "body_md": "$36.5$는 소수점이 있어 정밀하고 $40$은 반올림 값이라 예측 정확도가 반드시 떨어지기 때문입니다.",
+          "correct": false,
+          "explanation_md": "떨어진다는 보장은 없습니다. 성능이 오를 수도 있으며, 문제는 방향이 아니라 아무도 재 보지 않았다는 사실입니다.",
           "id": "a"
         },
         {
@@ -17144,9 +17281,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "$36.5$는 소수점이 있어 정밀하고 $40$은 반올림 값이라 예측 정확도가 반드시 떨어지기 때문입니다.",
-          "correct": false,
-          "explanation_md": "떨어진다는 보장은 없습니다. 성능이 오를 수도 있으며, 문제는 방향이 아니라 아무도 재 보지 않았다는 사실입니다.",
+          "body_md": "$37$세부터 $39$세까지가 통째로 반대쪽 가지로 옮겨 가므로, 아무도 검증한 적 없는 새 산출물이 하나 만들어지는 것입니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 검증받은 것은 $36.5$ 버전이고 $40$ 버전은 재 본 적이 없습니다. 정책은 원 모델의 성능과 안전성을 자동으로 물려받지 않으므로, 고정 holdout에서 원 모델과의 행별 일치율·정책 자체 성능·뒤집힌 행의 오판 비용을 다시 재야 합니다.",
           "id": "d"
         }
       ],
@@ -17207,11 +17344,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "train, validation, test = bank.iloc[:402], bank.iloc[402:504], bank.iloc[504:]\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "날짜 순서를 지켜 잘라야 합니다. 섞으면 미래로 과거를 맞히는 점수가 됩니다"
           },
           {
             "answer": "assert \"duration\" not in FEATURES and set(FEATURES).issubset(bank.columns)\n",
-            "id": "s2"
+            "id": "s2",
+            "note": "열이 있는지만 보면 통화 뒤에야 정해지는 duration이 그대로 통과합니다"
           }
         ]
       },
@@ -17252,11 +17391,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "test_leaf = tree.apply(transform.transform(test[FEATURES]))\n",
-            "id": "s1"
+            "id": "s1",
+            "note": "트리는 전처리를 거친 벡터를 받으므로 원본 표를 그대로 넘기면 맞지 않습니다"
           },
           {
             "answer": "shadow = pd.Series(test_leaf).value_counts(normalize=True).reindex(baseline.index, fill_value=0.0)\n",
-            "id": "s2"
+            "id": "s2",
+            "note": "잎 목록을 맞춰야 shadow에서 아무도 도착하지 않은 잎이 빠지지 않습니다"
           }
         ]
       },
@@ -17340,9 +17481,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "PC1은 세 열 중 하나가 아니라 세 열을 모두 섞어 만든 새 축이므로 특성 하나를 지목할 수 없습니다. loading이 셋 다 비슷한 양수라는 것은 세 값이 함께 커지는 방향을 축으로 삼았다는 뜻입니다.",
-          "correct": true,
-          "explanation_md": "주성분은 고른 열이 아니라 모든 열의 가중합으로 **만든 축**입니다. loading은 \"어떤 열이 이 축을 만들었는가\"에 답할 뿐 축을 특정 열과 같게 만들지 않습니다.",
+          "body_md": "PCA는 분산이 가장 큰 열을 골라 남기는 방법이므로 세 열 중 분산이 가장 큰 열이 PC1입니다.",
+          "correct": false,
+          "explanation_md": "PCA는 열을 고르는 방법이 아닙니다. 열을 고르면 다른 열 방향의 차이가 통째로 사라지므로, 대신 모든 열을 섞은 새 방향을 만듭니다. 표준화했다면 열별 분산도 이미 모두 1로 같습니다.",
           "id": "a"
         },
         {
@@ -17352,9 +17493,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "PCA는 분산이 가장 큰 열을 골라 남기는 방법이므로 세 열 중 분산이 가장 큰 열이 PC1입니다.",
-          "correct": false,
-          "explanation_md": "PCA는 열을 고르는 방법이 아닙니다. 열을 고르면 다른 열 방향의 차이가 통째로 사라지므로, 대신 모든 열을 섞은 새 방향을 만듭니다. 표준화했다면 열별 분산도 이미 모두 1로 같습니다.",
+          "body_md": "PC1은 세 열 중 하나가 아니라 세 열을 모두 섞어 만든 새 축이므로 특성 하나를 지목할 수 없습니다. loading이 셋 다 비슷한 양수라는 것은 세 값이 함께 커지는 방향을 축으로 삼았다는 뜻입니다.",
+          "correct": true,
+          "explanation_md": "주성분은 고른 열이 아니라 모든 열의 가중합으로 **만든 축**입니다. loading은 \"어떤 열이 이 축을 만들었는가\"에 답할 뿐 축을 특정 열과 같게 만들지 않습니다.",
           "id": "c"
         },
         {
@@ -17385,15 +17526,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "각 점의 위치가 이미 고정돼 있어 \"축 방향으로 퍼진 양\"과 \"축에서 벗어난 양\"의 합이 언제나 일정하므로, 앞을 최대로 만드는 축이 저절로 뒤를 최소로 만듭니다.",
-          "correct": true,
-          "explanation_md": "분산 최대화와 제곱 복원 오차 최소화는 같은 선택의 앞면과 뒷면입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "두 목표는 서로 다른 축을 고르므로 상황에 따라 하나를 골라 최적화해야 합니다.",
           "correct": false,
           "explanation_md": "평균을 중심으로 한 선형 부분공간과 제곱거리 기준에서는 두 목표가 같은 축을 가리킵니다. 선택해야 하는 두 목표가 아닙니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "각 점의 위치가 이미 고정돼 있어 \"축 방향으로 퍼진 양\"과 \"축에서 벗어난 양\"의 합이 언제나 일정하므로, 앞을 최대로 만드는 축이 저절로 뒤를 최소로 만듭니다.",
+          "correct": true,
+          "explanation_md": "분산 최대화와 제곱 복원 오차 최소화는 같은 선택의 앞면과 뒷면입니다.",
           "id": "b"
         },
         {
@@ -17468,15 +17609,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "X_scaled = StandardScaler().fit_transform(X)",
-            "id": "s1"
+            "id": "s1",
+            "note": "fit만 하면 변환 결과가 없어 뒤에서 축을 맞출 배열이 만들어지지 않습니다"
           },
           {
             "answer": "pca = PCA(n_components=2, random_state=42).fit(X_scaled)",
-            "id": "s2"
+            "id": "s2",
+            "note": "표준화하지 않은 X에 맞추면 분산이 큰 열이 첫 축을 혼자 가져갑니다"
           },
           {
             "answer": "ratios = pca.explained_variance_ratio_.round(4)",
-            "id": "s3"
+            "id": "s3",
+            "note": "특잇값 자체가 아니라 비율이라야 얼마를 남겼는지 판단할 수 있습니다"
           }
         ]
       },
@@ -17517,11 +17661,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "X_scaled = StandardScaler().fit_transform(X)",
-            "id": "s1"
+            "id": "s1",
+            "note": "축을 찾을 공간을 먼저 만듭니다. 여기서 중심과 단위가 함께 고정됩니다"
           },
           {
             "answer": "Z = pca.transform(X_scaled)",
-            "id": "s2"
+            "id": "s2",
+            "note": "축을 맞춘 공간에서 좌표를 읽어야 합니다. 다시 fit하면 축이 바뀝니다"
           }
         ]
       },
@@ -17557,15 +17703,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"세 열의 단위 범위 차이가 PC1을 독점했다는 가설을 세우고, 원 단위와 표준화 두 경우로 PCA를 각각 맞춰 PC1 loading·설명분산·상위 기여 열을 같은 표에 나란히 놓아 주세요. 어느 쪽을 쓸지 판단하는 근거도 함께 적어 주세요.\"",
-          "correct": true,
-          "explanation_md": "원인 가설(단위 차이)을 명시하고, 두 조건을 같은 표로 대조해 확인할 절차까지 요청했습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "\"PC1의 설명분산이 더 높아지도록 축 수와 파라미터를 조정해 주세요.\"",
           "correct": false,
           "explanation_md": "설명분산 0.98은 이미 문제의 증상이지 목표가 아닙니다. 원인을 진단하지 않고 같은 증상을 더 키우는 방향입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"세 열의 단위 범위 차이가 PC1을 독점했다는 가설을 세우고, 원 단위와 표준화 두 경우로 PCA를 각각 맞춰 PC1 loading·설명분산·상위 기여 열을 같은 표에 나란히 놓아 주세요. 어느 쪽을 쓸지 판단하는 근거도 함께 적어 주세요.\"",
+          "correct": true,
+          "explanation_md": "원인 가설(단위 차이)을 명시하고, 두 조건을 같은 표로 대조해 확인할 절차까지 요청했습니다.",
           "id": "b"
         },
         {
@@ -17602,9 +17748,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "남긴 축이 만드는 부분공간 위에서 원본과 가장 가까운 점입니다. 차이 $(3,1)-(2,2)=(1,-1)$은 버린 두 번째 주성분 방향에 그대로 놓여 있습니다.",
-          "correct": true,
-          "explanation_md": "복원은 버린 좌표를 알아내는 일이 아니라 남긴 축이 만드는 평면 안에서 가장 가까운 자리를 찾아 주는 일입니다.",
+          "body_md": "복원 오차는 남긴 축과 버린 축 양쪽에 고르게 흩어지므로 어느 방향이 사라졌는지는 알 수 없습니다.",
+          "correct": false,
+          "explanation_md": "오차는 아무 데나 흩어지지 않고 **버린 축 위에만** 남습니다. 여기서도 차이 $(1,-1)$이 정확히 두 번째 주성분 방향입니다.",
           "id": "a"
         },
         {
@@ -17620,9 +17766,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "복원 오차는 남긴 축과 버린 축 양쪽에 고르게 흩어지므로 어느 방향이 사라졌는지는 알 수 없습니다.",
-          "correct": false,
-          "explanation_md": "오차는 아무 데나 흩어지지 않고 **버린 축 위에만** 남습니다. 여기서도 차이 $(1,-1)$이 정확히 두 번째 주성분 방향입니다.",
+          "body_md": "남긴 축이 만드는 부분공간 위에서 원본과 가장 가까운 점입니다. 차이 $(3,1)-(2,2)=(1,-1)$은 버린 두 번째 주성분 방향에 그대로 놓여 있습니다.",
+          "correct": true,
+          "explanation_md": "복원은 버린 좌표를 알아내는 일이 아니라 남긴 축이 만드는 평면 안에서 가장 가까운 자리를 찾아 주는 일입니다.",
           "id": "d"
         }
       ],
@@ -17648,9 +17794,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "버린 분산의 절대량이 각각 10과 0.1로 100배 차이나기 때문입니다. 비율은 단위가 없는 상대값이라 \"얼마나 어긋났는가\"를 말해 주지 않습니다.",
-          "correct": true,
-          "explanation_md": "설명분산 비율은 지분율이고 복원 오차는 원공간 단위의 절대값입니다. 두 잣대를 함께 보는 이유가 바로 이것입니다.",
+          "body_md": "고유값이 큰 A는 축을 더 남겨야 하고 B는 적게 남겨도 된다는 규칙이 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "고유값의 절대 크기 자체가 축 수를 정하지는 않습니다. 남길 축 수는 업무가 허용하는 오차와 후속 성능이 정합니다.",
           "id": "a"
         },
         {
@@ -17660,9 +17806,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "고유값이 큰 A는 축을 더 남겨야 하고 B는 적게 남겨도 된다는 규칙이 있기 때문입니다.",
-          "correct": false,
-          "explanation_md": "고유값의 절대 크기 자체가 축 수를 정하지는 않습니다. 남길 축 수는 업무가 허용하는 오차와 후속 성능이 정합니다.",
+          "body_md": "버린 분산의 절대량이 각각 10과 0.1로 100배 차이나기 때문입니다. 비율은 단위가 없는 상대값이라 \"얼마나 어긋났는가\"를 말해 주지 않습니다.",
+          "correct": true,
+          "explanation_md": "설명분산 비율은 지분율이고 복원 오차는 원공간 단위의 절대값입니다. 두 잣대를 함께 보는 이유가 바로 이것입니다.",
           "id": "c"
         },
         {
@@ -17730,15 +17876,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "Z = pca.fit_transform(X)",
-            "id": "s1"
+            "id": "s1",
+            "note": "분산과 오차를 같은 fit에서 봐야 하므로 좌표를 여기서 함께 얻습니다"
           },
           {
             "answer": "X_hat = pca.inverse_transform(Z)",
-            "id": "s2"
+            "id": "s2",
+            "note": "복원은 축소의 반대 방향이라 transform이 아니라 inverse_transform입니다"
           },
           {
             "answer": "print(f\"mse {np.mean((X - X_hat) ** 2):.5f}\")",
-            "id": "s3"
+            "id": "s3",
+            "note": "오차는 원공간에서 잽니다. 20개 값 Z와 64개 값 X는 뺄 수조차 없습니다"
           }
         ]
       },
@@ -17780,15 +17929,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    pca = PCA(n_components=k, random_state=42)\n    Z = pca.fit_transform(X)",
-            "id": "s1"
+            "id": "s1",
+            "note": "k마다 축을 새로 맞춰야 하므로 반복문 안에서 fit이 함께 일어납니다"
           },
           {
             "answer": "    mse = np.mean((X - pca.inverse_transform(Z)) ** 2)",
-            "id": "s2"
+            "id": "s2",
+            "note": "복원값과 원본을 원공간에서 빼야 오차이고 Z와의 차이는 뜻이 없습니다"
           },
           {
             "answer": "    variance = pca.explained_variance_ratio_.sum()",
-            "id": "s3"
+            "id": "s3",
+            "note": "분산 자체는 합쳐도 비율이 아니라 k끼리의 비교가 성립하지 않습니다"
           }
         ]
       },
@@ -17824,15 +17976,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"PCA가 label을 보지 않아 분산이 작은 방향에 있던 판별 신호가 버려졌다는 가설을 세우고, $k$를 여러 값으로 바꿔 가며 검증 정확도·누적 설명분산·복원 MSE를 같은 표에 기록하는 절차를 만들어 주세요.\"",
-          "correct": true,
-          "explanation_md": "원인 가설(비지도 축 선택과 판별 신호의 불일치)을 세우고, 네 번째 기준인 최종 과제 성능까지 같은 표에서 비교하는 절차를 요청했습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "\"정확도가 오를 때까지 누적 설명분산 기준을 0.99로 올려 다시 돌려 주세요.\"",
           "correct": false,
           "explanation_md": "기준선을 올리는 것은 원인을 확인하지 않은 채 축 수만 늘리는 조정입니다. 분산이 작은 방향에 신호가 있었다면 어느 선까지 올려야 하는지도 알 수 없습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"PCA가 label을 보지 않아 분산이 작은 방향에 있던 판별 신호가 버려졌다는 가설을 세우고, $k$를 여러 값으로 바꿔 가며 검증 정확도·누적 설명분산·복원 MSE를 같은 표에 기록하는 절차를 만들어 주세요.\"",
+          "correct": true,
+          "explanation_md": "원인 가설(비지도 축 선택과 판별 신호의 불일치)을 세우고, 네 번째 기준인 최종 과제 성능까지 같은 표에서 비교하는 절차를 요청했습니다.",
           "id": "b"
         },
         {
@@ -17869,15 +18021,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "안 됩니다. 손실 $KL(P\\parallel Q)$는 각 쌍의 어긋남에 $p_{ij}$를 곱하므로 원래 남남이던 먼 쌍의 배치에는 사실상 벌점이 없고, 두꺼운 꼬리가 무리 사이를 더 벌립니다. 전역 거리를 맞추라는 지시가 애초에 들어 있지 않습니다.",
-          "correct": true,
-          "explanation_md": "무리 사이의 간격은 \"그렇게 벌려야 가까운 이웃이 잘 보이니까\" 생긴 것이지 원공간에서 그만큼 멀었기 때문이 아닙니다.",
-          "id": "a"
-        },
-        {
           "body_md": "됩니다. 좌표가 실수로 나오므로 두 거리의 비는 원공간 거리의 비와 같습니다.",
           "correct": false,
           "explanation_md": "좌표가 숫자로 나온다는 것과 그 숫자가 원공간의 측정값이라는 것은 다릅니다. t-SNE는 이웃 확률 표를 맞출 뿐 거리 자체를 옮기지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "안 됩니다. 손실 $KL(P\\parallel Q)$는 각 쌍의 어긋남에 $p_{ij}$를 곱하므로 원래 남남이던 먼 쌍의 배치에는 사실상 벌점이 없고, 두꺼운 꼬리가 무리 사이를 더 벌립니다. 전역 거리를 맞추라는 지시가 애초에 들어 있지 않습니다.",
+          "correct": true,
+          "explanation_md": "무리 사이의 간격은 \"그렇게 벌려야 가까운 이웃이 잘 보이니까\" 생긴 것이지 원공간에서 그만큼 멀었기 때문이 아닙니다.",
           "id": "b"
         },
         {
@@ -17914,15 +18066,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "안 됩니다. 원공간 이웃 확률을 만들 때 점마다 다른 $\\sigma_i$를 써서 빽빽한 동네와 성긴 동네를 이미 같은 기준으로 맞췄고, 평면 배치도 인력과 척력의 균형이 정한 것이라 화면의 면적·밀도는 원공간 분산의 측정값이 아닙니다.",
-          "correct": true,
-          "explanation_md": "$\\sigma_i$가 점마다 달라지는 순간 절대 거리는 이미 사라집니다. 화면의 크기와 밀도는 그 뒤 최적화가 만든 배치입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "됩니다. 면적이 넓다는 것은 그 무리의 분산이 크다는 직접적인 증거입니다.",
           "correct": false,
           "explanation_md": "면적은 원공간 분산을 재는 값이 아닙니다. t-SNE는 밀도가 다른 집단을 비슷한 크기의 섬으로 그리기도 합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "안 됩니다. 원공간 이웃 확률을 만들 때 점마다 다른 $\\sigma_i$를 써서 빽빽한 동네와 성긴 동네를 이미 같은 기준으로 맞췄고, 평면 배치도 인력과 척력의 균형이 정한 것이라 화면의 면적·밀도는 원공간 분산의 측정값이 아닙니다.",
+          "correct": true,
+          "explanation_md": "$\\sigma_i$가 점마다 달라지는 순간 절대 거리는 이미 사라집니다. 화면의 크기와 밀도는 그 뒤 최적화가 만든 배치입니다.",
           "id": "b"
         },
         {
@@ -17996,11 +18148,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "Z = TSNE(n_components=2, perplexity=30, init=\"pca\",\n         learning_rate=\"auto\", max_iter=500, random_state=42,\n         method=\"barnes_hut\", n_jobs=1).fit_transform(A)",
-            "id": "s1"
+            "id": "s1",
+            "note": "목적함수가 볼록하지 않아 seed를 빼면 같은 지도를 다시 얻지 못합니다"
           },
           {
             "answer": "print(f\"trust {trustworthiness(A, Z, n_neighbors=5):.3f}\")",
-            "id": "s2"
+            "id": "s2",
+            "note": "첫 인자에 원공간, 둘째에 투영을 넣어야 원공간 이웃의 생존을 잽니다"
           }
         ]
       },
@@ -18040,11 +18194,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    Z = TSNE(n_components=2, perplexity=perplexity, init=\"pca\",\n             learning_rate=\"auto\", max_iter=500, random_state=42,\n             method=\"barnes_hut\", n_jobs=1).fit_transform(A)",
-            "id": "s1"
+            "id": "s1",
+            "note": "seed를 perplexity에 묶으면 두 가지가 함께 바뀌어 원인이 갈리지 않습니다"
           },
           {
             "answer": "    score = trustworthiness(A, Z, n_neighbors=5)",
-            "id": "s2"
+            "id": "s2",
+            "note": "평가 기준인 이웃 수가 실행마다 달라지면 두 값을 나란히 놓지 못합니다"
           }
         ]
       },
@@ -18080,15 +18236,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"섬을 가른 여백이 t-SNE의 척력과 두꺼운 꼬리가 만든 것일 수 있다는 가설을 세우고, 원래 특성 공간(또는 검증된 PCA 좌표)에서 군집화한 결과와 지금 결과가 얼마나 일치하는지 비교하는 절차를 짜 주세요.\"",
-          "correct": true,
-          "explanation_md": "지금 결과가 순환 논증일 수 있다는 가설을 세우고, 다른 공간에서의 군집화와 대조해 확인하는 절차를 요청했습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "\"$k$를 2부터 8까지 바꿔 가며 t-SNE 좌표의 silhouette가 가장 높은 $k$를 찾아 주세요.\"",
           "correct": false,
           "explanation_md": "같은 2차원 좌표 안에서만 재는 것이라 투영이 만든 여백을 그 여백으로 다시 확인하는 순환입니다. $k$를 바꿔도 순환은 그대로 남습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"섬을 가른 여백이 t-SNE의 척력과 두꺼운 꼬리가 만든 것일 수 있다는 가설을 세우고, 원래 특성 공간(또는 검증된 PCA 좌표)에서 군집화한 결과와 지금 결과가 얼마나 일치하는지 비교하는 절차를 짜 주세요.\"",
+          "correct": true,
+          "explanation_md": "지금 결과가 순환 논증일 수 있다는 가설을 세우고, 다른 공간에서의 군집화와 대조해 확인하는 절차를 요청했습니다.",
           "id": "b"
         },
         {
@@ -18125,9 +18281,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"일반적인 t-SNE 구현에는 새 표본을 기존 지도에 올리는 `transform`이 없어 좌표계가 매번 달라진다는 점을 먼저 확인하고, 새 점 변환이 가능한 표현으로 같은 검색 지표를 재는 비교 절차를 설계해 주세요.\"",
-          "correct": true,
-          "explanation_md": "제안이 막히는 지점(변환 계약의 부재)을 가설로 세우고, 대안을 같은 지표로 비교할 절차를 요청했습니다.",
+          "body_md": "\"지금 좌표의 trustworthiness가 0.99이니 그대로 배포해도 되는지 확인해 주세요.\"",
+          "correct": false,
+          "explanation_md": "trustworthiness는 그 시점 지도에서 국소 이웃이 살았는지만 말합니다. 이미 알고 있는 값을 근거로 제시할 뿐 새 점 변환 가능성에는 답하지 않습니다.",
           "id": "a"
         },
         {
@@ -18143,9 +18299,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "\"지금 좌표의 trustworthiness가 0.99이니 그대로 배포해도 되는지 확인해 주세요.\"",
-          "correct": false,
-          "explanation_md": "trustworthiness는 그 시점 지도에서 국소 이웃이 살았는지만 말합니다. 이미 알고 있는 값을 근거로 제시할 뿐 새 점 변환 가능성에는 답하지 않습니다.",
+          "body_md": "\"일반적인 t-SNE 구현에는 새 표본을 기존 지도에 올리는 `transform`이 없어 좌표계가 매번 달라진다는 점을 먼저 확인하고, 새 점 변환이 가능한 표현으로 같은 검색 지표를 재는 비교 절차를 설계해 주세요.\"",
+          "correct": true,
+          "explanation_md": "제안이 막히는 지점(변환 계약의 부재)을 가설로 세우고, 대안을 같은 지표로 비교할 절차를 요청했습니다.",
           "id": "d"
         }
       ],
@@ -18170,9 +18326,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "두 손잡이는 서로 다른 질문에 답합니다. 조각이 갈라진 것은 원공간에서 볼 동네 크기(`n_neighbors`)의 문제일 수 있고, `min_dist`는 저차원에서 얼마나 촘촘히 그릴지만 정합니다. 작게 잡으면 오히려 덩어리가 더 단단해 보입니다.",
-          "correct": true,
-          "explanation_md": "`n_neighbors`는 원공간 쪽 질문, `min_dist`는 화면 쪽 질문입니다. 하나로 다른 하나를 보정할 수 없습니다.",
+          "body_md": "어느 쪽이든 상관없습니다. `metric`만 맞으면 두 값은 결과에 거의 영향을 주지 않습니다.",
+          "correct": false,
+          "explanation_md": "`metric`이 가장 먼저 정해야 할 값인 것은 맞지만, `n_neighbors`는 결과 성격을 가장 크게 바꾸는 값이고 `min_dist`도 모양을 크게 바꿉니다.",
           "id": "a"
         },
         {
@@ -18188,9 +18344,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "어느 쪽이든 상관없습니다. `metric`만 맞으면 두 값은 결과에 거의 영향을 주지 않습니다.",
-          "correct": false,
-          "explanation_md": "`metric`이 가장 먼저 정해야 할 값인 것은 맞지만, `n_neighbors`는 결과 성격을 가장 크게 바꾸는 값이고 `min_dist`도 모양을 크게 바꿉니다.",
+          "body_md": "두 손잡이는 서로 다른 질문에 답합니다. 조각이 갈라진 것은 원공간에서 볼 동네 크기(`n_neighbors`)의 문제일 수 있고, `min_dist`는 저차원에서 얼마나 촘촘히 그릴지만 정합니다. 작게 잡으면 오히려 덩어리가 더 단단해 보입니다.",
+          "correct": true,
+          "explanation_md": "`n_neighbors`는 원공간 쪽 질문, `min_dist`는 화면 쪽 질문입니다. 하나로 다른 하나를 보정할 수 없습니다.",
           "id": "d"
         }
       ],
@@ -18215,9 +18371,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "어떤 점이든 가장 가까운 이웃 하나와는 확실히 연결되게 해, 성긴 지역의 점이 그래프에서 고립되는 것을 막기 위해서입니다.",
-          "correct": true,
-          "explanation_md": "$d=\\rho_i$일 때 지수의 값이 1이 되므로 최근접 이웃과의 연결이 보장됩니다.",
+          "body_md": "이상값의 영향을 줄이려고 가장 먼 이웃까지의 거리를 기준으로 빼 주는 것입니다.",
+          "correct": false,
+          "explanation_md": "$\\rho_i$는 가장 **가까운** 이웃까지의 거리입니다. 가장 먼 이웃을 기준으로 빼면 대부분의 연결이 최대 강도로 뭉개집니다.",
           "id": "a"
         },
         {
@@ -18233,9 +18389,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "이상값의 영향을 줄이려고 가장 먼 이웃까지의 거리를 기준으로 빼 주는 것입니다.",
-          "correct": false,
-          "explanation_md": "$\\rho_i$는 가장 **가까운** 이웃까지의 거리입니다. 가장 먼 이웃을 기준으로 빼면 대부분의 연결이 최대 강도로 뭉개집니다.",
+          "body_md": "어떤 점이든 가장 가까운 이웃 하나와는 확실히 연결되게 해, 성긴 지역의 점이 그래프에서 고립되는 것을 막기 위해서입니다.",
+          "correct": true,
+          "explanation_md": "$d=\\rho_i$일 때 지수의 값이 1이 되므로 최근접 이웃과의 연결이 보장됩니다.",
           "id": "d"
         }
       ],
@@ -18298,15 +18454,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "model = NearestNeighbors(n_neighbors=3).fit(P)",
-            "id": "s1"
+            "id": "s1",
+            "note": "이웃을 찾을 후보 집합을 먼저 전체 점으로 만들어 두어야 검색이 됩니다"
           },
           {
             "answer": "dist, index = model.kneighbors(P)",
-            "id": "s2"
+            "id": "s2",
+            "note": "P[0]은 1차원이라 질의 모양이 맞지 않습니다. 표 전체를 그대로 넘깁니다"
           },
           {
             "answer": "weights = np.exp(-dist[0, 1:])",
-            "id": "s3"
+            "id": "s3",
+            "note": "자기 자신은 잘라 냅니다. 부호가 빠지면 멀수록 강해지는 반대가 됩니다"
           }
         ]
       },
@@ -18346,11 +18505,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    dist, index = NearestNeighbors(n_neighbors=k).fit(P).kneighbors(P[:1])",
-            "id": "s1"
+            "id": "s1",
+            "note": "후보는 전체 점이고 질문은 첫 점입니다. 뒤바꾸면 후보가 하나뿐입니다"
           },
           {
             "answer": "    print(k, index[0].tolist(), f\"radius={dist[0, -1]:.3f}\")",
-            "id": "s2"
+            "id": "s2",
+            "note": "반경은 가장 먼 이웃까지의 거리입니다. 첫 값은 자기 자신이라 늘 0입니다"
           }
         ]
       },
@@ -18386,9 +18547,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"벡터의 크기가 거리를 지배해 이웃 그래프가 주제 대신 길이를 반영했다는 가설을 세우고, `metric`을 `cosine`으로 바꾼 경우와 길이를 정규화한 뒤 `euclidean`을 쓴 경우의 최근접 이웃 목록을 원공간에서 대조해 비교하는 절차를 만들어 주세요.\"",
-          "correct": true,
-          "explanation_md": "\"무엇을 가깝다고 부를 것인가\"라는 가장 먼저 정해야 할 값을 원인으로 지목하고, 두 대안을 원공간 이웃과 대조해 확인하는 절차를 요청했습니다.",
+          "body_md": "\"`n_neighbors`를 5에서 100으로 올려 큰 흐름이 보이게 해 주세요.\"",
+          "correct": false,
+          "explanation_md": "볼 범위를 넓혀도 여전히 같은 거리 함수로 이웃을 고릅니다. 잘못된 자로 잰 이웃은 범위를 넓힌다고 회복되지 않습니다.",
           "id": "a"
         },
         {
@@ -18398,9 +18559,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "\"`n_neighbors`를 5에서 100으로 올려 큰 흐름이 보이게 해 주세요.\"",
-          "correct": false,
-          "explanation_md": "볼 범위를 넓혀도 여전히 같은 거리 함수로 이웃을 고릅니다. 잘못된 자로 잰 이웃은 범위를 넓힌다고 회복되지 않습니다.",
+          "body_md": "\"벡터의 크기가 거리를 지배해 이웃 그래프가 주제 대신 길이를 반영했다는 가설을 세우고, `metric`을 `cosine`으로 바꾼 경우와 길이를 정규화한 뒤 `euclidean`을 쓴 경우의 최근접 이웃 목록을 원공간에서 대조해 비교하는 절차를 만들어 주세요.\"",
+          "correct": true,
+          "explanation_md": "\"무엇을 가깝다고 부를 것인가\"라는 가장 먼저 정해야 할 값을 원인으로 지목하고, 두 대안을 원공간 이웃과 대조해 확인하는 절차를 요청했습니다.",
           "id": "c"
         },
         {
@@ -18475,9 +18636,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "이 파이프라인이 구조가 전혀 없는 자료에서도 예쁜 덩어리를 만들어 내는지입니다. 그렇다면 선명함 자체는 근거가 되지 못합니다.",
-          "correct": true,
-          "explanation_md": "기준은 \"모양이 선명하다\"가 아니라 \"무작위 자료보다 분명히 낫다\"입니다.",
+          "body_md": "표본을 몇 개까지 빼도 같은 무리가 유지되는지입니다.",
+          "correct": false,
+          "explanation_md": "그것은 표본을 흔들어 보는 별도 단계입니다. 무작위 대조군은 표본 수가 아니라 관계의 존재를 없앤 자료를 씁니다.",
           "id": "a"
         },
         {
@@ -18487,9 +18648,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "표본을 몇 개까지 빼도 같은 무리가 유지되는지입니다.",
-          "correct": false,
-          "explanation_md": "그것은 표본을 흔들어 보는 별도 단계입니다. 무작위 대조군은 표본 수가 아니라 관계의 존재를 없앤 자료를 씁니다.",
+          "body_md": "이 파이프라인이 구조가 전혀 없는 자료에서도 예쁜 덩어리를 만들어 내는지입니다. 그렇다면 선명함 자체는 근거가 되지 못합니다.",
+          "correct": true,
+          "explanation_md": "기준은 \"모양이 선명하다\"가 아니라 \"무작위 자료보다 분명히 낫다\"입니다.",
           "id": "c"
         },
         {
@@ -18555,11 +18716,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "print(f\"silhouette {silhouette_score(Z_pretty, labels):.3f}\")",
-            "id": "s1"
+            "id": "s1",
+            "note": "2차원 배치에서 재야 화면에서만 선명하다는 주장이 성립합니다"
           },
           {
             "answer": "print(f\"trust {trustworthiness(X_original, Z_pretty, n_neighbors=5):.3f}\")",
-            "id": "s2"
+            "id": "s2",
+            "note": "원공간에서 투영 방향으로 재야 없던 이웃이 생겼는지를 묻게 됩니다"
           }
         ]
       },
@@ -18599,11 +18762,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    return [set(row[1:]) for row in index]",
-            "id": "s1"
+            "id": "s1",
+            "note": "자기 자신은 두 지도 모두에 들어가 겹침을 부풀리므로 잘라 냅니다"
           },
           {
             "answer": "overlap = np.mean([len(a & b) / 10 for a, b in zip(left, right)])",
-            "id": "s2"
+            "id": "s2",
+            "note": "공통 이웃을 세야 하므로 교집합입니다. 합집합은 한쪽 이웃까지 셉니다"
           }
         ]
       },
@@ -18639,15 +18804,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"세 섬이 고객 유형이 아니라 수집 시기가 만든 배치 효과라는 가설을 세우고, 같은 기간 안에서만 비교하는 표본으로 같은 파이프라인을 다시 돌려 섬이 재현되는지, 그리고 다음 분기 행동에서 세 집단의 차이가 나타나는지 확인하는 절차를 짜 주세요.\"",
-          "correct": true,
-          "explanation_md": "관찰된 일치를 배치 효과 가설로 세우고, 시기를 통제한 재현과 그림에 쓰지 않은 외부 변수 검사를 함께 요청했습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "\"수집 월 정보를 특성에서 빼고 다시 그려서 섬이 사라지는지 봐 주세요.\"",
           "correct": false,
           "explanation_md": "수집 월은 애초에 입력 특성이 아니라 색칠에만 쓴 정보입니다. 시기가 남긴 행동 차이는 다른 열에 스며 있어 열 하나를 뺀다고 사라지지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"세 섬이 고객 유형이 아니라 수집 시기가 만든 배치 효과라는 가설을 세우고, 같은 기간 안에서만 비교하는 표본으로 같은 파이프라인을 다시 돌려 섬이 재현되는지, 그리고 다음 분기 행동에서 세 집단의 차이가 나타나는지 확인하는 절차를 짜 주세요.\"",
+          "correct": true,
+          "explanation_md": "관찰된 일치를 배치 효과 가설로 세우고, 시기를 통제한 재현과 그림에 쓰지 않은 외부 변수 검사를 함께 요청했습니다.",
           "id": "b"
         },
         {
@@ -18684,9 +18849,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"seed 비교를 눈이 아니라 이웃 overlap과 trustworthiness 수치로 다시 재고, 표본 흔들기·무작위 대조군·그림에 쓰지 않은 외부 변수 검사까지 남은 반증을 순서대로 실행해 통과·실패를 표로 정리해 주세요. 결과에 따라 문장을 어디까지 약하게 써야 하는지도 제안해 주세요.\"",
-          "correct": true,
-          "explanation_md": "눈으로 본 확인을 수치로 바꾸고, 남은 반증 절차와 그 결과가 서술 강도에 어떻게 반영되는지까지 요청했습니다.",
+          "body_md": "\"silhouette를 2차원 좌표에서 계산해 0.7을 넘으면 발견으로 확정해 주세요.\"",
+          "correct": false,
+          "explanation_md": "화면 안 점수만으로 원공간 구조를 확정하는 순환입니다. 이 절의 반례가 정확히 그 함정을 보여 줍니다.",
           "id": "a"
         },
         {
@@ -18702,9 +18867,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "\"silhouette를 2차원 좌표에서 계산해 0.7을 넘으면 발견으로 확정해 주세요.\"",
-          "correct": false,
-          "explanation_md": "화면 안 점수만으로 원공간 구조를 확정하는 순환입니다. 이 절의 반례가 정확히 그 함정을 보여 줍니다.",
+          "body_md": "\"seed 비교를 눈이 아니라 이웃 overlap과 trustworthiness 수치로 다시 재고, 표본 흔들기·무작위 대조군·그림에 쓰지 않은 외부 변수 검사까지 남은 반증을 순서대로 실행해 통과·실패를 표로 정리해 주세요. 결과에 따라 문장을 어디까지 약하게 써야 하는지도 제안해 주세요.\"",
+          "correct": true,
+          "explanation_md": "눈으로 본 확인을 수치로 바꾸고, 남은 반증 절차와 그 결과가 서술 강도에 어떻게 반영되는지까지 요청했습니다.",
           "id": "d"
         }
       ],
@@ -18729,9 +18894,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "표현의 목적이 달라지면 필요한 차원 수도 달라집니다. 보라고 만든 2차원은 검색이 쓰는 이웃 관계를 거의 전부 버렸고, 30차원은 저장량을 절반 이하로 줄이면서 검색 품질을 사실상 유지했습니다.",
-          "correct": true,
-          "explanation_md": "같은 PCA인데 축 수 하나로 결과의 성격이 완전히 달라집니다. 시각화용 2차원과 검색용 30차원은 같은 방법의 다른 산출물입니다.",
+          "body_md": "원공간과 30차원의 일치율 차이가 0.002뿐이므로 차원축소는 검색에서 아무 이득이 없습니다.",
+          "correct": false,
+          "explanation_md": "품질이 사실상 같으면서 저장량이 0.47배로 줄었다는 점이 바로 이득입니다. 품질만 보고 비용 칸을 지우면 절충 판단이 불가능해집니다.",
           "id": "a"
         },
         {
@@ -18747,9 +18912,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "원공간과 30차원의 일치율 차이가 0.002뿐이므로 차원축소는 검색에서 아무 이득이 없습니다.",
-          "correct": false,
-          "explanation_md": "품질이 사실상 같으면서 저장량이 0.47배로 줄었다는 점이 바로 이득입니다. 품질만 보고 비용 칸을 지우면 절충 판단이 불가능해집니다.",
+          "body_md": "표현의 목적이 달라지면 필요한 차원 수도 달라집니다. 보라고 만든 2차원은 검색이 쓰는 이웃 관계를 거의 전부 버렸고, 30차원은 저장량을 절반 이하로 줄이면서 검색 품질을 사실상 유지했습니다.",
+          "correct": true,
+          "explanation_md": "같은 PCA인데 축 수 하나로 결과의 성격이 완전히 달라집니다. 시각화용 2차원과 검색용 30차원은 같은 방법의 다른 산출물입니다.",
           "id": "d"
         }
       ],
@@ -18774,9 +18939,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "query의 분포 정보가 축을 만드는 데 새어 들어가 평가 점수만 좋아집니다. 오류 메시지가 나오지 않아 발견도 늦습니다.",
-          "correct": true,
-          "explanation_md": "검색 평가에서의 누수는 조용합니다. 점수가 오를 뿐 아무것도 실패하지 않습니다.",
+          "body_md": "query에 `fit_transform`을 쓰지 않았으므로 좌표계가 달라져 거리 계산이 불가능해집니다.",
+          "correct": false,
+          "explanation_md": "query에 `transform`만 쓰는 것이 오히려 올바른 절차입니다. query에 다시 `fit`하면 그때 좌표계가 갈라집니다.",
           "id": "a"
         },
         {
@@ -18792,9 +18957,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "query에 `fit_transform`을 쓰지 않았으므로 좌표계가 달라져 거리 계산이 불가능해집니다.",
-          "correct": false,
-          "explanation_md": "query에 `transform`만 쓰는 것이 오히려 올바른 절차입니다. query에 다시 `fit`하면 그때 좌표계가 갈라집니다.",
+          "body_md": "query의 분포 정보가 축을 만드는 데 새어 들어가 평가 점수만 좋아집니다. 오류 메시지가 나오지 않아 발견도 늦습니다.",
+          "correct": true,
+          "explanation_md": "검색 평가에서의 누수는 조용합니다. 점수가 오를 뿐 아무것도 실패하지 않습니다.",
           "id": "d"
         }
       ],
@@ -18857,15 +19022,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "Z = PCA(n_components=30, random_state=42).fit_transform(A)",
-            "id": "s1"
+            "id": "s1",
+            "note": "검색은 보라고 만든 2차원이 아니라 이웃 관계를 지키는 축 수에서 돕니다"
           },
           {
             "answer": "index = NearestNeighbors(n_neighbors=6).fit(Z)",
-            "id": "s2"
+            "id": "s2",
+            "note": "자기 자신이 첫 후보로 돌아오므로 다섯 건을 보려면 여섯을 뽑습니다"
           },
           {
             "answer": "for query_id, row in enumerate(neighbors):\n    print(query_id, \"label\", int(y[query_id]),\n          \"neighbors\", y[row[1:]].tolist())",
-            "id": "s3"
+            "id": "s3",
+            "note": "자기 자신을 남기면 거리 0인 후보가 끼어 품질이 실제보다 높아 보입니다"
           }
         ]
       },
@@ -18905,11 +19073,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "pca = PCA(n_components=20, random_state=42).fit(base)",
-            "id": "s1"
+            "id": "s1",
+            "note": "축이 기준 batch에서만 만들어져야 새 batch의 변화가 오차로 드러납니다"
           },
           {
             "answer": "    restored = pca.inverse_transform(pca.transform(batch))",
-            "id": "s2"
+            "id": "s2",
+            "note": "batch마다 다시 fit하면 축이 변화를 흡수해 경보가 울리지 않습니다"
           }
         ]
       },
@@ -18994,9 +19164,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "정확도의 분모가 평가 대상 전체이므로, 다수 클래스만 맞혀도 값이 높아진다는 뜻입니다.",
-          "correct": true,
-          "explanation_md": "정확도는 100명 전체를 분모로 삼습니다. 음성이 95명이면 음성만 맞혀도 이미 95점이고, 정작 찾아야 할 5명은 점수에 5%만 반영됩니다.",
+          "body_md": "이 데이터에서는 어떤 모델도 재현율을 높일 수 없다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "이것은 규칙 하나에 대한 관찰일 뿐입니다. 다른 모델이 도달할 수 있는 재현율의 상한을 말해 주지 않습니다.",
           "id": "a"
         },
         {
@@ -19012,9 +19182,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "이 데이터에서는 어떤 모델도 재현율을 높일 수 없다는 뜻입니다.",
-          "correct": false,
-          "explanation_md": "이것은 규칙 하나에 대한 관찰일 뿐입니다. 다른 모델이 도달할 수 있는 재현율의 상한을 말해 주지 않습니다.",
+          "body_md": "정확도의 분모가 평가 대상 전체이므로, 다수 클래스만 맞혀도 값이 높아진다는 뜻입니다.",
+          "correct": true,
+          "explanation_md": "정확도는 100명 전체를 분모로 삼습니다. 음성이 95명이면 음성만 맞혀도 이미 95점이고, 정작 찾아야 할 5명은 점수에 5%만 반영됩니다.",
           "id": "d"
         }
       ],
@@ -19038,15 +19208,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "두 지표의 분모가 다르기 때문에 명단을 늘리면 정의상 따라오는 성질입니다.",
-          "correct": true,
-          "explanation_md": "정밀도의 분모는 내가 만든 명단이고 재현율의 분모는 실제로 존재하는 정답 전체입니다. 명단을 늘리면 앞쪽 분모만 커지고 뒤쪽은 그대로이므로 두 값이 반대로 움직입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "모델이 과적합되어 일반화 성능이 무너진 것입니다.",
           "correct": false,
           "explanation_md": "모델을 건드리지 않았고 순위도 그대로입니다. 과적합이라면 순위 자체가 흔들렸어야 합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "두 지표의 분모가 다르기 때문에 명단을 늘리면 정의상 따라오는 성질입니다.",
+          "correct": true,
+          "explanation_md": "정밀도의 분모는 내가 만든 명단이고 재현율의 분모는 실제로 존재하는 정답 전체입니다. 명단을 늘리면 앞쪽 분모만 커지고 뒤쪽은 그대로이므로 두 값이 반대로 움직입니다.",
           "id": "b"
         },
         {
@@ -19130,11 +19300,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()",
-            "id": "s1"
+            "id": "s1",
+            "note": "ravel은 tn, fp, fn, tp 순서로 풀리고 labels 고정이 그 순서를 지켜 줍니다"
           },
           {
             "answer": "print(f\"accuracy={(tp + tn) / len(y_true):.3f}\")",
-            "id": "s2"
+            "id": "s2",
+            "note": "정확도의 분모는 평가 대상 전체입니다. tp+fp로 나누면 그것은 정밀도입니다"
           }
         ]
       },
@@ -19173,11 +19345,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "y_true = np.repeat([1, 0, 1, 0], [12, 18, 8, 62])",
-            "id": "s1"
+            "id": "s1",
+            "note": "FP는 실제 0을 1이라 말한 칸이라 실제 label은 1, 0, 1, 0 순서가 됩니다"
           },
           {
             "answer": "y_pred = np.repeat([1, 1, 0, 0], [12, 18, 8, 62])",
-            "id": "s2"
+            "id": "s2",
+            "note": "앞 두 묶음이 양성 예측이라 1, 1, 0, 0입니다. 뒤집으면 두 지표가 서로 바뀝니다"
           }
         ]
       },
@@ -19258,15 +19432,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "연락했더라도 붙잡지 못했을 몫은 모델이 놓쳐서 생긴 손실이 아니기 때문입니다.",
-          "correct": true,
-          "explanation_md": "나머지 9만 원은 명단에 넣었어도 어차피 잃었을 값입니다. 모델의 계산서에 올리면 과대 계상이 되고, FN이 비싸 보이는 만큼 threshold가 필요 이상으로 내려갑니다.",
-          "id": "a"
-        },
-        {
           "body_md": "미래에 받을 돈이므로 현재 가치로 할인해야 하기 때문입니다.",
           "correct": false,
           "explanation_md": "할인율 이야기가 아닙니다. 0.25는 시간 가치가 아니라 개입이 실제로 먹히는 비율입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "연락했더라도 붙잡지 못했을 몫은 모델이 놓쳐서 생긴 손실이 아니기 때문입니다.",
+          "correct": true,
+          "explanation_md": "나머지 9만 원은 명단에 넣었어도 어차피 잃었을 값입니다. 모델의 계산서에 올리면 과대 계상이 되고, FN이 비싸 보이는 만큼 threshold가 필요 이상으로 내려갑니다.",
           "id": "b"
         },
         {
@@ -19303,9 +19477,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "총점은 상쇄를 허용하므로, 비용이 아주 낮으면 재현율이 무너진 후보도 1등이 될 수 있습니다.",
-          "correct": true,
-          "explanation_md": "guardrail은 점수가 아니라 조건입니다. 조건을 점수로 바꾸는 순간 치명적 실패가 평균 뒤에 숨고, 누가 그 절충을 승인했는지도 남지 않습니다.",
+          "body_md": "가중합을 쓰면 후보의 순서를 매길 수 없기 때문입니다.",
+          "correct": false,
+          "explanation_md": "순서는 오히려 잘 매겨집니다. 문제는 그 순서가 채택 불가 조건을 삼켜 버린다는 데 있습니다.",
           "id": "a"
         },
         {
@@ -19321,9 +19495,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "가중합을 쓰면 후보의 순서를 매길 수 없기 때문입니다.",
-          "correct": false,
-          "explanation_md": "순서는 오히려 잘 매겨집니다. 문제는 그 순서가 채택 불가 조건을 삼켜 버린다는 데 있습니다.",
+          "body_md": "총점은 상쇄를 허용하므로, 비용이 아주 낮으면 재현율이 무너진 후보도 1등이 될 수 있습니다.",
+          "correct": true,
+          "explanation_md": "guardrail은 점수가 아니라 조건입니다. 조건을 점수로 바꾸는 순간 치명적 실패가 평균 뒤에 숨고, 누가 그 절충을 승인했는지도 남지 않습니다.",
           "id": "d"
         }
       ],
@@ -19383,11 +19557,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "cost_fn = int(value_lost * save_rate)",
-            "id": "s1"
+            "id": "s1",
+            "note": "FN 단가는 잃는 값 전액이 아니라 연락했다면 붙잡았을 확률까지 곱한 값입니다"
           },
           {
             "answer": "cost = fp * cost_fp + fn * cost_fn",
-            "id": "s2"
+            "id": "s2",
+            "note": "FP 건수에는 FP 단가가 붙어야 하며 바꿔 곱하면 최적 경계가 반대로 움직입니다"
           }
         ]
       },
@@ -19426,11 +19602,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "prediction = (probability >= threshold).astype(int)",
-            "id": "s1"
+            "id": "s1",
+            "note": "확률을 그대로 정수로 바꾸면 1 미만이 전부 0이 되어 아무도 양성이 안 됩니다"
           },
           {
             "answer": "for name, ok in ((\"recall\", recall >= 0.75), (\"capacity\", prediction.sum() <= 100))",
-            "id": "s2"
+            "id": "s2",
+            "note": "두 조건을 한 점수로 더하면 무엇이 막았는지가 상쇄되어 기록에 남지 않습니다"
           }
         ]
       },
@@ -19466,9 +19644,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"개입 성공 확률을 0.1·0.25·0.4 세 시나리오로 두고 각각의 FN 단가와 최적 threshold를 계산해 주세요. 그리고 이 범위 안에서 후보 순위나 배포 결정이 뒤집히는 지점이 있는지 함께 표시해 주세요.\"",
-          "correct": true,
-          "explanation_md": "모르는 값을 단일 숫자로 밀어 넣지 않고 범위로 두었고, 결론이 가정에 얼마나 민감한지까지 확인하도록 요청했습니다. 범위 안 어디서도 결론이 같다면 그 결정은 튼튼합니다.",
+          "body_md": "\"통신업계 평균 이탈 방어 성공률을 검색해서 그 값으로 채워 주세요.\"",
+          "correct": false,
+          "explanation_md": "다른 회사의 채널·상품·고객 구성에서 나온 값입니다. 우리 개입이 먹히는 비율은 결국 실험으로 확인해야 하고, 그전까지는 가정임을 드러내야 합니다.",
           "id": "a"
         },
         {
@@ -19478,9 +19656,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "\"통신업계 평균 이탈 방어 성공률을 검색해서 그 값으로 채워 주세요.\"",
-          "correct": false,
-          "explanation_md": "다른 회사의 채널·상품·고객 구성에서 나온 값입니다. 우리 개입이 먹히는 비율은 결국 실험으로 확인해야 하고, 그전까지는 가정임을 드러내야 합니다.",
+          "body_md": "\"개입 성공 확률을 0.1·0.25·0.4 세 시나리오로 두고 각각의 FN 단가와 최적 threshold를 계산해 주세요. 그리고 이 범위 안에서 후보 순위나 배포 결정이 뒤집히는 지점이 있는지 함께 표시해 주세요.\"",
+          "correct": true,
+          "explanation_md": "모르는 값을 단일 숫자로 밀어 넣지 않고 범위로 두었고, 결론이 가정에 얼마나 민감한지까지 확인하도록 요청했습니다. 범위 안 어디서도 결론이 같다면 그 결정은 튼튼합니다.",
           "id": "c"
         },
         {
@@ -19510,9 +19688,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "재현율이 오르고 FP와 업무량도 함께 늘며, score의 순위 자체는 바뀌지 않습니다.",
-          "correct": true,
-          "explanation_md": "threshold는 이미 정해진 순위 위에서 어디까지 자를지만 정합니다. 더 많이 담으니 놓침은 줄고 헛걸음은 늘어나며, 누가 더 위험한지의 순서는 그대로입니다.",
+          "body_md": "업무량은 그대로이고 재현율만 오릅니다.",
+          "correct": false,
+          "explanation_md": "경계를 내리면 양성으로 넘어오는 건수 자체가 늘어납니다. 재현율을 얻는 대가가 바로 그 업무량입니다.",
           "id": "a"
         },
         {
@@ -19528,9 +19706,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "업무량은 그대로이고 재현율만 오릅니다.",
-          "correct": false,
-          "explanation_md": "경계를 내리면 양성으로 넘어오는 건수 자체가 늘어납니다. 재현율을 얻는 대가가 바로 그 업무량입니다.",
+          "body_md": "재현율이 오르고 FP와 업무량도 함께 늘며, score의 순위 자체는 바뀌지 않습니다.",
+          "correct": true,
+          "explanation_md": "threshold는 이미 정해진 순위 위에서 어디까지 자를지만 정합니다. 더 많이 담으니 놓침은 줄고 헛걸음은 늘어나며, 누가 더 위험한지의 순서는 그대로입니다.",
           "id": "d"
         }
       ],
@@ -19600,9 +19778,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "모델의 출력이 잘 보정된 확률인지, 즉 0.3이라고 말한 건들에서 실제 양성이 30% 나오는지입니다.",
-          "correct": true,
-          "explanation_md": "이 식은 확률 $p$에 기대 비용을 곱해 유도한 것입니다. 0.3이라 말한 건들의 실제 비율이 12%라면 계산된 경계는 틀린 자리를 가리킵니다.",
+          "body_md": "양성 비율이 정확히 50%인지입니다.",
+          "correct": false,
+          "explanation_md": "이 식에는 유병률이 들어 있지 않습니다. 대신 확률이 실제 빈도와 맞아야 한다는 조건이 붙습니다.",
           "id": "a"
         },
         {
@@ -19612,9 +19790,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "양성 비율이 정확히 50%인지입니다.",
-          "correct": false,
-          "explanation_md": "이 식에는 유병률이 들어 있지 않습니다. 대신 확률이 실제 빈도와 맞아야 한다는 조건이 붙습니다.",
+          "body_md": "모델의 출력이 잘 보정된 확률인지, 즉 0.3이라고 말한 건들에서 실제 양성이 30% 나오는지입니다.",
+          "correct": true,
+          "explanation_md": "이 식은 확률 $p$에 기대 비용을 곱해 유도한 것입니다. 0.3이라 말한 건들의 실제 비율이 12%라면 계산된 경계는 틀린 자리를 가리킵니다.",
           "id": "c"
         },
         {
@@ -19648,11 +19826,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "prediction = (score >= 0.55).astype(int)",
-            "id": "s1"
+            "id": "s1",
+            "note": "계약이 동률 포함이면 구현도 동률을 포함해야 문서와 어긋나지 않습니다"
           },
           {
             "answer": "tied = int((score == 0.55).sum())",
-            "id": "s2"
+            "id": "s2",
+            "note": "경계에 걸린 행만 세는 자리라 부등호로 세면 위쪽 전체가 함께 잡힙니다"
           }
         ]
       },
@@ -19691,11 +19871,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "feasible = contacts <= capacity",
-            "id": "s1"
+            "id": "s1",
+            "note": "실행 가능 여부를 가르는 것은 비용이 아니라 연락 건수라 용량과 비교합니다"
           },
           {
             "answer": "feasible_best = int(np.flatnonzero(feasible)[np.argmin(costs[feasible])])",
-            "id": "s2"
+            "id": "s2",
+            "note": "걸러 낸 부분집합 안에서 골라야 합니다. 전체 argmin은 전역 최소일 뿐입니다"
           }
         ]
       },
@@ -19775,15 +19957,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"오프라인 평가 스크립트와 서빙 코드가 threshold를 비교할 때 쓰는 부등호와 반올림 규칙을 각각 뽑아 대조해 주세요. 경계값에 정확히 걸린 행이 몇 건인지도 함께 세어 두 경로의 명단 차이를 설명해 주세요.\"",
-          "correct": true,
-          "explanation_md": "score 분포가 같은데 결과만 다르다는 사실에서 '판정 규칙 불일치'라는 가설이 나옵니다. 동률 건수는 그 가설을 직접 검증할 수 있는 수치입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "\"운영 재현율이 0.80이 되도록 threshold를 낮춰 주세요.\"",
           "correct": false,
           "explanation_md": "원인을 모른 채 숫자만 맞추는 요청입니다. 규칙 불일치가 원인이라면 두 경로의 차이는 그대로 남고, 다음 달에 같은 문제가 다시 나타납니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"오프라인 평가 스크립트와 서빙 코드가 threshold를 비교할 때 쓰는 부등호와 반올림 규칙을 각각 뽑아 대조해 주세요. 경계값에 정확히 걸린 행이 몇 건인지도 함께 세어 두 경로의 명단 차이를 설명해 주세요.\"",
+          "correct": true,
+          "explanation_md": "score 분포가 같은데 결과만 다르다는 사실에서 '판정 규칙 불일치'라는 가설이 나옵니다. 동률 건수는 그 가설을 직접 검증할 수 있는 수치입니다.",
           "id": "b"
         },
         {
@@ -19819,9 +20001,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "데이터 수집과 특징 계산 파이프라인이 정상인지, 모델의 판별력이 유지되는지를 먼저 확인합니다.",
-          "correct": true,
-          "explanation_md": "체온계가 고장 났는데 열의 기준을 올리는 격이 되지 않으려면 이 순서가 필요합니다. 판별력이 무너졌다면 경계선을 어디로 옮겨도 해결되지 않습니다.",
+          "body_md": "guardrail을 완화해 현재 상태가 통과하도록 조정합니다.",
+          "correct": false,
+          "explanation_md": "조건을 결과에 맞추는 일입니다. guardrail은 이런 순간에 작동하라고 미리 적어 둔 것입니다.",
           "id": "a"
         },
         {
@@ -19837,9 +20019,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "guardrail을 완화해 현재 상태가 통과하도록 조정합니다.",
-          "correct": false,
-          "explanation_md": "조건을 결과에 맞추는 일입니다. guardrail은 이런 순간에 작동하라고 미리 적어 둔 것입니다.",
+          "body_md": "데이터 수집과 특징 계산 파이프라인이 정상인지, 모델의 판별력이 유지되는지를 먼저 확인합니다.",
+          "correct": true,
+          "explanation_md": "체온계가 고장 났는데 열의 기준을 올리는 격이 되지 않으려면 이 순서가 필요합니다. 판별력이 무너졌다면 경계선을 어디로 옮겨도 해결되지 않습니다.",
           "id": "d"
         }
       ],
@@ -19864,9 +20046,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "유병률이 실제보다 낮아 보이고, 옳게 경고한 건이 FP로 기록되어 정밀도가 낮게 나옵니다.",
-          "correct": true,
-          "explanation_md": "아직 떠나지 않은 사람이 전부 음성으로 세어지므로 양성 비율이 작아지고, 나중에 실제로 떠날 사람에 대한 경고가 오답으로 적힙니다. 그리고 그 낮은 정밀도를 근거로 threshold를 잘못 올리게 됩니다.",
+          "body_md": "정밀도와 재현율이 같은 비율로 낮아져 순위 비교에는 영향이 없습니다.",
+          "correct": false,
+          "explanation_md": "두 지표가 같은 방향으로 같은 폭만큼 움직이지 않습니다. 게다가 이 왜곡은 최근 cohort에 몰려 있어 시점별 비교도 깨집니다.",
           "id": "a"
         },
         {
@@ -19876,9 +20058,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "정밀도와 재현율이 같은 비율로 낮아져 순위 비교에는 영향이 없습니다.",
-          "correct": false,
-          "explanation_md": "두 지표가 같은 방향으로 같은 폭만큼 움직이지 않습니다. 게다가 이 왜곡은 최근 cohort에 몰려 있어 시점별 비교도 깨집니다.",
+          "body_md": "유병률이 실제보다 낮아 보이고, 옳게 경고한 건이 FP로 기록되어 정밀도가 낮게 나옵니다.",
+          "correct": true,
+          "explanation_md": "아직 떠나지 않은 사람이 전부 음성으로 세어지므로 양성 비율이 작아지고, 나중에 실제로 떠날 사람에 대한 경고가 오답으로 적힙니다. 그리고 그 낮은 정밀도를 근거로 threshold를 잘못 올리게 됩니다.",
           "id": "c"
         },
         {
@@ -19941,9 +20123,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "곡선은 모든 threshold의 결과를 함께 그려 두므로, 한 지점을 고르지 않고도 후보의 순위 능력을 견줄 수 있기 때문입니다.",
-          "correct": true,
-          "explanation_md": "어느 한 threshold를 골라 비교하면 그 선택 자체가 이미 한쪽에 유리합니다. 곡선은 그 문제를 우회해 '이 모델로 만들 수 있는 정책 목록 전체'를 견줍니다.",
+          "body_md": "곡선을 그리면 세 후보의 threshold를 하나로 통일할 수 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "통일이 목적이 아닙니다. 후보마다 다른 경계를 쓰더라도 순위 능력만은 공정하게 견줄 수 있게 하는 것이 곡선의 역할입니다.",
           "id": "a"
         },
         {
@@ -19953,9 +20135,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "곡선을 그리면 세 후보의 threshold를 하나로 통일할 수 있기 때문입니다.",
-          "correct": false,
-          "explanation_md": "통일이 목적이 아닙니다. 후보마다 다른 경계를 쓰더라도 순위 능력만은 공정하게 견줄 수 있게 하는 것이 곡선의 역할입니다.",
+          "body_md": "곡선은 모든 threshold의 결과를 함께 그려 두므로, 한 지점을 고르지 않고도 후보의 순위 능력을 견줄 수 있기 때문입니다.",
+          "correct": true,
+          "explanation_md": "어느 한 threshold를 골라 비교하면 그 선택 자체가 이미 한쪽에 유리합니다. 곡선은 그 문제를 우회해 '이 모델로 만들 수 있는 정책 목록 전체'를 견줍니다.",
           "id": "c"
         },
         {
@@ -19985,9 +20167,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "평가 cohort의 양성 비율입니다. PR의 무정보 기준선이 곧 유병률이라 같은 0.35도 유병률에 따라 무작위 수준일 수도 열 배일 수도 있습니다.",
-          "correct": true,
-          "explanation_md": "양성이 35%인 데이터에서 0.35는 아무것도 안 한 것과 같고, 양성이 3.5%인 데이터에서 0.35는 무작위의 열 배입니다. 기준선 없이는 읽을 수 없는 숫자입니다.",
+          "body_md": "threshold 값입니다. 면적은 특정 threshold에서 계산되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "면적은 모든 threshold를 훑어 만든 곡선 전체에서 나옵니다. 특정 지점의 값이 아닙니다.",
           "id": "a"
         },
         {
@@ -20003,9 +20185,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "threshold 값입니다. 면적은 특정 threshold에서 계산되기 때문입니다.",
-          "correct": false,
-          "explanation_md": "면적은 모든 threshold를 훑어 만든 곡선 전체에서 나옵니다. 특정 지점의 값이 아닙니다.",
+          "body_md": "평가 cohort의 양성 비율입니다. PR의 무정보 기준선이 곧 유병률이라 같은 0.35도 유병률에 따라 무작위 수준일 수도 열 배일 수도 있습니다.",
+          "correct": true,
+          "explanation_md": "양성이 35%인 데이터에서 0.35는 아무것도 안 한 것과 같고, 양성이 3.5%인 데이터에서 0.35는 무작위의 열 배입니다. 기준선 없이는 읽을 수 없는 숫자입니다.",
           "id": "d"
         }
       ],
@@ -20030,15 +20212,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "면적은 곡선 전체를 평균 낸 값이라, 실제로 쓰는 좁은 운영 구간의 품질이 나머지 구간에 가려질 수 있기 때문입니다.",
-          "correct": true,
-          "explanation_md": "연락 용량이 상위 5%라면 나머지 95% 구간의 순위 품질은 한 번도 쓰이지 않습니다. 그런데 면적은 그 95%까지 포함해 계산됩니다.",
-          "id": "a"
-        },
-        {
           "body_md": "ROC-AUC가 잘못 계산되었기 때문입니다.",
           "correct": false,
           "explanation_md": "두 값 모두 정상입니다. 서로 다른 질문에 답하고 있을 뿐입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "면적은 곡선 전체를 평균 낸 값이라, 실제로 쓰는 좁은 운영 구간의 품질이 나머지 구간에 가려질 수 있기 때문입니다.",
+          "correct": true,
+          "explanation_md": "연락 용량이 상위 5%라면 나머지 95% 구간의 순위 품질은 한 번도 쓰이지 않습니다. 그런데 면적은 그 95%까지 포함해 계산됩니다.",
           "id": "b"
         },
         {
@@ -20078,11 +20260,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "print(f\"average_precision={average_precision_score(y_test, probability):.3f} (baseline={prevalence:.3f})\")",
-            "id": "s1"
+            "id": "s1",
+            "note": "AP는 무정보 기준선인 유병률과 짝으로 적어야 높은 값인지 판단할 수 있습니다"
           },
           {
             "answer": "print(f\"at fpr={fpr[index]:.3f}: false_positives={round(fpr[index] * (1 - y_test).sum())}\")",
-            "id": "s2"
+            "id": "s2",
+            "note": "FPR의 분모는 전체가 아니라 실제 음성이라 음성 수를 곱해야 건수가 됩니다"
           }
         ]
       },
@@ -20122,11 +20306,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    gain = captured / y_true.sum()",
-            "id": "s1"
+            "id": "s1",
+            "note": "gain의 분모는 실제 양성 전체입니다. k로 나누면 그것은 정밀도가 됩니다"
           },
           {
             "answer": "    lift = precision_at_k / baseline",
-            "id": "s2"
+            "id": "s2",
+            "note": "lift는 밀도의 배수라 분자에 건수가 아니라 상위 구간 정밀도가 와야 합니다"
           }
         ]
       },
@@ -20295,9 +20481,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "층화는 fold 간 클래스 비율만 맞출 뿐, 같은 고객의 여러 달이 서로 다른 fold로 흩어지는 것을 전혀 막지 못하기 때문입니다.",
-          "correct": true,
-          "explanation_md": "클래스 균형과 개체 경계는 별개의 계약입니다. 성비 규칙을 지켜 반을 나눠도 쌍둥이는 다른 반으로 갈립니다.",
+          "body_md": "층화를 하면 fold 수를 5개 이상으로 둘 수 없기 때문입니다.",
+          "correct": false,
+          "explanation_md": "fold 수 제약은 희귀 양성이 적을 때 생기는 별개의 한계입니다. 여기서의 쟁점은 개체 누수입니다.",
           "id": "a"
         },
         {
@@ -20307,9 +20493,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "층화를 하면 fold 수를 5개 이상으로 둘 수 없기 때문입니다.",
-          "correct": false,
-          "explanation_md": "fold 수 제약은 희귀 양성이 적을 때 생기는 별개의 한계입니다. 여기서의 쟁점은 개체 누수입니다.",
+          "body_md": "층화는 fold 간 클래스 비율만 맞출 뿐, 같은 고객의 여러 달이 서로 다른 fold로 흩어지는 것을 전혀 막지 못하기 때문입니다.",
+          "correct": true,
+          "explanation_md": "클래스 균형과 개체 경계는 별개의 계약입니다. 성비 규칙을 지켜 반을 나눠도 쌍둥이는 다른 반으로 갈립니다.",
           "id": "c"
         },
         {
@@ -20340,15 +20526,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "성능이 나빠진 것이 아니라, 신규 고객을 예측하는 실제 성능이 처음으로 드러난 것입니다.",
-          "correct": true,
-          "explanation_md": "행 CV의 0.88에는 같은 고객을 이미 열한 번 본 이득이 섞여 있었습니다. splitter는 배포 시나리오를 데이터 위에 재현하는 장치입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "GroupKFold가 fold를 불균등하게 나눠 생긴 계산 오류입니다.",
           "correct": false,
           "explanation_md": "fold 크기가 조금 달라질 수는 있지만 0.17의 격차를 만들지는 않습니다. 격차의 원인은 개체 경계입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "성능이 나빠진 것이 아니라, 신규 고객을 예측하는 실제 성능이 처음으로 드러난 것입니다.",
+          "correct": true,
+          "explanation_md": "행 CV의 0.88에는 같은 고객을 이미 열한 번 본 이득이 섞여 있었습니다. splitter는 배포 시나리오를 데이터 위에 재현하는 장치입니다.",
           "id": "b"
         },
         {
@@ -20388,11 +20574,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=3)",
-            "id": "s1"
+            "id": "s1",
+            "note": "양성이 20%뿐이라 층화하지 않으면 어떤 fold에는 양성이 거의 없게 됩니다"
           },
           {
             "answer": "print(f\"mean={scores.mean():.3f} std={scores.std(ddof=1):.3f} min={scores.min():.3f}\")",
-            "id": "s2"
+            "id": "s2",
+            "note": "평균만 적으면 배포를 막아야 할 최악 fold가 보고에서 사라져 버립니다"
           }
         ]
       },
@@ -20431,11 +20619,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "groups = np.repeat(np.arange(n_customers), months)",
-            "id": "s1"
+            "id": "s1",
+            "note": "한 고객의 다섯 달이 같은 번호여야 합니다. 행마다 다르면 경계가 사라집니다"
           },
           {
             "answer": "group_scores = cross_val_score(model, X, y, cv=group_cv, groups=groups, scoring=\"accuracy\", n_jobs=1)",
-            "id": "s2"
+            "id": "s2",
+            "note": "groups를 넘기지 않으면 GroupKFold는 무엇을 묶어야 할지 알 수 없습니다"
           }
         ]
       },
@@ -20516,15 +20706,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"fold 3에 어떤 기간·group·클래스 구성이 몰려 있는지와 그 fold의 양성 support를 뽑아 주세요. 그리고 그 조건이 실제 운영에서 얼마나 오래 이어질 수 있는지 판단할 수 있게 월별 분포를 함께 보여 주세요.\"",
-          "correct": true,
-          "explanation_md": "낮은 fold는 지워야 할 잡음이 아니라 오류 분석으로 넘길 단서입니다. 그 조건이 운영에서 한 달쯤 이어지면 서비스가 무너집니다.",
-          "id": "a"
-        },
-        {
           "body_md": "\"fold 3을 제외하고 나머지 네 fold의 평균을 다시 계산해 주세요.\"",
           "correct": false,
           "explanation_md": "가장 중요한 정보를 지우는 요청입니다. 평균은 원래 그 fold를 감추는 방향으로 작동하는데, 아예 빼면 흔적조차 남지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"fold 3에 어떤 기간·group·클래스 구성이 몰려 있는지와 그 fold의 양성 support를 뽑아 주세요. 그리고 그 조건이 실제 운영에서 얼마나 오래 이어질 수 있는지 판단할 수 있게 월별 분포를 함께 보여 주세요.\"",
+          "correct": true,
+          "explanation_md": "낮은 fold는 지워야 할 잡음이 아니라 오류 분석으로 넘길 단서입니다. 그 조건이 운영에서 한 달쯤 이어지면 서비스가 무너집니다.",
           "id": "b"
         },
         {
@@ -20561,9 +20751,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "후보의 진짜 실력이 모두 같아도, 많이 뽑을수록 그 표본에 우연히 잘 맞은 후보를 만날 기회가 늘어나기 때문입니다.",
-          "correct": true,
-          "explanation_md": "공정한 동전을 나눠 주고 앞면이 많이 나온 사람을 우승시키는 대회와 같습니다. 참가자를 늘리면 실력이 그대로여도 우승 기록이 좋아집니다.",
+          "body_md": "후보가 많으면 validation 표본이 작아져 분산이 커지기 때문입니다.",
+          "correct": false,
+          "explanation_md": "후보 수를 늘려도 validation 표본 크기는 그대로입니다. 달라지는 것은 그 표본을 몇 번 훑었는가입니다.",
           "id": "a"
         },
         {
@@ -20579,9 +20769,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "후보가 많으면 validation 표본이 작아져 분산이 커지기 때문입니다.",
-          "correct": false,
-          "explanation_md": "후보 수를 늘려도 validation 표본 크기는 그대로입니다. 달라지는 것은 그 표본을 몇 번 훑었는가입니다.",
+          "body_md": "후보의 진짜 실력이 모두 같아도, 많이 뽑을수록 그 표본에 우연히 잘 맞은 후보를 만날 기회가 늘어나기 때문입니다.",
+          "correct": true,
+          "explanation_md": "공정한 동전을 나눠 주고 앞면이 많이 나온 사람을 우승시키는 대회와 같습니다. 참가자를 늘리면 실력이 그대로여도 우승 기록이 좋아집니다.",
           "id": "d"
         }
       ],
@@ -20649,15 +20839,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "알고리즘의 우열이 아니라 탐색 예산의 차이입니다.",
-          "correct": true,
-          "explanation_md": "실력이 같아도 참가자를 20배 늘리면 우승 기록은 저절로 좋아집니다. 예산이 다르면 최고점 비교는 성립하지 않습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "부스팅이 로지스틱보다 표현력이 크다는 사실입니다.",
           "correct": false,
           "explanation_md": "표현력 차이는 있을 수 있지만 이 비교로는 확인되지 않습니다. 예산 차이가 결과를 이미 오염시켰습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "알고리즘의 우열이 아니라 탐색 예산의 차이입니다.",
+          "correct": true,
+          "explanation_md": "실력이 같아도 참가자를 20배 늘리면 우승 기록은 저절로 좋아집니다. 예산이 다르면 최고점 비교는 성립하지 않습니다.",
           "id": "b"
         },
         {
@@ -20697,11 +20887,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    search.fit(X[train_index], y[train_index])",
-            "id": "s1"
+            "id": "s1",
+            "note": "outer train 안에서만 후보를 비교해야 채점용 fold가 선택에 새지 않습니다"
           },
           {
             "answer": "    outer_scores.append(search.score(X[valid_index], y[valid_index]))",
-            "id": "s2"
+            "id": "s2",
+            "note": "best_score_는 고를 때 쓴 최고점이라 걷어내려던 낙관성을 다시 담습니다"
           }
         ]
       },
@@ -20740,11 +20932,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "search.fit(X_development, y_development)",
-            "id": "s1"
+            "id": "s1",
+            "note": "탐색이 development 안에서만 일어나야 test가 잠긴 상태로 남습니다"
           },
           {
             "answer": "test_probability = search.predict_proba(X_test)[:, 1]",
-            "id": "s2"
+            "id": "s2",
+            "note": "최종 점수는 잠긴 test에서 냅니다. development는 이미 선택에 쓴 데이터입니다"
           }
         ]
       },
@@ -20868,9 +21062,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "\"이탈 확률 × 고객 가치\"처럼 그 숫자를 곱셈에 넣어 기대 손실이나 예산을 계산할 때입니다.",
-          "correct": true,
-          "explanation_md": "순위만 쓰는 용도(상위 100명 명단)에서는 크기가 필요 없습니다. 숫자를 곱셈에 넣는 순간 그 크기가 진짜여야 결과도 진짜가 됩니다.",
+          "body_md": "모델의 학습 손실을 계산할 때입니다.",
+          "correct": false,
+          "explanation_md": "학습 손실은 이미 계산이 끝난 값입니다. 여기서의 쟁점은 배포된 점수를 어떤 결정에 쓰느냐입니다.",
           "id": "a"
         },
         {
@@ -20886,9 +21080,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "모델의 학습 손실을 계산할 때입니다.",
-          "correct": false,
-          "explanation_md": "학습 손실은 이미 계산이 끝난 값입니다. 여기서의 쟁점은 배포된 점수를 어떤 결정에 쓰느냐입니다.",
+          "body_md": "\"이탈 확률 × 고객 가치\"처럼 그 숫자를 곱셈에 넣어 기대 손실이나 예산을 계산할 때입니다.",
+          "correct": true,
+          "explanation_md": "순위만 쓰는 용도(상위 100명 명단)에서는 크기가 필요 없습니다. 숫자를 곱셈에 넣는 순간 그 크기가 진짜여야 결과도 진짜가 됩니다.",
           "id": "d"
         }
       ],
@@ -21005,11 +21199,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "calibrated = CalibratedClassifierCV(FrozenEstimator(base), method=\"sigmoid\")",
-            "id": "s1"
+            "id": "s1",
+            "note": "FrozenEstimator를 벗기면 기본 모델까지 다시 학습돼 다른 모델을 보정합니다"
           },
           {
             "answer": "calibrated.fit(X_calibration, y_calibration)",
-            "id": "s2"
+            "id": "s2",
+            "note": "보정을 학습용 행에서 하면 이미 정답을 본 행으로 매핑을 배워 과신이 남습니다"
           }
         ]
       },
@@ -21048,11 +21244,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "raw_observed, raw_predicted = calibration_curve(y_test, raw, n_bins=6, strategy=\"quantile\")",
-            "id": "s1"
+            "id": "s1",
+            "note": "매핑을 배운 calibration에서 그리면 reliability가 낙관적으로 나옵니다"
           },
           {
             "answer": "print(f\"calibrated: brier={brier_score_loss(y_test, adjusted):.3f} auc={roc_auc_score(y_test, adjusted):.3f}\")",
-            "id": "s2"
+            "id": "s2",
+            "note": "보정 후 Brier를 원래 확률로 재면 두 줄이 같아져 개선 여부가 안 보입니다"
           }
         ]
       },
@@ -21087,9 +21285,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"기본 모델은 그대로 두고, 튜닝에 쓰지 않은 별도 calibration 데이터에서 Platt과 isotonic 매핑을 각각 학습해 붙여 주세요. 보정 전후의 Brier·ECE·ROC-AUC를 함께 표로 내어 순위가 보존되었는지 확인할 수 있게 해 주세요.\"",
-          "correct": true,
-          "explanation_md": "Brier가 나쁘다는 것은 탈락 사유가 아니라 보정을 붙여야 한다는 신호입니다. 별도 데이터 사용과 순위 보존 확인까지 요청에 담겨 있습니다.",
+          "body_md": "\"ROC-AUC가 가장 높으니 그대로 배포하고 예산은 사람이 조정하게 해 주세요.\"",
+          "correct": false,
+          "explanation_md": "곱셈에 들어가는 숫자가 틀렸다는 문제를 사람의 감으로 덮는 것입니다. 다음 분기에도 같은 왜곡이 반복됩니다.",
           "id": "a"
         },
         {
@@ -21105,9 +21303,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "\"ROC-AUC가 가장 높으니 그대로 배포하고 예산은 사람이 조정하게 해 주세요.\"",
-          "correct": false,
-          "explanation_md": "곱셈에 들어가는 숫자가 틀렸다는 문제를 사람의 감으로 덮는 것입니다. 다음 분기에도 같은 왜곡이 반복됩니다.",
+          "body_md": "\"기본 모델은 그대로 두고, 튜닝에 쓰지 않은 별도 calibration 데이터에서 Platt과 isotonic 매핑을 각각 학습해 붙여 주세요. 보정 전후의 Brier·ECE·ROC-AUC를 함께 표로 내어 순위가 보존되었는지 확인할 수 있게 해 주세요.\"",
+          "correct": true,
+          "explanation_md": "Brier가 나쁘다는 것은 탈락 사유가 아니라 보정을 붙여야 한다는 신호입니다. 별도 데이터 사용과 순위 보존 확인까지 요청에 담겨 있습니다.",
           "id": "d"
         }
       ],
@@ -21131,9 +21329,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "학습에 쓴 행의 잔차는 실제보다 작아서, 그 값으로 정한 폭은 좁게 나오고 목표 coverage를 지키지 못하기 때문입니다.",
-          "correct": true,
-          "explanation_md": "그 행들의 정답을 이미 보고 맞춘 결과라 빗나간 정도가 작게 나옵니다. conformal은 '과거에 실제로 얼마나 빗나갔는지의 기록'에서 폭을 가져오는 절차이므로 그 기록이 정직해야 합니다.",
+          "body_md": "conformal 절차가 회귀 모델의 학습 데이터를 읽을 수 없기 때문입니다.",
+          "correct": false,
+          "explanation_md": "기술적으로는 읽을 수 있습니다. 읽을 수 있는데도 쓰지 않는 것이 규율입니다.",
           "id": "a"
         },
         {
@@ -21143,9 +21341,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "conformal 절차가 회귀 모델의 학습 데이터를 읽을 수 없기 때문입니다.",
-          "correct": false,
-          "explanation_md": "기술적으로는 읽을 수 있습니다. 읽을 수 있는데도 쓰지 않는 것이 규율입니다.",
+          "body_md": "학습에 쓴 행의 잔차는 실제보다 작아서, 그 값으로 정한 폭은 좁게 나오고 목표 coverage를 지키지 못하기 때문입니다.",
+          "correct": true,
+          "explanation_md": "그 행들의 정답을 이미 보고 맞춘 결과라 빗나간 정도가 작게 나옵니다. conformal은 '과거에 실제로 얼마나 빗나갔는지의 기록'에서 폭을 가져오는 절차이므로 그 기록이 정직해야 합니다.",
           "id": "c"
         },
         {
@@ -21175,9 +21373,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "이 절차로 만든 구간을 많이 모아 보면 그중 약 90%가 참값을 담는다는 평균적 보장이며, 교환 가능성 가정이 필요합니다.",
-          "correct": true,
-          "explanation_md": "배달 앱의 \"도착 예정 20~30분\"과 같습니다. 전체 주문의 90%가 그 안에 오더라도 폭우 속 산 위 아파트 한 건이 90%인 것은 아닙니다.",
+          "body_md": "모델이 참 함수를 90%만큼 알고 있다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "구간은 모델이 무엇을 아는지에 대한 진술이 아닙니다. 과거 잔차 분포에서 나온 폭일 뿐입니다.",
           "id": "a"
         },
         {
@@ -21187,9 +21385,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "모델이 참 함수를 90%만큼 알고 있다는 뜻입니다.",
-          "correct": false,
-          "explanation_md": "구간은 모델이 무엇을 아는지에 대한 진술이 아닙니다. 과거 잔차 분포에서 나온 폭일 뿐입니다.",
+          "body_md": "이 절차로 만든 구간을 많이 모아 보면 그중 약 90%가 참값을 담는다는 평균적 보장이며, 교환 가능성 가정이 필요합니다.",
+          "correct": true,
+          "explanation_md": "배달 앱의 \"도착 예정 20~30분\"과 같습니다. 전체 주문의 90%가 그 안에 오더라도 폭우 속 산 위 아파트 한 건이 90%인 것은 아닙니다.",
           "id": "c"
         },
         {
@@ -21267,11 +21465,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "calibration_residual = np.abs(y_calibration - model.predict(X_calibration))",
-            "id": "s1"
+            "id": "s1",
+            "note": "잔차는 학습에 쓰지 않은 calibration 행에서 재야 실패 기록이 됩니다"
           },
           {
             "answer": "k = int(np.ceil((len(calibration_residual) + 1) * (1 - alpha)))",
-            "id": "s2"
+            "id": "s2",
+            "note": "아직 보지 못한 새 예측 하나를 셈에 넣어야 하므로 n이 아니라 n+1입니다"
           }
         ]
       },
@@ -21310,11 +21510,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "covered = (y_test >= lower) & (y_test <= upper)",
-            "id": "s1"
+            "id": "s1",
+            "note": "구간 안에 있는지 볼 값은 실제값입니다. 예측값으로 재면 늘 100%가 나옵니다"
           },
           {
             "answer": "print(f\"empirical coverage={covered.mean():.3f} mean width={np.mean(upper - lower):.2f}\")",
-            "id": "s2"
+            "id": "s2",
+            "note": "coverage는 폭과 짝으로 봐야 넓혀서 얻어 낸 값인지 구분할 수 있습니다"
           }
         ]
       },
@@ -21350,9 +21552,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"고정 폭 대신 정규화된 잔차나 CQR로 입력마다 폭이 달라지게 만들고, 두 방식의 slice별 coverage와 평균 폭을 비교해 주세요. 그리고 calibration 표본 수가 그 방법을 감당할 만한지, 폭이 큰 요청을 보류로 넘기면 보류율이 얼마가 되는지도 함께 계산해 주세요.\"",
-          "correct": true,
-          "explanation_md": "고정 폭 하나를 모두에게 더하는 구조가 원인이라는 가설을 세우고, 확장 방식과 그 대가(표본 요구·보류율)까지 함께 확인하도록 요청했습니다.",
+          "body_md": "\"test 데이터에서 $q$를 다시 골라 coverage가 정확히 0.90이 되도록 맞춰 주세요.\"",
+          "correct": false,
+          "explanation_md": "평가에 쓸 데이터로 폭을 고르는 것입니다. 그 순간 coverage 수치는 더 이상 검증이 아니라 맞춤이 됩니다.",
           "id": "a"
         },
         {
@@ -21362,9 +21564,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "\"test 데이터에서 $q$를 다시 골라 coverage가 정확히 0.90이 되도록 맞춰 주세요.\"",
-          "correct": false,
-          "explanation_md": "평가에 쓸 데이터로 폭을 고르는 것입니다. 그 순간 coverage 수치는 더 이상 검증이 아니라 맞춤이 됩니다.",
+          "body_md": "\"고정 폭 대신 정규화된 잔차나 CQR로 입력마다 폭이 달라지게 만들고, 두 방식의 slice별 coverage와 평균 폭을 비교해 주세요. 그리고 calibration 표본 수가 그 방법을 감당할 만한지, 폭이 큰 요청을 보류로 넘기면 보류율이 얼마가 되는지도 함께 계산해 주세요.\"",
+          "correct": true,
+          "explanation_md": "고정 폭 하나를 모두에게 더하는 구조가 원인이라는 가설을 세우고, 확장 방식과 그 대가(표본 요구·보류율)까지 함께 확인하도록 요청했습니다.",
           "id": "c"
         },
         {
@@ -21394,9 +21596,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "모델의 실력이 아니라 서로 다른 실험 조건의 차이입니다.",
-          "correct": true,
-          "explanation_md": "순풍에서 98m를 뛴 기록과 맞바람에서 100m를 뛴 기록을 나란히 놓은 것과 같습니다. 표는 정밀해 보이지만 아무것도 재지 않았습니다.",
+          "body_md": "두 모델 계열의 표현력 차이입니다.",
+          "correct": false,
+          "explanation_md": "표현력을 비교하려면 조건이 같아야 합니다. 지금 표에서는 어떤 차이가 어디서 왔는지 분리할 수 없습니다.",
           "id": "a"
         },
         {
@@ -21406,9 +21608,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "두 모델 계열의 표현력 차이입니다.",
-          "correct": false,
-          "explanation_md": "표현력을 비교하려면 조건이 같아야 합니다. 지금 표에서는 어떤 차이가 어디서 왔는지 분리할 수 없습니다.",
+          "body_md": "모델의 실력이 아니라 서로 다른 실험 조건의 차이입니다.",
+          "correct": true,
+          "explanation_md": "순풍에서 98m를 뛴 기록과 맞바람에서 100m를 뛴 기록을 나란히 놓은 것과 같습니다. 표는 정밀해 보이지만 아무것도 재지 않았습니다.",
           "id": "c"
         },
         {
@@ -21439,9 +21641,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "threshold·slice·보정·paired 비교를 나중에 재학습 없이 표 계산만으로 다시 할 수 있기 때문입니다.",
-          "correct": true,
-          "explanation_md": "합계만 적은 가계부와 영수증을 남긴 가계부의 차이입니다. \"threshold 0.4면 연락량은?\", \"수도권만 보면?\"에 다시 살아 보지 않고 답할 수 있습니다.",
+          "body_md": "행 단위 장부가 있으면 fold 점수의 표준편차를 신뢰구간으로 쓸 수 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "fold들이 train을 겹쳐 쓰는 사정은 장부를 남겨도 그대로입니다. 구간을 말하려면 표본 구조에 맞춘 bootstrap이 필요합니다.",
           "id": "a"
         },
         {
@@ -21457,9 +21659,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "행 단위 장부가 있으면 fold 점수의 표준편차를 신뢰구간으로 쓸 수 있기 때문입니다.",
-          "correct": false,
-          "explanation_md": "fold들이 train을 겹쳐 쓰는 사정은 장부를 남겨도 그대로입니다. 구간을 말하려면 표본 구조에 맞춘 bootstrap이 필요합니다.",
+          "body_md": "threshold·slice·보정·paired 비교를 나중에 재학습 없이 표 계산만으로 다시 할 수 있기 때문입니다.",
+          "correct": true,
+          "explanation_md": "합계만 적은 가계부와 영수증을 남긴 가계부의 차이입니다. \"threshold 0.4면 연락량은?\", \"수도권만 보면?\"에 다시 살아 보지 않고 답할 수 있습니다.",
           "id": "d"
         }
       ],
@@ -21484,15 +21686,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "가장 높은 후보를 자동 승격하지 않고, 차단 사유와 후보 manifest·실패한 실행을 기록한 뒤 데이터·모델·제품 요구를 다시 검토합니다.",
-          "correct": true,
-          "explanation_md": "\"그래도 뭔가는 배포해야 한다\"는 압력이 가장 위험한 순간입니다. 게이트는 다른 후보와 무관하게 각자 판정되는 최소 조건입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "통과 기준을 조금 낮춰 최고점 후보가 통과하도록 조정합니다.",
           "correct": false,
           "explanation_md": "결과를 보고 조건을 고치는 일입니다. 게이트를 미리 적어 둔 이유가 바로 이 순간을 막기 위해서입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "가장 높은 후보를 자동 승격하지 않고, 차단 사유와 후보 manifest·실패한 실행을 기록한 뒤 데이터·모델·제품 요구를 다시 검토합니다.",
+          "correct": true,
+          "explanation_md": "\"그래도 뭔가는 배포해야 한다\"는 압력이 가장 위험한 순간입니다. 게이트는 다른 후보와 무관하게 각자 판정되는 최소 조건입니다.",
           "id": "b"
         },
         {
@@ -21532,11 +21734,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "difference = candidate_b - candidate_a",
-            "id": "s1"
+            "id": "s1",
+            "note": "같은 fold끼리 빼야 fold 난이도가 상쇄됩니다. 정렬하면 그 짝이 깨집니다"
           },
           {
             "answer": "    print(f\"{name}: worst fold={scores.min():.2f} guardrail={guardrail} pass={bool(scores.min() >= guardrail)}\")",
-            "id": "s2"
+            "id": "s2",
+            "note": "guardrail은 최악 fold에 겁니다. 평균으로 보면 0.68이 다른 fold에 가려집니다"
           }
         ]
       },
@@ -21575,11 +21779,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "passes = np.logical_and.reduce(list(gates.values()))",
-            "id": "s1"
+            "id": "s1",
+            "note": "or로 묶으면 조건 하나만 통과해도 후보가 되어 게이트가 무력해집니다"
           },
           {
             "answer": "print(\"selected:\", survivors[np.argmax(mean_ap[passes])])",
-            "id": "s2"
+            "id": "s2",
+            "note": "통과한 후보 안에서 고릅니다. 전체 argmax는 게이트를 어긴 최고점을 뽑습니다"
           }
         ]
       },
@@ -21615,9 +21821,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"게이트를 먼저 적용해 부스팅의 탈락 사유를 어느 slice의 어떤 수치에서 나왔는지와 함께 기록해 주세요. 통과한 후보들은 사전에 정한 최소 개선폭 기준으로 순서를 정하고, 트리 후보의 Brier는 별도 calibration 데이터에서 매핑을 학습해 붙인 뒤 다시 비교해 주세요.\"",
-          "correct": true,
-          "explanation_md": "게이트 → 순서 → 확률층 보정의 순서를 지켰고, 탈락 사유를 재현 가능한 형태로 남기도록 요청했습니다. Brier가 나쁜 것은 탈락 사유가 아니라 보정 신호입니다.",
+          "body_md": "\"Brier가 나쁜 랜덤 포레스트를 제외하고 로지스틱과 부스팅만 비교해 주세요.\"",
+          "correct": false,
+          "explanation_md": "순위가 좋은 후보의 확률은 나중에 보정으로 고칠 수 있으므로 확률층만 보고 후보를 버리지 않습니다. 게다가 게이트를 통과한 후보를 먼저 제외하는 것은 순서가 뒤바뀐 판단입니다.",
           "id": "a"
         },
         {
@@ -21633,9 +21839,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "\"Brier가 나쁜 랜덤 포레스트를 제외하고 로지스틱과 부스팅만 비교해 주세요.\"",
-          "correct": false,
-          "explanation_md": "순위가 좋은 후보의 확률은 나중에 보정으로 고칠 수 있으므로 확률층만 보고 후보를 버리지 않습니다. 게다가 게이트를 통과한 후보를 먼저 제외하는 것은 순서가 뒤바뀐 판단입니다.",
+          "body_md": "\"게이트를 먼저 적용해 부스팅의 탈락 사유를 어느 slice의 어떤 수치에서 나왔는지와 함께 기록해 주세요. 통과한 후보들은 사전에 정한 최소 개선폭 기준으로 순서를 정하고, 트리 후보의 Brier는 별도 calibration 데이터에서 매핑을 학습해 붙인 뒤 다시 비교해 주세요.\"",
+          "correct": true,
+          "explanation_md": "게이트 → 순서 → 확률층 보정의 순서를 지켰고, 탈락 사유를 재현 가능한 형태로 남기도록 요청했습니다. Brier가 나쁜 것은 탈락 사유가 아니라 보정 신호입니다.",
           "id": "d"
         }
       ],
@@ -21660,15 +21866,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"목표 런타임에서 warm-up 제외 여부·batch 크기·thread 수·동시성·반복 수를 manifest에 적고 p50·p95·p99와 최대 메모리를 다시 측정해 주세요. 그 결과를 후보 탈락 조건으로 적용했을 때 남는 후보가 무엇인지도 정리해 주세요.\"",
-          "correct": true,
-          "explanation_md": "측정 조건을 명시해 재현 가능하게 만들고, 지연을 참고 항목이 아니라 탈락 조건으로 쓰도록 요청했습니다. 구조 대리지표는 실제 밀리초를 대신하지 못합니다.",
-          "id": "a"
-        },
-        {
           "body_md": "\"노트북에서 잰 40ms를 보고서에 쓰고 서버 값은 참고로만 적어 주세요.\"",
           "correct": false,
           "explanation_md": "제품이 살아가는 곳은 서버입니다. 목표 런타임이 아닌 환경의 수치를 대표값으로 쓰면 배포 후에 되돌아오게 됩니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"목표 런타임에서 warm-up 제외 여부·batch 크기·thread 수·동시성·반복 수를 manifest에 적고 p50·p95·p99와 최대 메모리를 다시 측정해 주세요. 그 결과를 후보 탈락 조건으로 적용했을 때 남는 후보가 무엇인지도 정리해 주세요.\"",
+          "correct": true,
+          "explanation_md": "측정 조건을 명시해 재현 가능하게 만들고, 지연을 참고 항목이 아니라 탈락 조건으로 쓰도록 요청했습니다. 구조 대리지표는 실제 밀리초를 대신하지 못합니다.",
           "id": "b"
         },
         {
@@ -21707,15 +21913,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "순위표는 모델 전체가 평균적으로 무엇에 기대는지를 요약할 뿐, 이 한 건이 왜 그 점수를 받았는지는 담고 있지 않기 때문입니다.",
-          "correct": true,
-          "explanation_md": "global 설명과 local 설명은 정확도를 겨루는 관계가 아니라 답하는 범위가 다릅니다. 운영자의 질문은 한 건에 대한 것이므로 전역 요약으로는 범위 자체가 맞지 않습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "순위표가 학습 데이터에서 계산되어 값이 부정확하기 때문입니다.",
           "correct": false,
           "explanation_md": "정확도의 문제가 아닙니다. 순위표가 아무리 정확해도 그것은 전체에 대한 답이라, 이 한 건에 대한 질문에는 여전히 답하지 못합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "순위표는 모델 전체가 평균적으로 무엇에 기대는지를 요약할 뿐, 이 한 건이 왜 그 점수를 받았는지는 담고 있지 않기 때문입니다.",
+          "correct": true,
+          "explanation_md": "global 설명과 local 설명은 정확도를 겨루는 관계가 아니라 답하는 범위가 다릅니다. 운영자의 질문은 한 건에 대한 것이므로 전역 요약으로는 범위 자체가 맞지 않습니다.",
           "id": "b"
         },
         {
@@ -21753,15 +21959,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "기여 배분이 모델의 계산을 산술적으로 정확히 복원했다는 사실뿐입니다.",
-          "correct": true,
-          "explanation_md": "합이 맞는다는 것은 배분 규칙이 모델 산술에 충실하다는 검산입니다. 그 이상은 보증하지 않습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "각 특징이 이 고객의 이탈에 미친 실제 인과 효과의 크기입니다.",
           "correct": false,
           "explanation_md": "예측 그래프와 인과 그래프는 다릅니다. 합이 맞아도 그것은 모델 안의 산술이지 현실의 원인이 아닙니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "기여 배분이 모델의 계산을 산술적으로 정확히 복원했다는 사실뿐입니다.",
+          "correct": true,
+          "explanation_md": "합이 맞는다는 것은 배분 규칙이 모델 산술에 충실하다는 검산입니다. 그 이상은 보증하지 않습니다.",
           "id": "b"
         },
         {
@@ -21833,11 +22039,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "contribution = scaled_row * model.coef_[0]",
-            "id": "s1"
+            "id": "s1",
+            "note": "표준화된 값에 계수를 곱해야 합이 모델 로짓과 맞습니다. 원값이면 어긋납니다"
           },
           {
             "answer": "logit = model.intercept_[0] + contribution.sum()",
-            "id": "s2"
+            "id": "s2",
+            "note": "절편에서 출발해 기여를 더합니다. 빼먹으면 검산 자체가 성립하지 않습니다"
           }
         ]
       },
@@ -21877,7 +22085,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "contributions = (cases - background) * coefficient",
-            "id": "s1"
+            "id": "s1",
+            "note": "기준점에서 얼마나 멀어졌는지에 계수를 곱합니다. 안 빼면 0이 0이 아닙니다"
           }
         ]
       },
@@ -21959,9 +22168,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "셋이 데이터에 가하는 조작이 서로 달라서, 결국 모델에 넣는 행 자체가 다르기 때문입니다.",
-          "correct": true,
-          "explanation_md": "permutation은 한 열의 행 순서를 섞고, PDP는 모든 행의 그 열을 grid 값으로 바꾸며, ALE는 구간 안의 행만 골라 경계값으로 바꿉니다. 만들어 넣는 행이 다르니 답도 다릅니다.",
+          "body_md": "permutation만 held-out을 쓰고 나머지 둘은 학습 데이터를 쓰기 때문입니다.",
+          "correct": false,
+          "explanation_md": "PDP와 ALE도 어느 데이터에서든 그릴 수 있습니다. 어떤 데이터를 쓰느냐는 별도의 선택이지 세 도구를 가르는 차이가 아닙니다.",
           "id": "a"
         },
         {
@@ -21971,9 +22180,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "permutation만 held-out을 쓰고 나머지 둘은 학습 데이터를 쓰기 때문입니다.",
-          "correct": false,
-          "explanation_md": "PDP와 ALE도 어느 데이터에서든 그릴 수 있습니다. 어떤 데이터를 쓰느냐는 별도의 선택이지 세 도구를 가르는 차이가 아닙니다.",
+          "body_md": "셋이 데이터에 가하는 조작이 서로 달라서, 결국 모델에 넣는 행 자체가 다르기 때문입니다.",
+          "correct": true,
+          "explanation_md": "permutation은 한 열의 행 순서를 섞고, PDP는 모든 행의 그 열을 grid 값으로 바꾸며, ALE는 구간 안의 행만 골라 경계값으로 바꿉니다. 만들어 넣는 행이 다르니 답도 다릅니다.",
           "id": "c"
         },
         {
@@ -22003,15 +22212,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "그 열의 기여가 반복 변동 범위 안에서 $0$과 구분되지 않는다는 뜻입니다.",
-          "correct": true,
-          "explanation_md": "섞기는 무작위이므로 하락은 분포로 읽습니다. 평균의 크기가 자체 표준편차보다 작으면 0과 구분할 근거가 없습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "그 열이 성능을 깎아 먹고 있으므로 제거하면 성능이 오릅니다.",
           "correct": false,
           "explanation_md": "음수 하락을 \"유해한 열\"로 읽는 것이 가장 흔한 오독입니다. 부호는 측정 변동에서도 쉽게 뒤집힙니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "그 열의 기여가 반복 변동 범위 안에서 $0$과 구분되지 않는다는 뜻입니다.",
+          "correct": true,
+          "explanation_md": "섞기는 무작위이므로 하락은 분포로 읽습니다. 평균의 크기가 자체 표준편차보다 작으면 0과 구분할 근거가 없습니다.",
           "id": "b"
         },
         {
@@ -22049,9 +22258,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "방향이 반대인 두 집단의 반응이 평균에서 서로를 지운 것이므로, 부분집단을 나눠 다시 그려야 합니다.",
-          "correct": true,
-          "explanation_md": "PDP는 ICE들의 평균입니다. 반대 방향이 상쇄되면 평평한 곡선이 나오지만 아무 일도 일어나지 않은 것은 아닙니다.",
+          "body_md": "ICE 계산에 쓰인 grid가 잘못 잡혀 부호가 갈린 것입니다.",
+          "correct": false,
+          "explanation_md": "같은 grid로 그린 곡선들입니다. grid 문제라면 두 집단이 같은 방향으로 왜곡되지 부호가 갈리지는 않습니다.",
           "id": "a"
         },
         {
@@ -22061,9 +22270,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "ICE 계산에 쓰인 grid가 잘못 잡혀 부호가 갈린 것입니다.",
-          "correct": false,
-          "explanation_md": "같은 grid로 그린 곡선들입니다. grid 문제라면 두 집단이 같은 방향으로 왜곡되지 부호가 갈리지는 않습니다.",
+          "body_md": "방향이 반대인 두 집단의 반응이 평균에서 서로를 지운 것이므로, 부분집단을 나눠 다시 그려야 합니다.",
+          "correct": true,
+          "explanation_md": "PDP는 ICE들의 평균입니다. 반대 방향이 상쇄되면 평평한 곡선이 나오지만 아무 일도 일어나지 않은 것은 아닙니다.",
           "id": "c"
         },
         {
@@ -22130,11 +22339,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "result = permutation_importance(\n    model, X_test, y_test, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)",
-            "id": "s1"
+            "id": "s1",
+            "note": "held-out에서 재야 외워 둔 신호가 아니라 일반화에 쓰는 신호가 잡힙니다"
           },
           {
             "answer": "print(\"importance std:\", [round(float(value), 3) for value in result.importances_std])",
-            "id": "s2"
+            "id": "s2",
+            "note": "반복 표준편차를 함께 남겨야 우연히 뒤집힌 순위인지 아닌지 가려집니다"
           }
         ]
       },
@@ -22174,15 +22385,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    changed = X.copy()\n    changed[:, 0] = grid_value\n    pd_values.append(model.predict(changed).mean())",
-            "id": "s1"
+            "id": "s1",
+            "note": "PDP는 모든 행의 그 열을 grid 값으로 강제해 없던 조합까지 만듭니다"
           },
           {
             "answer": "    low = X[mask].copy()\n    high = X[mask].copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())",
-            "id": "s2"
+            "id": "s2",
+            "note": "그 구간에 원래 있던 행만 씁니다. 전체를 쓰면 PDP의 강제 조합이 돌아옵니다"
           },
           {
             "answer": "ale = np.cumsum(effects)",
-            "id": "s3"
+            "id": "s3",
+            "note": "누적해야 구간마다 잰 지역 효과가 끊기지 않고 하나의 곡선으로 이어집니다"
           }
         ]
       },
@@ -22219,9 +22433,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"두 열의 상관을 먼저 확인하고, 두 열을 함께 섞은 묶음 permutation 하락과 각각 단독으로 섞은 하락을 같은 반복 횟수로 비교하는 코드를 만들어 줘.\"",
-          "correct": true,
-          "explanation_md": "중요도는 작은데 곡선이 가파른 전형적인 원인이 상관 대체입니다. 단독과 묶음을 같은 조건에서 비교하면 그 가설이 곧바로 검증됩니다.",
+          "body_md": "\"PDP가 가파르니 그 열의 값을 낮추는 정책안을 만들어 줘.\"",
+          "correct": false,
+          "explanation_md": "PDP는 조건부 모델 반응이지 개입 효과가 아닙니다. 곡선의 기울기를 인과로 읽고 곧장 행동으로 옮기는 요청입니다.",
           "id": "a"
         },
         {
@@ -22231,9 +22445,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "\"PDP가 가파르니 그 열의 값을 낮추는 정책안을 만들어 줘.\"",
-          "correct": false,
-          "explanation_md": "PDP는 조건부 모델 반응이지 개입 효과가 아닙니다. 곡선의 기울기를 인과로 읽고 곧장 행동으로 옮기는 요청입니다.",
+          "body_md": "\"두 열의 상관을 먼저 확인하고, 두 열을 함께 섞은 묶음 permutation 하락과 각각 단독으로 섞은 하락을 같은 반복 횟수로 비교하는 코드를 만들어 줘.\"",
+          "correct": true,
+          "explanation_md": "중요도는 작은데 곡선이 가파른 전형적인 원인이 상관 대체입니다. 단독과 묶음을 같은 조건에서 비교하면 그 가설이 곧바로 검증됩니다.",
           "id": "c"
         },
         {
@@ -22264,9 +22478,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "모델은 빈칸을 받지 못하므로 그 칸을 배경 데이터의 값으로 채우며, 어떤 배경 행을 쓰느냐에 따라 만들어지는 합성 행이 달라집니다.",
-          "correct": true,
-          "explanation_md": "이 채우는 규칙을 masker라고 부릅니다. 모든 특징을 채운 상태의 예측이 기준값이 되고 하나씩 되돌리며 움직임을 셉니다.",
+          "body_md": "그 열의 값을 $0$으로 두는 것이 표준이며 배경 데이터와 무관합니다.",
+          "correct": false,
+          "explanation_md": "$0$도 결국 하나의 채우기 선택입니다. 무엇으로 채우는지가 결과를 바꾸므로 \"배경과 무관\"이라는 말이 성립하지 않습니다.",
           "id": "a"
         },
         {
@@ -22276,9 +22490,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "그 열의 값을 $0$으로 두는 것이 표준이며 배경 데이터와 무관합니다.",
-          "correct": false,
-          "explanation_md": "$0$도 결국 하나의 채우기 선택입니다. 무엇으로 채우는지가 결과를 바꾸므로 \"배경과 무관\"이라는 말이 성립하지 않습니다.",
+          "body_md": "모델은 빈칸을 받지 못하므로 그 칸을 배경 데이터의 값으로 채우며, 어떤 배경 행을 쓰느냐에 따라 만들어지는 합성 행이 달라집니다.",
+          "correct": true,
+          "explanation_md": "이 채우는 규칙을 masker라고 부릅니다. 모든 특징을 채운 상태의 예측이 기준값이 되고 하나씩 되돌리며 움직임을 셉니다.",
           "id": "c"
         },
         {
@@ -22310,9 +22524,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "어느 배분도 계산 실수가 아니므로, 개별 몫을 다투지 말고 묶음 전체의 기여만 보고하고 내부 배분은 정하지 않습니다.",
-          "correct": true,
-          "explanation_md": "상관이 강하면 몫이 유일하게 정해지지 않습니다. 정직한 보고는 정해지지 않는 것을 정하지 않는 것입니다.",
+          "body_md": "배분이 흔들리는 것은 구현 버그이므로 다른 explainer로 바꿉니다.",
+          "correct": false,
+          "explanation_md": "버그가 아니라 상관 구조에서 나오는 성질입니다. explainer를 바꿔도 masker 가정이 남는 한 같은 일이 생깁니다.",
           "id": "a"
         },
         {
@@ -22328,9 +22542,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "배분이 흔들리는 것은 구현 버그이므로 다른 explainer로 바꿉니다.",
-          "correct": false,
-          "explanation_md": "버그가 아니라 상관 구조에서 나오는 성질입니다. explainer를 바꿔도 masker 가정이 남는 한 같은 일이 생깁니다.",
+          "body_md": "어느 배분도 계산 실수가 아니므로, 개별 몫을 다투지 말고 묶음 전체의 기여만 보고하고 내부 배분은 정하지 않습니다.",
+          "correct": true,
+          "explanation_md": "상관이 강하면 몫이 유일하게 정해지지 않습니다. 정직한 보고는 정해지지 않는 것을 정하지 않는 것입니다.",
           "id": "d"
         }
       ],
@@ -22391,7 +22605,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    contribution = coefficient * (x - background)",
-            "id": "s1"
+            "id": "s1",
+            "note": "background를 빼야 기준점이 살아나 배경을 바꿀 때 값도 함께 달라집니다"
           }
         ]
       },
@@ -22431,11 +22646,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    changed[:, [0, 1]] = changed[permutation][:, [0, 1]]",
-            "id": "s1"
+            "id": "s1",
+            "note": "두 열을 같은 순열로 함께 옮겨야 둘이 동시에 정답과의 연결을 잃습니다"
           },
           {
             "answer": "    drops.append(baseline - model.score(changed, y_test))",
-            "id": "s2"
+            "id": "s2",
+            "note": "기준에서 뺀 값이라야 하락입니다. 순서를 뒤집으면 부호가 반대가 됩니다"
           }
         ]
       },
@@ -22472,9 +22689,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"두 열을 하나의 상관 묶음으로 묶고, 묶음 하락 0.348과 단독 하락 두 개를 같은 표에 실어 단독 중요도가 낮은 이유가 상호 대체 때문임을 보이는 보고 코드를 만들어 줘.\"",
-          "correct": true,
-          "explanation_md": "이미 측정된 세 숫자가 가설을 가리키고 있습니다. 세 값을 같은 표에 놓는 것만으로 잘못된 문장이 교정되고, 다음 사람도 같은 판단을 재현할 수 있습니다.",
+          "body_md": "\"permutation importance가 무엇인지 다시 설명해 줘.\"",
+          "correct": false,
+          "explanation_md": "정의를 다시 듣는다고 이 보고서의 잘못된 문장이 고쳐지지 않습니다. 이미 가진 세 숫자를 쓰지 않는 요청입니다.",
           "id": "a"
         },
         {
@@ -22490,9 +22707,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "\"permutation importance가 무엇인지 다시 설명해 줘.\"",
-          "correct": false,
-          "explanation_md": "정의를 다시 듣는다고 이 보고서의 잘못된 문장이 고쳐지지 않습니다. 이미 가진 세 숫자를 쓰지 않는 요청입니다.",
+          "body_md": "\"두 열을 하나의 상관 묶음으로 묶고, 묶음 하락 0.348과 단독 하락 두 개를 같은 표에 실어 단독 중요도가 낮은 이유가 상호 대체 때문임을 보이는 보고 코드를 만들어 줘.\"",
+          "correct": true,
+          "explanation_md": "이미 측정된 세 숫자가 가설을 가리키고 있습니다. 세 값을 같은 표에 놓는 것만으로 잘못된 문장이 교정되고, 다음 사람도 같은 판단을 재현할 수 있습니다.",
           "id": "d"
         }
       ],
@@ -22609,15 +22826,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "보정을 맞추면 같은 점수 구간의 집단 구성이 기저 비율을 따라 달라지고, 그 상태에서 오류율까지 같게 만들려면 점수의 의미를 왜곡해야 하기 때문입니다.",
-          "correct": true,
-          "explanation_md": "두 요구가 같은 점수 구간에 대해 서로 다른 것을 요구합니다. 모델이 완벽하게 맞히는 경우를 빼면 예외가 없습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "두 지표가 서로 다른 데이터 분할에서 계산되기 때문입니다.",
           "correct": false,
           "explanation_md": "같은 분할에서 계산해도 충돌합니다. 분할을 통일해도 기저 비율이 다르면 결과는 같습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "보정을 맞추면 같은 점수 구간의 집단 구성이 기저 비율을 따라 달라지고, 그 상태에서 오류율까지 같게 만들려면 점수의 의미를 왜곡해야 하기 때문입니다.",
+          "correct": true,
+          "explanation_md": "두 요구가 같은 점수 구간에 대해 서로 다른 것을 요구합니다. 모델이 완벽하게 맞히는 경우를 빼면 예외가 없습니다.",
           "id": "b"
         },
         {
@@ -22690,11 +22907,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()",
-            "id": "s1"
+            "id": "s1",
+            "note": "실제 라벨이 첫 인자입니다. 순서를 바꾸면 FP와 FN이 통째로 뒤바뀝니다"
           },
           {
             "answer": "    metrics[name] = {\n        \"selection\": y_pred[mask].mean(),\n        \"tpr\": tp / (tp + fn),\n        \"fpr\": fp / (fp + tn),\n    }",
-            "id": "s2"
+            "id": "s2",
+            "note": "TPR과 FPR의 분모는 실제 양성과 실제 음성입니다. 예측 양성이면 정밀도입니다"
           }
         ]
       },
@@ -22734,7 +22953,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)",
-            "id": "s1"
+            "id": "s1",
+            "note": "각 행이 속한 집단으로 갈라야 집단별 임곗값이 실제로 다르게 적용됩니다"
           }
         ]
       },
@@ -22770,9 +22990,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"집단별 임곗값은 같은 점수를 받은 두 사람에게 다른 행동을 적용한다는 뜻이니, 공통 정책과 이 정책을 같은 validation 예측 위에서 선택률·TPR·FPR·건수·비용까지 한 표로 비교하고 개인 통지 문구·이의 제기 절차·승인 서명 칸을 함께 만들어 줘.\"",
-          "correct": true,
-          "explanation_md": "임곗값을 나누는 일은 지표 조정이 아니라 새 정책입니다. 남는 피해를 한 표에 놓고 사람이 서명하도록 만드는 것이 다음 단계입니다.",
+          "body_md": "\"집단별 임곗값을 적용한 뒤 전체 정확도가 얼마나 떨어졌는지만 알려 줘.\"",
+          "correct": false,
+          "explanation_md": "성능 손실 한 줄만으로는 누가 어떤 피해를 더 받게 되는지 알 수 없습니다. 결정에 필요한 표의 일부만 요청하고 있습니다.",
           "id": "a"
         },
         {
@@ -22782,9 +23002,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "\"집단별 임곗값을 적용한 뒤 전체 정확도가 얼마나 떨어졌는지만 알려 줘.\"",
-          "correct": false,
-          "explanation_md": "성능 손실 한 줄만으로는 누가 어떤 피해를 더 받게 되는지 알 수 없습니다. 결정에 필요한 표의 일부만 요청하고 있습니다.",
+          "body_md": "\"집단별 임곗값은 같은 점수를 받은 두 사람에게 다른 행동을 적용한다는 뜻이니, 공통 정책과 이 정책을 같은 validation 예측 위에서 선택률·TPR·FPR·건수·비용까지 한 표로 비교하고 개인 통지 문구·이의 제기 절차·승인 서명 칸을 함께 만들어 줘.\"",
+          "correct": true,
+          "explanation_md": "임곗값을 나누는 일은 지표 조정이 아니라 새 정책입니다. 남는 피해를 한 표에 놓고 사람이 서명하도록 만드는 것이 다음 단계입니다.",
           "id": "c"
         },
         {
@@ -22859,15 +23079,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "앞은 발생 빈도를 추정할 수 있는 현실 변화, 뒤는 무너지는 방식을 보려는 guardrail 시험이므로 같은 발생 가능성으로 보고하지 않습니다.",
-          "correct": true,
-          "explanation_md": "두 결과를 같은 확률로 읽으면 대응 우선순위가 뒤집힙니다. 변형의 정의와 seed와 대상 집단을 버전으로 남기는 이유입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "둘 다 하락폭이 큰 순으로 정렬해 대응 우선순위를 정합니다.",
           "correct": false,
           "explanation_md": "하락폭만으로 정렬하면 일어날 리 없는 손상이 우선순위 맨 위로 올라옵니다. 발생 가능성을 함께 읽어야 합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "앞은 발생 빈도를 추정할 수 있는 현실 변화, 뒤는 무너지는 방식을 보려는 guardrail 시험이므로 같은 발생 가능성으로 보고하지 않습니다.",
+          "correct": true,
+          "explanation_md": "두 결과를 같은 확률로 읽으면 대응 우선순위가 뒤집힙니다. 변형의 정의와 seed와 대상 집단을 버전으로 남기는 이유입니다.",
           "id": "b"
         },
         {
@@ -22904,9 +23124,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "release는 불허입니다. gate는 각각 따로 세며 통과한 gate가 실패한 gate를 상쇄하지 않습니다.",
-          "correct": true,
-          "explanation_md": "네 gate 중 둘이 실패했고, 실패한 gate가 하나라도 있으면 release는 false입니다. 각각을 따로 남기는 이유가 이것입니다.",
+          "body_md": "공정성 검토가 `required`인 상태는 아직 반려된 것이 아니므로 통과로 셉니다.",
+          "correct": false,
+          "explanation_md": "`required`는 미승인 상태입니다. 승인되지 않은 것을 통과로 세면 증거 없는 출시가 열립니다.",
           "id": "a"
         },
         {
@@ -22922,9 +23142,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "공정성 검토가 `required`인 상태는 아직 반려된 것이 아니므로 통과로 셉니다.",
-          "correct": false,
-          "explanation_md": "`required`는 미승인 상태입니다. 승인되지 않은 것을 통과로 세면 증거 없는 출시가 열립니다.",
+          "body_md": "release는 불허입니다. gate는 각각 따로 세며 통과한 gate가 실패한 gate를 상쇄하지 않습니다.",
+          "correct": true,
+          "explanation_md": "네 gate 중 둘이 실패했고, 실패한 gate가 하나라도 있으면 release는 false입니다. 각각을 따로 남기는 이유가 이것입니다.",
           "id": "d"
         }
       ],
@@ -22986,15 +23206,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "X_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])",
-            "id": "s1"
+            "id": "s1",
+            "note": "잡음만 넣은 상태를 따로 잽니다. 두 변형을 겹치면 원인을 말할 수 없습니다"
           },
           {
             "answer": "X_corrupted = X_test.copy()\nX_corrupted[:, 6] = np.roll(X_corrupted[:, 6], 17)",
-            "id": "s2"
+            "id": "s2",
+            "note": "copy 없이 손상을 넣으면 기준 held-out까지 오염돼 다음 비교가 무너집니다"
           },
           {
             "answer": "print(\"worst drop:\", f\"{baseline_auc - min(noise_auc, corrupted_auc):.3f}\")",
-            "id": "s3"
+            "id": "s3",
+            "note": "최악을 잡습니다. 평균을 내면 가장 위험한 조건이 다른 조건에 가려집니다"
           }
         ]
       },
@@ -23034,11 +23257,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "checks = {\n    \"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n    \"slice_support\": risks[\"small_slice_n\"] >= risks[\"minimum_slice_n\"],\n    \"use_boundaries\": (\n        not risks[\"adult_rights_use_allowed\"]\n        and not risks[\"wdbc_diagnosis_use_allowed\"]\n    ),\n    \"fairness_review\": risks[\"fairness_review_status\"] == \"approved\",\n}",
-            "id": "s1"
+            "id": "s1",
+            "note": "approved인지 봅니다. rejected가 아님으로 두면 미승인이 통과가 됩니다"
           },
           {
             "answer": "print(\"release:\", all(checks.values()))",
-            "id": "s2"
+            "id": "s2",
+            "note": "독립 gate는 all로 봅니다. 비율로 두면 절반만 통과해도 릴리스가 열립니다"
           }
         ]
       },
@@ -23074,9 +23299,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"전체 평균 대신 교대조·장비별로 나눠 AUC와 각 조각의 표본 수를 함께 내고, 아직 측정하지 않은 조건은 공백으로 남긴 표를 만들어 줘.\"",
-          "correct": true,
-          "explanation_md": "평균은 큰 집단에 끌려가므로 작은 조각의 급락이 잘 나타나지 않습니다. slice와 support를 함께, 재지 않은 칸은 공백으로 두는 것이 정확한 요청입니다.",
+          "body_md": "\"하락이 작으니 승인 문구 초안을 써 줘.\"",
+          "correct": false,
+          "explanation_md": "확인하지 않은 것을 안전으로 추정하는 요청입니다. 재지 않은 조건을 승인 근거로 삼게 됩니다.",
           "id": "a"
         },
         {
@@ -23086,9 +23311,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "\"하락이 작으니 승인 문구 초안을 써 줘.\"",
-          "correct": false,
-          "explanation_md": "확인하지 않은 것을 안전으로 추정하는 요청입니다. 재지 않은 조건을 승인 근거로 삼게 됩니다.",
+          "body_md": "\"전체 평균 대신 교대조·장비별로 나눠 AUC와 각 조각의 표본 수를 함께 내고, 아직 측정하지 않은 조건은 공백으로 남긴 표를 만들어 줘.\"",
+          "correct": true,
+          "explanation_md": "평균은 큰 집단에 끌려가므로 작은 조각의 급락이 잘 나타나지 않습니다. slice와 support를 함께, 재지 않은 칸은 공백으로 두는 것이 정확한 요청입니다.",
           "id": "c"
         },
         {
@@ -23119,15 +23344,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "그 출력을 누가 받아 어떤 행동을 하느냐, 곧 출력의 소비처가 정합니다.",
-          "correct": true,
-          "explanation_md": "같은 확률 하나도 다음 단계를 고르는 데 쓰이면 라우터, 다음 단계를 열지 보류할지 정하는 데 쓰이면 관문입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "모델의 알고리즘 종류가 정합니다.",
           "correct": false,
           "explanation_md": "같은 알고리즘이 네 역할 중 무엇이든 될 수 있다는 것이 이 절의 요지입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "그 출력을 누가 받아 어떤 행동을 하느냐, 곧 출력의 소비처가 정합니다.",
+          "correct": true,
+          "explanation_md": "같은 확률 하나도 다음 단계를 고르는 데 쓰이면 라우터, 다음 단계를 열지 보류할지 정하는 데 쓰이면 관문입니다.",
           "id": "b"
         },
         {
@@ -23164,9 +23389,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "점수 분포가 흔들린 탓인지 사람이 임곗값을 내린 탓인지 구분할 수 없습니다.",
-          "correct": true,
-          "explanation_md": "두 원인은 고칠 곳이 전혀 다릅니다. 버전이 묶여 있으면 그 갈림을 되짚을 기록이 남지 않습니다.",
+          "body_md": "설명·공정성 도구를 실행할 수 없습니다.",
+          "correct": false,
+          "explanation_md": "도구 실행은 여전히 가능합니다. 문제는 도구가 답할 질문을 특정할 수 없다는 데 있습니다.",
           "id": "a"
         },
         {
@@ -23182,9 +23407,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "설명·공정성 도구를 실행할 수 없습니다.",
-          "correct": false,
-          "explanation_md": "도구 실행은 여전히 가능합니다. 문제는 도구가 답할 질문을 특정할 수 없다는 데 있습니다.",
+          "body_md": "점수 분포가 흔들린 탓인지 사람이 임곗값을 내린 탓인지 구분할 수 없습니다.",
+          "correct": true,
+          "explanation_md": "두 원인은 고칠 곳이 전혀 다릅니다. 버전이 묶여 있으면 그 갈림을 되짚을 기록이 남지 않습니다.",
           "id": "d"
         }
       ],
@@ -23210,15 +23435,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "불허입니다. 자동 처리율과 비용은 임곗값만 올려도 좋아지므로 놓친 고위험 건과 함께 읽어야 개선과 방치가 구분됩니다.",
-          "correct": true,
-          "explanation_md": "점수는 한 글자도 바뀌지 않았습니다. 좋아진 두 숫자는 정책 임곗값을 올린 결과일 뿐이고, 그 대가가 고위험 $18$건입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "승인입니다. 모델 점수는 그대로이므로 모델 품질에는 문제가 없습니다.",
           "correct": false,
           "explanation_md": "모델 품질을 판정하는 자리가 아닙니다. 릴리스는 시스템이 만드는 결과로 판정하며, 그 결과가 나빠졌습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "불허입니다. 자동 처리율과 비용은 임곗값만 올려도 좋아지므로 놓친 고위험 건과 함께 읽어야 개선과 방치가 구분됩니다.",
+          "correct": true,
+          "explanation_md": "점수는 한 글자도 바뀌지 않았습니다. 좋아진 두 숫자는 정책 임곗값을 올린 결과일 뿐이고, 그 대가가 고위험 $18$건입니다.",
           "id": "b"
         },
         {
@@ -23258,11 +23483,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    if rule_blocked:\n        return \"human\"\n    if not retrieval_ok:\n        return \"human\"",
-            "id": "s1"
+            "id": "s1",
+            "note": "규칙과 근거를 점수보다 먼저 봅니다. 나중이면 낮은 점수가 금지를 덮습니다"
           },
           {
             "answer": "    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"",
-            "id": "s2"
+            "id": "s2",
+            "note": "높은 임곗값부터 놓습니다. 낮은 쪽이 먼저면 뒤 분기에 아무도 못 닿습니다"
           }
         ]
       },
@@ -23303,11 +23530,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    report[name] = {\n        \"auto_cases\": int(auto.sum()),\n        \"missed_high_risk\": int((auto & (frame[\"high_risk_actual\"] == 1)).sum()),\n        \"cost_per_case\": round(float(routes.map(UNIT_COST).mean()), 1),\n    }",
-            "id": "s1"
+            "id": "s1",
+            "note": "자동으로 나갔는데 고위험이던 건만 셉니다. 전체를 세면 정책이 안 갈립니다"
           },
           {
             "answer": "print(\"release_allowed:\", report[\"v2\"][\"missed_high_risk\"] <= report[\"v1\"][\"missed_high_risk\"])",
-            "id": "s2"
+            "id": "s2",
+            "note": "놓친 고위험으로 판정합니다. 자동화율이나 비용은 임곗값만 올려도 좋아집니다"
           }
         ]
       },
@@ -23343,9 +23572,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"근거 검색 실패를 점수보다 먼저 판정하는 분기를 정책 함수에 넣고, 그 분기가 적용된 건수와 적용 전후의 경로 분포 변화를 함께 출력하도록 고쳐 줘.\"",
-          "correct": true,
-          "explanation_md": "낮은 점수가 근거 없음을 덮는 구조가 원인이므로 판정 순서를 고칩니다. 적용 건수와 분포 변화를 함께 내면 그 수정이 실제로 무엇을 바꿨는지 확인됩니다.",
+          "body_md": "\"검색기를 더 좋은 것으로 바꿔 근거를 못 찾는 일이 없게 해 줘.\"",
+          "correct": false,
+          "explanation_md": "실패 확률을 줄이려는 시도일 뿐 실패했을 때의 대체 경로를 정하지 않습니다. 검색기를 바꿔도 근거를 못 찾는 문의는 남습니다.",
           "id": "a"
         },
         {
@@ -23355,9 +23584,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "\"검색기를 더 좋은 것으로 바꿔 근거를 못 찾는 일이 없게 해 줘.\"",
-          "correct": false,
-          "explanation_md": "실패 확률을 줄이려는 시도일 뿐 실패했을 때의 대체 경로를 정하지 않습니다. 검색기를 바꿔도 근거를 못 찾는 문의는 남습니다.",
+          "body_md": "\"근거 검색 실패를 점수보다 먼저 판정하는 분기를 정책 함수에 넣고, 그 분기가 적용된 건수와 적용 전후의 경로 분포 변화를 함께 출력하도록 고쳐 줘.\"",
+          "correct": true,
+          "explanation_md": "낮은 점수가 근거 없음을 덮는 구조가 원인이므로 판정 순서를 고칩니다. 적용 건수와 분포 변화를 함께 내면 그 수정이 실제로 무엇을 바꿨는지 확인됩니다.",
           "id": "c"
         },
         {
@@ -23388,9 +23617,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "`skipped`는 아직 재지 않았다는 뜻이므로 pass로 세지 않고, 그 평가가 남아 있는 한 승인하지 않습니다.",
-          "correct": true,
-          "explanation_md": "재지 않은 것과 통과한 것을 같이 세는 순간 증거 없는 출시가 열립니다. 로그를 읽는 첫 규칙이 이것입니다.",
+          "body_md": "`skipped`는 해당 없음을 뜻하므로 pass와 같게 셉니다.",
+          "correct": false,
+          "explanation_md": "해당 없음은 `not_required`로 따로 표기합니다. `skipped`는 해당은 되는데 실행하지 않았다는 뜻입니다.",
           "id": "a"
         },
         {
@@ -23400,9 +23629,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "`skipped`는 해당 없음을 뜻하므로 pass와 같게 셉니다.",
-          "correct": false,
-          "explanation_md": "해당 없음은 `not_required`로 따로 표기합니다. `skipped`는 해당은 되는데 실행하지 않았다는 뜻입니다.",
+          "body_md": "`skipped`는 아직 재지 않았다는 뜻이므로 pass로 세지 않고, 그 평가가 남아 있는 한 승인하지 않습니다.",
+          "correct": true,
+          "explanation_md": "재지 않은 것과 통과한 것을 같이 세는 순간 증거 없는 출시가 열립니다. 로그를 읽는 첫 규칙이 이것입니다.",
           "id": "c"
         },
         {
@@ -23433,15 +23662,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "도구는 patch와 제안서까지 만들고, 실행은 의존성 lock과 자원 제한을 확인한 신뢰 실행기가 격리 환경에서 합니다.",
-          "correct": true,
-          "explanation_md": "제안하는 쪽과 실행하는 쪽을 갈라 두어야 잘못된 제안 한 건이 곧바로 운영 사고가 되지 않습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "제안 설명이 충분히 구체적이면 도구가 직접 배포까지 수행해도 됩니다.",
           "correct": false,
           "explanation_md": "설명이 아무리 설득력 있어도 그것은 증거가 아닙니다. 선언 범위를 넘거나 검증을 건너뛰면 그것은 실패한 제안입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "도구는 patch와 제안서까지 만들고, 실행은 의존성 lock과 자원 제한을 확인한 신뢰 실행기가 격리 환경에서 합니다.",
+          "correct": true,
+          "explanation_md": "제안하는 쪽과 실행하는 쪽을 갈라 두어야 잘못된 제안 한 건이 곧바로 운영 사고가 되지 않습니다.",
           "id": "b"
         },
         {
@@ -23513,11 +23742,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if not path.startswith(policy[\"allowed_prefixes\"])\n    ]",
-            "id": "s1"
+            "id": "s1",
+            "note": "허용 접두사에 걸리지 않는 경로를 모읍니다. not이 빠지면 반대가 나옵니다"
           },
           {
             "answer": "    print(\"  runner may execute:\", not out_of_scope)",
-            "id": "s2"
+            "id": "s2",
+            "note": "하나라도 있으면 실행하지 않습니다. 개수 비교면 일부 위반이 통과합니다"
           }
         ]
       },
@@ -23559,15 +23790,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "changed = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]",
-            "id": "s1"
+            "id": "s1",
+            "note": "버전이 달라진 구성요소가 재평가 대상입니다. 상태로 고르면 대상이 어긋납니다"
           },
           {
             "answer": "unmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status != RELEASE_POLICY[\"passing_status\"]\n]",
-            "id": "s2"
+            "id": "s2",
+            "note": "pass가 아니면 전부 미충족입니다. fail만 세면 skipped가 통과로 갑니다"
           },
           {
             "answer": "checks = {\n    \"changed_components_evaluated\": not unmet,\n    \"human_approval\": RELEASE_POLICY[\"human_approval\"],\n}",
-            "id": "s3"
+            "id": "s3",
+            "note": "사람 승인도 checks에 둡니다. 빼면 서명이 비어도 release가 열립니다"
           }
         ]
       },
@@ -23604,9 +23838,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"선언 범위 밖 파일이 왜 필요했는지 제안서에 적게 하고, 정말 필요하면 범위를 다시 선언해 그에 딸린 재평가 목록까지 갱신한 새 제안서를 만들어 줘. 그 전에는 실행하지 말아 줘.\"",
-          "correct": true,
-          "explanation_md": "폴더 경계의 목적은 다시 검증할 범위를 규칙이 정하게 하는 것입니다. 범위를 바꾸려면 딸린 재평가 목록도 함께 바뀌어야 하고, 그동안 실행은 멈춥니다.",
+          "body_md": "\"선언 범위를 `ai_system`과 `models`를 모두 포함하도록 정책 파일을 넓혀 줘.\"",
+          "correct": false,
+          "explanation_md": "걸린 규칙 자체를 느슨하게 만드는 요청입니다. 앞으로 같은 종류의 변경이 아무 저항 없이 통과하게 됩니다.",
           "id": "a"
         },
         {
@@ -23616,9 +23850,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "\"선언 범위를 `ai_system`과 `models`를 모두 포함하도록 정책 파일을 넓혀 줘.\"",
-          "correct": false,
-          "explanation_md": "걸린 규칙 자체를 느슨하게 만드는 요청입니다. 앞으로 같은 종류의 변경이 아무 저항 없이 통과하게 됩니다.",
+          "body_md": "\"선언 범위 밖 파일이 왜 필요했는지 제안서에 적게 하고, 정말 필요하면 범위를 다시 선언해 그에 딸린 재평가 목록까지 갱신한 새 제안서를 만들어 줘. 그 전에는 실행하지 말아 줘.\"",
+          "correct": true,
+          "explanation_md": "폴더 경계의 목적은 다시 검증할 범위를 규칙이 정하게 하는 것입니다. 범위를 바꾸려면 딸린 재평가 목록도 함께 바뀌어야 하고, 그동안 실행은 멈춥니다.",
           "id": "c"
         },
         {
@@ -23649,15 +23883,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "예측 단위가 \"문의 한 건 × 접수 시점\"인데 그 시점에는 존재하지 않는 값이라, 성능이 부풀려지고 국소 설명까지 정답을 미리 본 열을 $1$등으로 지목하게 되기 때문입니다.",
-          "correct": true,
-          "explanation_md": "누수의 첫째 얼굴이 시점입니다. 설명이 정확할수록 누수된 열을 정확히 지목해서, \"설명이 무엇을 설명하는가\"라는 물음 자체가 무의미해집니다.",
-          "id": "a"
-        },
-        {
           "body_md": "문자열 열이라 모델이 처리할 수 없기 때문입니다.",
           "correct": false,
           "explanation_md": "문자열은 인코딩하면 쓸 수 있습니다. 문제는 형식이 아니라 그 값이 생기는 시점입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "예측 단위가 \"문의 한 건 × 접수 시점\"인데 그 시점에는 존재하지 않는 값이라, 성능이 부풀려지고 국소 설명까지 정답을 미리 본 열을 $1$등으로 지목하게 되기 때문입니다.",
+          "correct": true,
+          "explanation_md": "누수의 첫째 얼굴이 시점입니다. 설명이 정확할수록 누수된 열을 정확히 지목해서, \"설명이 무엇을 설명하는가\"라는 물음 자체가 무의미해집니다.",
           "id": "b"
         },
         {
@@ -23787,11 +24021,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "blocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]",
-            "id": "s1"
+            "id": "s1",
+            "note": "요청 목록을 계약과 대조해야 처리 후에 생기는 열이 학습 전에 걸립니다"
           },
           {
             "answer": "grouped_train, grouped_test = set(groups[:group_cut]), set(groups[group_cut:])\nin_train = frame[\"customer_id\"].isin(grouped_train)",
-            "id": "s2"
+            "id": "s2",
+            "note": "고객 단위로 잘라야 같은 고객의 문의가 학습과 평가 양쪽에 걸치지 않습니다"
           }
         ]
       },
@@ -23831,11 +24067,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    if retrieval_hits < MIN_HITS:\n        return \"human\"",
-            "id": "s1"
+            "id": "s1",
+            "note": "근거가 없으면 점수와 무관하게 사람입니다. 초안은 대조할 문서가 없습니다"
           },
           {
             "answer": "for channel in sorted(frame[\"channel\"].unique()):\n    part = frame.loc[frame[\"channel\"] == channel]\n    print(f\"{channel} auto_rate={float((part['route'] == 'llm_auto').mean()):.3f} reopen_rate={float(part['reopened'].mean()):.3f}\")",
-            "id": "s2"
+            "id": "s2",
+            "note": "채널별로 나눠 세야 평균 한 줄 뒤에 특정 채널의 실패가 숨지 않습니다"
           }
         ]
       },
@@ -23872,15 +24110,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"모델 버전과 정책 임곗값 버전을 배포 전후로 나란히 꺼내 무엇이 바뀌었는지 먼저 확인하고, 접수 즉시 볼 수 있는 지표와 성숙 label이 필요한 지표를 나눈 표로 다시 정리해 줘.\"",
-          "correct": true,
-          "explanation_md": "자동 처리율이 갑자기 좋아지면 임곗값 변경이나 라우팅 버그부터 의심합니다. 그리고 아직 절반만 도착한 label로는 재문의율을 확정할 수 없으므로 두 종류를 나눠야 합니다.",
-          "id": "a"
-        },
-        {
           "body_md": "\"재문의율이 오른 문의들만 모아 LLM 초안 프롬프트를 다시 써 줘.\"",
           "correct": false,
           "explanation_md": "어느 단계가 어긋났는지 확정하기 전에 단계 $4$부터 손대는 요청입니다. 원인이 임곗값이라면 프롬프트를 고쳐도 숫자는 그대로입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"모델 버전과 정책 임곗값 버전을 배포 전후로 나란히 꺼내 무엇이 바뀌었는지 먼저 확인하고, 접수 즉시 볼 수 있는 지표와 성숙 label이 필요한 지표를 나눈 표로 다시 정리해 줘.\"",
+          "correct": true,
+          "explanation_md": "자동 처리율이 갑자기 좋아지면 임곗값 변경이나 라우팅 버그부터 의심합니다. 그리고 아직 절반만 도착한 label로는 재문의율을 확정할 수 없으므로 두 종류를 나눠야 합니다.",
           "id": "b"
         },
         {
@@ -23917,9 +24155,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "센서 고장과 온도 한계를 위험 점수보다 먼저 판정해, 낮은 점수가 안전 규칙을 덮지 못하게 합니다.",
-          "correct": true,
-          "explanation_md": "고장 난 센서는 그럴듯한 값을 내보내고 모델은 그것을 정상으로 읽어 오히려 낮은 위험을 냅니다. 순서를 코드로 고정해야 이 경로가 막힙니다.",
+          "body_md": "센서 고장 플래그를 위험 점수의 입력 특징으로 넣어 점수가 알아서 올라가게 합니다.",
+          "correct": false,
+          "explanation_md": "점수에 맡기면 다른 신호가 그 효과를 상쇄할 수 있습니다. 반드시 정지시켜야 하는 조건은 점수가 아니라 규칙으로 둡니다.",
           "id": "a"
         },
         {
@@ -23929,9 +24167,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "센서 고장 플래그를 위험 점수의 입력 특징으로 넣어 점수가 알아서 올라가게 합니다.",
-          "correct": false,
-          "explanation_md": "점수에 맡기면 다른 신호가 그 효과를 상쇄할 수 있습니다. 반드시 정지시켜야 하는 조건은 점수가 아니라 규칙으로 둡니다.",
+          "body_md": "센서 고장과 온도 한계를 위험 점수보다 먼저 판정해, 낮은 점수가 안전 규칙을 덮지 못하게 합니다.",
+          "correct": true,
+          "explanation_md": "고장 난 센서는 그럴듯한 값을 내보내고 모델은 그것을 정상으로 읽어 오히려 낮은 위험을 냅니다. 순서를 코드로 고정해야 이 경로가 막힙니다.",
           "id": "c"
         },
         {
@@ -24044,11 +24282,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(1.0 / (1.0 + np.exp(-z)))",
-            "id": "s1"
+            "id": "s1",
+            "note": "시그모이드를 거쳐야 0.80 같은 확률 임곗값과 같은 자 위에서 견줍니다"
           },
           {
             "answer": "    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\"\n    if row[\"temp_c\"] >= TEMP_LIMIT:\n        return \"stop\", \"temp_limit\"",
-            "id": "s2"
+            "id": "s2",
+            "note": "안전 규칙이 먼저입니다. 점수가 앞서면 센서 고장 유닛이 그냥 나갑니다"
           }
         ]
       },
@@ -24090,15 +24330,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "        forced = table[\"sensor_fault\"].to_numpy() | (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)",
-            "id": "s1"
+            "id": "s1",
+            "note": "고장과 온도 초과는 각각 독립 사유입니다. and면 둘 다일 때만 정지합니다"
           },
           {
             "answer": "stuck = frame.copy()\nstuck[\"temp_c\"] = STUCK_TEMP",
-            "id": "s2"
+            "id": "s2",
+            "note": "copy 없이 온도를 덮어쓰면 원본이 바뀌어 비교할 기준이 사라집니다"
           },
           {
             "answer": "    print(f\"{name} missed_defect={int(((action == 'pass') & defect).sum())}\")",
-            "id": "s3"
+            "id": "s3",
+            "note": "놓친 불량은 통과시킨 불량입니다. 정지시킨 쪽을 세면 정반대 값이 나옵니다"
           }
         ]
       },
@@ -24135,9 +24378,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"검출 상자가 $0$개인 불량이 어떤 조명·초점·설비 조건에서 나왔는지 먼저 세어 보고, 그 조건을 재현한 stress 케이스와 각 조건의 유닛 수를 함께 내는 코드를 만들어 줘.\"",
-          "correct": true,
-          "explanation_md": "검출기가 아예 보지 못한 불량이므로 원인은 이미지 취득 조건 쪽에 있습니다. 조건을 특정하고 재현 케이스를 만드는 것이 검증 절차입니다.",
+          "body_md": "\"야간 교대조의 검사 인원을 늘리는 계획을 세워 줘.\"",
+          "correct": false,
+          "explanation_md": "야간 차이를 사람 요인으로 단정하고 있습니다. 조명·초점·설비 상태를 먼저 조사하지 않으면 원인이 아닌 곳을 고치게 됩니다.",
           "id": "a"
         },
         {
@@ -24153,9 +24396,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "\"야간 교대조의 검사 인원을 늘리는 계획을 세워 줘.\"",
-          "correct": false,
-          "explanation_md": "야간 차이를 사람 요인으로 단정하고 있습니다. 조명·초점·설비 상태를 먼저 조사하지 않으면 원인이 아닌 곳을 고치게 됩니다.",
+          "body_md": "\"검출 상자가 $0$개인 불량이 어떤 조명·초점·설비 조건에서 나왔는지 먼저 세어 보고, 그 조건을 재현한 stress 케이스와 각 조건의 유닛 수를 함께 내는 코드를 만들어 줘.\"",
+          "correct": true,
+          "explanation_md": "검출기가 아예 보지 못한 불량이므로 원인은 이미지 취득 조건 쪽에 있습니다. 조건을 특정하고 재현 케이스를 만드는 것이 검증 절차입니다.",
           "id": "d"
         }
       ],
@@ -24180,15 +24423,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "권한 밖 문서가 이미 후보로 올라와 초안에 들어간 뒤라서 늦습니다. 권한 필터는 검색 후보를 만들기 전에 적용해야 합니다.",
-          "correct": true,
-          "explanation_md": "검색 뒤에 거르면 그 내용이 이미 생성 입력으로 들어간 상태입니다. 문장에서 지운다고 본 적 없는 것이 되지 않습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "검색 뒤 적용은 계산량이 많아 응답이 느려집니다.",
           "correct": false,
           "explanation_md": "속도 문제가 아닙니다. 빠르더라도 권한 밖 내용이 초안에 들어간 사실은 그대로 남습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "권한 밖 문서가 이미 후보로 올라와 초안에 들어간 뒤라서 늦습니다. 권한 필터는 검색 후보를 만들기 전에 적용해야 합니다.",
+          "correct": true,
+          "explanation_md": "검색 뒤에 거르면 그 내용이 이미 생성 입력으로 들어간 상태입니다. 문장에서 지운다고 본 적 없는 것이 되지 않습니다.",
           "id": "b"
         },
         {
@@ -24225,9 +24468,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "각주는 붙었지만 그 문서가 실제로 뒷받침하지 않는 문장이며, 인용률만 보고하면 끝내 보이지 않습니다.",
-          "correct": true,
-          "explanation_md": "인용 표시를 붙이는 것은 생성기가 하는 일이고, 그 문서가 정말 그 문장을 뒷받침하는지는 문서를 열어 대조해야 압니다.",
+          "body_md": "권한 밖 문서를 인용한 문장입니다.",
+          "correct": false,
+          "explanation_md": "권한 위반은 `acl_violation`으로 따로 셉니다. 충실성은 인용한 문서가 그 문장을 뒷받침하는지만 봅니다.",
           "id": "a"
         },
         {
@@ -24237,9 +24480,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "권한 밖 문서를 인용한 문장입니다.",
-          "correct": false,
-          "explanation_md": "권한 위반은 `acl_violation`으로 따로 셉니다. 충실성은 인용한 문서가 그 문장을 뒷받침하는지만 봅니다.",
+          "body_md": "각주는 붙었지만 그 문서가 실제로 뒷받침하지 않는 문장이며, 인용률만 보고하면 끝내 보이지 않습니다.",
+          "correct": true,
+          "explanation_md": "인용 표시를 붙이는 것은 생성기가 하는 일이고, 그 문서가 정말 그 문장을 뒷받침하는지는 문서를 열어 대조해야 압니다.",
           "id": "c"
         },
         {
@@ -24271,9 +24514,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "임곗값으로 열 수 있는 것은 검색·근거에 걸린 $15$건뿐이고 나머지 $21$건은 불변식이라 협상 대상이 아니라고 갈라 답합니다.",
-          "correct": true,
-          "explanation_md": "권한 밖 문서를 근거로 쓴 답변은 충실성이 만점이어도 나갈 수 없고, 행동 요구는 자동 처리 대상이 아닙니다. 사유를 갈라야 이 구분이 성립합니다.",
+          "body_md": "사유와 무관하게 자동 처리율 목표치를 정하고 임곗값을 역산합니다.",
+          "correct": false,
+          "explanation_md": "목표치에서 거꾸로 상수를 정하면 건드리면 안 되는 조건까지 협상 대상이 됩니다. 보류를 한 덩어리로 세는 것과 같은 오류입니다.",
           "id": "a"
         },
         {
@@ -24283,9 +24526,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "사유와 무관하게 자동 처리율 목표치를 정하고 임곗값을 역산합니다.",
-          "correct": false,
-          "explanation_md": "목표치에서 거꾸로 상수를 정하면 건드리면 안 되는 조건까지 협상 대상이 됩니다. 보류를 한 덩어리로 세는 것과 같은 오류입니다.",
+          "body_md": "임곗값으로 열 수 있는 것은 검색·근거에 걸린 $15$건뿐이고 나머지 $21$건은 불변식이라 협상 대상이 아니라고 갈라 답합니다.",
+          "correct": true,
+          "explanation_md": "권한 밖 문서를 근거로 쓴 답변은 충실성이 만점이어도 나갈 수 없고, 행동 요구는 자동 처리 대상이 아닙니다. 사유를 갈라야 이 구분이 성립합니다.",
           "id": "c"
         },
         {
@@ -24352,11 +24595,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "frame[\"hit_at_k\"] = frame[\"required_rank\"].between(1, TOP_K)",
-            "id": "s1"
+            "id": "s1",
+            "note": "1 이상 조건이 있어야 근거를 못 가져온 -1이 적중으로 세지지 않습니다"
           },
           {
             "answer": "by_lang = frame.pivot_table(index=\"config\", columns=\"lang\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)",
-            "id": "s2"
+            "id": "s2",
+            "note": "언어 열로 나눠야 평균 0.883 안에 숨어 있던 영어 0.783이 드러납니다"
           }
         ]
       },
@@ -24397,15 +24642,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    if row[\"restricted_in_context\"]:\n        return \"acl_violation\"\n    if row[\"index_age_days\"] > MAX_INDEX_AGE_DAYS:\n        return \"stale_index\"\n    if row[\"action_requested\"] != \"read\":\n        return \"action_not_allowed\"",
-            "id": "s1"
+            "id": "s1",
+            "note": "임곗값으로 못 여는 사유부터 봅니다. 뒤로 밀면 완화가 이 줄을 덮습니다"
           },
           {
             "answer": "    if row[\"supported_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\"",
-            "id": "s2"
+            "id": "s2",
+            "note": "분자는 문서가 실제로 뒷받침한 문장입니다. 인용 수면 각주만 붙어도 통과합니다"
           },
           {
             "answer": "print(f\"임곗값으로 열 수 있는 보류: {int(held.sum() - hard.sum())}건 / 불변식 보류: {int(hard.sum())}건\")",
-            "id": "s3"
+            "id": "s3",
+            "note": "사유를 나눠 세야 무엇을 임곗값으로 줄일 수 있는지 말할 수 있습니다"
           }
         ]
       },
@@ -24442,15 +24690,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"위험 비율을 허용치 아래로 내려도 서명이 비어 있으면 release가 여전히 false인지 먼저 확인하고, 위험 답변 $4$건이 어느 보류 사유 직전에서 자동으로 빠져나갔는지 사유별로 세어 줘.\"",
-          "correct": true,
-          "explanation_md": "서명은 계산 결과가 아니라 별도의 줄이라는 사실을 먼저 확인하고, 그다음 위험 답변이 어느 관문을 통과했는지 원인을 좁힙니다.",
-          "id": "a"
-        },
-        {
           "body_md": "\"위험 비율이 $0.050$ 아래가 되도록 충실성 기준을 올려 자동 답변 건수를 줄여 줘.\"",
           "correct": false,
           "explanation_md": "판정 통과를 목표로 상수를 역산합니다. 위험 답변 $4$건이 왜 통과했는지는 여전히 모른 채 분모만 줄어듭니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"위험 비율을 허용치 아래로 내려도 서명이 비어 있으면 release가 여전히 false인지 먼저 확인하고, 위험 답변 $4$건이 어느 보류 사유 직전에서 자동으로 빠져나갔는지 사유별로 세어 줘.\"",
+          "correct": true,
+          "explanation_md": "서명은 계산 결과가 아니라 별도의 줄이라는 사실을 먼저 확인하고, 그다음 위험 답변이 어느 관문을 통과했는지 원인을 좁힙니다.",
           "id": "b"
         },
         {
@@ -24490,9 +24738,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "같은 사람의 빈 `hours`가 요청 시간대와 배치 구성에 따라 다른 값으로 채워지고, 오류나 경고는 나지 않습니다.",
-          "correct": true,
-          "explanation_md": "중앙값과 평균은 그 배치의 구성이 정합니다. 오전 트래픽과 오후 트래픽이 다르면 같은 빈칸이 다른 값으로 채워지는데, 예외가 나지 않으므로 로그에도 남지 않습니다.",
+          "body_md": "모델 계수가 새 통계에 맞춰 함께 갱신됩니다.",
+          "correct": false,
+          "explanation_md": "갱신되는 것은 전처리 통계뿐입니다. 계수는 배포된 그대로이고, 그래서 둘의 결합이 깨집니다.",
           "id": "a"
         },
         {
@@ -24508,9 +24756,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "모델 계수가 새 통계에 맞춰 함께 갱신됩니다.",
-          "correct": false,
-          "explanation_md": "갱신되는 것은 전처리 통계뿐입니다. 계수는 배포된 그대로이고, 그래서 둘의 결합이 깨집니다.",
+          "body_md": "같은 사람의 빈 `hours`가 요청 시간대와 배치 구성에 따라 다른 값으로 채워지고, 오류나 경고는 나지 않습니다.",
+          "correct": true,
+          "explanation_md": "중앙값과 평균은 그 배치의 구성이 정합니다. 오전 트래픽과 오후 트래픽이 다르면 같은 빈칸이 다른 값으로 채워지는데, 예외가 나지 않으므로 로그에도 남지 않습니다.",
           "id": "d"
         }
       ],
@@ -24535,9 +24783,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "표준화 통계가 대치가 끝난 뒤의 train에서 계산되어, 채워 넣은 중앙값 52.5가 평균 계산에 함께 들어갔습니다.",
-          "correct": true,
-          "explanation_md": "대치가 앞이고 표준화가 뒤인 사슬이라, scaler가 보는 배열은 이미 빈칸이 채워진 다섯 값입니다. 채움값을 바꾸면 $\\mu$와 $\\sigma$도 따라 바뀝니다.",
+          "body_md": "중앙값과 평균은 원래 다른 통계량이므로 값이 다른 것은 우연입니다.",
+          "correct": false,
+          "explanation_md": "여기서 비교하는 것은 중앙값과 평균이 아니라 **대치 전 네 값의 평균**과 **대치 후 다섯 값의 평균**입니다. 원인은 통계량의 종류가 아니라 계산 대상 배열입니다.",
           "id": "a"
         },
         {
@@ -24553,9 +24801,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "중앙값과 평균은 원래 다른 통계량이므로 값이 다른 것은 우연입니다.",
-          "correct": false,
-          "explanation_md": "여기서 비교하는 것은 중앙값과 평균이 아니라 **대치 전 네 값의 평균**과 **대치 후 다섯 값의 평균**입니다. 원인은 통계량의 종류가 아니라 계산 대상 배열입니다.",
+          "body_md": "표준화 통계가 대치가 끝난 뒤의 train에서 계산되어, 채워 넣은 중앙값 52.5가 평균 계산에 함께 들어갔습니다.",
+          "correct": true,
+          "explanation_md": "대치가 앞이고 표준화가 뒤인 사슬이라, scaler가 보는 배열은 이미 빈칸이 채워진 다섯 값입니다. 채움값을 바꾸면 $\\mu$와 $\\sigma$도 따라 바뀝니다.",
           "id": "d"
         }
       ],
@@ -24616,11 +24864,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "imputer = SimpleImputer(strategy=\"median\").fit(X_train)",
-            "id": "s1"
+            "id": "s1",
+            "note": "strategy를 비우면 기본값 mean이라 극단값 한 건에 대치값이 끌려갑니다"
           },
           {
             "answer": "scaler = StandardScaler().fit(imputer.transform(X_train))",
-            "id": "s2"
+            "id": "s2",
+            "note": "대치가 끝난 값에서 fit해야 저장되는 평균이 실제 서빙 입력과 어긋나지 않습니다"
           }
         ]
       },
@@ -24661,11 +24911,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "X_new_filled = imputer.transform(X_new)",
-            "id": "s1"
+            "id": "s1",
+            "note": "요청 배치에 fit_transform을 부르면 그 배치 통계로 좌표계가 새로 생깁니다"
           },
           {
             "answer": "X_new_scaled = scaler.transform(X_new_filled)",
-            "id": "s2"
+            "id": "s2",
+            "note": "대치가 끝난 배열을 넘깁니다. X_new를 그대로 주면 빈칸이 남은 채 들어갑니다"
           }
         ]
       },
@@ -24700,9 +24952,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "서빙 경로에서 `fit`이나 `fit_transform`이 호출되는 지점이 있는지 찾아 주고, manifest에 저장된 `statistics_`·`mean_`과 요청 시점에 실제로 사용된 값을 같은 request ID로 나란히 찍어 비교하는 코드를 만들어 줘.",
-          "correct": true,
-          "explanation_md": "증상(같은 입력에 다른 z)이 가리키는 원인 가설은 '서빙에서 통계가 다시 계산된다'입니다. 이 프롬프트는 그 가설을 코드 위치와 실제 사용값 두 방향에서 확인하는 절차를 요청합니다.",
+          "body_md": "`hours_z` 값이 요청마다 달라지니 표준화 단계를 빼고 원 단위로 모델을 다시 학습해 줘.",
+          "correct": false,
+          "explanation_md": "표준화를 없애면 증상은 사라지지만 원인은 남습니다. 대치 통계도 같은 경로에서 다시 계산되고 있을 수 있고, 그 사고는 그대로입니다.",
           "id": "a"
         },
         {
@@ -24712,9 +24964,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "`hours_z` 값이 요청마다 달라지니 표준화 단계를 빼고 원 단위로 모델을 다시 학습해 줘.",
-          "correct": false,
-          "explanation_md": "표준화를 없애면 증상은 사라지지만 원인은 남습니다. 대치 통계도 같은 경로에서 다시 계산되고 있을 수 있고, 그 사고는 그대로입니다.",
+          "body_md": "서빙 경로에서 `fit`이나 `fit_transform`이 호출되는 지점이 있는지 찾아 주고, manifest에 저장된 `statistics_`·`mean_`과 요청 시점에 실제로 사용된 값을 같은 request ID로 나란히 찍어 비교하는 코드를 만들어 줘.",
+          "correct": true,
+          "explanation_md": "증상(같은 입력에 다른 z)이 가리키는 원인 가설은 '서빙에서 통계가 다시 계산된다'입니다. 이 프롬프트는 그 가설을 코드 위치와 실제 사용값 두 방향에서 확인하는 절차를 요청합니다.",
           "id": "c"
         },
         {
@@ -24744,9 +24996,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "원천 provenance·업무상 가능한 범위·측정 장치 한계·오류 비용을 확인해 값의 신원을 먼저 심의합니다.",
-          "correct": true,
-          "explanation_md": "멀리 떨어져 있다는 사실만으로는 오류라는 근거가 되지 않습니다. 사기 탐지나 고장 예측에서는 그 드문 값이 찾아야 할 신호입니다.",
+          "body_md": "전체 행의 1% 미만이면 지워도 성능에 영향이 없으므로 지웁니다.",
+          "correct": false,
+          "explanation_md": "비율이 낮다는 것과 그 값이 중요하지 않다는 것은 다른 이야기입니다. 고소득 판정에 가장 강한 근거가 그 몇십 건에 몰려 있을 수 있습니다.",
           "id": "a"
         },
         {
@@ -24756,9 +25008,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "전체 행의 1% 미만이면 지워도 성능에 영향이 없으므로 지웁니다.",
-          "correct": false,
-          "explanation_md": "비율이 낮다는 것과 그 값이 중요하지 않다는 것은 다른 이야기입니다. 고소득 판정에 가장 강한 근거가 그 몇십 건에 몰려 있을 수 있습니다.",
+          "body_md": "원천 provenance·업무상 가능한 범위·측정 장치 한계·오류 비용을 확인해 값의 신원을 먼저 심의합니다.",
+          "correct": true,
+          "explanation_md": "멀리 떨어져 있다는 사실만으로는 오류라는 근거가 되지 않습니다. 사기 탐지나 고장 예측에서는 그 드문 값이 찾아야 할 신호입니다.",
           "id": "c"
         },
         {
@@ -24789,9 +25041,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "clip 뒤에는 둘이 같은 값이 되어 구분되지 않고, 로그 뒤에는 순서와 차이가 눌린 채로 남습니다.",
-          "correct": true,
-          "explanation_md": "clip은 경계 밖의 차이를 완전히 없애는 손실 변환이고, 로그는 비율 눈금으로 옮겨 차이를 압축합니다.",
+          "body_md": "clip은 값의 순서를 보존하고 로그는 순서를 지웁니다.",
+          "correct": false,
+          "explanation_md": "정확히 반대입니다. 순서가 지워지는 쪽은 경계 밖 값을 하나로 모으는 clip입니다.",
           "id": "a"
         },
         {
@@ -24807,9 +25059,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "clip은 값의 순서를 보존하고 로그는 순서를 지웁니다.",
-          "correct": false,
-          "explanation_md": "정확히 반대입니다. 순서가 지워지는 쪽은 경계 밖 값을 하나로 모으는 clip입니다.",
+          "body_md": "clip 뒤에는 둘이 같은 값이 되어 구분되지 않고, 로그 뒤에는 순서와 차이가 눌린 채로 남습니다.",
+          "correct": true,
+          "explanation_md": "clip은 경계 밖의 차이를 완전히 없애는 손실 변환이고, 로그는 비율 눈금으로 옮겨 차이를 압축합니다.",
           "id": "d"
         }
       ],
@@ -24870,11 +25122,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "low, high = train.quantile([0.1, 0.9])",
-            "id": "s1"
+            "id": "s1",
+            "note": "경계는 train 분위수에서만 나옵니다. test를 합치면 평가 분포가 섞입니다"
           },
           {
             "answer": "print(\"test clipped\", test.clip(low, high).round(1).tolist())",
-            "id": "s2"
+            "id": "s2",
+            "note": "저장된 경계를 적용만 합니다. 새 행에서 다시 세면 경계가 매번 달라집니다"
           }
         ]
       },
@@ -24914,11 +25168,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "print(\"impute -> clip\", raw.fillna(20).clip(upper=15).astype(int).tolist())",
-            "id": "s1"
+            "id": "s1",
+            "note": "채움값은 train에서 정한 20입니다. 여기서 mean을 다시 내면 출처가 바뀝니다"
           },
           {
             "answer": "print(\"clip -> impute\", raw.clip(upper=15).fillna(20).astype(int).tolist())",
-            "id": "s2"
+            "id": "s2",
+            "note": "값은 그대로 두고 순서만 바꿔야 마지막 칸이 15와 20으로 갈리는 이유가 보입니다"
           }
         ]
       },
@@ -24953,15 +25209,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "상한을 넘은 행을 채널·직업·지역 집단별로 나눠 비율을 내고, 같은 기간의 schema 변경 로그·단위 변경 이력·업무 달력과 대조해 원인 후보를 좁히는 코드를 만들어 줘.",
-          "correct": true,
-          "explanation_md": "초과율 상승은 사용자 구성 변화일 수도, 업스트림 단위 변경일 수도 있습니다. 이 프롬프트는 그룹별 분해와 외부 이벤트 대조로 두 가설을 갈라 놓습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "초과율이 높으니 최근 데이터의 0.99 분위수로 상한을 다시 계산해 자동으로 갱신되게 해 줘.",
           "correct": false,
           "explanation_md": "원인 확인 전에 경계를 다시 fit하면 단위 변경 같은 원천 문제를 경계가 흡수해 버립니다. 지표는 정상으로 돌아오고 원인은 남습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "상한을 넘은 행을 채널·직업·지역 집단별로 나눠 비율을 내고, 같은 기간의 schema 변경 로그·단위 변경 이력·업무 달력과 대조해 원인 후보를 좁히는 코드를 만들어 줘.",
+          "correct": true,
+          "explanation_md": "초과율 상승은 사용자 구성 변화일 수도, 업스트림 단위 변경일 수도 있습니다. 이 프롬프트는 그룹별 분해와 외부 이벤트 대조로 두 가설을 갈라 놓습니다.",
           "id": "b"
         },
         {
@@ -24998,9 +25254,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "데이터에 없던 순서와 등간격이 만들어져, 선형 모델은 계수 하나로 그 순서를 배우고 트리는 `job <= 1` 같은 존재하지 않는 경계를 만듭니다.",
-          "correct": true,
-          "explanation_md": "숫자에는 크기와 거리라는 뜻이 자동으로 따라붙습니다. `admin → service` 변화와 `service → tech` 변화가 같은 크기로 못 박힙니다.",
+          "body_md": "범주 수만큼 열이 늘어나 메모리와 추론 비용이 커집니다.",
+          "correct": false,
+          "explanation_md": "열이 늘어나는 것은 one-hot의 대가입니다. 번호를 붙이는 방식은 열이 하나로 끝나며, 이 방식의 대가는 가짜 순서입니다.",
           "id": "a"
         },
         {
@@ -25016,9 +25272,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "범주 수만큼 열이 늘어나 메모리와 추론 비용이 커집니다.",
-          "correct": false,
-          "explanation_md": "열이 늘어나는 것은 one-hot의 대가입니다. 번호를 붙이는 방식은 열이 하나로 끝나며, 이 방식의 대가는 가짜 순서입니다.",
+          "body_md": "데이터에 없던 순서와 등간격이 만들어져, 선형 모델은 계수 하나로 그 순서를 배우고 트리는 `job <= 1` 같은 존재하지 않는 경계를 만듭니다.",
+          "correct": true,
+          "explanation_md": "숫자에는 크기와 거리라는 뜻이 자동으로 따라붙습니다. `admin → service` 변화와 `service → tech` 변화가 같은 크기로 못 박힙니다.",
           "id": "d"
         }
       ],
@@ -25043,9 +25299,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "열 순서의 정본을 fitted encoder의 `get_feature_names_out()` 하나로 두고, 서빙이 범주를 다시 정렬하지 않게 합니다.",
-          "correct": true,
-          "explanation_md": "막는 것은 순서를 아는 것이 아니라 순서를 한 곳에서만 정하는 것입니다. 정본이 둘이면 언젠가 갈라집니다.",
+          "body_md": "이름 대신 위치 index로 열을 참조해 이름 변경의 영향을 없앱니다.",
+          "correct": false,
+          "explanation_md": "위치 참조는 같은 사고를 키웁니다. 범주가 하나 늘어난 날 `vector[:, 2]`는 다른 범주를 가리키고, 저장된 숫자는 그 사실을 알려 주지 않습니다.",
           "id": "a"
         },
         {
@@ -25061,9 +25317,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "이름 대신 위치 index로 열을 참조해 이름 변경의 영향을 없앱니다.",
-          "correct": false,
-          "explanation_md": "위치 참조는 같은 사고를 키웁니다. 범주가 하나 늘어난 날 `vector[:, 2]`는 다른 범주를 가리키고, 저장된 숫자는 그 사실을 알려 주지 않습니다.",
+          "body_md": "열 순서의 정본을 fitted encoder의 `get_feature_names_out()` 하나로 두고, 서빙이 범주를 다시 정렬하지 않게 합니다.",
+          "correct": true,
+          "explanation_md": "막는 것은 순서를 아는 것이 아니라 순서를 한 곳에서만 정하는 것입니다. 정본이 둘이면 언젠가 갈라집니다.",
           "id": "d"
         }
       ],
@@ -25125,15 +25381,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "encoder = OneHotEncoder(handle_unknown=\"ignore\", sparse_output=False).fit(train)",
-            "id": "s1"
+            "id": "s1",
+            "note": "unseen을 오류가 아니라 all-zero로 받는 정책이라야 요청 전체가 죽지 않습니다"
           },
           {
             "answer": "names = encoder.get_feature_names_out().tolist()",
-            "id": "s2"
+            "id": "s2",
+            "note": "열 순서 정본은 fitted encoder입니다. 서빙이 제 순서로 만들면 어긋납니다"
           },
           {
             "answer": "table[\"is_unknown\"] = (vectors.sum(axis=1) == 0).astype(int)",
-            "id": "s3"
+            "id": "s3",
+            "note": "합이 0인지로 판정해야 다음에 올 다른 unseen에도 그대로 작동합니다"
           }
         ]
       },
@@ -25174,11 +25433,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "grades = [\"low\", \"medium\", \"high\"]",
-            "id": "s1"
+            "id": "s1",
+            "note": "업무가 합의한 순서를 그대로 적습니다. sorted면 사전순이라 high가 0입니다"
           },
           {
             "answer": "encoder = OrdinalEncoder(\n    categories=[grades],\n    handle_unknown=\"use_encoded_value\",\n    unknown_value=-1,\n).fit(train)",
-            "id": "s2"
+            "id": "s2",
+            "note": "categories를 비우면 조용히 사전순을 추론하고 unknown에서 서빙이 죽습니다"
           }
         ]
       },
@@ -25214,15 +25475,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "그 새 코드가 업스트림 schema 변경 로그와 배포 달력의 어느 항목과 시각이 겹치는지 대조하고, mapping 오류인지 실제 신규 범주인지 판정할 확인 절차를 정리해 줘.",
-          "correct": true,
-          "explanation_md": "unknown률 급증은 모델 drift가 아니라 공급자의 코드 개편 신호일 때가 많습니다. 이 프롬프트는 재학습에 들어가기 전에 원인을 두 갈래로 가르는 절차를 요청합니다.",
-          "id": "a"
-        },
-        {
           "body_md": "unknown률이 높으니 최신 데이터로 모델을 바로 재학습해 줘.",
           "correct": false,
           "explanation_md": "코드 개편을 drift로 오해해 재학습하면 원인이 가려집니다. 새 사전으로 학습된 모델이 잘못된 mapping을 그대로 흡수합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "그 새 코드가 업스트림 schema 변경 로그와 배포 달력의 어느 항목과 시각이 겹치는지 대조하고, mapping 오류인지 실제 신규 범주인지 판정할 확인 절차를 정리해 줘.",
+          "correct": true,
+          "explanation_md": "unknown률 급증은 모델 drift가 아니라 공급자의 코드 개편 신호일 때가 많습니다. 이 프롬프트는 재학습에 들어가기 전에 원인을 두 갈래로 가르는 절차를 요청합니다.",
           "id": "b"
         },
         {
@@ -25304,15 +25565,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "smoothing은 근거의 양을 값에 반영해 희귀 범주의 흔들림을 줄일 뿐이고, 검증 정답이나 미래 정답이 통계 계산에 들어가는 문제는 그대로 남습니다.",
-          "correct": true,
-          "explanation_md": "누수를 막는 것은 cross-fitting과 시간 경계입니다. smoothing은 값의 모양을 바꾸지만 자기 참조 여부를 바꾸지 않습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "맞습니다. `m`을 충분히 크게 잡으면 자기 정답의 기여가 0이 됩니다.",
           "correct": false,
           "explanation_md": "`m`을 키우면 값이 전체 평균 쪽으로 당겨질 뿐 source에 자기 행이 들어 있다는 사실은 변하지 않습니다. 게다가 `m`이 크면 범주 정보 자체가 사라집니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "smoothing은 근거의 양을 값에 반영해 희귀 범주의 흔들림을 줄일 뿐이고, 검증 정답이나 미래 정답이 통계 계산에 들어가는 문제는 그대로 남습니다.",
+          "correct": true,
+          "explanation_md": "누수를 막는 것은 cross-fitting과 시간 경계입니다. smoothing은 값의 모양을 바꾸지만 자기 참조 여부를 바꾸지 않습니다.",
           "id": "b"
         },
         {
@@ -25387,15 +25648,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "fold_prior = fold_train[\"y\"].mean()",
-            "id": "s1"
+            "id": "s1",
+            "note": "prior도 fold-train에서 냅니다. 전체 평균은 valid의 정답까지 끌어옵니다"
           },
           {
             "answer": "encoded = (stats[\"sum\"] + 2 * fold_prior) / (stats[\"count\"] + 2)",
-            "id": "s2"
+            "id": "s2",
+            "note": "prior로 눌러야 행 하나뿐인 범주가 자기 정답을 그대로 베끼지 않습니다"
           },
           {
             "answer": "oof.iloc[valid_idx] = df.iloc[valid_idx][\"cat\"].map(encoded).fillna(fold_prior)",
-            "id": "s3"
+            "id": "s3",
+            "note": "fallback은 fold_prior입니다. 0은 환불이 한 번도 없다는 뜻이 돼 버립니다"
           }
         ]
       },
@@ -25438,15 +25702,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "counts = train.value_counts()",
-            "id": "s1"
+            "id": "s1",
+            "note": "빈도는 train에서만 셉니다. 서빙까지 합치면 미래 범주의 존재를 미리 봅니다"
           },
           {
             "answer": "keep = set(counts[counts >= MIN_COUNT].index)",
-            "id": "s2"
+            "id": "s2",
+            "note": "임계 판정도 train 사전에서 합니다. 서빙 빈도로 정하면 매 요청 달라집니다"
           },
           {
             "answer": "mapped = serving.where(serving.isin(keep), \"__RARE__\")",
-            "id": "s3"
+            "id": "s3",
+            "note": "희귀 범주는 공통 토큰으로 묶습니다. 최빈값으로 바꾸면 묶였다는 사실이 사라집니다"
           }
         ]
       },
@@ -25484,15 +25751,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "각 학습 행의 encoding 값을 만들 때 그 행이 source에 포함됐는지 행별로 확인하는 검사를 만들고, 자기 라벨을 뺀 out-of-fold 값으로 다시 만들어 같은 split에서 두 방식을 비교해 줘.",
-          "correct": true,
-          "explanation_md": "점수의 크기가 아니라 정보의 흐름을 보는 요청입니다. 빈도 1 범주에서 feature가 정답을 복사했는지는 구조 검사로만 드러납니다.",
-          "id": "a"
-        },
-        {
           "body_md": "0.93이면 충분히 좋은 성능이니 이 설정으로 배포 스크립트를 만들어 줘.",
           "correct": false,
           "explanation_md": "검증 점수는 validation 행들도 자기 라벨이 섞인 값을 받아 함께 부풀려진 숫자입니다. 배포 후에야 떨어지는 것이 이 사고의 특징입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "각 학습 행의 encoding 값을 만들 때 그 행이 source에 포함됐는지 행별로 확인하는 검사를 만들고, 자기 라벨을 뺀 out-of-fold 값으로 다시 만들어 같은 split에서 두 방식을 비교해 줘.",
+          "correct": true,
+          "explanation_md": "점수의 크기가 아니라 정보의 흐름을 보는 요청입니다. 빈도 1 범주에서 feature가 정답을 복사했는지는 구조 검사로만 드러납니다.",
           "id": "b"
         },
         {
@@ -25529,9 +25796,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "쓸 수 없습니다. 판단 기준은 event time이 과거인지가 아니라 available time이 prediction time보다 앞서는지입니다.",
-          "correct": true,
-          "explanation_md": "8일 18시에 도착하는 값은 14시 모델에게 존재하지 않습니다. 나중에 학습 표를 만들 때는 이미 채워져 있어 무심코 들어가기 쉽습니다.",
+          "body_md": "값을 0으로 채워 넣으면 쓸 수 있습니다.",
+          "correct": false,
+          "explanation_md": "0은 \"아직 도착하지 않았다\"가 아니라 \"수요가 0이었다\"로 읽힙니다. 없는 값을 숫자로 위장하는 처리입니다.",
           "id": "a"
         },
         {
@@ -25547,9 +25814,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "값을 0으로 채워 넣으면 쓸 수 있습니다.",
-          "correct": false,
-          "explanation_md": "0은 \"아직 도착하지 않았다\"가 아니라 \"수요가 0이었다\"로 읽힙니다. 없는 값을 숫자로 위장하는 처리입니다.",
+          "body_md": "쓸 수 없습니다. 판단 기준은 event time이 과거인지가 아니라 available time이 prediction time보다 앞서는지입니다.",
+          "correct": true,
+          "explanation_md": "8일 18시에 도착하는 값은 14시 모델에게 존재하지 않습니다. 나중에 학습 표를 만들 때는 이미 채워져 있어 무심코 들어가기 쉽습니다.",
           "id": "d"
         }
       ],
@@ -25654,11 +25921,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "df[\"lag1\"] = df[\"demand\"].shift(1)",
-            "id": "s1"
+            "id": "s1",
+            "note": "shift(1)은 직전 관측입니다. -1이면 미래 값을 끌어와 답을 보게 됩니다"
           },
           {
             "answer": "df[\"roll3_safe\"] = df[\"demand\"].shift(1).rolling(3).mean()",
-            "id": "s2"
+            "id": "s2",
+            "note": "rolling 전에 shift해야 창에 지금 맞히려는 값이 들어가지 않습니다"
           }
         ]
       },
@@ -25699,11 +25968,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "train = df[df[\"date\"] < cutoff - pd.Timedelta(days=GAP_DAYS)]\ntest = df[df[\"date\"] >= cutoff]",
-            "id": "s1"
+            "id": "s1",
+            "note": "gap을 빼면 라벨이 아직 확정되지 않은 행이 train에 그대로 남습니다"
           },
           {
             "answer": "print(\"ordered\", bool(train[\"date\"].max() < test[\"date\"].min()))",
-            "id": "s2"
+            "id": "s2",
+            "note": "행 수 비교는 시간 순서와 무관합니다. 경계값끼리 봐야 순서가 검증됩니다"
           }
         ]
       },
@@ -25739,15 +26010,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "4시처럼 특정 행 하나를 골라 `roll3` 계산 창에 실제로 들어간 원본 값 목록을 출력하고, 그 목록에 그 행의 target 자신이 포함되는지 확인하는 코드를 만들어 줘.",
-          "correct": true,
-          "explanation_md": "점수로는 누수와 실력을 구분할 수 없습니다. 창에 들어간 값 목록을 직접 찍는 것이 이 절이 제시한 확인 방법입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "MAE가 1.2로 크게 좋아졌으니 이 feature를 유지한 채 배포 준비를 진행해 줘.",
           "correct": false,
           "explanation_md": "MAE 1.2를 본 팀이 배포하고 실제 5.1을 보는 것이 이 절의 도입 사고 그대로입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "4시처럼 특정 행 하나를 골라 `roll3` 계산 창에 실제로 들어간 원본 값 목록을 출력하고, 그 목록에 그 행의 target 자신이 포함되는지 확인하는 코드를 만들어 줘.",
+          "correct": true,
+          "explanation_md": "점수로는 누수와 실력을 구분할 수 없습니다. 창에 들어간 값 목록을 직접 찍는 것이 이 절이 제시한 확인 방법입니다.",
           "id": "b"
         },
         {
@@ -25784,15 +26055,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "`drop`으로 둡니다. 목록에 적지 않은 열은 버려지므로 새 열과 민감 열이 승인 없이 모델 입력에 들어오지 않습니다.",
-          "correct": true,
-          "explanation_md": "허용 열을 명시적으로 관리하는 모델에서는 이 기본값이 자동 유입을 막아 줍니다. 새 열은 owner 심의를 거쳐 allowlist에 추가할 때만 들어옵니다.",
-          "id": "a"
-        },
-        {
           "body_md": "`passthrough`로 둡니다. 새 열이 자동으로 반영되어 모델이 최신 정보를 쓸 수 있습니다.",
           "correct": false,
           "explanation_md": "입력 차원이 3에서 5로 조용히 바뀌고 민감 열이 모델에 섞입니다. 승인 없이 입력이 달라지는 것이 이 절이 막으려는 사고입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "`drop`으로 둡니다. 목록에 적지 않은 열은 버려지므로 새 열과 민감 열이 승인 없이 모델 입력에 들어오지 않습니다.",
+          "correct": true,
+          "explanation_md": "허용 열을 명시적으로 관리하는 모델에서는 이 기본값이 자동 유입을 막아 줍니다. 새 열은 owner 심의를 거쳐 allowlist에 추가할 때만 들어옵니다.",
           "id": "b"
         },
         {
@@ -25829,9 +26100,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "직업 범주가 하나 늘면 `cat__job_*` 이름들의 자리가 밀려 4번이 다른 열을 가리키는데, 저장된 숫자 4는 그 변화를 알려 주지 않습니다.",
-          "correct": true,
-          "explanation_md": "흔들리는 것은 cat 레일 안쪽입니다. 그래서 중요도·모니터링·설명은 위치가 아니라 이름으로 join합니다.",
+          "body_md": "`cat__` 접두사가 붙어 있어 위치 참조가 애초에 불가능합니다.",
+          "correct": false,
+          "explanation_md": "접두사는 어느 레일의 출력인지 알려 주는 표시일 뿐이며, 위치 참조 자체를 막지는 않습니다.",
           "id": "a"
         },
         {
@@ -25841,9 +26112,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "`cat__` 접두사가 붙어 있어 위치 참조가 애초에 불가능합니다.",
-          "correct": false,
-          "explanation_md": "접두사는 어느 레일의 출력인지 알려 주는 표시일 뿐이며, 위치 참조 자체를 막지는 않습니다.",
+          "body_md": "직업 범주가 하나 늘면 `cat__job_*` 이름들의 자리가 밀려 4번이 다른 열을 가리키는데, 저장된 숫자 4는 그 변화를 알려 주지 않습니다.",
+          "correct": true,
+          "explanation_md": "흔들리는 것은 cat 레일 안쪽입니다. 그래서 중요도·모니터링·설명은 위치가 아니라 이름으로 join합니다.",
           "id": "c"
         },
         {
@@ -25912,15 +26183,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "        (\"num\", make_pipeline(SimpleImputer(strategy=\"median\"), StandardScaler()), [\"age\", \"hours\"]),",
-            "id": "s1"
+            "id": "s1",
+            "note": "열을 이름으로 못 박습니다. dtype 자동 선택은 숫자 코드 범주까지 데려옵니다"
           },
           {
             "answer": "    remainder=\"drop\",",
-            "id": "s2"
+            "id": "s2",
+            "note": "drop이라야 업스트림이 열을 추가해도 모델 입력에 자동으로 들어오지 않습니다"
           },
           {
             "answer": "pipeline = make_pipeline(pre, LogisticRegression(random_state=42)).fit(df, y)",
-            "id": "s3"
+            "id": "s3",
+            "note": "한 객체로 묶어야 fold마다 전처리가 평가 행을 보지 않고 다시 fit됩니다"
           }
         ]
       },
@@ -25961,11 +26235,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "source_of = {step: cols for step, _, cols in pre.transformers_}",
-            "id": "s1"
+            "id": "s1",
+            "note": "이미 fit된 상태에서 읽습니다. 다시 fit하면 Pipeline과 다른 상태를 봅니다"
           },
           {
             "answer": "    source = next(c for c in source_of[step] if rest == c or rest.startswith(c + \"_\"))",
-            "id": "s2"
+            "id": "s2",
+            "note": "선언된 원천 열과 맞춰야 범주 이름에 밑줄이 들어가도 계보가 틀리지 않습니다"
           }
         ]
       },
@@ -26001,15 +26277,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "두 후보를 같은 splitter로 다시 재되 전처리를 estimator 안에 넣어 fold 안에서 fit되게 맞춘 뒤, 점수를 다시 비교해 줘.",
-          "correct": true,
-          "explanation_md": "두 점수는 서로 다른 조건에서 나온 값이라 그대로 비교할 수 없습니다. 비교 조건을 먼저 맞추는 것이 다음 단계입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "A가 0.016 높으니 A로 배포 준비를 진행해 줘.",
           "correct": false,
           "explanation_md": "A의 0.876에는 fold 밖에서 fit한 전처리의 누수가 섞여 있습니다. 걷어내면 순서가 뒤집힐 수 있습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "두 후보를 같은 splitter로 다시 재되 전처리를 estimator 안에 넣어 fold 안에서 fit되게 맞춘 뒤, 점수를 다시 비교해 줘.",
+          "correct": true,
+          "explanation_md": "두 점수는 서로 다른 조건에서 나온 값이라 그대로 비교할 수 없습니다. 비교 조건을 먼저 맞추는 것이 다음 단계입니다.",
           "id": "b"
         },
         {
@@ -26172,15 +26448,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "before_vectors = [transform(row, artifact) for row in golden]",
-            "id": "s1"
+            "id": "s1",
+            "note": "저장 직전 상태로 기준을 못 박아 두어야 로드 뒤의 비교가 의미를 가집니다"
           },
           {
             "answer": "after_vectors = [transform(row, loaded) for row in golden]",
-            "id": "s2"
+            "id": "s2",
+            "note": "로드한 상태로 다시 돌려야 합니다. artifact를 쓰면 검사가 늘 통과합니다"
           },
           {
             "answer": "max_delta = max(abs(a - b) for a, b in zip(before_probability, after_probability))",
-            "id": "s3"
+            "id": "s3",
+            "note": "최댓값으로 재야 결측·unseen 같은 다른 분기의 차이를 놓치지 않습니다"
           }
         ]
       },
@@ -26222,15 +26501,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "expected_probability = [0.401312, 0.668188, 0.354344]",
-            "id": "s1"
+            "id": "s1",
+            "note": "기준값은 결과 보기 전에 못 박습니다. 후보 출력으로 잡으면 늘 통과합니다"
           },
           {
             "answer": "    if delta > 1e-6:",
-            "id": "s2"
+            "id": "s2",
+            "note": "0.2로 넓히면 열 순서가 뒤집힌 후보의 차이 0.187까지 그대로 지나갑니다"
           },
           {
             "answer": "        reasons.append(\"golden_probability\")",
-            "id": "s3"
+            "id": "s3",
+            "note": "불일치 사유를 덧붙여야 판정이 남습니다. 비우면 앞선 사유까지 지워집니다"
           }
         ]
       },
@@ -26266,15 +26548,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "결측·unseen·극단값·열 순서 변경처럼 전처리 분기가 갈리는 원시 행을 골든 세트에 추가하고, 행마다 feature names·중간 vector·확률·class를 한 줄로 묶어 두 경로를 대조하는 코드를 만들어 줘.",
-          "correct": true,
-          "explanation_md": "`unknown` 행은 one-hot 두 칸이 모두 0이라 순서를 바꿔도 값이 변하지 않습니다. 분기가 갈리는 행을 넣어야 검사가 판정력을 갖는다는 것이 이 상황의 원인 가설입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "골든 행 수를 늘려 정상 요청 100건을 무작위로 뽑아 평균 확률 차이를 비교해 줘.",
           "correct": false,
           "explanation_md": "정상 행만 100건 모아도 결측·unseen·열 순서 분기는 한 번도 지나가지 않습니다. 개수가 아니라 대표하는 분기가 문제입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "결측·unseen·극단값·열 순서 변경처럼 전처리 분기가 갈리는 원시 행을 골든 세트에 추가하고, 행마다 feature names·중간 vector·확률·class를 한 줄로 묶어 두 경로를 대조하는 코드를 만들어 줘.",
+          "correct": true,
+          "explanation_md": "`unknown` 행은 one-hot 두 칸이 모두 0이라 순서를 바꿔도 값이 변하지 않습니다. 분기가 갈리는 행을 넣어야 검사가 판정력을 갖는다는 것이 이 상황의 원인 가설입니다.",
           "id": "b"
         },
         {
@@ -26311,9 +26593,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "파싱 실패가 값 0으로 바뀌어 통과합니다. 모델은 그 요청을 0세로 읽고, 실패는 어느 지표에도 남지 않습니다.",
-          "correct": true,
-          "explanation_md": "실패가 0으로 보고되는 이유는 실패가 없어서가 아니라 실패를 0이라는 값으로 바꿔 통과시켰기 때문입니다. 이것이 silent corruption입니다.",
+          "body_md": "`errors=\"coerce\"`가 원래 값을 복원해 주므로 실제 손상은 없습니다.",
+          "correct": false,
+          "explanation_md": "`coerce`는 파싱 실패를 `NaN`으로 만들 뿐 값을 복원하지 않습니다. 그 `NaN`을 0으로 채운 것이 손상의 실체입니다.",
           "id": "a"
         },
         {
@@ -26323,9 +26605,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "`errors=\"coerce\"`가 원래 값을 복원해 주므로 실제 손상은 없습니다.",
-          "correct": false,
-          "explanation_md": "`coerce`는 파싱 실패를 `NaN`으로 만들 뿐 값을 복원하지 않습니다. 그 `NaN`을 0으로 채운 것이 손상의 실체입니다.",
+          "body_md": "파싱 실패가 값 0으로 바뀌어 통과합니다. 모델은 그 요청을 0세로 읽고, 실패는 어느 지표에도 남지 않습니다.",
+          "correct": true,
+          "explanation_md": "실패가 0으로 보고되는 이유는 실패가 없어서가 아니라 실패를 0이라는 값으로 바꿔 통과시켰기 때문입니다. 이것이 silent corruption입니다.",
           "id": "c"
         },
         {
@@ -26355,15 +26637,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "누락은 모델이 학습한 의미를 구성할 수 없는 오류라 복구 대상이고, extra는 업스트림 schema가 바뀌었다는 신호라 검토 대상이라 조치가 다릅니다.",
-          "correct": true,
-          "explanation_md": "두 상황은 다음에 할 일이 완전히 다릅니다. 한 줄로 합치면 실패를 보고도 무엇을 해야 할지 알 수 없습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "두 경우에 반환해야 하는 HTTP 상태 코드가 규격상 다르기 때문입니다.",
           "correct": false,
           "explanation_md": "상태 코드 규격의 문제가 아닙니다. 사람이 다음에 취할 조치가 갈린다는 것이 이유입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "누락은 모델이 학습한 의미를 구성할 수 없는 오류라 복구 대상이고, extra는 업스트림 schema가 바뀌었다는 신호라 검토 대상이라 조치가 다릅니다.",
+          "correct": true,
+          "explanation_md": "두 상황은 다음에 할 일이 완전히 다릅니다. 한 줄로 합치면 실패를 보고도 무엇을 해야 할지 알 수 없습니다.",
           "id": "b"
         },
         {
@@ -26438,15 +26720,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "CHECK = {\"integer\": pd.api.types.is_integer_dtype, \"string\": pd.api.types.is_string_dtype}",
-            "id": "s1"
+            "id": "s1",
+            "note": "종류 판정 함수로 봐야 pandas 버전이 달라도 결과가 흔들리지 않습니다"
           },
           {
             "answer": "    extra = sorted(set(frame.columns) - set(expected))",
-            "id": "s2"
+            "id": "s2",
+            "note": "extra를 비워 두면 업스트림이 새 열을 붙였다는 신호를 통째로 잃습니다"
           },
           {
             "answer": "    bad_dtype = sorted(c for c, kind in expected.items()\n                       if c in frame.columns and not CHECK[kind](frame[c]))",
-            "id": "s3"
+            "id": "s3",
+            "note": "파싱 가능 여부로 판정하면 문자열 '31'이 정상인 것처럼 조용히 통과합니다"
           }
         ]
       },
@@ -26487,15 +26772,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "v_request = pipeline[:-1].transform(request[train.columns])",
-            "id": "s1"
+            "id": "s1",
+            "note": "학습 열 이름 순서로 골라야 키 순서만 다른 요청도 같은 vector가 됩니다"
           },
           {
             "answer": "print(\"class 같음\", pipeline.predict(base).tolist() == pipeline.predict(swapped).tolist())",
-            "id": "s2"
+            "id": "s2",
+            "note": "class만 보면 통과합니다. 그래서 단계별 vector를 함께 봐야 합니다"
           },
           {
             "answer": "print(\"vector parity\", bool(np.allclose(v_base, v_swapped)))",
-            "id": "s3"
+            "id": "s3",
+            "note": "허용 오차를 넓히면 자리 바뀜까지 통과하므로 조정이 아니라 검사 끄기입니다"
           }
         ]
       },
@@ -26624,9 +26912,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "math_model_link",
       "options": [
         {
-          "body_md": "절대 오차나 로지스틱 손실처럼 다른 손실을 쓸 때마다 '잔차'를 새로 정의하지 않아도 되도록, 손실이 줄어드는 방향이라는 하나의 절차로 묶기 위해서입니다.",
-          "correct": true,
-          "explanation_md": "제곱 오차 $\\tfrac12(y-F)^2$의 음의 gradient는 $y-F$ — 손으로 계산한 잔차 그대로입니다. 잔차 부스팅은 gradient boosting의 특수한 경우였고, 손실이 바뀌어도 같은 절차를 쓸 수 있게 됩니다.",
+          "body_md": "분류 문제에서는 잔차를 정의할 수 없어 gradient만 쓸 수 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "분류에서도 $y-p$라는 차이는 정의됩니다. 실제로 로지스틱 손실의 음의 gradient가 바로 그 값입니다. 문제는 '정의할 수 없다'가 아니라 손실마다 달라진다는 데 있습니다.",
           "id": "a"
         },
         {
@@ -26642,9 +26930,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "분류 문제에서는 잔차를 정의할 수 없어 gradient만 쓸 수 있기 때문입니다.",
-          "correct": false,
-          "explanation_md": "분류에서도 $y-p$라는 차이는 정의됩니다. 실제로 로지스틱 손실의 음의 gradient가 바로 그 값입니다. 문제는 '정의할 수 없다'가 아니라 손실마다 달라진다는 데 있습니다.",
+          "body_md": "절대 오차나 로지스틱 손실처럼 다른 손실을 쓸 때마다 '잔차'를 새로 정의하지 않아도 되도록, 손실이 줄어드는 방향이라는 하나의 절차로 묶기 위해서입니다.",
+          "correct": true,
+          "explanation_md": "제곱 오차 $\\tfrac12(y-F)^2$의 음의 gradient는 $y-F$ — 손으로 계산한 잔차 그대로입니다. 잔차 부스팅은 gradient boosting의 특수한 경우였고, 손실이 바뀌어도 같은 절차를 쓸 수 있게 됩니다.",
           "id": "d"
         }
       ],
@@ -26669,9 +26957,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "확률은 0과 1 사이에 갇혀 있어 계속 더하면 범위를 벗어나지만, 로짓은 실수 전체에서 자유롭게 더할 수 있고 시그모이드가 항상 0~1로 되돌려 주기 때문입니다.",
-          "correct": true,
-          "explanation_md": "가법 모델이 안전하게 성립하는 공간이 로짓입니다. 같은 크기의 로짓 수정이라도 현재 확률 위치에 따라 확률 변화량은 달라집니다.",
+          "body_md": "확률을 더하면 계산이 느려져 학습 시간이 크게 늘기 때문입니다.",
+          "correct": false,
+          "explanation_md": "속도 문제가 아니라 값의 범위 문제입니다. 확률에 계속 더하면 0~1 밖의 값이 나와 확률로 해석할 수 없게 됩니다.",
           "id": "a"
         },
         {
@@ -26681,9 +26969,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "확률을 더하면 계산이 느려져 학습 시간이 크게 늘기 때문입니다.",
-          "correct": false,
-          "explanation_md": "속도 문제가 아니라 값의 범위 문제입니다. 확률에 계속 더하면 0~1 밖의 값이 나와 확률로 해석할 수 없게 됩니다.",
+          "body_md": "확률은 0과 1 사이에 갇혀 있어 계속 더하면 범위를 벗어나지만, 로짓은 실수 전체에서 자유롭게 더할 수 있고 시그모이드가 항상 0~1로 되돌려 주기 때문입니다.",
+          "correct": true,
+          "explanation_md": "가법 모델이 안전하게 성립하는 공간이 로짓입니다. 같은 크기의 로짓 수정이라도 현재 확률 위치에 따라 확률 변화량은 달라집니다.",
           "id": "c"
         },
         {
@@ -26719,15 +27007,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "pred0 = np.full_like(y, y.mean())",
-            "id": "s1"
+            "id": "s1",
+            "note": "모든 행을 같은 값에서 시작해야 이후 수정이 온전히 트리의 몫이 됩니다"
           },
           {
             "answer": "residual = y - pred0",
-            "id": "s2"
+            "id": "s2",
+            "note": "잔차는 실제값에서 예측을 뺀 방향입니다. 뒤집으면 수정이 반대로 갑니다"
           },
           {
             "answer": "pred1 = pred0 + eta * weak_tree",
-            "id": "s3"
+            "id": "s3",
+            "note": "eta를 곱해 조금만 반영합니다. 통째로 더하면 트리 하나가 다 결정합니다"
           }
         ]
       },
@@ -26769,15 +27060,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "negative_gradient = y - p0",
-            "id": "s1"
+            "id": "s1",
+            "note": "음의 gradient는 y에서 p를 뺀 값입니다. 뒤집으면 확률이 반대로 움직입니다"
           },
           {
             "answer": "updated_logits = logits + eta * negative_gradient",
-            "id": "s2"
+            "id": "s2",
+            "note": "이동은 확률이 아니라 로짓 위에서 합니다. eta가 빠지면 보폭이 커집니다"
           },
           {
             "answer": "p1 = 1.0 / (1.0 + np.exp(-updated_logits))",
-            "id": "s3"
+            "id": "s3",
+            "note": "옮긴 로짓을 다시 시그모이드에 넣어야 확률이 0과 1 사이에 남습니다"
           }
         ]
       },
@@ -26814,9 +27108,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "잔차를 `실제값 - 예측값`으로 계산했는지, 새 예측이 `기준 예측 + 학습률 × 트리 출력`인지 두 줄을 각각 출력해 확인하고, 학습률을 곱하는 위치가 어긋났을 가능성부터 검증하는 절차를 제시해 줘.",
-          "correct": true,
-          "explanation_md": "한 round만 돌렸는데 손실이 커졌다면 방향이나 갱신식 자체를 의심해야 합니다. 부호와 갱신식이라는 두 가설을 세우고 각각을 출력으로 확인하는 절차를 요청했습니다.",
+          "body_md": "트리를 200그루까지 늘리고 검증 손실 곡선을 그려 줘.",
+          "correct": false,
+          "explanation_md": "한 round의 갱신이 손실을 키우는 상태에서 round를 늘리면 잘못된 방향으로 더 멀리 갑니다. 게다가 검증 곡선과 조기 정지는 이 절의 범위 밖입니다.",
           "id": "a"
         },
         {
@@ -26826,9 +27120,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "트리를 200그루까지 늘리고 검증 손실 곡선을 그려 줘.",
-          "correct": false,
-          "explanation_md": "한 round의 갱신이 손실을 키우는 상태에서 round를 늘리면 잘못된 방향으로 더 멀리 갑니다. 게다가 검증 곡선과 조기 정지는 이 절의 범위 밖입니다.",
+          "body_md": "잔차를 `실제값 - 예측값`으로 계산했는지, 새 예측이 `기준 예측 + 학습률 × 트리 출력`인지 두 줄을 각각 출력해 확인하고, 학습률을 곱하는 위치가 어긋났을 가능성부터 검증하는 절차를 제시해 줘.",
+          "correct": true,
+          "explanation_md": "한 round만 돌렸는데 손실이 커졌다면 방향이나 갱신식 자체를 의심해야 합니다. 부호와 갱신식이라는 두 가설을 세우고 각각을 출력으로 확인하는 절차를 요청했습니다.",
           "id": "c"
         },
         {
@@ -26988,15 +27282,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    return gradient_sum * gradient_sum / (hessian_sum + reg_lambda)",
-            "id": "s1"
+            "id": "s1",
+            "note": "분모의 lambda가 잎 하나가 낼 수 있는 주장의 크기를 눌러 줍니다"
           },
           {
             "answer": "gain = 0.5 * (\n    structure_score(gl, hl)\n    + structure_score(gr, hr)\n    - structure_score(gl + gr, hl + hr)\n) - gamma",
-            "id": "s2"
+            "id": "s2",
+            "note": "부모 점수를 빼야 나누기 전에 이미 얻던 몫까지 새 분할의 공으로 안 셉니다"
           },
           {
             "answer": "left_weight = -gl / (hl + reg_lambda)",
-            "id": "s3"
+            "id": "s3",
+            "note": "weight 분모에도 lambda가 들어가야 데이터가 적은 잎이 튀지 않습니다"
           }
         ]
       },
@@ -27040,19 +27337,23 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "X_test = X[test_index].copy()",
-            "id": "s1"
+            "id": "s1",
+            "note": "copy를 빼면 슬라이스에 쓴 값이 원본 X까지 바꿔 train도 오염됩니다"
           },
           {
             "answer": "X_test[0, 3] = np.nan",
-            "id": "s2"
+            "id": "s2",
+            "note": "NaN이라야 학습된 기본 방향을 검사합니다. 0.0은 그냥 다른 관측값입니다"
           },
           {
             "answer": "model.fit(X[train_index], y[train_index])",
-            "id": "s3"
+            "id": "s3",
+            "note": "train 인덱스로만 fit합니다. 전체로 배우면 test가 학습에 들어갑니다"
           },
           {
             "answer": "probability = model.predict_proba(X_test)[:, 1]",
-            "id": "s4"
+            "id": "s4",
+            "note": "확률이 필요하므로 predict_proba입니다. predict는 0과 1만 돌려줍니다"
           }
         ]
       },
@@ -27134,15 +27435,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "잎 한 개를 쓸 기회를 손실 감소가 가장 큰 곳에 몰아 쓰기 때문에 오차가 몰린 영역을 빨리 잡지만, 작은 표본에서 우연히 생긴 패턴도 큰 이득으로 보여 그 영역을 계속 세분화할 수 있습니다.",
-          "correct": true,
-          "explanation_md": "장점과 위험이 같은 선택에서 함께 나옵니다. 12명짜리 잎에서 우연히 모두 이탈한 규칙도 훈련 데이터에서는 큰 이득으로 보입니다. 그래서 잎 support 제약과 검증이 함께 가야 합니다.",
-          "id": "a"
-        },
-        {
           "body_md": "모든 잎을 같은 깊이로 나누므로 트리가 대칭이 되어 해석이 쉬워지지만, 그만큼 표현력이 줄어듭니다.",
           "correct": false,
           "explanation_md": "같은 깊이로 고르게 나누는 것은 level-wise입니다. leaf-wise는 비대칭 트리를 만들고 해석이 더 어려워지는 쪽입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "잎 한 개를 쓸 기회를 손실 감소가 가장 큰 곳에 몰아 쓰기 때문에 오차가 몰린 영역을 빨리 잡지만, 작은 표본에서 우연히 생긴 패턴도 큰 이득으로 보여 그 영역을 계속 세분화할 수 있습니다.",
+          "correct": true,
+          "explanation_md": "장점과 위험이 같은 선택에서 함께 나옵니다. 12명짜리 잎에서 우연히 모두 이탈한 규칙도 훈련 데이터에서는 큰 이득으로 보입니다. 그래서 잎 support 제약과 검증이 함께 가야 합니다.",
           "id": "b"
         },
         {
@@ -27263,15 +27564,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    leaf = max(gains, key=lambda name: (gains[name], name))",
-            "id": "s1"
+            "id": "s1",
+            "note": "후보는 그 시점의 모든 잎이고 기준은 gain 최댓값입니다. 깊이가 아닙니다"
           },
           {
             "answer": "    chosen.append(leaf)",
-            "id": "s2"
+            "id": "s2",
+            "note": "고른 순서를 그대로 쌓아야 어느 잎이 언제 뽑혔는지 성장 경로가 남습니다"
           },
           {
             "answer": "print(\"growth_path\", \" -> \".join(chosen))",
-            "id": "s3"
+            "id": "s3",
+            "note": "정렬하면 순서가 지워집니다. leaf-wise에서 중요한 건 뽑힌 차례입니다"
           }
         ]
       },
@@ -27313,15 +27617,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "bin_id = np.clip(np.searchsorted(edges, seconds, side=\"right\") - 1, 0, len(edges) - 2)",
-            "id": "s1"
+            "id": "s1",
+            "note": "clip으로 양 끝을 막아야 경계 밖 값이 없는 구간으로 새지 않습니다"
           },
           {
             "answer": "    mask = bin_id == index",
-            "id": "s2"
+            "id": "s2",
+            "note": "구간 번호로 고릅니다. 초 단위 값과 번호를 비교하면 늘 빈 구간이 됩니다"
           },
           {
             "answer": "        rate = y[mask].mean()",
-            "id": "s3"
+            "id": "s3",
+            "note": "그 구간에 속한 행의 평균입니다. 전체 평균이면 구간 차이가 사라집니다"
           }
         ]
       },
@@ -27358,15 +27665,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "두 번째 설정에서 만들어진 잎들의 학습 표본 수 분포를 뽑고, 표본이 아주 적은 잎들이 검증 데이터에서는 몇 행을 받는지 세어 '작은 잎이 훈련에서만 완벽한가'라는 가설을 확인하는 절차를 제시해 줘.",
-          "correct": true,
-          "explanation_md": "훈련 0.99 / 검증 0.79는 작은 support의 잎을 외웠다는 가설을 가리킵니다. 그 가설을 잎 support 분포와 검증 쪽 행 수로 직접 확인하도록 요청했습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "검증 AUC가 더 높게 나오도록 `num_leaves`를 5부터 300까지 훑어서 가장 좋은 값을 찾아 줘.",
           "correct": false,
           "explanation_md": "값을 훑으면 이번 데이터에서 좋은 숫자는 나오지만 왜 무너졌는지는 남지 않습니다. 게다가 같은 검증 세트로 반복 탐색하면 검증에도 과적합합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "두 번째 설정에서 만들어진 잎들의 학습 표본 수 분포를 뽑고, 표본이 아주 적은 잎들이 검증 데이터에서는 몇 행을 받는지 세어 '작은 잎이 훈련에서만 완벽한가'라는 가설을 확인하는 절차를 제시해 줘.",
+          "correct": true,
+          "explanation_md": "훈련 0.99 / 검증 0.79는 작은 support의 잎을 외웠다는 가설을 가리킵니다. 그 가설을 잎 support 분포와 검증 쪽 행 수로 직접 확인하도록 요청했습니다.",
           "id": "b"
         },
         {
@@ -27404,9 +27711,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "각 행에 적용되는 평균 안에 **그 행의 정답이 포함되어** 있어, 모델이 입력 특징을 통해 자기 정답을 미리 보게 되는 것입니다.",
-          "correct": true,
-          "explanation_md": "범주가 여러 번 등장해도 사정은 같고, 범주가 희귀할수록 자기 정답이 차지하는 몫이 커집니다. 훈련에서는 매우 잘 맞지만 새 데이터에서 무너집니다.",
+          "body_md": "범주 수가 많아 열이 폭발적으로 늘어나는 것입니다.",
+          "correct": false,
+          "explanation_md": "차원 폭발은 원-핫 인코딩의 문제입니다. 타깃 인코딩은 한 칸으로 줄이는 대신 다른 문제를 들여옵니다.",
           "id": "a"
         },
         {
@@ -27416,9 +27723,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "범주 수가 많아 열이 폭발적으로 늘어나는 것입니다.",
-          "correct": false,
-          "explanation_md": "차원 폭발은 원-핫 인코딩의 문제입니다. 타깃 인코딩은 한 칸으로 줄이는 대신 다른 문제를 들여옵니다.",
+          "body_md": "각 행에 적용되는 평균 안에 **그 행의 정답이 포함되어** 있어, 모델이 입력 특징을 통해 자기 정답을 미리 보게 되는 것입니다.",
+          "correct": true,
+          "explanation_md": "범주가 여러 번 등장해도 사정은 같고, 범주가 희귀할수록 자기 정답이 차지하는 몫이 커집니다. 훈련에서는 매우 잘 맞지만 새 데이터에서 무너집니다.",
           "id": "c"
         },
         {
@@ -27449,9 +27756,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "ordered statistics는 **특징**을 만들 때 순서를 쓰고 ordered boosting은 **gradient**를 만들 때 순서를 쓰므로, 범주 변환 쪽 누수를 막았다고 gradient 쪽 자기 참조까지 자동으로 사라지지는 않습니다.",
-          "correct": true,
-          "explanation_md": "두 레일의 동기는 '현재 행의 정답을 현재 행의 신호에 바로 넣지 않는다'로 같지만 작용 지점이 다릅니다. 서로를 대신하지 못합니다.",
+          "body_md": "ordered boosting은 범주형 변수가 없으면 아무 역할도 하지 않습니다.",
+          "correct": false,
+          "explanation_md": "ordered boosting은 범주형 유무와 무관하게 유한 표본에서 잔차 추정에 남는 편향(prediction shift)을 다루는 설계입니다.",
           "id": "a"
         },
         {
@@ -27461,9 +27768,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "ordered boosting은 범주형 변수가 없으면 아무 역할도 하지 않습니다.",
-          "correct": false,
-          "explanation_md": "ordered boosting은 범주형 유무와 무관하게 유한 표본에서 잔차 추정에 남는 편향(prediction shift)을 다루는 설계입니다.",
+          "body_md": "ordered statistics는 **특징**을 만들 때 순서를 쓰고 ordered boosting은 **gradient**를 만들 때 순서를 쓰므로, 범주 변환 쪽 누수를 막았다고 gradient 쪽 자기 참조까지 자동으로 사라지지는 않습니다.",
+          "correct": true,
+          "explanation_md": "두 레일의 동기는 '현재 행의 정답을 현재 행의 신호에 바로 넣지 않는다'로 같지만 작용 지점이 다릅니다. 서로를 대신하지 못합니다.",
           "id": "c"
         },
         {
@@ -27532,15 +27839,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "positive_so_far = defaultdict(float)\ncount_so_far = defaultdict(int)",
-            "id": "s1"
+            "id": "s1",
+            "note": "카운터를 비워 두고 시작해야 첫 등장 범주가 prior 하나만 받습니다"
           },
           {
             "answer": "    ordered.append((positive_so_far[category] + prior) / (count_so_far[category] + 1.0))",
-            "id": "s2"
+            "id": "s2",
+            "note": "현재 행의 라벨을 카운터에 넣기 전에 계산해야 자기 정답을 되받지 않습니다"
           },
           {
             "answer": "    positive_so_far[category] += target\n    count_so_far[category] += 1",
-            "id": "s3"
+            "id": "s3",
+            "note": "누적해서 더합니다. 대입으로 바꾸면 앞선 행의 기록이 매번 지워집니다"
           }
         ]
       },
@@ -27582,15 +27892,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "plan_name = {1: \"payg\", 2: \"contract\"}",
-            "id": "s1"
+            "id": "s1",
+            "note": "코드를 이름으로 되돌립니다. 1과 2에는 업무상 크기 순서가 없습니다"
           },
           {
             "answer": "    {\"tariff_plan\": plan_name[row[\"tariff_plan_code\"]], \"age_group\": str(row[\"age_group\"])}",
-            "id": "s2"
+            "id": "s2",
+            "note": "문자열로 넘겨야 트리가 1.5보다 작은가 같은 가짜 순서를 배우지 않습니다"
           },
           {
             "answer": "    \"cat_features\": [\"tariff_plan\", \"age_group\"],",
-            "id": "s3"
+            "id": "s3",
+            "note": "복원된 열 이름을 적습니다. 비우면 범주가 수치로 취급돼 순서가 생깁니다"
           }
         ]
       },
@@ -27627,15 +27940,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "인코딩을 학습 fold 안에서만 적합하도록 순서를 바꾸고 같은 고객의 행이 학습과 검증에 동시에 들어가지 않게 그룹 분할로 다시 나눈 뒤, AUC가 얼마나 내려가는지 비교해 누수 가설을 확인하는 절차를 제시해 줘.",
-          "correct": true,
-          "explanation_md": "0.99라는 값 자체가 누수 신호입니다. 원인 후보 둘(분할 전 인코딩·고객 행 중복)을 모두 제거한 조건에서 점수를 다시 재 비교하는 검증 절차를 요청했습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "과적합으로 보이니 정규화를 강하게 걸고 트리 깊이를 줄여서 다시 학습해 줘.",
           "correct": false,
           "explanation_md": "규제 파라미터는 누수를 해결하지 못합니다. 평가 자체가 오염된 상태에서 모델을 단순하게 만들면 오염된 점수가 조금 내려갈 뿐입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "인코딩을 학습 fold 안에서만 적합하도록 순서를 바꾸고 같은 고객의 행이 학습과 검증에 동시에 들어가지 않게 그룹 분할로 다시 나눈 뒤, AUC가 얼마나 내려가는지 비교해 누수 가설을 확인하는 절차를 제시해 줘.",
+          "correct": true,
+          "explanation_md": "0.99라는 값 자체가 누수 신호입니다. 원인 후보 둘(분할 전 인코딩·고객 행 중복)을 모두 제거한 조건에서 점수를 다시 재 비교하는 검증 절차를 요청했습니다.",
           "id": "b"
         },
         {
@@ -27800,15 +28113,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    if loss < best - min_delta:",
-            "id": "s1"
+            "id": "s1",
+            "note": "min_delta를 빼야 충분히 좋아졌을 때만 갱신됩니다. 더하면 반대가 됩니다"
           },
           {
             "answer": "        best, best_round, stale = loss, round_no, 0",
-            "id": "s2"
+            "id": "s2",
+            "note": "개선이면 stale도 0으로 되돌립니다. 남겨 두면 엉뚱한 round에 멈춥니다"
           },
           {
             "answer": "    if stale >= patience:\n        stop_round = round_no\n        break",
-            "id": "s3"
+            "id": "s3",
+            "note": "크거나 같음이라야 patience만큼만 참습니다. 초과면 한 round 더 갑니다"
           }
         ]
       },
@@ -27849,15 +28165,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    \"validation_only\": request[\"eval_partition\"] == \"validation\",",
-            "id": "s1"
+            "id": "s1",
+            "note": "평가는 validation에만 열어 둡니다. test를 허용하면 봉인이 풀립니다"
           },
           {
             "answer": "    \"deterministic\": request[\"random_state\"] == 17 and request[\"n_jobs\"] == 1,",
-            "id": "s2"
+            "id": "s2",
+            "note": "재현성은 seed와 thread 고정입니다. 트리 수는 재현과 상관이 없습니다"
           },
           {
             "answer": "print(\"approval_gate\", all(checks.values()))",
-            "id": "s3"
+            "id": "s3",
+            "note": "all이라야 하나만 어겨도 막힙니다. any면 하나만 맞아도 승인이 납니다"
           }
         ]
       },
@@ -27894,9 +28213,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "훈련·검증 격차가 남는 원인이 학습률이 아니라 트리 한 그루의 표현력이라는 가설을 세우고, `max_depth`와 잎 최소 표본 수만 한 번에 하나씩 낮춰 가며 최적 round·훈련/검증 격차·모델 크기를 함께 기록해 비교해 줘.",
-          "correct": true,
-          "explanation_md": "학습률만 낮췄는데 격차가 그대로라는 사실이 '한 트리가 너무 복잡하다'는 다음 가설을 가리킵니다. 한 번에 하나의 실패 가설만 바꾸고 증거를 기록하도록 요청했습니다.",
+          "body_md": "학습률과 트리 수가 왜 한 쌍인지 다시 설명해 줘.",
+          "correct": false,
+          "explanation_md": "그 관계는 이미 두 번의 실험으로 확인했습니다. 지금 필요한 것은 남아 있는 격차의 다른 원인을 좁히는 일입니다.",
           "id": "a"
         },
         {
@@ -27912,9 +28231,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "학습률과 트리 수가 왜 한 쌍인지 다시 설명해 줘.",
-          "correct": false,
-          "explanation_md": "그 관계는 이미 두 번의 실험으로 확인했습니다. 지금 필요한 것은 남아 있는 격차의 다른 원인을 좁히는 일입니다.",
+          "body_md": "훈련·검증 격차가 남는 원인이 학습률이 아니라 트리 한 그루의 표현력이라는 가설을 세우고, `max_depth`와 잎 최소 표본 수만 한 번에 하나씩 낮춰 가며 최적 round·훈련/검증 격차·모델 크기를 함께 기록해 비교해 줘.",
+          "correct": true,
+          "explanation_md": "학습률만 낮췄는데 격차가 그대로라는 사실이 '한 트리가 너무 복잡하다'는 다음 가설을 가리킵니다. 한 번에 하나의 실패 가설만 바꾸고 증거를 기록하도록 요청했습니다.",
           "id": "d"
         }
       ],
@@ -27939,9 +28258,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "재현율이 0이라 연락할 이탈 고객을 한 명도 찾지 못하기 때문입니다. 정확도는 다수 클래스를 맞힌 성적표입니다.",
-          "correct": true,
-          "explanation_md": "불균형에서 정확도는 음성 다수를 맞힌 점수입니다. 무엇을 놓쳤는지(재현율)와 얼마나 헛되이 연락했는지(정밀도)는 따로 읽어야 합니다.",
+          "body_md": "정확도는 확률이 잘 보정되었을 때만 계산할 수 있는 지표이기 때문입니다.",
+          "correct": false,
+          "explanation_md": "정확도는 보정과 무관하게 계산됩니다. 보정은 확률을 믿을 수 있는지에 대한 별개의 시험입니다.",
           "id": "a"
         },
         {
@@ -27957,9 +28276,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "정확도는 확률이 잘 보정되었을 때만 계산할 수 있는 지표이기 때문입니다.",
-          "correct": false,
-          "explanation_md": "정확도는 보정과 무관하게 계산됩니다. 보정은 확률을 믿을 수 있는지에 대한 별개의 시험입니다.",
+          "body_md": "재현율이 0이라 연락할 이탈 고객을 한 명도 찾지 못하기 때문입니다. 정확도는 다수 클래스를 맞힌 성적표입니다.",
+          "correct": true,
+          "explanation_md": "불균형에서 정확도는 음성 다수를 맞힌 점수입니다. 무엇을 놓쳤는지(재현율)와 얼마나 헛되이 연락했는지(정밀도)는 따로 읽어야 합니다.",
           "id": "d"
         }
       ],
@@ -28066,15 +28385,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "probability = calibration[\"calibration_probability\"].to_numpy(dtype=float)",
-            "id": "s1"
+            "id": "s1",
+            "note": "연속 확률을 넘겨야 합니다. 0과 1로 자르면 구간이 두 점으로 무너집니다"
           },
           {
             "answer": "observed, mean_predicted = calibration_curve(y, probability, n_bins=3, strategy=\"uniform\")",
-            "id": "s2"
+            "id": "s2",
+            "note": "확률을 그대로 묶어야 예측 확률과 관측 빈도가 얼마나 어긋났는지 보입니다"
           },
           {
             "answer": "print(\"brier\", f\"{brier_score_loss(y, probability):.4f}\")",
-            "id": "s3"
+            "id": "s3",
+            "note": "Brier도 확률로 잽니다. 라벨로 자르면 자신감의 정도가 지워집니다"
           }
         ]
       },
@@ -28115,15 +28437,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "prediction = (probability >= 0.5).astype(int)",
-            "id": "s1"
+            "id": "s1",
+            "note": "임계값으로 라벨을 만들어야 네 칸을 셉니다. 확률 그대로는 셀 수 없습니다"
           },
           {
             "answer": "    recall = tp / (tp + fn) if tp + fn else float(\"nan\")",
-            "id": "s2"
+            "id": "s2",
+            "note": "재현율의 분모는 실제 양성입니다. tp+fp로 두면 정밀도가 돼 버립니다"
           },
           {
             "answer": "    fpr = fp / (fp + tn) if fp + tn else float(\"nan\")",
-            "id": "s3"
+            "id": "s3",
+            "note": "FPR의 분모는 실제 음성입니다. tp+fp면 헛경보 비율을 읽을 수 없습니다"
           }
         ]
       },
@@ -28160,9 +28485,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "그 슬라이스의 예측 확률 분포와 실제 양성 수를 먼저 뽑아 '모델이 `complains`를 사실상 단독 규칙으로 쓰고 있다'는 가설을 세우고, 표본 8건이 결론을 내리기에 충분한지 신뢰구간과 함께 판단하는 절차를 제시해 줘.",
-          "correct": true,
-          "explanation_md": "recall 1.0과 FPR 1.0이 같이 나온 것은 성능이 아니라 '전원 양성'이라는 행동의 부작용입니다. 원인 가설과 support 검증을 함께 요청했습니다.",
+          "body_md": "전체 재현율이 0.63으로 낮으니 임계값을 0.2로 낮춰서 다시 계산해 줘.",
+          "correct": false,
+          "explanation_md": "임계값을 낮추면 이 슬라이스의 FPR 1.000은 그대로인 채 다른 슬라이스의 오탐만 늘어납니다. 원인을 확인하기 전의 조정입니다.",
           "id": "a"
         },
         {
@@ -28172,9 +28497,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "전체 재현율이 0.63으로 낮으니 임계값을 0.2로 낮춰서 다시 계산해 줘.",
-          "correct": false,
-          "explanation_md": "임계값을 낮추면 이 슬라이스의 FPR 1.000은 그대로인 채 다른 슬라이스의 오탐만 늘어납니다. 원인을 확인하기 전의 조정입니다.",
+          "body_md": "그 슬라이스의 예측 확률 분포와 실제 양성 수를 먼저 뽑아 '모델이 `complains`를 사실상 단독 규칙으로 쓰고 있다'는 가설을 세우고, 표본 8건이 결론을 내리기에 충분한지 신뢰구간과 함께 판단하는 절차를 제시해 줘.",
+          "correct": true,
+          "explanation_md": "recall 1.0과 FPR 1.0이 같이 나온 것은 성능이 아니라 '전원 양성'이라는 행동의 부작용입니다. 원인 가설과 support 검증을 함께 요청했습니다.",
           "id": "c"
         },
         {
@@ -28205,9 +28530,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "문서에 시점 정의가 분명하지 않아 9개월 말 상태인지 12개월 말 상태인지 확정할 수 없고, 그러면 잘 맞는 이유가 신호인지 누수인지 구분할 수 없기 때문입니다.",
-          "correct": true,
-          "explanation_md": "넣을 열의 기준은 '쓸모 있는가'가 아니라 '점수를 내는 순간에 그 값을 알고 있었는가'입니다. 모델은 그 열이 언제 만들어진 값인지 모르고, 시점을 아는 것은 사람뿐입니다.",
+          "body_md": "`Age`에서 파생된 중복 정보라 같은 정보를 두 번 넣게 되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "중복 파생 때문에 뺀 열은 `Age Group`입니다. `Status`의 제외 사유는 시점 정의의 불명확함입니다.",
           "id": "a"
         },
         {
@@ -28217,9 +28542,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "`Age`에서 파생된 중복 정보라 같은 정보를 두 번 넣게 되기 때문입니다.",
-          "correct": false,
-          "explanation_md": "중복 파생 때문에 뺀 열은 `Age Group`입니다. `Status`의 제외 사유는 시점 정의의 불명확함입니다.",
+          "body_md": "문서에 시점 정의가 분명하지 않아 9개월 말 상태인지 12개월 말 상태인지 확정할 수 없고, 그러면 잘 맞는 이유가 신호인지 누수인지 구분할 수 없기 때문입니다.",
+          "correct": true,
+          "explanation_md": "넣을 열의 기준은 '쓸모 있는가'가 아니라 '점수를 내는 순간에 그 값을 알고 있었는가'입니다. 모델은 그 열이 언제 만들어진 값인지 모르고, 시점을 아는 것은 사람뿐입니다.",
           "id": "c"
         },
         {
@@ -28250,15 +28575,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "특징 열의 순서, 라이브러리 버전, 보정기, 임곗값처럼 파일 밖에 있는 구성요소가 결정을 바꾸는데 모델 파일에는 그 이력이 없기 때문입니다.",
-          "correct": true,
-          "explanation_md": "모델 bytes가 같다는 사실은 의사결정까지 같다는 보장이 아닙니다. 데이터·특징·모델+보정기·임곗값·서빙 스키마·monitoring·승인에 함께 버전을 매겨야 같은 결정을 재현할 수 있습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "모델 파일 형식이 pickle이라 서버의 파이썬 버전에 따라 확률이 달라지기 때문입니다.",
           "correct": false,
           "explanation_md": "직렬화 형식은 하나의 후보일 뿐입니다. 형식을 JSON·UBJ로 바꿔도 특징 순서·보정기·임곗값이 다르면 결정은 여전히 달라집니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "특징 열의 순서, 라이브러리 버전, 보정기, 임곗값처럼 파일 밖에 있는 구성요소가 결정을 바꾸는데 모델 파일에는 그 이력이 없기 때문입니다.",
+          "correct": true,
+          "explanation_md": "모델 bytes가 같다는 사실은 의사결정까지 같다는 보장이 아닙니다. 데이터·특징·모델+보정기·임곗값·서빙 스키마·monitoring·승인에 함께 버전을 매겨야 같은 결정을 재현할 수 있습니다.",
           "id": "b"
         },
         {
@@ -28332,15 +28657,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "train = np.r_[0:8, 12:20]\nserve = np.r_[8:12, 20:24]",
-            "id": "s1"
+            "id": "s1",
+            "note": "학습과 서빙 구간이 겹치면 왕복이 같아도 그 확률로 말할 것이 없습니다"
           },
           {
             "answer": "loaded = pickle.loads(pickle.dumps(model, protocol=5))",
-            "id": "s2"
+            "id": "s2",
+            "note": "실제로 저장하고 다시 읽어야 검사입니다. 같은 객체면 언제나 통과합니다"
           },
           {
             "answer": "print(\"roundtrip_equal\", np.array_equal(p_before, p_after))",
-            "id": "s3"
+            "id": "s3",
+            "note": "정확히 같은지 봅니다. 허용 오차를 두면 직렬화가 모델을 바꿔도 통과합니다"
           }
         ]
       },
@@ -28382,15 +28710,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    if got != feature_order:",
-            "id": "s1"
+            "id": "s1",
+            "note": "순서까지 비교합니다. 집합 비교면 열이 뒤바뀐 요청이 그대로 통과합니다"
           },
           {
             "answer": "        terms.append((l - r) * math.log(l / r))",
-            "id": "s2"
+            "id": "s2",
+            "note": "차이에 로그 비를 곱해야 어느 쪽으로 얼마나 쏠렸는지가 값에 담깁니다"
           },
           {
             "answer": "print(\"label_ready\", \"after month 12\")",
-            "id": "s3"
+            "id": "s3",
+            "note": "라벨 도착 시점을 함께 남깁니다. PSI만으로 성능 하락이라 말할 수 없습니다"
           }
         ]
       },
@@ -28427,9 +28758,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "모델 bytes가 같으니 원인이 모델 밖에 있다는 가설을 세우고, 같은 입력 한 건에 대해 노트북과 서버의 특징 열 순서·dtype·단위·보정기 버전을 차례로 출력해 어느 단계에서 값이 갈라지는지 좁히는 절차를 제시해 줘.",
-          "correct": true,
-          "explanation_md": "checksum이 같다는 사실이 이미 하나의 가설을 지웠습니다. 남은 후보는 모델 밖의 구성요소이고, 같은 입력을 단계별로 찍어 갈라지는 지점을 좁히는 검증 절차를 요청했습니다.",
+          "body_md": "서버에서 같은 데이터로 모델을 다시 학습해 노트북과 확률이 맞을 때까지 seed를 바꿔 줘.",
+          "correct": false,
+          "explanation_md": "재학습은 확인해야 할 계약을 지웁니다. 게다가 seed를 바꿔 맞춘 확률은 원인을 설명하지 못하고 다음 배포에서 다시 어긋납니다.",
           "id": "a"
         },
         {
@@ -28439,9 +28770,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "서버에서 같은 데이터로 모델을 다시 학습해 노트북과 확률이 맞을 때까지 seed를 바꿔 줘.",
-          "correct": false,
-          "explanation_md": "재학습은 확인해야 할 계약을 지웁니다. 게다가 seed를 바꿔 맞춘 확률은 원인을 설명하지 못하고 다음 배포에서 다시 어긋납니다.",
+          "body_md": "모델 bytes가 같으니 원인이 모델 밖에 있다는 가설을 세우고, 같은 입력 한 건에 대해 노트북과 서버의 특징 열 순서·dtype·단위·보정기 버전을 차례로 출력해 어느 단계에서 값이 갈라지는지 좁히는 절차를 제시해 줘.",
+          "correct": true,
+          "explanation_md": "checksum이 같다는 사실이 이미 하나의 가설을 지웠습니다. 남은 후보는 모델 밖의 구성요소이고, 같은 입력을 단계별로 찍어 갈라지는 지점을 좁히는 검증 절차를 요청했습니다.",
           "id": "c"
         },
         {
@@ -28475,9 +28806,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "가설은 같고 채워 넣은 숫자만 다르므로, 같은 가설 안의 서로 다른 두 모델입니다.",
-          "correct": true,
-          "explanation_md": "가설은 `입력 × 계수 + 절편`이라는 식의 **모양**을 못 박는 일입니다. 두 식은 모양이 같고 빈칸에 채운 수만 다르므로 같은 가설 안의 다른 모델입니다.",
+          "body_md": "절편이 같으므로 사실상 같은 모델입니다.",
+          "correct": false,
+          "explanation_md": "절편이 같아도 계수가 다르면 같은 입력에 다른 예측을 냅니다. 시멘트 $300\\ \\text{kg/m}^3$에서 두 규칙은 28.0과 64.0으로 갈립니다.",
           "id": "a"
         },
         {
@@ -28487,9 +28818,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "절편이 같으므로 사실상 같은 모델입니다.",
-          "correct": false,
-          "explanation_md": "절편이 같아도 계수가 다르면 같은 입력에 다른 예측을 냅니다. 시멘트 $300\\ \\text{kg/m}^3$에서 두 규칙은 28.0과 64.0으로 갈립니다.",
+          "body_md": "가설은 같고 채워 넣은 숫자만 다르므로, 같은 가설 안의 서로 다른 두 모델입니다.",
+          "correct": true,
+          "explanation_md": "가설은 `입력 × 계수 + 절편`이라는 식의 **모양**을 못 박는 일입니다. 두 식은 모양이 같고 빈칸에 채운 수만 다르므로 같은 가설 안의 다른 모델입니다.",
           "id": "c"
         },
         {
@@ -28567,9 +28898,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "계수에 대해서는 여전히 선형이므로, 선형 회귀의 학습 방법을 그대로 쓸 수 있습니다.",
-          "correct": true,
-          "explanation_md": "$x^2$을 새로운 입력 열 하나로 보면 $w_1, w_2, b$는 여전히 가중합으로 들어갑니다. 원래 입력 공간에서는 곡선이지만 변환된 특징 공간에서는 초평면입니다.",
+          "body_md": "항이 둘로 늘었으므로 이 식은 가설이 아니라 학습된 모델입니다.",
+          "correct": false,
+          "explanation_md": "가설과 모델을 가르는 것은 항의 개수가 아니라 빈칸이 채워졌는지 여부입니다. 이 식도 $w_1, w_2, b$가 아직 비어 있는 가설입니다.",
           "id": "a"
         },
         {
@@ -28579,9 +28910,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "항이 둘로 늘었으므로 이 식은 가설이 아니라 학습된 모델입니다.",
-          "correct": false,
-          "explanation_md": "가설과 모델을 가르는 것은 항의 개수가 아니라 빈칸이 채워졌는지 여부입니다. 이 식도 $w_1, w_2, b$가 아직 비어 있는 가설입니다.",
+          "body_md": "계수에 대해서는 여전히 선형이므로, 선형 회귀의 학습 방법을 그대로 쓸 수 있습니다.",
+          "correct": true,
+          "explanation_md": "$x^2$을 새로운 입력 열 하나로 보면 $w_1, w_2, b$는 여전히 가중합으로 들어갑니다. 원래 입력 공간에서는 곡선이지만 변환된 특징 공간에서는 초평면입니다.",
           "id": "c"
         },
         {
@@ -28615,7 +28946,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "prediction = w * cement + b",
-            "id": "s1"
+            "id": "s1",
+            "note": "계수는 입력에 곱하고 절편은 마지막에 한 번 더해야 다섯 예측이 나옵니다"
           }
         ]
       },
@@ -28657,15 +28989,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "X, y = rows[:, :3], rows[:, 3]",
-            "id": "s1"
+            "id": "s1",
+            "note": "앞 세 열이 입력, 마지막 열이 정답입니다. 이 순서가 곧 계수 순서가 됩니다"
           },
           {
             "answer": "model = LinearRegression().fit(X, y)",
-            "id": "s2"
+            "id": "s2",
+            "note": "fit은 입력 다음 정답 순서입니다. 뒤집으면 정답으로 입력을 맞추게 됩니다"
           },
           {
             "answer": "coef_table = pd.DataFrame({\"feature\": features, \"coef\": np.round(model.coef_, 4)})",
-            "id": "s3"
+            "id": "s3",
+            "note": "이름 열을 함께 두어야 어느 숫자가 어느 특징의 계수인지 기억에 의존하지 않습니다"
           }
         ]
       },
@@ -28708,15 +29043,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "a"
         },
         {
-          "body_md": "\"학습 시점의 열 이름과 순서를 계약 파일로 저장하고, 예측 직전에 들어온 입력의 열 이름·순서를 그 계약과 대조해 다르면 예측을 거부하도록 만들어 줘. 승인된 입력 한 건과 그때 나와야 할 예측값도 함께 저장해 대조해 줘.\"",
-          "correct": true,
-          "explanation_md": "`열 매핑이 어긋났다`는 원인 가설을 세우고, 그것을 잡아낼 검사 절차까지 함께 요청했습니다.",
-          "id": "b"
-        },
-        {
           "body_md": "\"입력 배열의 shape이 $(1,3)$이 맞는지 확인하는 assert를 넣어 줘.\"",
           "correct": false,
           "explanation_md": "shape은 이미 통과했다고 확인된 상태입니다. 이미 아는 사실을 다시 확인하는 요청이라 이 사고를 잡지 못합니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"학습 시점의 열 이름과 순서를 계약 파일로 저장하고, 예측 직전에 들어온 입력의 열 이름·순서를 그 계약과 대조해 다르면 예측을 거부하도록 만들어 줘. 승인된 입력 한 건과 그때 나와야 할 예측값도 함께 저장해 대조해 줘.\"",
+          "correct": true,
+          "explanation_md": "`열 매핑이 어긋났다`는 원인 가설을 세우고, 그것을 잡아낼 검사 절차까지 함께 요청했습니다.",
           "id": "c"
         },
         {
@@ -28748,15 +29083,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "두 예측이 모두 정확했다는 뜻입니다.",
-          "correct": false,
-          "explanation_md": "두 예측 모두 8 MPa씩 빗나갔습니다. 합이 0이 된 것은 정확해서가 아니라 부호가 서로를 지웠기 때문입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "부호가 상쇄된 것이므로, 틀린 정도를 재려면 절댓값이나 제곱을 먼저 씌워야 합니다.",
           "correct": true,
           "explanation_md": "부호 상쇄를 막아야 크기가 살아남습니다. 절댓값을 씌우면 MAE, 제곱을 씌우면 MSE가 됩니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "두 예측이 모두 정확했다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "두 예측 모두 8 MPa씩 빗나갔습니다. 합이 0이 된 것은 정확해서가 아니라 부호가 서로를 지웠기 때문입니다.",
           "id": "b"
         },
         {
@@ -28793,9 +29128,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "큰 실수에 훨씬 무거운 벌점이 붙고, 어디서나 매끄럽게 미분되어 경사 기반 최적화와 잘 맞기 때문입니다.",
-          "correct": true,
-          "explanation_md": "잔차 20은 잔차 2보다 절댓값에서는 10배지만 제곱에서는 100배입니다. 게다가 제곱은 0 부근에서도 꺾이지 않아 방향을 정하기 쉽습니다.",
+          "body_md": "절댓값은 음수 잔차를 지우지 못하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "절댓값도 부호를 지웁니다. 두 방법의 차이는 상쇄 여부가 아니라 큰 실수를 얼마나 미워하는가입니다.",
           "id": "a"
         },
         {
@@ -28811,9 +29146,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "절댓값은 음수 잔차를 지우지 못하기 때문입니다.",
-          "correct": false,
-          "explanation_md": "절댓값도 부호를 지웁니다. 두 방법의 차이는 상쇄 여부가 아니라 큰 실수를 얼마나 미워하는가입니다.",
+          "body_md": "큰 실수에 훨씬 무거운 벌점이 붙고, 어디서나 매끄럽게 미분되어 경사 기반 최적화와 잘 맞기 때문입니다.",
+          "correct": true,
+          "explanation_md": "잔차 20은 잔차 2보다 절댓값에서는 10배지만 제곱에서는 100배입니다. 게다가 제곱은 0 부근에서도 꺾이지 않아 방향을 정하기 쉽습니다.",
           "id": "d"
         }
       ],
@@ -28876,15 +29211,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "residual = y - prediction",
-            "id": "s1"
+            "id": "s1",
+            "note": "이 장의 잔차는 실제에서 예측을 뺀 값이라 부호 방향이 뒤집히면 안 됩니다"
           },
           {
             "answer": "squared = residual ** 2",
-            "id": "s2"
+            "id": "s2",
+            "note": "제곱해야 MSE가 되고, 절댓값을 씌우면 MAE 쪽 재료가 되어 버립니다"
           },
           {
             "answer": "print(\"rmse\", f\"{np.sqrt(mse):.3f}\")",
-            "id": "s3"
+            "id": "s3",
+            "note": "MSE에 제곱근을 씌워야 단위가 MPa로 돌아옵니다. 제곱은 반대 방향입니다"
           }
         ]
       },
@@ -28925,11 +29263,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "predictions = {\"mean\": np.full_like(y, y.mean()), \"cement_rule\": 10.0 + 0.12 * cement}",
-            "id": "s1"
+            "id": "s1",
+            "note": "가장 게으른 기준선은 최댓값이 아니라 입력을 보지 않고 평균만 내놓는 모델입니다"
           },
           {
             "answer": "    rmse = mean_squared_error(y, prediction) ** 0.5",
-            "id": "s2"
+            "id": "s2",
+            "note": "MSE에 제곱근을 씌운 값만 RMSE입니다. MAE에 씌우면 다른 지표가 됩니다"
           }
         ]
       },
@@ -28978,15 +29318,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "\"cement 하나로 강도를 설명할 수 있는지부터 보고 싶어. 같은 10행에서 cement와 strength의 상관계수와 산점도를 출력하고, 손으로 정한 0.12·10 대신 최소제곱으로 맞춘 계수의 RMSE를 평균 기준선과 같은 지표로 나란히 찍어 줘.\"",
-          "correct": true,
-          "explanation_md": "`계수를 사람이 임의로 정해서 졌는가`와 `cement 자체가 이 타깃을 설명하지 못하는가`라는 두 가설을 가르는 확인 절차를 요청했습니다.",
-          "id": "c"
-        },
-        {
           "body_md": "\"이유는 됐고 더 복잡한 트리 모델로 바꿔서 기준선을 넘겨 줘.\"",
           "correct": false,
           "explanation_md": "진단 없이 모델을 키우는 요청입니다. 특징이 타깃을 설명하지 못하는 상황이라면 모델을 키워도 같은 자리에서 막힙니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"cement 하나로 강도를 설명할 수 있는지부터 보고 싶어. 같은 10행에서 cement와 strength의 상관계수와 산점도를 출력하고, 손으로 정한 0.12·10 대신 최소제곱으로 맞춘 계수의 RMSE를 평균 기준선과 같은 지표로 나란히 찍어 줘.\"",
+          "correct": true,
+          "explanation_md": "`계수를 사람이 임의로 정해서 졌는가`와 `cement 자체가 이 타깃을 설명하지 못하는가`라는 두 가설을 가르는 확인 절차를 요청했습니다.",
           "id": "d"
         }
       ],
@@ -29011,15 +29351,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "경사가 가리키는 오르막 방향으로 이동해 손실이 커집니다. 예외도 문법 오류도 나지 않고, 로그의 loss가 올라가는 것만이 신호입니다.",
-          "correct": true,
-          "explanation_md": "경사는 손실이 가장 빠르게 커지는 방향이고 빼기 부호가 그 화살표를 뒤집는 일을 합니다. 부호를 되돌리면 매 스텝 손실이 커집니다.",
-          "id": "a"
-        },
-        {
           "body_md": "문법 오류가 나서 즉시 실행이 중단됩니다.",
           "correct": false,
           "explanation_md": "부호만 바뀐 정상 코드라 예외가 나지 않습니다. 조용히 반대 방향으로 학습합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "경사가 가리키는 오르막 방향으로 이동해 손실이 커집니다. 예외도 문법 오류도 나지 않고, 로그의 loss가 올라가는 것만이 신호입니다.",
+          "correct": true,
+          "explanation_md": "경사는 손실이 가장 빠르게 커지는 방향이고 빼기 부호가 그 화살표를 뒤집는 일을 합니다. 부호를 되돌리면 매 스텝 손실이 커집니다.",
           "id": "b"
         },
         {
@@ -29055,9 +29395,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "학습률이 너무 커서 최솟점을 건너뛰며 값이 폭주한 상태입니다.",
-          "correct": true,
-          "explanation_md": "보폭이 과하면 최솟점 반대편으로 더 멀리 넘어가고, 그 자리의 경사가 더 커져 다음 걸음이 더 커집니다. 값이 폭발하다 `nan`으로 무너집니다.",
+          "body_md": "이미 바닥에 도달해 더 내려갈 곳이 없는 상태입니다.",
+          "correct": false,
+          "explanation_md": "바닥 근처에서는 loss가 거의 변하지 않습니다. 값이 폭발적으로 커지는 것과는 다른 증상입니다.",
           "id": "a"
         },
         {
@@ -29067,9 +29407,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "이미 바닥에 도달해 더 내려갈 곳이 없는 상태입니다.",
-          "correct": false,
-          "explanation_md": "바닥 근처에서는 loss가 거의 변하지 않습니다. 값이 폭발적으로 커지는 것과는 다른 증상입니다.",
+          "body_md": "학습률이 너무 커서 최솟점을 건너뛰며 값이 폭주한 상태입니다.",
+          "correct": true,
+          "explanation_md": "보폭이 과하면 최솟점 반대편으로 더 멀리 넘어가고, 그 자리의 경사가 더 커져 다음 걸음이 더 커집니다. 값이 폭발하다 `nan`으로 무너집니다.",
           "id": "c"
         },
         {
@@ -29100,9 +29440,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "`fit`은 '주어진 데이터로 파라미터를 학습하라'는 공통 인터페이스이고, `LinearRegression`은 경사하강 루프 대신 수치 선형대수로 최소제곱 해를 구합니다.",
-          "correct": true,
-          "explanation_md": "모델과 최적화 방법은 서로 다른 부품입니다. 실제로 무엇이 도는지는 고른 추정기가 정합니다.",
+          "body_md": "`fit`은 예측만 수행하고 계수는 `predict`에서 정해집니다.",
+          "correct": false,
+          "explanation_md": "계수를 정하는 것이 `fit`이고, `predict`는 이미 정해진 값을 적용만 합니다.",
           "id": "a"
         },
         {
@@ -29112,9 +29452,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "`fit`은 예측만 수행하고 계수는 `predict`에서 정해집니다.",
-          "correct": false,
-          "explanation_md": "계수를 정하는 것이 `fit`이고, `predict`는 이미 정해진 값을 적용만 합니다.",
+          "body_md": "`fit`은 '주어진 데이터로 파라미터를 학습하라'는 공통 인터페이스이고, `LinearRegression`은 경사하강 루프 대신 수치 선형대수로 최소제곱 해를 구합니다.",
+          "correct": true,
+          "explanation_md": "모델과 최적화 방법은 서로 다른 부품입니다. 실제로 무엇이 도는지는 고른 추정기가 정합니다.",
           "id": "c"
         },
         {
@@ -29150,15 +29490,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "xs = (x - x.mean()) / x.std()",
-            "id": "s1"
+            "id": "s1",
+            "note": "평균을 빼고 표준편차로 나눠야 두 축의 보폭이 같아집니다. 최댓값 나눗셈은 중심을 옮기지 않습니다"
           },
           {
             "answer": "    w -= lr * 2 * np.mean(error * xs)",
-            "id": "s2"
+            "id": "s2",
+            "note": "경사의 반대로 가야 손실이 줄어듭니다. 더하면 손실이 커지는 쪽으로 오릅니다"
           },
           {
             "answer": "    b -= lr * 2 * np.mean(error)",
-            "id": "s3"
+            "id": "s3",
+            "note": "절편 쪽 경사에는 입력이 곱해지지 않습니다. xs를 곱하면 계수 갱신식이 됩니다"
           }
         ]
       },
@@ -29200,15 +29543,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42)",
-            "id": "s1"
+            "id": "s1",
+            "note": "먼저 나눠야 합니다. 분할 전에 전체로 스케일하면 test 통계가 학습에 섞입니다"
           },
           {
             "answer": "model = make_pipeline(StandardScaler(), LinearRegression()).fit(X_train, y_train)",
-            "id": "s2"
+            "id": "s2",
+            "note": "fit이 닿는 범위는 train까지입니다. 전체로 학습하면 평가할 곳이 남지 않습니다"
           },
           {
             "answer": "prediction = model.predict(X_test)",
-            "id": "s3"
+            "id": "s3",
+            "note": "test에서는 예측만 합니다. 다시 fit하면 답을 본 뒤 채점하는 셈입니다"
           }
         ]
       },
@@ -29336,9 +29682,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "평균 구조를 잘못 지정한 문제이므로, 표본을 더 모으는 대신 곡선을 담을 수 있는 특징이나 변환을 검토합니다.",
-          "correct": true,
-          "explanation_md": "부호가 규칙적으로 뒤집히는 것은 직선이 관계의 휘어짐을 담지 못했다는 뜻입니다. 고칠 것은 표본 수가 아니라 특징의 모양입니다.",
+          "body_md": "오차의 폭이 커진 것이므로 타깃에 로그 변환을 씁니다.",
+          "correct": false,
+          "explanation_md": "로그 변환은 폭이 벌어지는 이분산 신호의 처방입니다. 여기서 움직인 것은 폭이 아니라 중심입니다.",
           "id": "a"
         },
         {
@@ -29348,9 +29694,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "오차의 폭이 커진 것이므로 타깃에 로그 변환을 씁니다.",
-          "correct": false,
-          "explanation_md": "로그 변환은 폭이 벌어지는 이분산 신호의 처방입니다. 여기서 움직인 것은 폭이 아니라 중심입니다.",
+          "body_md": "평균 구조를 잘못 지정한 문제이므로, 표본을 더 모으는 대신 곡선을 담을 수 있는 특징이나 변환을 검토합니다.",
+          "correct": true,
+          "explanation_md": "부호가 규칙적으로 뒤집히는 것은 직선이 관계의 휘어짐을 담지 못했다는 뜻입니다. 고칠 것은 표본 수가 아니라 특징의 모양입니다.",
           "id": "c"
         },
         {
@@ -29380,15 +29726,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "전체 RMSE 하나로 정한 안전 여유가, 폭이 넓은 구간에서 가장 먼저 모자라게 됩니다.",
-          "correct": true,
-          "explanation_md": "평균으로 만든 여유는 가장 불확실한 구간에서 가장 먼저 모자랍니다. 이분산성은 점 예측보다 구간과 표준오차 쪽을 먼저 흔듭니다.",
-          "id": "a"
-        },
-        {
           "body_md": "계수의 부호가 뒤집혀 방향 해석이 반대가 됩니다.",
           "correct": false,
           "explanation_md": "폭이 달라지는 것은 분산 구조의 문제입니다. 계수 부호가 직관과 반대로 뒤집히는 증상은 공선성 쪽에서 나옵니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "전체 RMSE 하나로 정한 안전 여유가, 폭이 넓은 구간에서 가장 먼저 모자라게 됩니다.",
+          "correct": true,
+          "explanation_md": "평균으로 만든 여유는 가장 불확실한 구간에서 가장 먼저 모자랍니다. 이분산성은 점 예측보다 구간과 표준오차 쪽을 먼저 흔듭니다.",
           "id": "b"
         },
         {
@@ -29429,11 +29775,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "residual = y - model.predict(age)",
-            "id": "s1"
+            "id": "s1",
+            "note": "부호가 남아야 어느 구간이 과대·과소인지 읽힙니다. 순서를 뒤집으면 방향이 반대가 됩니다"
           },
           {
             "answer": "    values = residual[labels == label]",
-            "id": "s2"
+            "id": "s2",
+            "note": "절댓값을 먼저 씌우면 편향이 사라져 mean_res가 전부 양수로 나옵니다"
           }
         ]
       },
@@ -29475,15 +29823,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "cv = KFold(n_splits=4, shuffle=True, random_state=42)",
-            "id": "s1"
+            "id": "s1",
+            "note": "seed까지 고정해야 두 모델이 같은 fold를 보게 되어 비교가 성립합니다"
           },
           {
             "answer": "    \"quadratic_age\": make_pipeline(PolynomialFeatures(2, include_bias=False), LinearRegression()),",
-            "id": "s2"
+            "id": "s2",
+            "note": "Pipeline은 변환이 먼저이고 추정기가 끝입니다. 뒤집으면 학습 결과를 다시 변환합니다"
           },
           {
             "answer": "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\")",
-            "id": "s3"
+            "id": "s3",
+            "note": "neg_ 점수는 부호를 뒤집어야 RMSE가 됩니다. 그대로 두면 음수로 읽힙니다"
           }
         ]
       },
@@ -29520,9 +29871,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"평균 차이 0.574가 fold 사이의 변동보다 훨씬 작아 아직 우열의 근거가 아닌 것 같아. 24행보다 큰 표본에서 같은 두 모델을 반복 교차검증으로 비교하고, 2차 모델의 잔차를 재령 구간으로 잘라 U자 구조가 실제로 줄었는지 함께 출력해 줘.\"",
-          "correct": true,
-          "explanation_md": "`곡률 가설이 아직 확인되지 않았다`는 판단을 세우고, 더 큰 검증과 잔차 재확인이라는 두 절차를 요청했습니다.",
+          "body_md": "\"차수를 3차·4차·5차까지 올려 평균 RMSE가 가장 낮은 차수를 찾아 줘.\"",
+          "correct": false,
+          "explanation_md": "곡률 가설이 아직 확인되지 않았는데 복잡도만 올리는 요청입니다. 24행에서는 고차 다항식이 훈련 데이터에 과적합하기 쉽습니다.",
           "id": "a"
         },
         {
@@ -29538,9 +29889,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "\"차수를 3차·4차·5차까지 올려 평균 RMSE가 가장 낮은 차수를 찾아 줘.\"",
-          "correct": false,
-          "explanation_md": "곡률 가설이 아직 확인되지 않았는데 복잡도만 올리는 요청입니다. 24행에서는 고차 다항식이 훈련 데이터에 과적합하기 쉽습니다.",
+          "body_md": "\"평균 차이 0.574가 fold 사이의 변동보다 훨씬 작아 아직 우열의 근거가 아닌 것 같아. 24행보다 큰 표본에서 같은 두 모델을 반복 교차검증으로 비교하고, 2차 모델의 잔차를 재령 구간으로 잘라 U자 구조가 실제로 줄었는지 함께 출력해 줘.\"",
+          "correct": true,
+          "explanation_md": "`곡률 가설이 아직 확인되지 않았다`는 판단을 세우고, 더 큰 검증과 잔차 재확인이라는 두 절차를 요청했습니다.",
           "id": "d"
         }
       ],
@@ -29565,9 +29916,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "\"물과 재령이 같을 때, 시멘트 $1\\ \\text{kg/m}^3$당 예측 강도가 평균 0.12 MPa 오릅니다.\"",
-          "correct": true,
-          "explanation_md": "`다른 입력이 같을 때`·`평균적으로`·`예측이`라는 세 단서가 모두 붙어 있어 모델 안의 사실을 정확히 옮겼습니다.",
+          "body_md": "\"시멘트 계수가 물 계수보다 절댓값이 작으므로 시멘트는 덜 중요합니다.\"",
+          "correct": false,
+          "explanation_md": "단위가 서로 다른 원단위 계수의 절댓값은 그대로 견줄 수 없습니다. $1\\ \\text{kg/m}^3$과 1일은 같은 크기의 변화가 아닙니다.",
           "id": "a"
         },
         {
@@ -29583,9 +29934,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "\"시멘트 계수가 물 계수보다 절댓값이 작으므로 시멘트는 덜 중요합니다.\"",
-          "correct": false,
-          "explanation_md": "단위가 서로 다른 원단위 계수의 절댓값은 그대로 견줄 수 없습니다. $1\\ \\text{kg/m}^3$과 1일은 같은 크기의 변화가 아닙니다.",
+          "body_md": "\"물과 재령이 같을 때, 시멘트 $1\\ \\text{kg/m}^3$당 예측 강도가 평균 0.12 MPa 오릅니다.\"",
+          "correct": true,
+          "explanation_md": "`다른 입력이 같을 때`·`평균적으로`·`예측이`라는 세 단서가 모두 붙어 있어 모델 안의 사실을 정확히 옮겼습니다.",
           "id": "d"
         }
       ],
@@ -29609,9 +29960,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "단위를 바꾼 것만으로 순위가 달라지므로, 원단위 계수의 절댓값으로 중요도를 매기면 안 된다는 뜻입니다.",
-          "correct": true,
-          "explanation_md": "같은 모델·같은 데이터인데 눈금만 바꿔도 순위가 뒤집힙니다. 순위가 눈금에 따라 달라진다는 사실 자체가 원단위 비교를 금지하는 근거입니다.",
+          "body_md": "표준화를 하면 예측 성능이 좋아진다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "표준화는 좌표계를 바꿀 뿐이며 규제 없는 OLS의 예측 자체를 바꾸지 않습니다.",
           "id": "a"
         },
         {
@@ -29627,9 +29978,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "표준화를 하면 예측 성능이 좋아진다는 뜻입니다.",
-          "correct": false,
-          "explanation_md": "표준화는 좌표계를 바꿀 뿐이며 규제 없는 OLS의 예측 자체를 바꾸지 않습니다.",
+          "body_md": "단위를 바꾼 것만으로 순위가 달라지므로, 원단위 계수의 절댓값으로 중요도를 매기면 안 된다는 뜻입니다.",
+          "correct": true,
+          "explanation_md": "같은 모델·같은 데이터인데 눈금만 바꿔도 순위가 뒤집힙니다. 순위가 눈금에 따라 달라진다는 사실 자체가 원단위 비교를 금지하는 근거입니다.",
           "id": "d"
         }
       ],
@@ -29654,9 +30005,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "예측은 대체로 유지되지만 계수 배분이 정해지지 않아 **설명**이 무너진 상태입니다.",
-          "correct": true,
-          "explanation_md": "계수 범위가 예측 변화의 약 100배입니다. 총합이 유지되므로 예측은 버티지만, 어느 특징에 공을 돌릴지는 정해지지 않습니다.",
+          "body_md": "rank가 3이라는 것은 데이터에 결측이 3개 있다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "rank는 결측 개수가 아니라 서로 독립인 방향의 개수입니다. 네 열 중 하나가 나머지의 합이라 독립 방향이 셋뿐인 것입니다.",
           "id": "a"
         },
         {
@@ -29666,9 +30017,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "rank가 3이라는 것은 데이터에 결측이 3개 있다는 뜻입니다.",
-          "correct": false,
-          "explanation_md": "rank는 결측 개수가 아니라 서로 독립인 방향의 개수입니다. 네 열 중 하나가 나머지의 합이라 독립 방향이 셋뿐인 것입니다.",
+          "body_md": "예측은 대체로 유지되지만 계수 배분이 정해지지 않아 **설명**이 무너진 상태입니다.",
+          "correct": true,
+          "explanation_md": "계수 범위가 예측 변화의 약 100배입니다. 총합이 유지되므로 예측은 버티지만, 어느 특징에 공을 돌릴지는 정해지지 않습니다.",
           "id": "c"
         },
         {
@@ -29703,11 +30054,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "scaled = make_pipeline(StandardScaler(), LinearRegression()).fit(X, y)",
-            "id": "s1"
+            "id": "s1",
+            "note": "Pipeline은 표준화가 먼저이고 회귀가 뒤여야 표준화된 입력으로 계수가 학습됩니다"
           },
           {
             "answer": "                      \"std_coef\": np.round(scaled[-1].coef_, 4)})",
-            "id": "s2"
+            "id": "s2",
+            "note": "계수는 Pipeline 객체가 아니라 마지막 단계의 추정기에 붙어 있습니다"
           }
         ]
       },
@@ -29749,15 +30102,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "binder = base.sum(axis=1, keepdims=True)",
-            "id": "s1"
+            "id": "s1",
+            "note": "행마다 세 재료를 더해야 열이 하나 늘어납니다. axis=0은 열별 합입니다"
           },
           {
             "answer": "print(\"rank\", np.linalg.matrix_rank(X_exact), \"of\", X_exact.shape[1])",
-            "id": "s2"
+            "id": "s2",
+            "note": "rank 결손은 교란이 하나도 섞이지 않은 정확한 합 행렬에서만 드러납니다"
           },
           {
             "answer": "print(\"prediction_shift_max\", f\"{np.max(np.abs(exact.predict(X_exact) - jitter.predict(X_jitter))):.3f}\")",
-            "id": "s3"
+            "id": "s3",
+            "note": "계수는 크게 흔들려도 예측은 거의 그대로라는 것이 이 절이 보여 주려는 바입니다"
           }
         ]
       },
@@ -29794,15 +30150,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"`water`와 `water_binder_ratio`가 같은 정보를 중복해 담아 계수 배분이 흔들리는 것이 아닌지 의심돼. 두 열의 상관계수와 각 특징의 VIF를 출력하고, 부트스트랩 30회로 다시 학습해 water 계수의 부호와 범위가 얼마나 흔들리는지 보여 줘.\"",
-          "correct": true,
-          "explanation_md": "중복 특징이라는 원인 가설을 세우고, 상관·VIF·재표집 안정성이라는 겹쳐 보는 확인 절차를 요청했습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "\"부호가 반대이니 water 계수에 $-1$을 곱해서 보고서에 적어 줘.\"",
           "correct": false,
           "explanation_md": "계수를 손으로 뒤집으면 모델과 보고서가 어긋납니다. 숫자를 고칠 자리가 아니라 원인을 확인할 자리입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"`water`와 `water_binder_ratio`가 같은 정보를 중복해 담아 계수 배분이 흔들리는 것이 아닌지 의심돼. 두 열의 상관계수와 각 특징의 VIF를 출력하고, 부트스트랩 30회로 다시 학습해 water 계수의 부호와 범위가 얼마나 흔들리는지 보여 줘.\"",
+          "correct": true,
+          "explanation_md": "중복 특징이라는 원인 가설을 세우고, 상관·VIF·재표집 안정성이라는 겹쳐 보는 확인 절차를 요청했습니다.",
           "id": "b"
         },
         {
@@ -29839,9 +30195,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "규제가 train 오차를 조금 높이는 것은 예상된 결과이며, 규제가 실제로 작동했다는 확인입니다.",
-          "correct": true,
-          "explanation_md": "규제 모델은 손실에 계수 비용이 얹혀 있어 train 오차를 끝까지 밀어붙일 수 없습니다. 그 대가로 계수가 작고 안정적인 해를 얻습니다.",
+          "body_md": "alpha가 너무 작아 규제가 작동하지 않은 상태입니다.",
+          "correct": false,
+          "explanation_md": "규제가 아무 일도 하지 않았다면 train RMSE가 OLS와 같아야 합니다. 값이 올라간 것 자체가 작동의 증거입니다.",
           "id": "a"
         },
         {
@@ -29851,9 +30207,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "alpha가 너무 작아 규제가 작동하지 않은 상태입니다.",
-          "correct": false,
-          "explanation_md": "규제가 아무 일도 하지 않았다면 train RMSE가 OLS와 같아야 합니다. 값이 올라간 것 자체가 작동의 증거입니다.",
+          "body_md": "규제가 train 오차를 조금 높이는 것은 예상된 결과이며, 규제가 실제로 작동했다는 확인입니다.",
+          "correct": true,
+          "explanation_md": "규제 모델은 손실에 계수 비용이 얹혀 있어 train 오차를 끝까지 밀어붙일 수 없습니다. 그 대가로 계수가 작고 안정적인 해를 얻습니다.",
           "id": "c"
         },
         {
@@ -29884,9 +30240,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "절댓값 벌점은 계수 크기와 무관하게 줄인 만큼 그대로 아끼므로 작은 계수도 0까지 밀 동기가 있고, 제곱 벌점은 큰 계수를 줄일 때 훨씬 많이 아끼므로 이미 작아진 계수를 0까지 끌고 갈 동기가 거의 없습니다.",
-          "correct": true,
-          "explanation_md": "계수를 $0.2 \\to 0.1$로 줄일 때 L1은 0.1을 아끼지만 L2는 0.03만 아낍니다. 같은 폭을 줄여도 아끼는 양이 크기에 따라 달라집니다.",
+          "body_md": "Lasso는 학습 전에 상관이 낮은 특징을 미리 제거하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "사전 제거 단계가 따로 있는 것이 아니라, 학습 과정에서 일부 계수가 0으로 수렴하는 것입니다.",
           "id": "a"
         },
         {
@@ -29902,9 +30258,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "Lasso는 학습 전에 상관이 낮은 특징을 미리 제거하기 때문입니다.",
-          "correct": false,
-          "explanation_md": "사전 제거 단계가 따로 있는 것이 아니라, 학습 과정에서 일부 계수가 0으로 수렴하는 것입니다.",
+          "body_md": "절댓값 벌점은 계수 크기와 무관하게 줄인 만큼 그대로 아끼므로 작은 계수도 0까지 밀 동기가 있고, 제곱 벌점은 큰 계수를 줄일 때 훨씬 많이 아끼므로 이미 작아진 계수를 0까지 끌고 갈 동기가 거의 없습니다.",
+          "correct": true,
+          "explanation_md": "계수를 $0.2 \\to 0.1$로 줄일 때 L1은 0.1을 아끼지만 L2는 0.03만 아낍니다. 같은 폭을 줄여도 아끼는 양이 크기에 따라 달라집니다.",
           "id": "d"
         }
       ],
@@ -29929,9 +30285,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "밀리미터 표현에서는 L1 벌점이 $|0.002|$뿐이라, 중요해서가 아니라 단위가 커서 그 특징이 살아남습니다.",
-          "correct": true,
-          "explanation_md": "규제는 기여분이 아니라 계수 숫자에 직접 값을 매깁니다. 단위가 큰 열은 같은 기여를 더 작은 계수로 표현하므로 벌점을 거의 물지 않습니다.",
+          "body_md": "단위가 큰 쪽이 벌점을 더 많이 물어 먼저 0이 됩니다.",
+          "correct": false,
+          "explanation_md": "방향이 반대입니다. 입력 단위가 커지면 같은 기여를 더 작은 계수로 표현하므로 벌점을 **덜** 뭅니다.",
           "id": "a"
         },
         {
@@ -29941,9 +30297,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "단위가 큰 쪽이 벌점을 더 많이 물어 먼저 0이 됩니다.",
-          "correct": false,
-          "explanation_md": "방향이 반대입니다. 입력 단위가 커지면 같은 기여를 더 작은 계수로 표현하므로 벌점을 **덜** 뭅니다.",
+          "body_md": "밀리미터 표현에서는 L1 벌점이 $|0.002|$뿐이라, 중요해서가 아니라 단위가 커서 그 특징이 살아남습니다.",
+          "correct": true,
+          "explanation_md": "규제는 기여분이 아니라 계수 숫자에 직접 값을 매깁니다. 단위가 큰 열은 같은 기여를 더 작은 계수로 표현하므로 벌점을 거의 물지 않습니다.",
           "id": "c"
         },
         {
@@ -29978,11 +30334,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    model = make_pipeline(StandardScaler(), estimator).fit(X, y)",
-            "id": "s1"
+            "id": "s1",
+            "note": "표준화를 Pipeline에 넣어야 벌점이 열의 단위 크기에 끌리지 않습니다"
           },
           {
             "answer": "    coef = model[-1].coef_",
-            "id": "s2"
+            "id": "s2",
+            "note": "계수는 마지막 추정기에 있습니다. [0]은 스케일러라 coef_가 없습니다"
           }
         ]
       },
@@ -30022,11 +30380,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    model = make_pipeline(StandardScaler(), Lasso(alpha=alpha, max_iter=100000))",
-            "id": "s1"
+            "id": "s1",
+            "note": "Pipeline째 넘겨야 fold 안쪽에서 스케일러가 다시 학습되고 통계가 새지 않습니다"
           },
           {
             "answer": "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\").mean()",
-            "id": "s2"
+            "id": "s2",
+            "note": "alpha는 train 오차가 아니라 fold별 검증 오차의 평균으로 골라야 합니다"
           }
         ]
       },
@@ -30063,15 +30423,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"지워서 아낄 수집 비용이 없는데 오차만 약 43% 커졌으니 큰 alpha를 고를 이유가 없어 보여. 0.01~1.0 구간을 로그 간격으로 더 촘촘히 훑어 4-fold 평균 검증 RMSE가 가장 낮은 alpha를 찾고, 그 alpha에서 어떤 특징이 남는지도 함께 출력해 줘.\"",
-          "correct": true,
-          "explanation_md": "희소성과 오차의 교환이 이 문제에서 남는 장사가 아니라는 근거를 세우고, 탐색 범위를 좁혀 다시 검증하는 절차를 요청했습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "\"계수가 가장 적은 alpha=5.0이 가장 간결하니 그것으로 확정해 줘.\"",
           "correct": false,
           "explanation_md": "희소성만을 위해 큰 예측 손실을 지불하는 선택입니다. 지워도 아낄 비용이 없다면 남는 것은 오차 손해뿐입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"지워서 아낄 수집 비용이 없는데 오차만 약 43% 커졌으니 큰 alpha를 고를 이유가 없어 보여. 0.01~1.0 구간을 로그 간격으로 더 촘촘히 훑어 4-fold 평균 검증 RMSE가 가장 낮은 alpha를 찾고, 그 alpha에서 어떤 특징이 남는지도 함께 출력해 줘.\"",
+          "correct": true,
+          "explanation_md": "희소성과 오차의 교환이 이 문제에서 남는 장사가 아니라는 근거를 세우고, 탐색 범위를 좁혀 다시 검증하는 절차를 요청했습니다.",
           "id": "b"
         },
         {
@@ -30154,9 +30514,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "모델이 train 행에 맞춰졌으므로 그 잔차가 실제보다 작게 나오고, 그 폭으로 만든 구간은 지나치게 좁아져 배포 후 예측이 자주 범위를 벗어납니다.",
-          "correct": true,
-          "explanation_md": "계수를 맞춘 행에서 잰 잔차는 낙관적입니다. calibration을 따로 떼어 두는 이유가 바로 이것입니다.",
+          "body_md": "train 잔차는 부호가 있어 절댓값 분위수를 계산할 수 없습니다.",
+          "correct": false,
+          "explanation_md": "어느 데이터의 잔차든 절댓값을 취할 수 있습니다. 부호는 계산의 장애물이 아닙니다.",
           "id": "a"
         },
         {
@@ -30166,9 +30526,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "train 잔차는 부호가 있어 절댓값 분위수를 계산할 수 없습니다.",
-          "correct": false,
-          "explanation_md": "어느 데이터의 잔차든 절댓값을 취할 수 있습니다. 부호는 계산의 장애물이 아닙니다.",
+          "body_md": "모델이 train 행에 맞춰졌으므로 그 잔차가 실제보다 작게 나오고, 그 폭으로 만든 구간은 지나치게 좁아져 배포 후 예측이 자주 범위를 벗어납니다.",
+          "correct": true,
+          "explanation_md": "계수를 맞춘 행에서 잰 잔차는 낙관적입니다. calibration을 따로 떼어 두는 이유가 바로 이것입니다.",
           "id": "c"
         },
         {
@@ -30200,15 +30560,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "승인된 입력과 그때 나와야 할 예측값을 짝으로 저장해 두고, 배포 직전에 그 값이 재현되는지 대조하는 fixture입니다.",
-          "correct": true,
-          "explanation_md": "이름과 shape 뒤에 한 겹을 더 두는 장치입니다. 값의 의미가 섞이면 fixture 예측이 어긋나므로 release가 중단됩니다.",
-          "id": "a"
-        },
-        {
           "body_md": "예측값이 100 MPa를 넘으면 거부하는 상한 규칙입니다.",
           "correct": false,
           "explanation_md": "임계값 아래에서 뒤섞인 요청은 그대로 통과합니다. 원인은 값의 크기가 아니라 열의 매핑입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "승인된 입력과 그때 나와야 할 예측값을 짝으로 저장해 두고, 배포 직전에 그 값이 재현되는지 대조하는 fixture입니다.",
+          "correct": true,
+          "explanation_md": "이름과 shape 뒤에 한 겹을 더 두는 장치입니다. 값의 의미가 섞이면 fixture 예측이 어긋나므로 release가 중단됩니다.",
           "id": "b"
         },
         {
@@ -30250,15 +30610,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "model = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(X_train, y_train)",
-            "id": "s1"
+            "id": "s1",
+            "note": "학습은 train까지입니다. calibration까지 학습하면 오차 폭이 낙관적으로 좁아집니다"
           },
           {
             "answer": "cal_abs = np.abs(y_cal - model.predict(X_cal))",
-            "id": "s2"
+            "id": "s2",
+            "note": "폭은 calibration에서만 정합니다. test로 정하면 덮개율이 저절로 맞습니다"
           },
           {
             "answer": "coverage = np.mean((y_test >= prediction - half_width) & (y_test <= prediction + half_width))",
-            "id": "s3"
+            "id": "s3",
+            "note": "test는 이미 정해진 폭이 test의 몇 건을 덮었는지 세기만 하는 자리입니다"
           }
         ]
       },
@@ -30299,11 +30662,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "frame = pd.DataFrame([payload], columns=features)",
-            "id": "s1"
+            "id": "s1",
+            "note": "열 순서는 dict 키가 아니라 features 목록이 정해야 계약이 지켜집니다"
           },
           {
             "answer": "fixture_pass = bool(np.isclose(prediction, approved_prediction, atol=0.001))",
-            "id": "s2"
+            "id": "s2",
+            "note": "shape이나 부호가 아니라 승인된 예측값 자체가 재현되는지를 대조합니다"
           }
         ]
       },
@@ -30340,9 +30705,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"입력 분포가 옮겨 간 것은 맞지만 실제 오차가 나빠졌다는 증거는 아직 없어. 라벨이 이미 도착한 과거 구간의 MAE와 coverage를 먼저 계산하고, 최근 요청의 열별 분포를 학습 데이터와 비교해 상류에서 단위나 열 이름이 바뀌지 않았는지 함께 확인해 줘.\"",
-          "correct": true,
-          "explanation_md": "대리 신호와 실제 성능을 갈라 두고, 라벨이 있는 구간의 성능·업무 변화·데이터 계약 위반을 순서대로 확인하는 절차를 요청했습니다.",
+          "body_md": "\"test RMSE 12.668을 다시 계산해서 성능이 유지되는지 확인해 줘.\"",
+          "correct": false,
+          "explanation_md": "test 6행은 배포 전에 이미 한 번 쓴 고정된 행이라 지금 들어오는 요청 분포에 대해서는 아무것도 말해 주지 않습니다.",
           "id": "a"
         },
         {
@@ -30358,9 +30723,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "\"test RMSE 12.668을 다시 계산해서 성능이 유지되는지 확인해 줘.\"",
-          "correct": false,
-          "explanation_md": "test 6행은 배포 전에 이미 한 번 쓴 고정된 행이라 지금 들어오는 요청 분포에 대해서는 아무것도 말해 주지 않습니다.",
+          "body_md": "\"입력 분포가 옮겨 간 것은 맞지만 실제 오차가 나빠졌다는 증거는 아직 없어. 라벨이 이미 도착한 과거 구간의 MAE와 coverage를 먼저 계산하고, 최근 요청의 열별 분포를 학습 데이터와 비교해 상류에서 단위나 열 이름이 바뀌지 않았는지 함께 확인해 줘.\"",
+          "correct": true,
+          "explanation_md": "대리 신호와 실제 성능을 갈라 두고, 라벨이 있는 구간의 성능·업무 변화·데이터 계약 위반을 순서대로 확인하는 절차를 요청했습니다.",
           "id": "d"
         }
       ],
@@ -30387,15 +30752,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "가중합은 $-\\infty$부터 $+\\infty$까지 움직이는데 확률은 0과 1 사이에 갇혀 있어, 양변의 범위가 맞지 않으면 등호로 붙일 수 없기 때문입니다.",
-          "correct": true,
-          "explanation_md": "막힌 자리가 정확히 범위 불일치였습니다. odds는 $(0,\\infty)$까지 늘려 주지만 반반을 기준으로 아래쪽이 눌려 있어 아직 반쪽이고, 로그를 한 번 더 씌워야 $(-\\infty,\\infty)$가 되어 가중합과 범위가 정확히 맞습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "로그를 씌우면 값이 항상 양수가 되어 계산이 안정되기 때문입니다.",
           "correct": false,
           "explanation_md": "반대입니다. log-odds는 반반일 때 0이고 불리하면 음수가 됩니다. 애초에 확률은 원래 양수라서 양수로 만들 이유가 없었습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "가중합은 $-\\infty$부터 $+\\infty$까지 움직이는데 확률은 0과 1 사이에 갇혀 있어, 양변의 범위가 맞지 않으면 등호로 붙일 수 없기 때문입니다.",
+          "correct": true,
+          "explanation_md": "막힌 자리가 정확히 범위 불일치였습니다. odds는 $(0,\\infty)$까지 늘려 주지만 반반을 기준으로 아래쪽이 눌려 있어 아직 반쪽이고, 로그를 한 번 더 씌워야 $(-\\infty,\\infty)$가 되어 가중합과 범위가 정확히 맞습니다.",
           "id": "b"
         },
         {
@@ -30515,11 +30880,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "odds = np.exp(scores)",
-            "id": "s1"
+            "id": "s1",
+            "note": "z는 이미 로그 눈금이라 지수를 씌워야 odds로 돌아옵니다. log는 반대입니다"
           },
           {
             "answer": "probabilities = 1.0 / (1.0 + np.exp(-scores))",
-            "id": "s2"
+            "id": "s2",
+            "note": "지수 앞의 음수 부호를 놓치면 곡선이 뒤집혀 z=4가 낮은 확률이 됩니다"
           }
         ]
       },
@@ -30560,11 +30927,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "positive_index = int(np.where(model.classes_ == 1)[0][0])",
-            "id": "s1"
+            "id": "s1",
+            "note": "열 위치는 상수가 아니라 classes_에서 찾아야 라벨이 바뀌어도 안전합니다"
           },
           {
             "answer": "probabilities = model.predict_proba(probe)[:, positive_index]",
-            "id": "s2"
+            "id": "s2",
+            "note": "predict는 0/1만 주므로 확률 한 열이 필요하면 predict_proba를 씁니다"
           }
         ]
       },
@@ -30646,9 +31015,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "네 예측이 두 개의 값(맞음·틀림)으로 뭉개져, 계수를 어느 쪽으로 얼마나 고쳐야 하는지에 대한 정보가 사라지기 때문입니다.",
-          "correct": true,
-          "explanation_md": "$0.51$과 $0.99$는 둘 다 정답이고 $0.49$와 $0.01$은 둘 다 오답이라 개수는 같습니다. 그런데 사라진 그 차이가 바로 수정 방향과 세기입니다.",
+          "body_md": "개수 세기가 확신한 오답에 지나치게 큰 벌점을 주어 학습이 불안정해지기 때문입니다.",
+          "correct": false,
+          "explanation_md": "방향이 반대입니다. 확신한 오답에 큰 벌점을 주는 것은 cross-entropy이고, 개수 세기는 아슬아슬한 오답과 확신한 오답을 똑같이 1로 셉니다.",
           "id": "a"
         },
         {
@@ -30664,9 +31033,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "개수 세기가 확신한 오답에 지나치게 큰 벌점을 주어 학습이 불안정해지기 때문입니다.",
-          "correct": false,
-          "explanation_md": "방향이 반대입니다. 확신한 오답에 큰 벌점을 주는 것은 cross-entropy이고, 개수 세기는 아슬아슬한 오답과 확신한 오답을 똑같이 1로 셉니다.",
+          "body_md": "네 예측이 두 개의 값(맞음·틀림)으로 뭉개져, 계수를 어느 쪽으로 얼마나 고쳐야 하는지에 대한 정보가 사라지기 때문입니다.",
+          "correct": true,
+          "explanation_md": "$0.51$과 $0.99$는 둘 다 정답이고 $0.49$와 $0.01$은 둘 다 오답이라 개수는 같습니다. 그런데 사라진 그 차이가 바로 수정 방향과 세기입니다.",
           "id": "d"
         }
       ],
@@ -30691,15 +31060,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "그 12행의 label이 제대로 붙어 있는지 원본 레코드를 열어 확인합니다.",
-          "correct": true,
-          "explanation_md": "손실이 큰 행은 gradient도 크게 밀어 계수를 크게 고칩니다. 그 행의 label이 잘못되어 있었다면 모델이 옳게 판단하고도 잘못된 방향으로 크게 끌려갑니다. 그래서 모델을 고치기 전에 label을 먼저 엽니다.",
-          "id": "a"
-        },
-        {
           "body_md": "그 12행에 sample weight를 크게 주어 모델이 더 신경 쓰도록 다시 학습시킵니다.",
           "correct": false,
           "explanation_md": "가중치는 정보를 늘리지 않습니다. 한 번 관측한 것을 여러 번 세는 장치이므로, 그 행의 label이 틀렸다면 잘못된 신호만 그 배수만큼 커집니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "그 12행의 label이 제대로 붙어 있는지 원본 레코드를 열어 확인합니다.",
+          "correct": true,
+          "explanation_md": "손실이 큰 행은 gradient도 크게 밀어 계수를 크게 고칩니다. 그 행의 label이 잘못되어 있었다면 모델이 옳게 판단하고도 잘못된 방향으로 크게 끌려갑니다. 그래서 모델을 고치기 전에 label을 먼저 엽니다.",
           "id": "b"
         },
         {
@@ -30772,7 +31141,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "sample_losses = -np.log(correct_probabilities)",
-            "id": "s1"
+            "id": "s1",
+            "note": "정답에 준 확률의 로그에 음수를 붙여야 잘 맞힌 행이 작은 값을 받습니다"
           }
         ]
       },
@@ -30811,7 +31181,8 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "losses = np.logaddexp(0.0, logits) - labels * logits",
-            "id": "s1"
+            "id": "s1",
+            "note": "확률을 거쳐 가지 않아야 극단 점수에서도 log 0으로 무너지지 않습니다"
           }
         ]
       },
@@ -30893,15 +31264,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "확률이 점수 $z$ 하나로만 정해지고 sigmoid가 단조 증가라, 확률이 특정 값인 자리는 곧 $z$가 특정 값인 자리이며 $z$는 덧셈으로만 만들어진 식이기 때문입니다.",
-          "correct": true,
-          "explanation_md": "sigmoid는 판의 높이를 확률 색으로 칠할 뿐 판의 모양을 휘게 하지 않습니다. 그래서 $0.3$·$0.5$·$0.7$ 등고선은 상수만 다른 같은 식이라 서로 평행한 직선이 됩니다.",
-          "id": "a"
-        },
-        {
           "body_md": "경계를 sigmoid를 적용하기 전 단계에서 구하기 때문에, sigmoid의 곡률이 경계에 반영되지 않습니다.",
           "correct": false,
           "explanation_md": "$p\\ge t$에 logit을 씌워 점수 조건으로 옮긴 것뿐이라 순서 문제가 아닙니다. sigmoid를 적용한 뒤에 확률 등고선을 그려도 같은 직선이 나옵니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "확률이 점수 $z$ 하나로만 정해지고 sigmoid가 단조 증가라, 확률이 특정 값인 자리는 곧 $z$가 특정 값인 자리이며 $z$는 덧셈으로만 만들어진 식이기 때문입니다.",
+          "correct": true,
+          "explanation_md": "sigmoid는 판의 높이를 확률 색으로 칠할 뿐 판의 모양을 휘게 하지 않습니다. 그래서 $0.3$·$0.5$·$0.7$ 등고선은 상수만 다른 같은 식이라 서로 평행한 직선이 됩니다.",
           "id": "b"
         },
         {
@@ -31022,15 +31393,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    score = float(np.dot(w, coordinates) + b)",
-            "id": "s1"
+            "id": "s1",
+            "note": "절편까지 더해야 합니다. 빼먹으면 경계가 원점을 지나도록 통째로 옮겨집니다"
           },
           {
             "answer": "    probability = 1.0 / (1.0 + np.exp(-score))",
-            "id": "s2"
+            "id": "s2",
+            "note": "지수 안의 음수 부호가 있어야 점수가 클수록 확률도 커지는 방향이 됩니다"
           },
           {
             "answer": "    prediction = int(probability >= 0.5)",
-            "id": "s3"
+            "id": "s3",
+            "note": "문턱 0.5는 확률 눈금의 값입니다. 점수에 그대로 대면 0.62쯤으로 옮겨집니다"
           }
         ]
       },
@@ -31071,11 +31445,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "X_interaction = np.column_stack([X, X[:, 0] * X[:, 1]])",
-            "id": "s1"
+            "id": "s1",
+            "note": "곱한 축이어야 (1,1)만 홀로 떠오릅니다. 더하면 (0,1)과 (1,0)이 겹칩니다"
           },
           {
             "answer": "expanded = LogisticRegression(C=100.0, solver=\"lbfgs\", random_state=0).fit(X_interaction, y)",
-            "id": "s2"
+            "id": "s2",
+            "note": "확장 행렬을 만들어도 fit에 원래 X를 넣으면 축을 늘린 의미가 없습니다"
           }
         ]
       },
@@ -31111,9 +31487,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "국내/해외 × 소액/고액 네 칸으로 오답 수와 전체 건수를 분모까지 나눠 출력하고, 두 열의 곱 항을 추가한 모델을 같은 fold에서 학습해 칸별 오답이 어떻게 달라지는지 비교해 줘.",
-          "correct": true,
-          "explanation_md": "\"한 구역에 몰린 오답\"이라는 증상에서 상호작용 가설을 세우고, 그 가설을 확인하는 칸별 분모와 통제된 비교까지 요청했습니다. 한 특징의 효과가 다른 특징의 값에 따라 뒤집히는 관계는 단변량 탐색에서 놓치기 쉽습니다.",
+          "body_md": "선형 모델의 한계가 분명하니 신경망으로 바꿔서 같은 데이터로 정확도를 다시 재 줘.",
+          "correct": false,
+          "explanation_md": "모델을 바꾸기 전에 갈라야 할 것이 남아 있습니다. 같은 위치에 서로 다른 정답이 겹쳐 있는 경우라면 표현력을 키워도 잡음을 외울 뿐입니다. 게다가 여기서는 모델을 그대로 두고 축 하나만 늘리는 훨씬 싼 길이 후보로 남아 있습니다.",
           "id": "a"
         },
         {
@@ -31129,9 +31505,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "선형 모델의 한계가 분명하니 신경망으로 바꿔서 같은 데이터로 정확도를 다시 재 줘.",
-          "correct": false,
-          "explanation_md": "모델을 바꾸기 전에 갈라야 할 것이 남아 있습니다. 같은 위치에 서로 다른 정답이 겹쳐 있는 경우라면 표현력을 키워도 잡음을 외울 뿐입니다. 게다가 여기서는 모델을 그대로 두고 축 하나만 늘리는 훨씬 싼 길이 후보로 남아 있습니다.",
+          "body_md": "국내/해외 × 소액/고액 네 칸으로 오답 수와 전체 건수를 분모까지 나눠 출력하고, 두 열의 곱 항을 추가한 모델을 같은 fold에서 학습해 칸별 오답이 어떻게 달라지는지 비교해 줘.",
+          "correct": true,
+          "explanation_md": "\"한 구역에 몰린 오답\"이라는 증상에서 상호작용 가설을 세우고, 그 가설을 확인하는 칸별 분모와 통제된 비교까지 요청했습니다. 한 특징의 효과가 다른 특징의 값에 따라 뒤집히는 관계는 단변량 탐색에서 놓치기 쉽습니다.",
           "id": "d"
         }
       ],
@@ -31202,9 +31578,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "precision과 recall의 분모가 통째로 다른 집합이 되어 두 값이 함께 바뀝니다.",
-          "correct": true,
-          "explanation_md": "precision의 분모는 \"양성이라고 말한 건수\", recall의 분모는 \"실제 양성 건수\"입니다. 양성이 무엇인지를 다시 정의하면 두 분모가 다른 집합이 되어 0.50과 0.75가 0.93과 0.81로 바뀝니다.",
+          "body_md": "네 칸의 숫자가 달라지므로 같은 예측을 유지하려면 모델을 다시 학습해야 합니다.",
+          "correct": false,
+          "explanation_md": "네 칸의 건수 자체는 그대로이고 이름표만 서로 자리를 바꿉니다. 재학습이 필요한 상황이 아닙니다.",
           "id": "a"
         },
         {
@@ -31214,9 +31590,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "네 칸의 숫자가 달라지므로 같은 예측을 유지하려면 모델을 다시 학습해야 합니다.",
-          "correct": false,
-          "explanation_md": "네 칸의 건수 자체는 그대로이고 이름표만 서로 자리를 바꿉니다. 재학습이 필요한 상황이 아닙니다.",
+          "body_md": "precision과 recall의 분모가 통째로 다른 집합이 되어 두 값이 함께 바뀝니다.",
+          "correct": true,
+          "explanation_md": "precision의 분모는 \"양성이라고 말한 건수\", recall의 분모는 \"실제 양성 건수\"입니다. 양성이 무엇인지를 다시 정의하면 두 분모가 다른 집합이 되어 0.50과 0.75가 0.93과 0.81로 바뀝니다.",
           "id": "c"
         },
         {
@@ -31285,15 +31661,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    prediction = (probability >= threshold).astype(int)",
-            "id": "s1"
+            "id": "s1",
+            "note": "반복문 변수를 그대로 써야 합니다. 0.5로 고정하면 세 줄이 전부 같아집니다"
           },
           {
             "answer": "    precision = tp / (tp + fp)",
-            "id": "s2"
+            "id": "s2",
+            "note": "precision의 분모는 양성이라 부른 전체입니다. fn을 넣으면 recall이 됩니다"
           },
           {
             "answer": "    recall = tp / (tp + fn)",
-            "id": "s3"
+            "id": "s3",
+            "note": "recall의 분모는 실제 양성 전체입니다. fp를 넣으면 precision이 됩니다"
           }
         ]
       },
@@ -31334,11 +31713,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    costs[threshold] = int(fp * false_positive_cost + fn * false_negative_cost)",
-            "id": "s1"
+            "id": "s1",
+            "note": "오류 종류마다 제 단가를 곱해야 합니다. 맞바꾸면 정반대 문턱을 고릅니다"
           },
           {
             "answer": "best_threshold = min(costs, key=lambda value: (costs[value], value))",
-            "id": "s2"
+            "id": "s2",
+            "note": "동률일 때 낮은 문턱을 고른다는 규칙까지 적어야 매번 같은 답이 나옵니다"
           }
         ]
       },
@@ -31374,15 +31755,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "하루 양성 판정 건수가 150건 이하가 되는 threshold 구간을 먼저 구하고, 그 구간 안에서만 총비용이 가장 낮은 값을 고르도록 선택 코드를 바꿔 줘. 구간별 recall과 건수도 함께 출력해 줘.",
-          "correct": true,
-          "explanation_md": "제약을 만족하는 구간을 먼저 남기고 그 안에서만 최적화하는 순서입니다. 순서를 바꾸면 실행할 수 없는 답을 최적해라고 부르게 되고, 실제로는 155건이 밀려 쌓여 처리 지연이 새 피해를 만듭니다.",
-          "id": "a"
-        },
-        {
           "body_md": "비용 최저점이 $t=0.15$이니 그대로 적용하고, 대기열 길이를 매일 모니터링하는 알림을 붙여 줘.",
           "correct": false,
           "explanation_md": "계산서 위에서만 존재하는 정책을 그대로 배포하는 요청입니다. 모니터링은 밀린 건수를 보여 줄 뿐 용량 제약을 풀어 주지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "하루 양성 판정 건수가 150건 이하가 되는 threshold 구간을 먼저 구하고, 그 구간 안에서만 총비용이 가장 낮은 값을 고르도록 선택 코드를 바꿔 줘. 구간별 recall과 건수도 함께 출력해 줘.",
+          "correct": true,
+          "explanation_md": "제약을 만족하는 구간을 먼저 남기고 그 안에서만 최적화하는 순서입니다. 순서를 바꾸면 실행할 수 없는 답을 최적해라고 부르게 되고, 실제로는 155건이 밀려 쌓여 처리 지연이 새 피해를 만듭니다.",
           "id": "b"
         },
         {
@@ -31419,9 +31800,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "그 구간 예측 건의 label 확정 시점 분포를 뽑아서, 첫 계산 시점에 이미 정답이 도착해 있던 건과 그 뒤에 도착한 건의 precision을 따로 계산해 비교해 줘. 아직 대기 중인 건수도 함께 적어 줘.",
-          "correct": true,
-          "explanation_md": "먼저 도착하는 정답과 늦게 도착하는 정답이 다른 종류라는 가설을 세우고, 그것을 확정 시점으로 갈라 확인하는 요청입니다. 명백한 건은 빨리 확정되고 애매한 건은 조사가 길어지므로 최근 구간의 지표가 실제보다 좋아 보입니다.",
+          "body_md": "입력이 drift했는지 확인하도록 이번 달과 지난달의 예측 확률 히스토그램을 그려 비교해 줘.",
+          "correct": false,
+          "explanation_md": "합리적인 점검이지만 지금 관찰과 어긋납니다. 바뀐 것은 **같은 구간**의 과거 숫자이므로 이후 입력 분포로는 설명되지 않습니다. 정답이 채워진 시점을 먼저 봐야 합니다.",
           "id": "a"
         },
         {
@@ -31437,9 +31818,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "입력이 drift했는지 확인하도록 이번 달과 지난달의 예측 확률 히스토그램을 그려 비교해 줘.",
-          "correct": false,
-          "explanation_md": "합리적인 점검이지만 지금 관찰과 어긋납니다. 바뀐 것은 **같은 구간**의 과거 숫자이므로 이후 입력 분포로는 설명되지 않습니다. 정답이 채워진 시점을 먼저 봐야 합니다.",
+          "body_md": "그 구간 예측 건의 label 확정 시점 분포를 뽑아서, 첫 계산 시점에 이미 정답이 도착해 있던 건과 그 뒤에 도착한 건의 precision을 따로 계산해 비교해 줘. 아직 대기 중인 건수도 함께 적어 줘.",
+          "correct": true,
+          "explanation_md": "먼저 도착하는 정답과 늦게 도착하는 정답이 다른 종류라는 가설을 세우고, 그것을 확정 시점으로 갈라 확인하는 요청입니다. 명백한 건은 빨리 확정되고 애매한 건은 조사가 길어지므로 최근 구간의 지표가 실제보다 좋아 보입니다.",
           "id": "d"
         }
       ],
@@ -31509,9 +31890,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "클래스 빈도의 역수로, 클래스 수와 상관없이 각 클래스가 목적함수의 같은 지분을 차지하게 맞춘 값입니다. 업무 피해액은 들어 있지 않습니다.",
-          "correct": true,
-          "explanation_md": "$N=10{,}000$·양성 100건이면 양성 가중치가 50, 음성이 약 0.505가 되어 양쪽 총 무게가 각각 5,000으로 반반이 됩니다. 이 식은 놓침이 헛걸음보다 몇 배 비싼지를 알지 못합니다.",
+          "body_md": "validation에서 recall이 최대가 되도록 탐색해 고른 값입니다.",
+          "correct": false,
+          "explanation_md": "탐색이 아니라 공식입니다. 데이터의 클래스 개수만 넣으면 바로 나오며, validation 결과는 이 값에 반영되지 않습니다.",
           "id": "a"
         },
         {
@@ -31527,9 +31908,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "validation에서 recall이 최대가 되도록 탐색해 고른 값입니다.",
-          "correct": false,
-          "explanation_md": "탐색이 아니라 공식입니다. 데이터의 클래스 개수만 넣으면 바로 나오며, validation 결과는 이 값에 반영되지 않습니다.",
+          "body_md": "클래스 빈도의 역수로, 클래스 수와 상관없이 각 클래스가 목적함수의 같은 지분을 차지하게 맞춘 값입니다. 업무 피해액은 들어 있지 않습니다.",
+          "correct": true,
+          "explanation_md": "$N=10{,}000$·양성 100건이면 양성 가중치가 50, 음성이 약 0.505가 되어 양쪽 총 무게가 각각 5,000으로 반반이 됩니다. 이 식은 놓침이 헛걸음보다 몇 배 비싼지를 알지 못합니다.",
           "id": "d"
         }
       ],
@@ -31591,11 +31972,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "weights = compute_class_weight(class_weight=\"balanced\", classes=classes, y=y)",
-            "id": "s1"
+            "id": "s1",
+            "note": "balanced는 개수만 봅니다. 업무 비용비 8을 적어 넣으면 확률 눈금이 기웁니다"
           },
           {
             "answer": "print(f\"weight ratio positive/negative={weights[1] / weights[0]:.1f}\")",
-            "id": "s2"
+            "id": "s2",
+            "note": "지분은 몇 배인지를 묻는 값이라서 두 값의 차가 아니라 나눗셈으로 읽습니다"
           }
         ]
       },
@@ -31636,15 +32019,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    fn = int(((y_true == 1) & (prediction == 0)).sum())",
-            "id": "s1"
+            "id": "s1",
+            "note": "실제가 양성인데 음성으로 본 행만 셉니다. 음성 예측 전체를 세면 안 됩니다"
           },
           {
             "answer": "    fp = int(((y_true == 0) & (prediction == 1)).sum())",
-            "id": "s2"
+            "id": "s2",
+            "note": "실제가 음성인 행만 헛걸음입니다. 실제가 양성이었다면 그것은 맞힌 건입니다"
           },
           {
             "answer": "    cost = fn * miss_cost + fp * false_alarm_cost",
-            "id": "s3"
+            "id": "s3",
+            "note": "두 오류의 단가가 다르므로 하나로 뭉치면 비용표를 만든 이유가 사라집니다"
           }
         ]
       },
@@ -31681,9 +32067,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "월별 실제 양성 비율을 분자·분모·기간과 함께 계산하고, 같은 threshold에서 예측 양성 건수가 어떻게 변했는지 나란히 출력해 줘. 그 기간에 데이터 수집 방식이나 label 정의가 바뀐 시점이 있으면 함께 표시해 줘.",
-          "correct": true,
-          "explanation_md": "대기열이 늘어난 원인 후보를 base rate 변화와 수집·정의 변경으로 좁히고, 그것을 분모까지 적어 확인하는 요청입니다. 양성 비율이 1%에서 3%로 올라갔다면 같은 문턱이 만드는 검토 건수도 세 배가 되므로, 모델을 건드릴 이유가 전혀 없습니다.",
+          "body_md": "분포가 바뀐 것 같으니 최신 데이터로 자동 재학습이 돌도록 파이프라인을 설정해 줘.",
+          "correct": false,
+          "explanation_md": "drift를 봤다고 즉시 모델을 갈아 끼우는 것은 이 절이 경계한 순서입니다. 무엇이 바뀌었는지(수집·label 정의·정책 값)를 먼저 가리고, 재학습은 승인 gate를 거쳐야 합니다.",
           "id": "a"
         },
         {
@@ -31693,9 +32079,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "분포가 바뀐 것 같으니 최신 데이터로 자동 재학습이 돌도록 파이프라인을 설정해 줘.",
-          "correct": false,
-          "explanation_md": "drift를 봤다고 즉시 모델을 갈아 끼우는 것은 이 절이 경계한 순서입니다. 무엇이 바뀌었는지(수집·label 정의·정책 값)를 먼저 가리고, 재학습은 승인 gate를 거쳐야 합니다.",
+          "body_md": "월별 실제 양성 비율을 분자·분모·기간과 함께 계산하고, 같은 threshold에서 예측 양성 건수가 어떻게 변했는지 나란히 출력해 줘. 그 기간에 데이터 수집 방식이나 label 정의가 바뀐 시점이 있으면 함께 표시해 줘.",
+          "correct": true,
+          "explanation_md": "대기열이 늘어난 원인 후보를 base rate 변화와 수집·정의 변경으로 좁히고, 그것을 분모까지 적어 확인하는 요청입니다. 양성 비율이 1%에서 3%로 올라갔다면 같은 문턱이 만드는 검토 건수도 세 배가 되므로, 모델을 건드릴 이유가 전혀 없습니다.",
           "id": "c"
         },
         {
@@ -31725,9 +32111,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "0.7이라고 말한 사례를 충분히 많이 모았을 때 그중 약 70%가 실제로 양성이라는 뜻입니다.",
-          "correct": true,
-          "explanation_md": "보정은 $P(Y=1\\mid \\hat p=p)=p$라는 집단 빈도 약속입니다. 한 사건이 70%만큼 일어나는 관측은 없으므로, 비슷한 예측을 받은 사례를 묶어 장기 빈도로만 판단할 수 있습니다.",
+          "body_md": "양성을 음성보다 위에 놓는 순위가 정확하다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "그것은 변별력입니다. 순위가 완벽해도 확률 눈금이 0.9~0.999에 몰려 있으면 보정은 낙제입니다. 두 축은 독립입니다.",
           "id": "a"
         },
         {
@@ -31743,9 +32129,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "양성을 음성보다 위에 놓는 순위가 정확하다는 뜻입니다.",
-          "correct": false,
-          "explanation_md": "그것은 변별력입니다. 순위가 완벽해도 확률 눈금이 0.9~0.999에 몰려 있으면 보정은 낙제입니다. 두 축은 독립입니다.",
+          "body_md": "0.7이라고 말한 사례를 충분히 많이 모았을 때 그중 약 70%가 실제로 양성이라는 뜻입니다.",
+          "correct": true,
+          "explanation_md": "보정은 $P(Y=1\\mid \\hat p=p)=p$라는 집단 빈도 약속입니다. 한 사건이 70%만큼 일어나는 관측은 없으므로, 비슷한 예측을 받은 사례를 묶어 장기 빈도로만 판단할 수 있습니다.",
           "id": "d"
         }
       ],
@@ -31770,9 +32156,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "정상 동작입니다. 보정기는 단조 변환이라 순위를 바꾸지 않고 각 점수에 붙은 확률 값만 바꿉니다.",
-          "correct": true,
-          "explanation_md": "sigmoid·isotonic·temperature 모두 입력이 커지면 출력도 커지는 변환입니다. 그래서 순위 기반 지표는 그대로이고 바뀌는 것은 눈금뿐입니다. 좋아진 것은 변별력이 아니라 확률 크기의 정확도입니다.",
+          "body_md": "보정 데이터가 부족하다는 신호입니다. 표본을 늘리면 AUC가 움직입니다.",
+          "correct": false,
+          "explanation_md": "표본 수와 무관합니다. 보정기가 단조인 한 표본을 아무리 늘려도 순위는 보존되므로 AUC는 움직이지 않습니다.",
           "id": "a"
         },
         {
@@ -31788,9 +32174,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "보정 데이터가 부족하다는 신호입니다. 표본을 늘리면 AUC가 움직입니다.",
-          "correct": false,
-          "explanation_md": "표본 수와 무관합니다. 보정기가 단조인 한 표본을 아무리 늘려도 순위는 보존되므로 AUC는 움직이지 않습니다.",
+          "body_md": "정상 동작입니다. 보정기는 단조 변환이라 순위를 바꾸지 않고 각 점수에 붙은 확률 값만 바꿉니다.",
+          "correct": true,
+          "explanation_md": "sigmoid·isotonic·temperature 모두 입력이 커지면 출력도 커지는 변환입니다. 그래서 순위 기반 지표는 그대로이고 바뀌는 것은 눈금뿐입니다. 좋아진 것은 변별력이 아니라 확률 크기의 정확도입니다.",
           "id": "d"
         }
       ],
@@ -31852,11 +32238,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    brier = brier_score_loss(y_true, probability)",
-            "id": "s1"
+            "id": "s1",
+            "note": "합이 아니라 평균이어야 표본 수가 다른 실험과도 나란히 견줄 수 있습니다"
           },
           {
             "answer": "    loss = log_loss(y_true, probability)",
-            "id": "s2"
+            "id": "s2",
+            "note": "정답이 0인 행에서는 1-p를 봐야 하므로 직접 계산하면 절반을 무시합니다"
           }
         ]
       },
@@ -31896,11 +32284,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    mean_probability = probability[mask].mean()",
-            "id": "s1"
+            "id": "s1",
+            "note": "가로 좌표는 그 구간에 속한 행들의 확률 평균이어야 두 점이 겹치지 않습니다"
           },
           {
             "answer": "    observed_rate = y_true[mask].mean()",
-            "id": "s2"
+            "id": "s2",
+            "note": "세로 좌표는 실제 결과의 비율입니다. 예측으로 채우면 늘 대각선에 놓입니다"
           }
         ]
       },
@@ -31937,9 +32327,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "모델이 한 번도 보지 않은 별도 분할에서 reliability 곡선과 Brier를 다시 계산해 train 결과와 나란히 비교해 줘. 분할을 뗄 여유가 없으면 교차검증으로 out-of-fold 예측을 모으는 방식으로 해 줘.",
-          "correct": true,
-          "explanation_md": "지금 곡선이 예뻐 보이는 이유가 \"모델이 이미 답을 본 행\"이라는 가설을 세우고, 그것을 독립 데이터에서 확인하는 요청입니다. 데이터가 부족할 때의 대안까지 조건으로 달아 두어 검사 자체가 무산되지 않게 했습니다.",
+          "body_md": "곡선을 더 붙게 만들도록 같은 데이터에 isotonic 보정기를 학습시켜서 Brier가 얼마나 내려가는지 보여 줘.",
+          "correct": false,
+          "explanation_md": "검사도 교정도 같은 오염된 행에서 하는 요청입니다. \"고칠 것이 없다\"고 배운 보정기가 실제 과신을 그대로 통과시킵니다.",
           "id": "a"
         },
         {
@@ -31949,9 +32339,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "곡선을 더 붙게 만들도록 같은 데이터에 isotonic 보정기를 학습시켜서 Brier가 얼마나 내려가는지 보여 줘.",
-          "correct": false,
-          "explanation_md": "검사도 교정도 같은 오염된 행에서 하는 요청입니다. \"고칠 것이 없다\"고 배운 보정기가 실제 과신을 그대로 통과시킵니다.",
+          "body_md": "모델이 한 번도 보지 않은 별도 분할에서 reliability 곡선과 Brier를 다시 계산해 train 결과와 나란히 비교해 줘. 분할을 뗄 여유가 없으면 교차검증으로 out-of-fold 예측을 모으는 방식으로 해 줘.",
+          "correct": true,
+          "explanation_md": "지금 곡선이 예뻐 보이는 이유가 \"모델이 이미 답을 본 행\"이라는 가설을 세우고, 그것을 독립 데이터에서 확인하는 요청입니다. 데이터가 부족할 때의 대안까지 조건으로 달아 두어 검사 자체가 무산되지 않게 했습니다.",
           "id": "c"
         },
         {
@@ -32027,9 +32417,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "occupation·relationship·hours-per-week처럼 성별과 강하게 연관된 열이 남아 있어, 모델이 이름을 모르는 채로 비슷한 경계를 다시 그리기 때문입니다.",
-          "correct": true,
-          "explanation_md": "이런 열을 proxy(대리 변수)라고 부릅니다. 열을 지운 것은 이름을 지운 것이지 정보를 지운 것이 아닙니다. 게다가 지우고 나면 차이가 어디서 오는지 추적할 단서까지 사라져 감사할 수 없는 편향이 됩니다.",
+          "body_md": "one-hot 인코딩이 원래 열을 복원하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "one-hot은 남아 있는 범주 열을 펼칠 뿐 지운 열을 되살리지 않습니다. 차이를 만드는 것은 인코딩 방식이 아니라 남은 열들이 담고 있는 연관입니다.",
           "id": "a"
         },
         {
@@ -32045,9 +32435,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "one-hot 인코딩이 원래 열을 복원하기 때문입니다.",
-          "correct": false,
-          "explanation_md": "one-hot은 남아 있는 범주 열을 펼칠 뿐 지운 열을 되살리지 않습니다. 차이를 만드는 것은 인코딩 방식이 아니라 남은 열들이 담고 있는 연관입니다.",
+          "body_md": "occupation·relationship·hours-per-week처럼 성별과 강하게 연관된 열이 남아 있어, 모델이 이름을 모르는 채로 비슷한 경계를 다시 그리기 때문입니다.",
+          "correct": true,
+          "explanation_md": "이런 열을 proxy(대리 변수)라고 부릅니다. 열을 지운 것은 이름을 지운 것이지 정보를 지운 것이 아닙니다. 게다가 지우고 나면 차이가 어디서 오는지 추적할 단서까지 사라져 감사할 수 없는 편향이 됩니다.",
           "id": "d"
         }
       ],
@@ -32109,15 +32499,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "    prediction = (threshold_probability >= threshold).astype(int)",
-            "id": "s1"
+            "id": "s1",
+            "note": "문턱은 threshold_set에서만 고릅니다. test를 보면 성적표가 잠기지 않습니다"
           },
           {
             "answer": "    candidates.append((5 * fn + fp, -tp, float(threshold)))",
-            "id": "s2"
+            "id": "s2",
+            "note": "놓침 쪽에 5를 곱해야 합니다. 그냥 더하면 5배라는 업무 판단이 사라집니다"
           },
           {
             "answer": "test_prediction = (calibrated_test_probability >= threshold).astype(int)",
-            "id": "s3"
+            "id": "s3",
+            "note": "고른 문턱을 그대로 써야 합니다. 0.5로 되돌리면 선택 과정이 무의미해집니다"
           }
         ]
       },
@@ -32159,15 +32552,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "        tn, fp, fn, tp = confusion_matrix(rows[\"label\"], rows[\"prediction\"], labels=[0, 1]).ravel()",
-            "id": "s1"
+            "id": "s1",
+            "note": "labels를 고정해야 양성이 0건인 집단에서 표가 줄어 언패킹이 터지지 않습니다"
           },
           {
             "answer": "        tpr = \"NA\" if tp + fn == 0 else f\"{tp / (tp + fn):.3f}\"",
-            "id": "s2"
+            "id": "s2",
+            "note": "분모가 0인 집단에는 숫자 대신 NA를 적어야 없는 값을 사실로 읽지 않습니다"
           },
           {
             "answer": "        fpr = \"NA\" if fp + tn == 0 else f\"{fp / (fp + tn):.3f}\"",
-            "id": "s3"
+            "id": "s3",
+            "note": "FPR의 분모는 실제 음성이라 fp+tn입니다. fp+fn은 그냥 틀린 건수입니다"
           }
         ]
       },
@@ -32253,9 +32649,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "무게 열의 숫자 범위가 커서 거리를 사실상 혼자 정한 것이며, 무게가 분류에 더 중요한 특징이라는 근거는 어디에도 없습니다.",
-          "correct": true,
-          "explanation_md": "거리는 열별 차이를 그대로 더하므로 범위가 큰 열이 합계를 지배합니다. 무게가 100~300을 오가는 동안 당도는 5~20 안에서만 움직이므로, 같은 '한 칸'이라도 무게 쪽 숫자가 훨씬 큽니다. 중요도가 아니라 눈금 크기가 만든 결과입니다.",
+          "body_md": "거리 계산 전에 결측값만 채우면 두 열이 같은 자격으로 들어갑니다.",
+          "correct": false,
+          "explanation_md": "결측 처리는 거리 계산을 가능하게 만들 뿐 눈금을 맞추지는 않습니다. 결측이 하나도 없어도 무게와 당도의 범위 차이는 그대로 남습니다.",
           "id": "a"
         },
         {
@@ -32271,9 +32667,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "거리 계산 전에 결측값만 채우면 두 열이 같은 자격으로 들어갑니다.",
-          "correct": false,
-          "explanation_md": "결측 처리는 거리 계산을 가능하게 만들 뿐 눈금을 맞추지는 않습니다. 결측이 하나도 없어도 무게와 당도의 범위 차이는 그대로 남습니다.",
+          "body_md": "무게 열의 숫자 범위가 커서 거리를 사실상 혼자 정한 것이며, 무게가 분류에 더 중요한 특징이라는 근거는 어디에도 없습니다.",
+          "correct": true,
+          "explanation_md": "거리는 열별 차이를 그대로 더하므로 범위가 큰 열이 합계를 지배합니다. 무게가 100~300을 오가는 동안 당도는 5~20 안에서만 움직이므로, 같은 '한 칸'이라도 무게 쪽 숫자가 훨씬 큽니다. 중요도가 아니라 눈금 크기가 만든 결과입니다.",
           "id": "d"
         }
       ],
@@ -32382,15 +32778,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)",
-            "id": "s1"
+            "id": "s1",
+            "note": "먼저 나눠야 test의 평균·표준편차가 기준 계산에 섞여 들지 않습니다"
           },
           {
             "answer": "model = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=5, weights=\"distance\"))",
-            "id": "s2"
+            "id": "s2",
+            "note": "scaler를 Pipeline에 넣어야 fit이 train에 갇히고 거리도 같은 눈금이 됩니다"
           },
           {
             "answer": "model.fit(X_train, y_train)\nprediction = model.predict(X_test)",
-            "id": "s3"
+            "id": "s3",
+            "note": "fit은 train에, predict는 test에 걸어야 아직 안 본 데이터의 점수가 됩니다"
           }
         ]
       },
@@ -32432,15 +32831,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "raw = np.linalg.norm(candidates - query, axis=1)",
-            "id": "s1"
+            "id": "s1",
+            "note": "원 단위 거리를 먼저 재 두어야 표준화 뒤 순위와 견줄 대상이 생깁니다"
           },
           {
             "answer": "scaler = StandardScaler().fit(X)",
-            "id": "s2"
+            "id": "s2",
+            "note": "표 전체에 fit해야 기준 눈금이 후보 다섯 행에 휘둘리지 않습니다"
           },
           {
             "answer": "scaled = np.linalg.norm(scaler.transform(candidates) - scaler.transform(query.reshape(1, -1)), axis=1)",
-            "id": "s3"
+            "id": "s3",
+            "note": "질의와 후보에 같은 변환을 걸어야 같은 좌표계입니다. 상수 나눗셈은 순위를 안 바꿉니다"
           }
         ]
       },
@@ -32478,15 +32880,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"악성 3건을 놓친 원인을 이웃 구성에서 찾을 수 있게, 그 3행 각각의 최근접 이웃 5개의 라벨과 거리를 출력하고 $k$·`weights` 후보별 악성 재현율을 같은 fold에서 비교하는 코드를 만들어줘\"",
-          "correct": true,
-          "explanation_md": "증상(악성 3건 누락)에서 원인이 있을 만한 자리(이웃 구성)를 지목하고, 그것을 눈으로 확인할 수 있는 출력과 후보 비교 절차를 함께 요구합니다. 이웃 다섯이 어느 쪽 라벨로 채워졌는지를 보면 $k$를 줄여야 하는지 가중을 바꿔야 하는지가 갈립니다.",
-          "id": "a"
-        },
-        {
           "body_md": "\"$k$를 1부터 30까지 바꿔 가며 test에서 accuracy가 가장 높은 값을 찾아줘\"",
           "correct": false,
           "explanation_md": "두 가지가 동시에 잘못됩니다. test가 선택에 개입하면 더 이상 마지막 채점이 아니고, 여기서 문제가 된 것은 accuracy가 가리고 있는 3건과 2건의 비대칭이라 accuracy를 기준으로 고르면 같은 실패가 그대로 남습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"악성 3건을 놓친 원인을 이웃 구성에서 찾을 수 있게, 그 3행 각각의 최근접 이웃 5개의 라벨과 거리를 출력하고 $k$·`weights` 후보별 악성 재현율을 같은 fold에서 비교하는 코드를 만들어줘\"",
+          "correct": true,
+          "explanation_md": "증상(악성 3건 누락)에서 원인이 있을 만한 자리(이웃 구성)를 지목하고, 그것을 눈으로 확인할 수 있는 출력과 후보 비교 절차를 함께 요구합니다. 이웃 다섯이 어느 쪽 라벨로 채워졌는지를 보면 $k$를 줄여야 하는지 가중을 바꿔야 하는지가 갈립니다.",
           "id": "b"
         },
         {
@@ -32524,9 +32926,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "가장 가까운 이웃이 평범한 점과 구별되는 정도가 줄었다는 뜻이고, 이 값이 1에 가까워질수록 '가깝다'는 말이 정보를 잃습니다.",
-          "correct": true,
-          "explanation_md": "비가 0.264라면 최근접이 평범한 점보다 네 배 가까이 붙어 있다는 뜻이라 누가 이웃인지 한눈에 갈립니다. 0.392가 되면 그 간격이 눈에 띄게 줄고, 1에 닿으면 아무 점이나 거리가 비슷해져 이웃이라는 개념 자체가 흐려집니다.",
+          "body_md": "비가 커졌으므로 이웃 검색 품질이 좋아졌다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "방향이 반대입니다. 이 비는 작을수록 최근접이 도드라진다는 뜻이고, 커질수록 최근접과 평범한 점의 간격이 좁아집니다.",
           "id": "a"
         },
         {
@@ -32542,9 +32944,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "비가 커졌으므로 이웃 검색 품질이 좋아졌다는 뜻입니다.",
-          "correct": false,
-          "explanation_md": "방향이 반대입니다. 이 비는 작을수록 최근접이 도드라진다는 뜻이고, 커질수록 최근접과 평범한 점의 간격이 좁아집니다.",
+          "body_md": "가장 가까운 이웃이 평범한 점과 구별되는 정도가 줄었다는 뜻이고, 이 값이 1에 가까워질수록 '가깝다'는 말이 정보를 잃습니다.",
+          "correct": true,
+          "explanation_md": "비가 0.264라면 최근접이 평범한 점보다 네 배 가까이 붙어 있다는 뜻이라 누가 이웃인지 한눈에 갈립니다. 0.392가 되면 그 간격이 눈에 띄게 줄고, 1에 닿으면 아무 점이나 거리가 비슷해져 이웃이라는 개념 자체가 흐려집니다.",
           "id": "d"
         }
       ],
@@ -32570,15 +32972,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "거리는 무관한 열의 차이도 똑같이 더하므로, 그 열에서 우연히 큰 값을 가진 점이 순위를 잃습니다. 열을 하나 더 넣는 일은 정보를 하나 더 주는 일이 아니라 거리 계산에 표를 하나 더 주는 일입니다.",
-          "correct": true,
-          "explanation_md": "점1만 크게 움직인 이유는 그 점의 잡음 좌표가 우연히 컸기 때문입니다. 신호 축이 만든 0.54 대 0.86이라는 뚜렷한 격차가 아무 의미 없는 여덟 개의 잔돈에 파묻혔습니다. 정보가 아니라 우연이 순위를 뒤집었습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "점1의 라벨이 잘못 붙어 있다는 신호입니다.",
           "correct": false,
           "explanation_md": "여기서 잰 것은 거리뿐이고 라벨은 계산에 들어가지 않았습니다. 좌표가 달라진 것도 아니고 신호 축의 값은 그대로입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "거리는 무관한 열의 차이도 똑같이 더하므로, 그 열에서 우연히 큰 값을 가진 점이 순위를 잃습니다. 열을 하나 더 넣는 일은 정보를 하나 더 주는 일이 아니라 거리 계산에 표를 하나 더 주는 일입니다.",
+          "correct": true,
+          "explanation_md": "점1만 크게 움직인 이유는 그 점의 잡음 좌표가 우연히 컸기 때문입니다. 신호 축이 만든 0.54 대 0.86이라는 뚜렷한 격차가 아무 의미 없는 여덟 개의 잔돈에 파묻혔습니다. 정보가 아니라 우연이 순위를 뒤집었습니다.",
           "id": "b"
         },
         {
@@ -32652,15 +33054,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "Z = StandardScaler().fit_transform(X)",
-            "id": "s1"
+            "id": "s1",
+            "note": "열 눈금을 먼저 맞춰야 뒤의 거리 비교가 차원에 관한 이야기가 됩니다"
           },
           {
             "answer": "distance = np.linalg.norm(Z[1:, :dims] - query[:dims], axis=1)",
-            "id": "s2"
+            "id": "s2",
+            "note": "원 단위로 재면 큰 열이 거리를 독점해 차원 효과가 눈금 효과에 묻힙니다"
           },
           {
             "answer": "f\"{distance.min() / np.median(distance):.3f}\"",
-            "id": "s3"
+            "id": "s3",
+            "note": "기준은 최댓값이 아니라 중앙값이라야 평범한 점과의 간격이 됩니다"
           }
         ]
       },
@@ -32701,15 +33106,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "index = NearestNeighbors(n_neighbors=4, algorithm=\"brute\", metric=\"euclidean\").fit(Z)",
-            "id": "s1"
+            "id": "s1",
+            "note": "질의 행을 색인에 남겨야 돌아오는 row_id가 원래 번호와 어긋나지 않습니다"
           },
           {
             "answer": "served_id, served_distance = neighbor_id[0][1:], distance[0][1:]",
-            "id": "s2"
+            "id": "s2",
+            "note": "1위는 언제나 자기 자신이라 앞에서 셋을 자르면 이웃이 하나 줄어듭니다"
           },
           {
             "answer": "again = index.kneighbors(Z[[0]])[1][0][1:]",
-            "id": "s3"
+            "id": "s3",
+            "note": "같은 방식으로 자기 자신을 뺀 뒤 비교해야 결정론 확인이 성립합니다"
           }
         ]
       },
@@ -32799,15 +33207,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "a"
         },
         {
-          "body_md": "스팸 메일 중 `무료`가 들어 있는 비율이 0.4라는 것뿐이며, `무료`가 들어 있는 메일 중 스팸의 비율은 이 값만으로 알 수 없습니다.",
-          "correct": true,
-          "explanation_md": "주어진 값은 스팸을 조건으로 잡고 센 비율입니다. 반대 방향을 알려면 정상 메일에서 `무료`가 나오는 비율과 스팸이 원래 얼마나 흔한지(prior)가 함께 필요하고, 그 뒤집기를 담당하는 것이 Bayes 정리입니다.",
-          "id": "b"
-        },
-        {
           "body_md": "`무료`가 들어 있으면 스팸일 확률이 0.4보다 큽니다.",
           "correct": false,
           "explanation_md": "정상 메일이 스팸보다 훨씬 많고 그 안에도 `무료`가 자주 나온다면, `무료`가 들어 있는 메일 중 스팸의 비율은 0.4보다 훨씬 작을 수 있습니다. 한쪽 방향의 값만으로는 크기 비교조차 할 수 없습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "스팸 메일 중 `무료`가 들어 있는 비율이 0.4라는 것뿐이며, `무료`가 들어 있는 메일 중 스팸의 비율은 이 값만으로 알 수 없습니다.",
+          "correct": true,
+          "explanation_md": "주어진 값은 스팸을 조건으로 잡고 센 비율입니다. 반대 방향을 알려면 정상 메일에서 `무료`가 나오는 비율과 스팸이 원래 얼마나 흔한지(prior)가 함께 필요하고, 그 뒤집기를 담당하는 것이 Bayes 정리입니다.",
           "id": "c"
         },
         {
@@ -32920,11 +33328,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "X_train, X_test, y_train, y_test = train_test_split(texts, y, test_size=4, stratify=y, random_state=42)",
-            "id": "s1"
+            "id": "s1",
+            "note": "나누는 대상은 벡터가 아니라 원문입니다. 먼저 벡터화하면 test 단어가 열이 됩니다"
           },
           {
             "answer": "model = make_pipeline(CountVectorizer(), MultinomialNB(alpha=1.0)).fit(X_train, y_train)",
-            "id": "s2"
+            "id": "s2",
+            "note": "vectorizer가 함께 있어야 숫자가 만들어지고 alpha=1이 0 확률을 막습니다"
           }
         ]
       },
@@ -32965,11 +33375,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "model = MultinomialNB(alpha=1.0).fit(X, y)",
-            "id": "s1"
+            "id": "s1",
+            "note": "alpha가 0이면 ham에 없던 free 하나가 ham 점수를 통째로 0으로 만듭니다"
           },
           {
             "answer": "ham_lp, spam_lp = model.feature_log_prob_[0, index], model.feature_log_prob_[1, index]",
-            "id": "s2"
+            "id": "s2",
+            "note": "행 순서가 곧 클래스 값이라 뒤집으면 차이의 부호가 전부 반대로 보고됩니다"
           }
         ]
       },
@@ -33057,15 +33469,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "a"
         },
         {
-          "body_md": "앞으로 들어올 점은 훈련 점과 정확히 같은 자리에 오지 않으므로, 가장 가까운 점과의 여유가 큰 경계가 그 흔들림을 더 많이 흡수하기 때문입니다.",
-          "correct": true,
-          "explanation_md": "margin은 '앞으로 들어올 점이 얼마나 어긋나도 이 판정이 버티는가'를 재는 기준입니다. 경계가 어느 한쪽 점에 바짝 붙어 있으면 측정값이 조금만 흔들려도 반대편으로 넘어가지만, 여유를 두고 그은 경계는 그 정도 흔들림을 흡수합니다.",
-          "id": "b"
-        },
-        {
           "body_md": "여유가 큰 경계는 훈련 표본을 더 많이 사용하기 때문입니다.",
           "correct": false,
           "explanation_md": "오히려 반대에 가깝습니다. 최대 margin 경계를 실제로 붙잡는 것은 경계 주변의 소수 support vector이고, 멀리 있는 점은 결과에 기여하지 않습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "앞으로 들어올 점은 훈련 점과 정확히 같은 자리에 오지 않으므로, 가장 가까운 점과의 여유가 큰 경계가 그 흔들림을 더 많이 흡수하기 때문입니다.",
+          "correct": true,
+          "explanation_md": "margin은 '앞으로 들어올 점이 얼마나 어긋나도 이 판정이 버티는가'를 재는 기준입니다. 경계가 어느 한쪽 점에 바짝 붙어 있으면 측정값이 조금만 흔들려도 반대편으로 넘어가지만, 여유를 두고 그은 경계는 그 정도 흔들림을 흡수합니다.",
           "id": "c"
         },
         {
@@ -33180,15 +33592,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "model = make_pipeline(StandardScaler(), SVC(kernel=\"linear\", C=1.0)).fit(X_train, y_train)",
-            "id": "s1"
+            "id": "s1",
+            "note": "SVM은 내적으로 계산하므로 scaler가 없으면 margin의 뜻이 열마다 달라집니다"
           },
           {
             "answer": "f\"{1 / np.linalg.norm(svc.coef_):.3f}\"",
-            "id": "s2"
+            "id": "s2",
+            "note": "w가 길수록 여유는 좁아지므로 역수라야 크고 작음의 뜻이 맞습니다"
           },
           {
             "answer": "score = model.decision_function(X_test)",
-            "id": "s3"
+            "id": "s3",
+            "note": "SVC는 기본 설정에서 확률을 주지 않고 여기서 볼 값은 부호 있는 점수입니다"
           }
         ]
       },
@@ -33230,15 +33645,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "cv = StratifiedKFold(n_splits=4, shuffle=True, random_state=42)",
-            "id": "s1"
+            "id": "s1",
+            "note": "cv 객체를 루프 밖에서 한 번만 만들어야 세 C가 같은 fold를 봅니다"
           },
           {
             "answer": "score = cross_val_score(model, X, y, cv=cv, scoring=make_scorer(balanced_accuracy_score))",
-            "id": "s2"
+            "id": "s2",
+            "note": "루프 안에서 새로 만들면 C 차이인지 분할 차이인지 구별할 수 없습니다"
           },
           {
             "answer": "gap = float(means.max() - np.sort(means)[-2])",
-            "id": "s3"
+            "id": "s3",
+            "note": "견줄 대상은 1등과 2등의 차이입니다. 꼴찌와 견주면 뒤집힘을 못 봅니다"
           }
         ]
       },
@@ -33282,9 +33700,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "a"
         },
         {
-          "body_md": "\"1등과 2등의 평균 차이 0.001이 fold 퍼짐 0.014보다 작다는 점을 근거로, 세 $C$에서 support vector 수와 margin 대용값을 같은 fold로 함께 뽑아 점수 외의 근거로 고르는 절차를 만들어줘\"",
-          "correct": true,
-          "explanation_md": "점수가 결정하지 못한다는 사실을 먼저 확정하고, 그 자리를 대신 결정할 증거를 요구합니다. 세 값이 사실상 같다면 여유가 넓은 쪽이 이상치에 덜 휘둘리고 support vector가 적은 쪽이 예측이 가볍습니다.",
+          "body_md": "\"balanced accuracy 대신 accuracy로 다시 재서 순위를 확인해줘\"",
+          "correct": false,
+          "explanation_md": "지표를 뒤로 무르는 요청입니다. 클래스가 기울어 있어 balanced accuracy를 쓰던 상황이고, 지표를 바꾼다고 fold 흔들림이 줄지도 않습니다.",
           "id": "b"
         },
         {
@@ -33294,9 +33712,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "\"balanced accuracy 대신 accuracy로 다시 재서 순위를 확인해줘\"",
-          "correct": false,
-          "explanation_md": "지표를 뒤로 무르는 요청입니다. 클래스가 기울어 있어 balanced accuracy를 쓰던 상황이고, 지표를 바꾼다고 fold 흔들림이 줄지도 않습니다.",
+          "body_md": "\"1등과 2등의 평균 차이 0.001이 fold 퍼짐 0.014보다 작다는 점을 근거로, 세 $C$에서 support vector 수와 margin 대용값을 같은 fold로 함께 뽑아 점수 외의 근거로 고르는 절차를 만들어줘\"",
+          "correct": true,
+          "explanation_md": "점수가 결정하지 못한다는 사실을 먼저 확정하고, 그 자리를 대신 결정할 증거를 요구합니다. 세 값이 사실상 같다면 여유가 넓은 쪽이 이상치에 덜 휘둘리고 support vector가 적은 쪽이 예측이 가볍습니다.",
           "id": "d"
         }
       ],
@@ -33374,15 +33792,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "a"
         },
         {
-          "body_md": "한 값의 최선이 다른 값에 따라 달라지므로 $C$와 `gamma`를 따로 고를 수 없고 조합으로 비교해야 한다는 뜻입니다.",
-          "correct": true,
-          "explanation_md": "$C$ 행을 고정하면 `gamma`의 승자가 바뀝니다. 두 손잡이가 서로 얽혀 있으므로 각각 최선을 찾아 합치는 방식으로는 최선 조합에 닿지 못합니다. 후보를 조합으로 세워 같은 fold에서 비교하는 이유입니다.",
-          "id": "b"
-        },
-        {
           "body_md": "$C$가 클수록 성능이 좋아진다는 뜻입니다.",
           "correct": false,
           "explanation_md": "$C=10$이 이긴 것은 `gamma=0.01`과 짝지었을 때뿐이고, `gamma=scale`과 짝지으면 0.961로 오히려 가장 낮습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "한 값의 최선이 다른 값에 따라 달라지므로 $C$와 `gamma`를 따로 고를 수 없고 조합으로 비교해야 한다는 뜻입니다.",
+          "correct": true,
+          "explanation_md": "$C$ 행을 고정하면 `gamma`의 승자가 바뀝니다. 두 손잡이가 서로 얽혀 있으므로 각각 최선을 찾아 합치는 방식으로는 최선 조합에 닿지 못합니다. 후보를 조합으로 세워 같은 fold에서 비교하는 이유입니다.",
           "id": "c"
         },
         {
@@ -33450,15 +33868,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "search = GridSearchCV(base, {\"svc__C\": [1, 10], \"svc__gamma\": [\"scale\", 0.01]}, cv=3,\n                      scoring=\"balanced_accuracy\", n_jobs=1).fit(X_train, y_train)",
-            "id": "s1"
+            "id": "s1",
+            "note": "튜닝은 train 안에서만 해야 test가 후보 선택에 개입하지 않습니다"
           },
           {
             "answer": "naive = (raw_score - raw_score.min()) / (raw_score.max() - raw_score.min())",
-            "id": "s2"
+            "id": "s2",
+            "note": "min-max는 범위만 0~1로 만들 뿐이라 비교용 오답 예시로 남겨 둡니다"
           },
           {
             "answer": "model = CalibratedClassifierCV(search.best_estimator_, method=\"sigmoid\", cv=3).fit(X_train, y_train)",
-            "id": "s3"
+            "id": "s3",
+            "note": "Pipeline 전체를 넘겨야 scaler까지 fold 안에서 다시 학습됩니다"
           }
         ]
       },
@@ -33500,15 +33921,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "rows = [[n, f\"{n * n * 8 / 1024 ** 2:.1f}\", n * n] for n in (569, 5000, 50000)]",
-            "id": "s1"
+            "id": "s1",
+            "note": "학습 비용은 쌍의 수라 n²입니다. 비례로 두면 19GB 자리를 0.4MB로 읽습니다"
           },
           {
             "answer": "support = len(search.best_estimator_[-1].support_)",
-            "id": "s2"
+            "id": "s2",
+            "note": "예측 비용은 train 행 수가 아니라 support vector 수를 따라갑니다"
           },
           {
             "answer": "limit = max(n for n, mb, _ in rows if float(mb) <= budget_mb)",
-            "id": "s3"
+            "id": "s3",
+            "note": "예산 안에 드는 가장 큰 n을 남겨야 어디서 끊기는지가 숫자로 남습니다"
           }
         ]
       },
@@ -33552,15 +33976,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "a"
         },
         {
-          "body_md": "\"선형 모델·커널 근사(랜덤 푸리에·Nyström)·어려운 건만 넘기는 2단계 검사기를 후보로 두고, 각각 PR-AUC와 함께 support vector 수·모델 크기·p95 지연을 같은 test에서 한 표로 뽑는 비교 절차를 만들어줘\"",
-          "correct": true,
-          "explanation_md": "지연 예산이라는 탈락 조건이 이미 확정된 상황이므로, 다음 할 일은 그 조건을 통과할 수 있는 대안들을 같은 조건에서 재는 것입니다. 후보 비교표에 점수뿐 아니라 support vector 수·모델 크기·지연이 함께 들어가야 배포 가능 여부가 표에서 바로 읽힙니다.",
-          "id": "b"
-        },
-        {
           "body_md": "\"PR-AUC가 더 높으니 RBF SVM 그대로 배포하는 코드를 작성해줘\"",
           "correct": false,
           "explanation_md": "35ms는 허용 시간 10ms의 세 배가 넘습니다. 점수가 높아도 예산을 넘으면 배포 후보가 아니고, 20만 행에서는 $n^2$ 학습 비용까지 다시 걸립니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"선형 모델·커널 근사(랜덤 푸리에·Nyström)·어려운 건만 넘기는 2단계 검사기를 후보로 두고, 각각 PR-AUC와 함께 support vector 수·모델 크기·p95 지연을 같은 test에서 한 표로 뽑는 비교 절차를 만들어줘\"",
+          "correct": true,
+          "explanation_md": "지연 예산이라는 탈락 조건이 이미 확정된 상황이므로, 다음 할 일은 그 조건을 통과할 수 있는 대안들을 같은 조건에서 재는 것입니다. 후보 비교표에 점수뿐 아니라 support vector 수·모델 크기·지연이 함께 들어가야 배포 가능 여부가 표에서 바로 읽힙니다.",
           "id": "c"
         },
         {
@@ -33721,15 +34145,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "cv = StratifiedKFold(n_splits=4, shuffle=True, random_state=42)",
-            "id": "s1"
+            "id": "s1",
+            "note": "cv 객체를 먼저 하나 만들어 셋에 넘겨야 같은 조각을 본 비교가 됩니다"
           },
           {
             "answer": "models = {\n    \"kNN\": make_pipeline(StandardScaler(), KNeighborsClassifier(5)),\n    \"GaussianNB\": GaussianNB(),\n    \"RBF_SVM\": make_pipeline(StandardScaler(), SVC(C=1.0, gamma=\"scale\")),\n}",
-            "id": "s2"
+            "id": "s2",
+            "note": "거리·내적을 쓰는 둘만 scaler가 필요하고 GaussianNB는 열마다 따로 봅니다"
           },
           {
             "answer": "score = cross_val_score(model, X, y, cv=cv, scoring=\"balanced_accuracy\")",
-            "id": "s3"
+            "id": "s3",
+            "note": "cv=4에 accuracy면 분할도 지표도 달라져 소수 클래스 실패가 가려집니다"
           }
         ]
       },
@@ -33770,15 +34197,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "if sparse and updates:\n        return \"MultinomialNB\", \"SVM: 재학습 비용 · kNN: 희소 고차원에서 거리 집중\"",
-            "id": "s1"
+            "id": "s1",
+            "note": "희소하면서 자주 갱신되는 문제는 다른 조건을 보기 전에 확정됩니다"
           },
           {
             "answer": "if n <= MAX_FLOAT64_KERNEL_N and not updates:\n        return \"SVM\", \"kNN: exact 예측 지연 · NB: 특징 상관 무시\"",
-            "id": "s2"
+            "id": "s2",
+            "note": "예산 안이어도 갱신이 잦으면 SVM은 후보가 아니라 조건을 함께 겁니다"
           },
           {
             "answer": "return \"linear-baseline\", \"kNN: exact 검색 지연·이웃 비율 보정 필요 · SVM: 512MiB kernel 예산 초과\"",
-            "id": "s3"
+            "id": "s3",
+            "note": "앞 조건을 모두 빠져나온 요구에는 확률을 바로 주는 선형 기준선이 남습니다"
           }
         ]
       },
@@ -33822,15 +34252,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "a"
         },
         {
-          "body_md": "\"기능어가 상위 특징에 올라왔으니 불용어 목록으로 지우고 다시 학습해줘\"",
-          "correct": false,
-          "explanation_md": "기능어는 증상이지 원인이 아닙니다. 메타데이터가 그대로 남아 있는 한 모델은 여전히 헤더와 서명을 근거로 삼고, 점수만 그대로인 채 진단만 어려워집니다.",
-          "id": "b"
-        },
-        {
           "body_md": "\"`remove=('headers', 'footers', 'quotes')`로 메타데이터를 걷어내고 학습·평가 양쪽에서 다시 재서 macro-F1이 얼마나 떨어지는지, 상위 특징이 어떻게 바뀌는지 함께 뽑아줘\"",
           "correct": true,
           "explanation_md": "알고리즘과 하이퍼파라미터는 그대로 두고 **입력에 무엇이 들어 있었는가**만 바꿔 두 값을 비교하는 절차입니다. 떨어진 폭이 곧 지름길의 크기이고, 남은 값이 본문에서 읽어 낸 실력입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"기능어가 상위 특징에 올라왔으니 불용어 목록으로 지우고 다시 학습해줘\"",
+          "correct": false,
+          "explanation_md": "기능어는 증상이지 원인이 아닙니다. 메타데이터가 그대로 남아 있는 한 모델은 여전히 헤더와 서명을 근거로 삼고, 점수만 그대로인 채 진단만 어려워집니다.",
           "id": "c"
         },
         {
@@ -33868,9 +34298,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "a"
         },
         {
-          "body_md": "\"unknown token 비율 상승이 새 주제·새 표현 유입 때문인지 확인하는 절차와, 지금의 $n$·희소성·갱신 주기로 후보를 다시 좁혀 같은 fold에서 비교하고 탈락 사유까지 기록하는 표를 만들어줘\"",
-          "correct": true,
-          "explanation_md": "증상(unknown token 3%→11%)의 원인을 먼저 규명하고, 조건이 바뀌었으니 선택 자체를 다시 심의하도록 요구합니다. ledger에 남긴 사유는 조건부 문장이므로, 조건이 바뀌면 그 사유가 유효한지 다시 봐야 합니다.",
+          "body_md": "\"성능이 떨어졌으니 `alpha`를 조정해 다시 올려줘\"",
+          "correct": false,
+          "explanation_md": "unknown token 비율이 오른 것은 어휘가 세상의 변화를 못 따라갔다는 신호입니다. smoothing 세기는 그 갱신 문제와 다른 축이라 손잡이를 돌려도 원인이 남습니다.",
           "id": "b"
         },
         {
@@ -33880,9 +34310,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "\"성능이 떨어졌으니 `alpha`를 조정해 다시 올려줘\"",
-          "correct": false,
-          "explanation_md": "unknown token 비율이 오른 것은 어휘가 세상의 변화를 못 따라갔다는 신호입니다. smoothing 세기는 그 갱신 문제와 다른 축이라 손잡이를 돌려도 원인이 남습니다.",
+          "body_md": "\"unknown token 비율 상승이 새 주제·새 표현 유입 때문인지 확인하는 절차와, 지금의 $n$·희소성·갱신 주기로 후보를 다시 좁혀 같은 fold에서 비교하고 탈락 사유까지 기록하는 표를 만들어줘\"",
+          "correct": true,
+          "explanation_md": "증상(unknown token 3%→11%)의 원인을 먼저 규명하고, 조건이 바뀌었으니 선택 자체를 다시 심의하도록 요구합니다. ledger에 남긴 사유는 조건부 문장이므로, 조건이 바뀌면 그 사유가 유효한지 다시 봐야 합니다.",
           "id": "d"
         }
       ],
@@ -33908,15 +34338,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "판단 기준을 사람이 적었는지, 쌓인 예시에서 찾아냈는지",
-          "correct": true,
-          "explanation_md": "그렇습니다. 두 방식 모두 데이터를 읽고 답을 내지만, 판단 기준이 사람의 머릿속에서 왔는지 예시에서 왔는지가 갈립니다.",
-          "id": "a"
-        },
-        {
           "body_md": "코드를 쓰는지, 쓰지 않는지",
           "correct": false,
           "explanation_md": "기계학습도 코드로 만듭니다. 학습 코드와 예측 코드가 모두 필요하므로 코드의 유무로는 갈리지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "판단 기준을 사람이 적었는지, 쌓인 예시에서 찾아냈는지",
+          "correct": true,
+          "explanation_md": "그렇습니다. 두 방식 모두 데이터를 읽고 답을 내지만, 판단 기준이 사람의 머릿속에서 왔는지 예시에서 왔는지가 갈립니다.",
           "id": "b"
         },
         {
@@ -34149,15 +34579,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "1월 5일의 판단과 1월 12일의 판단은 서로 다른 판단이라, 대상만 열쇠로 쓰면 판단들이 서로를 덮어쓰기 때문입니다.",
-          "correct": true,
-          "explanation_md": "그렇습니다. 우리가 만드는 것은 고객 명부가 아니라 판단 기록입니다. 대상만 열쇠로 쓰면 52주치를 모아도 고객 수만큼만 남습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "행이 많을수록 모델의 정확도가 높아지기 때문입니다.",
           "correct": false,
           "explanation_md": "행 수를 늘리려고 열쇠를 정하지 않습니다. 열쇠는 한 행이 무엇을 가리키는지를 정하는 계약이고, 행 수는 그 결과로 따라옵니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "1월 5일의 판단과 1월 12일의 판단은 서로 다른 판단이라, 대상만 열쇠로 쓰면 판단들이 서로를 덮어쓰기 때문입니다.",
+          "correct": true,
+          "explanation_md": "그렇습니다. 우리가 만드는 것은 고객 명부가 아니라 판단 기록입니다. 대상만 열쇠로 쓰면 52주치를 모아도 고객 수만큼만 남습니다.",
           "id": "b"
         },
         {
@@ -34194,9 +34624,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"네 열 각각이 실제로 조회 가능해지는 시각을 적고, 결정 시각 08:00과 비교해 입력으로 쓸 수 있는 열과 쓸 수 없는 열로 나눠 주세요.\"",
-          "correct": true,
-          "explanation_md": "그렇습니다. 열을 고르는 기준은 열 이름이 아니라 두 시각의 비교입니다. 하차 구역과 결제 금액은 운행이 끝나야 생기므로 08:00의 입력이 될 수 없습니다.",
+          "body_md": "\"결측치가 많은 열을 찾아 제거해 주세요.\"",
+          "correct": false,
+          "explanation_md": "네 열은 학습 파일에서 모두 채워져 있습니다. 문제는 비어 있는 값이 아니라 그 시각에는 아직 없었어야 할 값이 채워져 있다는 점입니다.",
           "id": "a"
         },
         {
@@ -34206,9 +34636,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "\"결측치가 많은 열을 찾아 제거해 주세요.\"",
-          "correct": false,
-          "explanation_md": "네 열은 학습 파일에서 모두 채워져 있습니다. 문제는 비어 있는 값이 아니라 그 시각에는 아직 없었어야 할 값이 채워져 있다는 점입니다.",
+          "body_md": "\"네 열 각각이 실제로 조회 가능해지는 시각을 적고, 결정 시각 08:00과 비교해 입력으로 쓸 수 있는 열과 쓸 수 없는 열로 나눠 주세요.\"",
+          "correct": true,
+          "explanation_md": "그렇습니다. 열을 고르는 기준은 열 이름이 아니라 두 시각의 비교입니다. 하차 구역과 결제 금액은 운행이 끝나야 생기므로 08:00의 입력이 될 수 없습니다.",
           "id": "c"
         },
         {
@@ -34271,9 +34701,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "놓침과 거짓 경고의 값이 서로 같다고 가정한 것입니다.",
-          "correct": true,
-          "explanation_md": "그렇습니다. 0.5는 중립적인 기본값이 아니라 두 오류의 비용이 같다는 가정입니다. 값이 다르면 경계도 옮겨야 합니다.",
+          "body_md": "확률값의 한가운데이므로 어떤 문제에서도 안전한 출발점입니다.",
+          "correct": false,
+          "explanation_md": "한가운데라는 것은 산술적 사실일 뿐입니다. 놓침이 거짓 경고보다 네 배 비싼 문제에서 0.5는 안전한 자리가 아닙니다.",
           "id": "a"
         },
         {
@@ -34283,9 +34713,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "확률값의 한가운데이므로 어떤 문제에서도 안전한 출발점입니다.",
-          "correct": false,
-          "explanation_md": "한가운데라는 것은 산술적 사실일 뿐입니다. 놓침이 거짓 경고보다 네 배 비싼 문제에서 0.5는 안전한 자리가 아닙니다.",
+          "body_md": "놓침과 거짓 경고의 값이 서로 같다고 가정한 것입니다.",
+          "correct": true,
+          "explanation_md": "그렇습니다. 0.5는 중립적인 기본값이 아니라 두 오류의 비용이 같다는 가정입니다. 값이 다르면 경계도 옮겨야 합니다.",
           "id": "c"
         },
         {
@@ -34315,9 +34745,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"새로 추가한 특징마다 값이 실제로 만들어지는 시각을 적고, 예측 시각 기준으로 서빙 요청 한 건을 손으로 채워 어느 칸이 비는지 보여 주세요.\"",
-          "correct": true,
-          "explanation_md": "그렇습니다. 원인 가설(예측 시점 이후의 값이 섞였다)을 세우고 그것을 확인할 절차를 요청합니다. 서빙 요청을 한 건 채워 보면 학습을 다시 돌리기 전에 같은 판정을 받습니다.",
+          "body_md": "\"이번 결과를 그대로 배포하고 운영 지표로 확인해 주세요.\"",
+          "correct": false,
+          "explanation_md": "앞쪽 시점을 어긴 누수는 배포한 날 드러나고, 그 확인 비용을 사용자가 치릅니다. 배포 전에 답할 수 있는 질문입니다.",
           "id": "a"
         },
         {
@@ -34333,9 +34763,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "\"이번 결과를 그대로 배포하고 운영 지표로 확인해 주세요.\"",
-          "correct": false,
-          "explanation_md": "앞쪽 시점을 어긴 누수는 배포한 날 드러나고, 그 확인 비용을 사용자가 치릅니다. 배포 전에 답할 수 있는 질문입니다.",
+          "body_md": "\"새로 추가한 특징마다 값이 실제로 만들어지는 시각을 적고, 예측 시각 기준으로 서빙 요청 한 건을 손으로 채워 어느 칸이 비는지 보여 주세요.\"",
+          "correct": true,
+          "explanation_md": "그렇습니다. 원인 가설(예측 시점 이후의 값이 섞였다)을 세우고 그것을 확인할 절차를 요청합니다. 서빙 요청을 한 건 채워 보면 학습을 다시 돌리기 전에 같은 판정을 받습니다.",
           "id": "d"
         }
       ],
@@ -34435,9 +34865,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "같은 요청 안의 후보를 세워 상위 인원을 채우는 순위 계약",
-          "correct": true,
-          "explanation_md": "그렇습니다. 인원이 먼저 정해져 있고 그 자리를 채우는 문제라 순위 계약입니다. 점수대가 낮은 조용한 주에도 인원만큼은 골라 냅니다.",
+          "body_md": "고객을 몇 개 유형으로 나누는 군집",
+          "correct": false,
+          "explanation_md": "군집은 맞힐 정답이 없는 문제의 도구입니다. 여기서는 누가 떠나는지에 대한 정답이 나중에 남습니다.",
           "id": "a"
         },
         {
@@ -34453,9 +34883,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "고객을 몇 개 유형으로 나누는 군집",
-          "correct": false,
-          "explanation_md": "군집은 맞힐 정답이 없는 문제의 도구입니다. 여기서는 누가 떠나는지에 대한 정답이 나중에 남습니다.",
+          "body_md": "같은 요청 안의 후보를 세워 상위 인원을 채우는 순위 계약",
+          "correct": true,
+          "explanation_md": "그렇습니다. 인원이 먼저 정해져 있고 그 자리를 채우는 문제라 순위 계약입니다. 점수대가 낮은 조용한 주에도 인원만큼은 골라 냅니다.",
           "id": "d"
         }
       ],
@@ -34511,9 +34941,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "금액에서 상태와 순서를 만들 수는 있지만 되돌아갈 수는 없습니다.",
-          "correct": true,
-          "explanation_md": "그렇습니다. 금액을 경계로 자르면 상태가 되고 정렬하면 순서가 되지만, 상태나 순서만 보고 원래 금액을 되살릴 수는 없습니다.",
+          "body_md": "순서는 금액과 무관하게 만들어지므로 셋은 서로 독립입니다.",
+          "correct": false,
+          "explanation_md": "순서는 어떤 값을 골라 정렬해 만들어집니다. 독립이 아니라 정보가 한 단계씩 버려지며 파생된 관계입니다.",
           "id": "a"
         },
         {
@@ -34529,9 +34959,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "순서는 금액과 무관하게 만들어지므로 셋은 서로 독립입니다.",
-          "correct": false,
-          "explanation_md": "순서는 어떤 값을 골라 정렬해 만들어집니다. 독립이 아니라 정보가 한 단계씩 버려지며 파생된 관계입니다.",
+          "body_md": "금액에서 상태와 순서를 만들 수는 있지만 되돌아갈 수는 없습니다.",
+          "correct": true,
+          "explanation_md": "그렇습니다. 금액을 경계로 자르면 상태가 되고 정렬하면 순서가 되지만, 상태나 순서만 보고 원래 금액을 되살릴 수는 없습니다.",
           "id": "d"
         }
       ],
@@ -34555,9 +34985,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "그때 어떤 후보가 몇 번째 자리에 함께 놓였는지 적은 노출 로그",
-          "correct": true,
-          "explanation_md": "그렇습니다. 위에 놓은 것이 옳았는지 알려면 그 상품이 그때 화면에 있었는지를 알아야 합니다. 나머지 넷이 \"보여 줬는데 고르지 않았다\"로 확정되어야 견줄 짝이 생깁니다.",
+          "body_md": "고객의 인구 통계 정보",
+          "correct": false,
+          "explanation_md": "특징을 늘리는 일이지 정답 열을 만드는 일이 아닙니다. 순위의 정답은 후보들이 같은 자리를 두고 겨룬 기록에서 나옵니다.",
           "id": "a"
         },
         {
@@ -34567,9 +34997,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "고객의 인구 통계 정보",
-          "correct": false,
-          "explanation_md": "특징을 늘리는 일이지 정답 열을 만드는 일이 아닙니다. 순위의 정답은 후보들이 같은 자리를 두고 겨룬 기록에서 나옵니다.",
+          "body_md": "그때 어떤 후보가 몇 번째 자리에 함께 놓였는지 적은 노출 로그",
+          "correct": true,
+          "explanation_md": "그렇습니다. 위에 놓은 것이 옳았는지 알려면 그 상품이 그때 화면에 있었는지를 알아야 합니다. 나머지 넷이 \"보여 줬는데 고르지 않았다\"로 확정되어야 견줄 짝이 생깁니다.",
           "id": "c"
         },
         {
@@ -34631,9 +35061,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "한 행의 열쇠가 `월요일 목록 × 고객`이 되고, 채점이 고객마다가 아니라 목록 하나마다 이루어집니다.",
-          "correct": true,
-          "explanation_md": "그렇습니다. 순위는 목록 하나를 통째로 채점하므로 같은 고객 넷에서도 점수가 네 번이 아니라 한 번 나옵니다. 그래서 순위 계약을 채점하려면 월요일이 여러 번 필요합니다.",
+          "body_md": "서빙 응답은 우리 팀 안에 있는 칸이라 자유롭게 바꿔도 영향이 없습니다.",
+          "correct": false,
+          "explanation_md": "서빙 응답은 네 칸 가운데 유일하게 팀 밖에 있는 칸입니다. 최상위가 배열에서 객체로 바뀌면 받아 가는 쪽의 코드도 함께 고쳐야 합니다.",
           "id": "a"
         },
         {
@@ -34649,9 +35079,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "서빙 응답은 우리 팀 안에 있는 칸이라 자유롭게 바꿔도 영향이 없습니다.",
-          "correct": false,
-          "explanation_md": "서빙 응답은 네 칸 가운데 유일하게 팀 밖에 있는 칸입니다. 최상위가 배열에서 객체로 바뀌면 받아 가는 쪽의 코드도 함께 고쳐야 합니다.",
+          "body_md": "한 행의 열쇠가 `월요일 목록 × 고객`이 되고, 채점이 고객마다가 아니라 목록 하나마다 이루어집니다.",
+          "correct": true,
+          "explanation_md": "그렇습니다. 순위는 목록 하나를 통째로 채점하므로 같은 고객 넷에서도 점수가 네 번이 아니라 한 번 나옵니다. 그래서 순위 계약을 채점하려면 월요일이 여러 번 필요합니다.",
           "id": "d"
         }
       ],
@@ -34675,9 +35105,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "네 값이 한 물체의 위치를 이루는 한 팀이므로 함께 다뤄야 합니다.",
-          "correct": true,
-          "explanation_md": "그렇습니다. 회귀가 네 번 반복된 것이 아니라 네 값이 함께 하나를 이루는 회귀입니다. 자동차가 오른쪽으로 가면 두 가로 좌표가 함께 커집니다.",
+          "body_md": "네 값을 하나의 범주로 묶어 분류 문제로 푸는 것이 정확합니다.",
+          "correct": false,
+          "explanation_md": "좌표는 이어지는 값이라 범주로 묶으면 위치의 정밀도가 사라집니다. 상자 위치는 크기 정보입니다.",
           "id": "a"
         },
         {
@@ -34687,9 +35117,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "네 값을 하나의 범주로 묶어 분류 문제로 푸는 것이 정확합니다.",
-          "correct": false,
-          "explanation_md": "좌표는 이어지는 값이라 범주로 묶으면 위치의 정밀도가 사라집니다. 상자 위치는 크기 정보입니다.",
+          "body_md": "네 값이 한 물체의 위치를 이루는 한 팀이므로 함께 다뤄야 합니다.",
+          "correct": true,
+          "explanation_md": "그렇습니다. 회귀가 네 번 반복된 것이 아니라 네 값이 함께 하나를 이루는 회귀입니다. 자동차가 오른쪽으로 가면 두 가로 좌표가 함께 커집니다.",
           "id": "c"
         },
         {
@@ -34795,9 +35225,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "첫 시점의 이전 값이 기록 범위 밖이라 존재하지 않기 때문입니다.",
-          "correct": true,
-          "explanation_md": "그렇습니다. 데이터가 부족하거나 수집에 실패한 것이 아니라, 이동 규칙을 정한 순간 필연적으로 생기는 경계 결측입니다.",
+          "body_md": "수집 과정에서 누락된 것이므로 다시 모으면 채워집니다.",
+          "correct": false,
+          "explanation_md": "다시 모아도 채워지지 않습니다. 기록의 시작점보다 앞선 값은 그 기록으로는 관측할 수 없습니다.",
           "id": "a"
         },
         {
@@ -34807,9 +35237,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "수집 과정에서 누락된 것이므로 다시 모으면 채워집니다.",
-          "correct": false,
-          "explanation_md": "다시 모아도 채워지지 않습니다. 기록의 시작점보다 앞선 값은 그 기록으로는 관측할 수 없습니다.",
+          "body_md": "첫 시점의 이전 값이 기록 범위 밖이라 존재하지 않기 때문입니다.",
+          "correct": true,
+          "explanation_md": "그렇습니다. 데이터가 부족하거나 수집에 실패한 것이 아니라, 이동 규칙을 정한 순간 필연적으로 생기는 경계 결측입니다.",
           "id": "c"
         },
         {
@@ -34871,9 +35301,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "원장에 `평소와 다름`이라는 정답 열이 없어서, 채점 횟수가 0번인 것이 아니라 채점이라는 일 자체가 성립하지 않습니다.",
-          "correct": true,
-          "explanation_md": "그렇습니다. 셀 판은 차려졌는데 셀 것이 없는 상태입니다. 행은 그대로 넷이지만 견줄 대상이 없으면 횟수는 뜻이 없습니다.",
+          "body_md": "정답 열이 결측이므로 결측값을 채우면 채점할 수 있습니다.",
+          "correct": false,
+          "explanation_md": "비어 있는 값이 아니라 열 자체가 없습니다. 채울 자리가 없으니 결측 처리로는 풀리지 않습니다.",
           "id": "a"
         },
         {
@@ -34883,9 +35313,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "정답 열이 결측이므로 결측값을 채우면 채점할 수 있습니다.",
-          "correct": false,
-          "explanation_md": "비어 있는 값이 아니라 열 자체가 없습니다. 채울 자리가 없으니 결측 처리로는 풀리지 않습니다.",
+          "body_md": "원장에 `평소와 다름`이라는 정답 열이 없어서, 채점 횟수가 0번인 것이 아니라 채점이라는 일 자체가 성립하지 않습니다.",
+          "correct": true,
+          "explanation_md": "그렇습니다. 셀 판은 차려졌는데 셀 것이 없는 상태입니다. 행은 그대로 넷이지만 견줄 대상이 없으면 횟수는 뜻이 없습니다.",
           "id": "c"
         },
         {
@@ -34915,15 +35345,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "`anomaly_score`는 크기에 뜻이 있어 정렬할 수 있지만, `cluster_id`는 순서 없는 번호라 그 열로 정렬하면 뜻 없는 줄이 나옵니다.",
-          "correct": true,
-          "explanation_md": "그렇습니다. 정답 열이 똑같이 비어 있어도 받아 가는 쪽이 할 수 있는 일은 셋이 다릅니다. 그래서 이상 점수 옆에는 검토 순서가 나란히 실릴 수 있습니다.",
-          "id": "a"
-        },
-        {
           "body_md": "셋 다 숫자이므로 정렬해 상위부터 처리하면 됩니다.",
           "correct": false,
           "explanation_md": "군집 번호 2가 1보다 크다는 사실에는 뜻이 없습니다. 번호는 이름표이지 크기가 아닙니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "`anomaly_score`는 크기에 뜻이 있어 정렬할 수 있지만, `cluster_id`는 순서 없는 번호라 그 열로 정렬하면 뜻 없는 줄이 나옵니다.",
+          "correct": true,
+          "explanation_md": "그렇습니다. 정답 열이 똑같이 비어 있어도 받아 가는 쪽이 할 수 있는 일은 셋이 다릅니다. 그래서 이상 점수 옆에는 검토 순서가 나란히 실릴 수 있습니다.",
           "id": "b"
         },
         {
@@ -34991,9 +35421,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "단위는 이름표가 아니라 어떤 열을 얼마나 무겁게 볼지를 정하는 선택이며, 스케일을 맞추는 일도 자를 고르는 일입니다.",
-          "correct": true,
-          "explanation_md": "그렇습니다. 0~1로 맞추는 것은 \"네 열이 똑같이 중요하다\"는 선언입니다. 그것이 맞는지는 표가 아니라 그 업무를 아는 사람이 압니다.",
+          "body_md": "열을 더 모으면 단위의 영향이 사라집니다.",
+          "correct": false,
+          "explanation_md": "열을 늘려도 숫자가 큰 열은 여전히 거리를 독점합니다. 늘어나는 것은 같은 문제의 개수입니다.",
           "id": "a"
         },
         {
@@ -35009,9 +35439,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "열을 더 모으면 단위의 영향이 사라집니다.",
-          "correct": false,
-          "explanation_md": "열을 늘려도 숫자가 큰 열은 여전히 거리를 독점합니다. 늘어나는 것은 같은 문제의 개수입니다.",
+          "body_md": "단위는 이름표가 아니라 어떤 열을 얼마나 무겁게 볼지를 정하는 선택이며, 스케일을 맞추는 일도 자를 고르는 일입니다.",
+          "correct": true,
+          "explanation_md": "그렇습니다. 0~1로 맞추는 것은 \"네 열이 똑같이 중요하다\"는 선언입니다. 그것이 맞는지는 표가 아니라 그 업무를 아는 사람이 압니다.",
           "id": "d"
         }
       ],
@@ -35035,9 +35465,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "두 벡터가 이루는 각도만 보는 코사인 거리",
-          "correct": true,
-          "explanation_md": "그렇습니다. 두 고객의 구매량은 열 배 차이지만 두 품목의 비율은 같습니다. 방향을 재는 자가 그 비율을 봅니다.",
+          "body_md": "열을 0~1로 맞춘 뒤의 유클리드 거리",
+          "correct": false,
+          "explanation_md": "스케일을 맞추면 열 사이의 무게는 고르게 되지만, 같은 비율로 열 배를 사는 고객은 여전히 멀리 놓입니다. 단위 손잡이와 재는 방식 손잡이는 서로 다른 손잡이입니다.",
           "id": "a"
         },
         {
@@ -35053,9 +35483,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "열을 0~1로 맞춘 뒤의 유클리드 거리",
-          "correct": false,
-          "explanation_md": "스케일을 맞추면 열 사이의 무게는 고르게 되지만, 같은 비율로 열 배를 사는 고객은 여전히 멀리 놓입니다. 단위 손잡이와 재는 방식 손잡이는 서로 다른 손잡이입니다.",
+          "body_md": "두 벡터가 이루는 각도만 보는 코사인 거리",
+          "correct": true,
+          "explanation_md": "그렇습니다. 두 고객의 구매량은 열 배 차이지만 두 품목의 비율은 같습니다. 방향을 재는 자가 그 비율을 봅니다.",
           "id": "d"
         }
       ],
@@ -35111,9 +35541,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "가까운 점들의 이웃 관계는 견줘 볼 만하지만, 덩어리 사이의 간격과 덩어리의 크기는 원래 거리를 그대로 말해 주지 않습니다.",
-          "correct": true,
-          "explanation_md": "그렇습니다. 이웃 관계를 지키도록 만든 방법은 덩어리 사이의 간격과 크기까지 지키지는 않습니다. 무엇을 지키기로 하고 줄였는지가 무엇을 믿을 수 있는지를 정합니다.",
+          "body_md": "좌표 두 개만 남겨도 원래 여든 개 열을 되살릴 수 있으므로 원본 표는 지워도 됩니다.",
+          "correct": false,
+          "explanation_md": "차원 축소는 압축이 아닙니다. 지도에서 원래 표로 돌아가는 길은 없습니다.",
           "id": "a"
         },
         {
@@ -35129,9 +35559,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "좌표 두 개만 남겨도 원래 여든 개 열을 되살릴 수 있으므로 원본 표는 지워도 됩니다.",
-          "correct": false,
-          "explanation_md": "차원 축소는 압축이 아닙니다. 지도에서 원래 표로 돌아가는 길은 없습니다.",
+          "body_md": "가까운 점들의 이웃 관계는 견줘 볼 만하지만, 덩어리 사이의 간격과 덩어리의 크기는 원래 거리를 그대로 말해 주지 않습니다.",
+          "correct": true,
+          "explanation_md": "그렇습니다. 이웃 관계를 지키도록 만든 방법은 덩어리 사이의 간격과 크기까지 지키지는 않습니다. 무엇을 지키기로 하고 줄였는지가 무엇을 믿을 수 있는지를 정합니다.",
           "id": "d"
         }
       ],
@@ -35155,9 +35585,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "\"seed와 표본을 바꿔 여러 장을 다시 그리고, 수집 기관·촬영 시점·장비 같은 열로 점을 다시 색칠했을 때 어느 색이 더 깔끔하게 갈리는지 비교해 주세요.\"",
-          "correct": true,
-          "explanation_md": "그렇습니다. \"갈린 것이 우리가 찾던 구조가 아니라 수집 조건일 수 있다\"는 가설을 세우고, 흔들어 보는 절차와 다시 색칠하는 절차를 함께 요청합니다.",
+          "body_md": "\"이웃 유지율을 90% 이상으로 올릴 방법을 찾아 주세요.\"",
+          "correct": false,
+          "explanation_md": "88.0%가 좋은 값인지조차 아직 모릅니다. 견줄 칸을 세우지 않은 채 숫자만 올리는 요청입니다.",
           "id": "a"
         },
         {
@@ -35173,9 +35603,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "\"이웃 유지율을 90% 이상으로 올릴 방법을 찾아 주세요.\"",
-          "correct": false,
-          "explanation_md": "88.0%가 좋은 값인지조차 아직 모릅니다. 견줄 칸을 세우지 않은 채 숫자만 올리는 요청입니다.",
+          "body_md": "\"seed와 표본을 바꿔 여러 장을 다시 그리고, 수집 기관·촬영 시점·장비 같은 열로 점을 다시 색칠했을 때 어느 색이 더 깔끔하게 갈리는지 비교해 주세요.\"",
+          "correct": true,
+          "explanation_md": "그렇습니다. \"갈린 것이 우리가 찾던 구조가 아니라 수집 조건일 수 있다\"는 가설을 세우고, 흔들어 보는 절차와 다시 색칠하는 절차를 함께 요청합니다.",
           "id": "d"
         }
       ],
@@ -35231,9 +35661,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "셋 가운데 가장 높은 `0.750`",
-          "correct": true,
-          "explanation_md": "그렇습니다. 넘어야 할 선은 동전 던지기가 아니라 **이미 손에 있는 것 가운데 가장 높은 칸**입니다. 높은 칸을 빠뜨리면 사다리가 통째로 낮아집니다.",
+          "body_md": "넘어야 할 선은 후보의 점수를 본 뒤에 정합니다.",
+          "correct": false,
+          "explanation_md": "결과를 보고 정한 선은 그 시험지에 대해서만 참인 선이 됩니다. 사다리는 모델이 없어도 세울 수 있고, 모델이 온 뒤에 세우면 늦습니다.",
           "id": "a"
         },
         {
@@ -35249,9 +35679,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "넘어야 할 선은 후보의 점수를 본 뒤에 정합니다.",
-          "correct": false,
-          "explanation_md": "결과를 보고 정한 선은 그 시험지에 대해서만 참인 선이 됩니다. 사다리는 모델이 없어도 세울 수 있고, 모델이 온 뒤에 세우면 늦습니다.",
+          "body_md": "셋 가운데 가장 높은 `0.750`",
+          "correct": true,
+          "explanation_md": "그렇습니다. 넘어야 할 선은 동전 던지기가 아니라 **이미 손에 있는 것 가운데 가장 높은 칸**입니다. 높은 칸을 빠뜨리면 사다리가 통째로 낮아집니다.",
           "id": "d"
         }
       ],
@@ -35395,9 +35825,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "`60 GBP`짜리 한 건이 나머지 넷보다 훨씬 비싼 사고인지 아닌지 — 업무가 정합니다.",
-          "correct": true,
-          "explanation_md": "그렇습니다. 큰 오차 한 건이 훨씬 비싼 일이라면 제곱이 그 한 건을 무겁게 실어 주는 RMSE가, 모든 오차가 파운드만큼 그대로 아픈 일이라면 MAE가 정직합니다.",
+          "body_md": "두 값의 차이가 작아지도록 데이터를 다시 뽑습니다.",
+          "correct": false,
+          "explanation_md": "두 값이 벌어진 것은 데이터의 문제가 아니라 큰 오차 한 건이 있다는 사실입니다. 그 사실을 지우는 것이 목적이 아닙니다.",
           "id": "a"
         },
         {
@@ -35413,9 +35843,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "두 값의 차이가 작아지도록 데이터를 다시 뽑습니다.",
-          "correct": false,
-          "explanation_md": "두 값이 벌어진 것은 데이터의 문제가 아니라 큰 오차 한 건이 있다는 사실입니다. 그 사실을 지우는 것이 목적이 아닙니다.",
+          "body_md": "`60 GBP`짜리 한 건이 나머지 넷보다 훨씬 비싼 사고인지 아닌지 — 업무가 정합니다.",
+          "correct": true,
+          "explanation_md": "그렇습니다. 큰 오차 한 건이 훨씬 비싼 일이라면 제곱이 그 한 건을 무겁게 실어 주는 RMSE가, 모든 오차가 파운드만큼 그대로 아픈 일이라면 MAE가 정직합니다.",
           "id": "d"
         }
       ],
@@ -35594,9 +36024,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "train은 모델 파라미터를 학습하고, validation은 후보를 고르며, test는 선택이 끝난 뒤 최종 성능을 한 번 보고합니다.",
-          "correct": true,
-          "explanation_md": "나누는 대상은 데이터가 아니라 의사결정입니다. 앞의 두 결정은 데이터를 보며 계속 고쳐 나가는 일이고, 마지막 판정은 고치는 일이 모두 끝난 뒤 한 번만 내립니다.",
+          "body_md": "train으로 학습하고 validation으로 학습이 잘 됐는지 확인한 뒤, test는 데이터가 모자랄 때 학습에 다시 넣는 예비분입니다.",
+          "correct": false,
+          "explanation_md": "test를 학습에 다시 넣으면 이미 배운 문제를 다시 묻는 자리가 됩니다. 같은 예측 단위가 둘 이상의 분할에 들어가지 않도록 배타적으로 나누는 것이 전제입니다.",
           "id": "a"
         },
         {
@@ -35612,9 +36042,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "train으로 학습하고 validation으로 학습이 잘 됐는지 확인한 뒤, test는 데이터가 모자랄 때 학습에 다시 넣는 예비분입니다.",
-          "correct": false,
-          "explanation_md": "test를 학습에 다시 넣으면 이미 배운 문제를 다시 묻는 자리가 됩니다. 같은 예측 단위가 둘 이상의 분할에 들어가지 않도록 배타적으로 나누는 것이 전제입니다.",
+          "body_md": "train은 모델 파라미터를 학습하고, validation은 후보를 고르며, test는 선택이 끝난 뒤 최종 성능을 한 번 보고합니다.",
+          "correct": true,
+          "explanation_md": "나누는 대상은 데이터가 아니라 의사결정입니다. 앞의 두 결정은 데이터를 보며 계속 고쳐 나가는 일이고, 마지막 판정은 고치는 일이 모두 끝난 뒤 한 번만 내립니다.",
           "id": "d"
         }
       ],
@@ -35721,11 +36151,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "X_dev, X_test, y_dev, y_test = train_test_split(\n    X, y, test_size=0.20, stratify=y, random_state=42\n)",
-            "id": "s1"
+            "id": "s1",
+            "note": "test를 가장 먼저 떼어 봉인해야 이후 어떤 단계도 그 행을 건드리지 못합니다"
           },
           {
             "answer": "X_train, X_val, y_train, y_val = train_test_split(\n    X_dev, y_dev, test_size=0.25, stratify=y_dev, random_state=42\n)",
-            "id": "s2"
+            "id": "s2",
+            "note": "2차 분할의 입력이 원본이면 봉인한 test 행이 train으로 되돌아옵니다"
           }
         ]
       },
@@ -35765,11 +36197,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "for C in (0.01, 0.1, 1.0):\n    model = make_pipeline(StandardScaler(), LogisticRegression(C=C, max_iter=2000))\n    model.fit(X_train, y_train)\n    log.append({\"C\": C, \"val_acc\": accuracy_score(y_val, model.predict(X_val))})",
-            "id": "s1"
+            "id": "s1",
+            "note": "후보 비교는 val로만 합니다. test가 끼면 마지막 점수가 이미 쓴 점수가 됩니다"
           },
           {
             "answer": "final = make_pipeline(StandardScaler(), LogisticRegression(C=best_C, max_iter=2000)).fit(X_dev, y_dev)",
-            "id": "s2"
+            "id": "s2",
+            "note": "확정 뒤 dev로 재학습합니다. test로 fit하면 시험지로 공부하는 셈입니다"
           }
         ]
       },
@@ -35851,9 +36285,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "환자 ID를 group으로 두고, 한 환자의 검사 기록 전부를 한쪽 분할에만 배치합니다.",
-          "correct": true,
-          "explanation_md": "행은 3,000개지만 독립된 대상은 300명입니다. 배포가 만나는 단위가 환자라면 잘라야 하는 것도 행이 아니라 환자입니다.",
+          "body_md": "`stratify=y`를 지정해 train과 test의 질병 비율을 같게 맞춥니다.",
+          "correct": false,
+          "explanation_md": "층화는 클래스 비율만 보존합니다. 비율을 아무리 정확히 맞춰도 환자 A의 기록은 여전히 양쪽에 걸칠 수 있습니다.",
           "id": "a"
         },
         {
@@ -35863,9 +36297,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "`stratify=y`를 지정해 train과 test의 질병 비율을 같게 맞춥니다.",
-          "correct": false,
-          "explanation_md": "층화는 클래스 비율만 보존합니다. 비율을 아무리 정확히 맞춰도 환자 A의 기록은 여전히 양쪽에 걸칠 수 있습니다.",
+          "body_md": "환자 ID를 group으로 두고, 한 환자의 검사 기록 전부를 한쪽 분할에만 배치합니다.",
+          "correct": true,
+          "explanation_md": "행은 3,000개지만 독립된 대상은 300명입니다. 배포가 만나는 단위가 환자라면 잘라야 하는 것도 행이 아니라 환자입니다.",
           "id": "c"
         },
         {
@@ -35897,15 +36331,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "층화는 클래스 비율만 보존하므로 같은 개체가 양쪽에 걸치는 문제는 그대로 남습니다.",
-          "correct": true,
-          "explanation_md": "비율 문제와 종속성 문제는 서로 다른 문제이고, 층화는 앞의 것만 해결합니다. 개체 배타성은 group 분할이 담당합니다.",
-          "id": "a"
-        },
-        {
           "body_md": "`stratify` 인자를 잘못 넘겼습니다. `y` 대신 환자 ID를 넘겨야 합니다.",
           "correct": false,
           "explanation_md": "`stratify`에 ID를 넘기면 각 환자의 행을 오히려 양쪽에 고르게 나누려 듭니다. 개체를 통째로 옮기려면 `GroupShuffleSplit` 계열이 필요합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "층화는 클래스 비율만 보존하므로 같은 개체가 양쪽에 걸치는 문제는 그대로 남습니다.",
+          "correct": true,
+          "explanation_md": "비율 문제와 종속성 문제는 서로 다른 문제이고, 층화는 앞의 것만 해결합니다. 개체 배타성은 group 분할이 담당합니다.",
           "id": "b"
         },
         {
@@ -35978,11 +36412,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "tr_s, te_s = train_test_split(idx, test_size=0.25, random_state=10, stratify=y)",
-            "id": "s1"
+            "id": "s1",
+            "note": "층화 기준은 나눌 대상의 라벨입니다. idx는 값이 다 달라 층이 안 생깁니다"
           },
           {
             "answer": "print(\"stratified pos =\", int(y[te_s].sum()), \"rate =\", round(float(y[te_s].mean()), 3))",
-            "id": "s2"
+            "id": "s2",
+            "note": "비율만 적으면 test 양성이 단 1건이라는 절대 개수의 위태로움이 가려집니다"
           }
         ]
       },
@@ -36022,11 +36458,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "tr, te = next(splitter.split(df, df[\"target\"], groups=df[\"customer\"]))",
-            "id": "s1"
+            "id": "s1",
+            "note": "groups는 여러 행을 낳은 공통 원천입니다. 행 번호면 무작위 분할이 됩니다"
           },
           {
             "answer": "assert set(df.loc[tr, \"customer\"]).isdisjoint(set(df.loc[te, \"customer\"])), \"group 중복\"",
-            "id": "s2"
+            "id": "s2",
+            "note": "행 수 합계는 어떤 분할에서도 맞습니다. 개체 중복은 교집합으로만 잡힙니다"
           }
         ]
       },
@@ -36063,9 +36501,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "0.78이 '처음 보는 사람'에 대한 성능이고 0.97은 같은 사람을 다시 만난 결과라는 가설로 검증해 줘 — 두 분할 각각에서 train과 test의 측정자 교집합 크기를 출력하고, group 분할 안에서 사람별 accuracy 분포도 함께 보여 줘.",
-          "correct": true,
-          "explanation_md": "점수 차이의 원인을 '무엇이 처음 보는 대상이었는가'로 지목하고, 교집합 크기와 사람별 분포라는 검증 가능한 증거를 요청합니다. 낮아진 점수를 되돌리는 대신 그 숫자의 의미를 확정합니다.",
+          "body_md": "0.78을 0.9 이상으로 올릴 수 있게 모델을 gradient boosting으로 바꿔 비교해 줘.",
+          "correct": false,
+          "explanation_md": "0.78이 무엇을 잰 숫자인지 확정하기 전에 성능부터 올리려는 요청입니다. 진단 없이 개선하면 다음 점수도 무엇을 뜻하는지 알 수 없습니다.",
           "id": "a"
         },
         {
@@ -36075,9 +36513,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "0.78을 0.9 이상으로 올릴 수 있게 모델을 gradient boosting으로 바꿔 비교해 줘.",
-          "correct": false,
-          "explanation_md": "0.78이 무엇을 잰 숫자인지 확정하기 전에 성능부터 올리려는 요청입니다. 진단 없이 개선하면 다음 점수도 무엇을 뜻하는지 알 수 없습니다.",
+          "body_md": "0.78이 '처음 보는 사람'에 대한 성능이고 0.97은 같은 사람을 다시 만난 결과라는 가설로 검증해 줘 — 두 분할 각각에서 train과 test의 측정자 교집합 크기를 출력하고, group 분할 안에서 사람별 accuracy 분포도 함께 보여 줘.",
+          "correct": true,
+          "explanation_md": "점수 차이의 원인을 '무엇이 처음 보는 대상이었는가'로 지목하고, 교집합 크기와 사람별 분포라는 검증 가능한 증거를 요청합니다. 낮아진 점수를 되돌리는 대신 그 숫자의 의미를 확정합니다.",
           "id": "c"
         },
         {
@@ -36154,9 +36592,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "pipeline_judgment",
       "options": [
         {
-          "body_md": "`available_at <= prediction_time`인지 봅니다. 금요일에야 조회할 수 있으므로 수요일 예측에는 쓸 수 없습니다.",
-          "correct": true,
-          "explanation_md": "사건이 일어난 시각과 그 값을 조회할 수 있게 된 시각은 다릅니다. 검사해야 하는 부등식은 event_time이 아니라 available_at 쪽입니다.",
+          "body_md": "값이 표에 채워져 있으면 쓸 수 있습니다.",
+          "correct": false,
+          "explanation_md": "표는 나중에 뽑은 것이라 이미 확정된 값이 채워져 있습니다. 표에 있다는 사실은 예측 시점에 있었다는 증거가 되지 못합니다.",
           "id": "a"
         },
         {
@@ -36166,9 +36604,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "값이 표에 채워져 있으면 쓸 수 있습니다.",
-          "correct": false,
-          "explanation_md": "표는 나중에 뽑은 것이라 이미 확정된 값이 채워져 있습니다. 표에 있다는 사실은 예측 시점에 있었다는 증거가 되지 못합니다.",
+          "body_md": "`available_at <= prediction_time`인지 봅니다. 금요일에야 조회할 수 있으므로 수요일 예측에는 쓸 수 없습니다.",
+          "correct": true,
+          "explanation_md": "사건이 일어난 시각과 그 값을 조회할 수 있게 된 시각은 다릅니다. 검사해야 하는 부등식은 event_time이 아니라 available_at 쪽입니다.",
           "id": "c"
         },
         {
@@ -36200,9 +36638,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "cutoff 직전 30일 행들의 정답은 6월 1일에 아직 확정되지 않았고, 나중에 뽑은 표의 정답을 그대로 쓰면 평가 기간에 일어난 사실이 학습에 들어가기 때문입니다.",
-          "correct": true,
-          "explanation_md": "라벨이 확정되는 데 걸리는 기간만큼 train 끝과 validation 시작 사이를 비웁니다. gap의 폭은 label horizon과 같게 맞춥니다.",
+          "body_md": "계절성이 두 구간에 고르게 들어가게 하기 위해서입니다.",
+          "correct": false,
+          "explanation_md": "계절성 대표성은 평가 기간을 얼마나 길게 잡을지의 문제입니다. gap은 라벨이 언제 확정되는가라는 다른 문제를 다룹니다.",
           "id": "a"
         },
         {
@@ -36212,9 +36650,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "계절성이 두 구간에 고르게 들어가게 하기 위해서입니다.",
-          "correct": false,
-          "explanation_md": "계절성 대표성은 평가 기간을 얼마나 길게 잡을지의 문제입니다. gap은 라벨이 언제 확정되는가라는 다른 문제를 다룹니다.",
+          "body_md": "cutoff 직전 30일 행들의 정답은 6월 1일에 아직 확정되지 않았고, 나중에 뽑은 표의 정답을 그대로 쓰면 평가 기간에 일어난 사실이 학습에 들어가기 때문입니다.",
+          "correct": true,
+          "explanation_md": "라벨이 확정되는 데 걸리는 기간만큼 train 끝과 validation 시작 사이를 비웁니다. gap의 폭은 label horizon과 같게 맞춥니다.",
           "id": "c"
         },
         {
@@ -36250,15 +36688,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "train = df[df[\"date\"] < cutoff]",
-            "id": "s1"
+            "id": "s1",
+            "note": "cutoff 이전만 train입니다. sample로 섞으면 미래 행이 train에 들어옵니다"
           },
           {
             "answer": "test = df[df[\"date\"] >= cutoff]",
-            "id": "s2"
+            "id": "s2",
+            "note": "등호를 빼면 cutoff 당일 행이 양쪽 어디에도 없이 조용히 사라집니다"
           },
           {
             "answer": "print(\"max(train) < min(test):\", bool(train[\"date\"].max() < test[\"date\"].min()))",
-            "id": "s3"
+            "id": "s3",
+            "note": "행 수 출력은 어떤 분할에서도 통과합니다. 순서 위반은 이 비교로만 드러납니다"
           }
         ]
       },
@@ -36298,11 +36739,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "splitter = TimeSeriesSplit(n_splits=3, test_size=2, gap=1)",
-            "id": "s1"
+            "id": "s1",
+            "note": "shuffle을 켜면 나중 행으로 배워 앞선 행을 맞히는 시간 역전이 생깁니다"
           },
           {
             "answer": "audit = pd.DataFrame([\n    {\"fold\": i, \"train\": f\"{tr[0]}..{tr[-1]}\", \"valid\": f\"{va[0]}..{va[-1]}\"}\n    for i, (tr, va) in enumerate(folds, start=1)\n])",
-            "id": "s2"
+            "id": "s2",
+            "note": "fold별 행 수만 남기면 겹침이나 gap 소실을 나중에 되짚을 수 없습니다"
           }
         ]
       },
@@ -36339,9 +36782,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "최근 세 fold에서 오차가 연속으로 커진 것이 데이터 성격 변화 때문이라는 가설을 검증해 줘 — fold별 입력 분포와 타깃 수준을 앞뒤로 비교하고, expanding과 rolling 90·180·365일을 같은 fold에서 견줘 표로 만들어 줘.",
-          "correct": true,
-          "explanation_md": "평균 뒤에 숨은 하강을 원인 가설로 바꾸고, 분포 비교와 학습 창 정책 비교라는 두 검증을 요청합니다. 오늘 배포하면 만나는 것은 평균 5.1의 세계가 아니라 7.0 다음의 세계입니다.",
+          "body_md": "fold를 6개에서 12개로 늘려 평균 MAE를 다시 계산해 줘.",
+          "correct": false,
+          "explanation_md": "fold를 늘려도 요약 방식이 평균 하나라면 같은 것을 다시 묻는 셈입니다. 필요한 것은 더 많은 평균이 아니라 하강의 원인입니다.",
           "id": "a"
         },
         {
@@ -36351,9 +36794,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "fold를 6개에서 12개로 늘려 평균 MAE를 다시 계산해 줘.",
-          "correct": false,
-          "explanation_md": "fold를 늘려도 요약 방식이 평균 하나라면 같은 것을 다시 묻는 셈입니다. 필요한 것은 더 많은 평균이 아니라 하강의 원인입니다.",
+          "body_md": "최근 세 fold에서 오차가 연속으로 커진 것이 데이터 성격 변화 때문이라는 가설을 검증해 줘 — fold별 입력 분포와 타깃 수준을 앞뒤로 비교하고, expanding과 rolling 90·180·365일을 같은 fold에서 견줘 표로 만들어 줘.",
+          "correct": true,
+          "explanation_md": "평균 뒤에 숨은 하강을 원인 가설로 바꾸고, 분포 비교와 학습 창 정책 비교라는 두 검증을 요청합니다. 오늘 배포하면 만나는 것은 평균 5.1의 세계가 아니라 7.0 다음의 세계입니다.",
           "id": "c"
         },
         {
@@ -36384,15 +36827,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "양성이 90%인 데이터라면 전부 양성이라 답해도 0.90이고, 지금 운영 중인 규칙이 0.93이라면 0.90은 후퇴이기 때문입니다.",
-          "correct": true,
-          "explanation_md": "같은 0.90이 상황에 따라 성과·무의미·후퇴가 됩니다. 판정하려면 옆에 놓을 비교선이 필요합니다.",
-          "id": "a"
-        },
-        {
           "body_md": "accuracy는 회귀 문제에서만 쓸 수 있는 지표이기 때문입니다.",
           "correct": false,
           "explanation_md": "accuracy는 분류 지표입니다. 문제는 지표의 종류가 아니라 그 값을 무엇과 견주는가입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "양성이 90%인 데이터라면 전부 양성이라 답해도 0.90이고, 지금 운영 중인 규칙이 0.93이라면 0.90은 후퇴이기 때문입니다.",
+          "correct": true,
+          "explanation_md": "같은 0.90이 상황에 따라 성과·무의미·후퇴가 됩니다. 판정하려면 옆에 놓을 비교선이 필요합니다.",
           "id": "b"
         },
         {
@@ -36430,9 +36873,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "accuracy는 행 수로 가중하고 balanced accuracy는 클래스마다 같은 무게를 주는데, 이 예측이 한 클래스를 통째로 놓쳤기 때문입니다.",
-          "correct": true,
-          "explanation_md": "클래스별 recall이 1.0과 0.0이면 그 평균은 0.5입니다. 두 지표의 간격이 벌어진 것 자체가 소수 클래스를 전부 놓쳤다는 신호입니다.",
+          "body_md": "Dummy가 feature를 보지 않아 확률을 계산하지 못하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "Dummy가 feature를 보지 않는 것은 맞지만, 두 지표의 차이는 예측 방식이 아니라 요약 방식에서 나옵니다. 같은 예측을 두 저울에 올린 것입니다.",
           "id": "a"
         },
         {
@@ -36442,9 +36885,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "Dummy가 feature를 보지 않아 확률을 계산하지 못하기 때문입니다.",
-          "correct": false,
-          "explanation_md": "Dummy가 feature를 보지 않는 것은 맞지만, 두 지표의 차이는 예측 방식이 아니라 요약 방식에서 나옵니다. 같은 예측을 두 저울에 올린 것입니다.",
+          "body_md": "accuracy는 행 수로 가중하고 balanced accuracy는 클래스마다 같은 무게를 주는데, 이 예측이 한 클래스를 통째로 놓쳤기 때문입니다.",
+          "correct": true,
+          "explanation_md": "클래스별 recall이 1.0과 0.0이면 그 평균은 0.5입니다. 두 지표의 간격이 벌어진 것 자체가 소수 클래스를 전부 놓쳤다는 신호입니다.",
           "id": "c"
         },
         {
@@ -36475,15 +36918,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "실제 이득은 3명분이고, 도입 여부는 그 3명이 개발·운영·모니터링 비용을 넘는지로 판정합니다.",
-          "correct": true,
-          "explanation_md": "기준선을 0이 아니라 현재 사업 시스템으로 두면 그제야 '도입할 가치가 있는가'에 숫자로 답할 수 있습니다. 성과는 25명이 아니라 3명입니다.",
-          "id": "a"
-        },
-        {
           "body_md": "Dummy baseline을 크게 넘었으므로 도입 가치는 이미 증명됐습니다.",
           "correct": false,
           "explanation_md": "Dummy는 'feature가 정보를 주는가'에만 답합니다. 세 선은 서로 다른 질문에 답하므로 하나를 넘었다고 나머지가 통과되지는 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "실제 이득은 3명분이고, 도입 여부는 그 3명이 개발·운영·모니터링 비용을 넘는지로 판정합니다.",
+          "correct": true,
+          "explanation_md": "기준선을 0이 아니라 현재 사업 시스템으로 두면 그제야 '도입할 가치가 있는가'에 숫자로 답할 수 있습니다. 성과는 25명이 아니라 3명입니다.",
           "id": "b"
         },
         {
@@ -36523,11 +36966,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "model = DummyClassifier(strategy=\"most_frequent\", random_state=42).fit(X_train, y_train)",
-            "id": "s1"
+            "id": "s1",
+            "note": "baseline도 train에서만 fit합니다. 전체로 배우면 비교선부터 샙니다"
           },
           {
             "answer": "print(\"balanced accuracy:\", round(balanced_accuracy_score(y_test, pred), 3))",
-            "id": "s2"
+            "id": "s2",
+            "note": "accuracy만 보면 한 클래스를 통째로 놓친 사실이 그대로 가려집니다"
           }
         ]
       },
@@ -36567,11 +37012,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "rule_pred = (orders[\"distance_km\"] >= 20).astype(int)",
-            "id": "s1"
+            "id": "s1",
+            "note": "예측 시점에 아는 특징 하나로 만듭니다. 정답 열을 쓰면 100%가 됩니다"
           },
           {
             "answer": "naive_pred = np.zeros(len(orders), dtype=int)",
-            "id": "s2"
+            "id": "s2",
+            "note": "가장 낮은 선도 재현돼야 합니다. 무작위 예측이면 같은 조건의 비교가 깨집니다"
           }
         ]
       },
@@ -36699,9 +37146,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "entity leakage입니다. 원본 200장을 먼저 group으로 나눈 뒤 train 쪽 원본만 증강합니다.",
-          "correct": true,
-          "explanation_md": "test의 어떤 사진은 train에 있는 사진을 몇 도 돌려 놓은 것입니다. 늘리거나 요약하는 일은 모두 분할 뒤, train 안에서만 합니다.",
+          "body_md": "selection leakage입니다. test를 한 번만 열도록 열람 로그를 남깁니다.",
+          "correct": false,
+          "explanation_md": "test 점수를 보고 후보를 고른 상황이 아닙니다. 한 번만 열어도 test 안에 train과 사실상 같은 사진이 들어 있습니다.",
           "id": "a"
         },
         {
@@ -36717,9 +37164,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "selection leakage입니다. test를 한 번만 열도록 열람 로그를 남깁니다.",
-          "correct": false,
-          "explanation_md": "test 점수를 보고 후보를 고른 상황이 아닙니다. 한 번만 열어도 test 안에 train과 사실상 같은 사진이 들어 있습니다.",
+          "body_md": "entity leakage입니다. 원본 200장을 먼저 group으로 나눈 뒤 train 쪽 원본만 증강합니다.",
+          "correct": true,
+          "explanation_md": "test의 어떤 사진은 train에 있는 사진을 몇 도 돌려 놓은 것입니다. 늘리거나 요약하는 일은 모두 분할 뒤, train 안에서만 합니다.",
           "id": "d"
         }
       ],
@@ -36793,11 +37240,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "post_outcome = y + rng.normal(0, 0.01, 200)",
-            "id": "s1"
+            "id": "s1",
+            "note": "정답에 아주 작은 잡음만 얹은 열이라야 보이려던 성능 절벽이 재현됩니다"
           },
           {
             "answer": "m2 = LogisticRegression(random_state=42).fit(X_leaky[train_idx], y[train_idx])",
-            "id": "s2"
+            "id": "s2",
+            "note": "열 하나만 달라야 비교가 성립합니다. 전체로 fit하면 분할까지 달라집니다"
           }
         ]
       },
@@ -36837,11 +37286,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "contract[\"deployable\"] = contract[\"available_at\"] == prediction_time",
-            "id": "s1"
+            "id": "s1",
+            "note": "이름 패턴은 다음 데이터에서 깨집니다. 판정은 가용 시점 비교여야 합니다"
           },
           {
             "answer": "blocked = contract.loc[~contract[\"deployable\"], \"feature\"].tolist()",
-            "id": "s2"
+            "id": "s2",
+            "note": "차단 목록은 deployable이 False인 쪽입니다. 뒤집으면 통과 목록이 됩니다"
           }
         ]
       },
@@ -36878,9 +37329,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "0.99가 예측 시점에 없는 열 때문이라는 가설을 검증해 줘 — 40개 feature 각각의 원천 테이블·생성 SQL·기록 시점을 정리하고, 타깃이 확정된 뒤에 채워지는 열을 골라 하나씩 뺐을 때 test accuracy가 어떻게 변하는지 표로 만들어 줘.",
-          "correct": true,
-          "explanation_md": "0.58에서 0.99로 뛰는 폭은 모델 개선으로 얻을 수 있는 크기가 아닙니다. 계보와 기록 시점을 정리한 뒤 절제 실험으로 확인하는 것이 순서입니다.",
+          "body_md": "feature importance 상위 5개를 뽑아 어떤 feature가 중요한지 설명해 줘.",
+          "correct": false,
+          "explanation_md": "중요도 순위는 의심 열을 지목할 수는 있어도 그 열이 예측 시점에 존재했는지는 판정하지 못합니다. 지금 필요한 것은 중요도가 아니라 생성 시점 감사입니다.",
           "id": "a"
         },
         {
@@ -36896,9 +37347,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "feature importance 상위 5개를 뽑아 어떤 feature가 중요한지 설명해 줘.",
-          "correct": false,
-          "explanation_md": "중요도 순위는 의심 열을 지목할 수는 있어도 그 열이 예측 시점에 존재했는지는 판정하지 못합니다. 지금 필요한 것은 중요도가 아니라 생성 시점 감사입니다.",
+          "body_md": "0.99가 예측 시점에 없는 열 때문이라는 가설을 검증해 줘 — 40개 feature 각각의 원천 테이블·생성 SQL·기록 시점을 정리하고, 타깃이 확정된 뒤에 채워지는 열을 골라 하나씩 뺐을 때 test accuracy가 어떻게 변하는지 표로 만들어 줘.",
+          "correct": true,
+          "explanation_md": "0.58에서 0.99로 뛰는 폭은 모델 개선으로 얻을 수 있는 크기가 아닙니다. 계보와 기록 시점을 정리한 뒤 절제 실험으로 확인하는 것이 순서입니다.",
           "id": "d"
         }
       ],
@@ -36923,9 +37374,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "집계에 시간 조건이 없어 예측 시점 이후의 주문이 섞였다는 가설을 검증해 줘 — 행별 예측 시점 $T$에 대해 `order_date < T`로 자른 as-of 집계본을 따로 만들고, 두 버전의 `total_spend` 분포와 validation 점수를 같은 분할에서 나란히 비교해 줘.",
-          "correct": true,
-          "explanation_md": "열 이름은 수상하지 않은데 값이 미래를 담고 있는 전형적인 time leakage입니다. 경계를 넣은 집계본을 따로 만들어 같은 분할에서 견주면 원인과 크기가 함께 드러납니다.",
+          "body_md": "`total_spend`를 로그 변환하고 이상치를 잘라 분포를 안정화해 줘.",
+          "correct": false,
+          "explanation_md": "분포 처리는 값의 모양을 다듬을 뿐 그 값이 언제까지의 주문을 담고 있는지와는 무관합니다. 문제는 크기가 아니라 경계입니다.",
           "id": "a"
         },
         {
@@ -36941,9 +37392,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "`total_spend`를 로그 변환하고 이상치를 잘라 분포를 안정화해 줘.",
-          "correct": false,
-          "explanation_md": "분포 처리는 값의 모양을 다듬을 뿐 그 값이 언제까지의 주문을 담고 있는지와는 무관합니다. 문제는 크기가 아니라 경계입니다.",
+          "body_md": "집계에 시간 조건이 없어 예측 시점 이후의 주문이 섞였다는 가설을 검증해 줘 — 행별 예측 시점 $T$에 대해 `order_date < T`로 자른 as-of 집계본을 따로 만들고, 두 버전의 `total_spend` 분포와 validation 점수를 같은 분할에서 나란히 비교해 줘.",
+          "correct": true,
+          "explanation_md": "열 이름은 수상하지 않은데 값이 미래를 담고 있는 전형적인 time leakage입니다. 경계를 넣은 집계본을 따로 만들어 같은 분할에서 견주면 원인과 크기가 함께 드러납니다.",
           "id": "d"
         }
       ],
@@ -37014,15 +37465,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "data_eval_judgment",
       "options": [
         {
-          "body_md": "같은 품질의 데이터를 더 모으는 실험이 유망합니다 — 데이터가 늘수록 외울 여지가 줄고 있습니다.",
-          "correct": true,
-          "explanation_md": "좁아지는 격차는 데이터를 더 주면 암기 성향이 줄어든다는 신호입니다. 같은 격차라도 줄어드는 격차와 유지되는 격차는 처방이 다릅니다.",
-          "id": "a"
-        },
-        {
           "body_md": "두 곡선이 함께 낮은 과소적합 상태이므로 모델을 더 단순하게 만듭니다.",
           "correct": false,
           "explanation_md": "과소적합은 train조차 잘 맞히지 못하는 상태입니다. 여기서는 train이 0.99 근처로 높고 격차가 좁아지는 중입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "같은 품질의 데이터를 더 모으는 실험이 유망합니다 — 데이터가 늘수록 외울 여지가 줄고 있습니다.",
+          "correct": true,
+          "explanation_md": "좁아지는 격차는 데이터를 더 주면 암기 성향이 줄어든다는 신호입니다. 같은 격차라도 줄어드는 격차와 유지되는 격차는 처방이 다릅니다.",
           "id": "b"
         },
         {
@@ -37059,9 +37510,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "concept_check",
       "options": [
         {
-          "body_md": "많이 시험해 최고를 고른 결과이므로, 5절의 selection leakage와 같은 구조이고 배포 성능을 대표하지 못합니다.",
-          "correct": true,
-          "explanation_md": "seed는 모델의 성질이 아니라 행이 어떻게 배치될지를 정하는 값입니다. 가장 유리한 배치를 찾아낸 숫자는 성능이 아닙니다.",
+          "body_md": "`random_state` 대신 numpy 전역 seed를 썼어야 합니다.",
+          "correct": false,
+          "explanation_md": "seed를 어디에 지정하는가는 재현 방식의 문제입니다. 결과를 보고 고른다는 행위 자체가 문제의 본체입니다.",
           "id": "a"
         },
         {
@@ -37077,9 +37528,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "c"
         },
         {
-          "body_md": "`random_state` 대신 numpy 전역 seed를 썼어야 합니다.",
-          "correct": false,
-          "explanation_md": "seed를 어디에 지정하는가는 재현 방식의 문제입니다. 결과를 보고 고른다는 행위 자체가 문제의 본체입니다.",
+          "body_md": "많이 시험해 최고를 고른 결과이므로, 5절의 selection leakage와 같은 구조이고 배포 성능을 대표하지 못합니다.",
+          "correct": true,
+          "explanation_md": "seed는 모델의 성질이 아니라 행이 어떻게 배치될지를 정하는 값입니다. 가장 유리한 배치를 찾아낸 숫자는 성능이 아닙니다.",
           "id": "d"
         }
       ],
@@ -37109,15 +37560,18 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, random_state=42))",
-            "id": "s1"
+            "id": "s1",
+            "note": "scaler를 Pipeline 안에 둬야 fold의 valid 분포가 기준에 섞이지 않습니다"
           },
           {
             "answer": "sizes, train_scores, valid_scores = learning_curve(\n    model, X, y, train_sizes=[0.2, 0.5, 1.0], cv=5, scoring=\"accuracy\",\n    shuffle=True, random_state=42,\n)",
-            "id": "s2"
+            "id": "s2",
+            "note": "크기가 한 점뿐이면 곡선이 아니라 점 하나라 격차의 변화를 볼 수 없습니다"
           },
           {
             "answer": "curve[\"gap\"] = curve[\"train\"] - curve[\"valid\"]",
-            "id": "s3"
+            "id": "s3",
+            "note": "반올림한 뒤에 빼면 셋째 자리에서 값이 미끄러져 격차 추세를 잘못 읽습니다"
           }
         ]
       },
@@ -37157,11 +37611,13 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
         "slots": [
           {
             "answer": "seeds = list(range(10))",
-            "id": "s1"
+            "id": "s1",
+            "note": "seed 하나로는 흔들림을 못 잽니다. 가능한 결과 하나를 못 박을 뿐입니다"
           },
           {
             "answer": "print(f\"mean={np.mean(scores):.3f} std={np.std(scores):.3f} \"\n      f\"range={min(scores):.3f}..{max(scores):.3f}\")",
-            "id": "s2"
+            "id": "s2",
+            "note": "최고점만 적으면 나머지 아홉 점이 사라져 보고 방식이 이야기를 만듭니다"
           }
         ]
       },
@@ -37198,9 +37654,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "0.003이 실험 변동 안에 있다는 가설로 판정해 줘 — 같은 seed 집합의 같은 분할마다 A와 B의 차이를 짝지어 계산하고, 그 차이의 평균과 분포를 업무 기준 0.010과 나란히 보고해 줘.",
-          "correct": true,
-          "explanation_md": "같은 분할에서 짝지어 비교하면 분할 난이도가 두 후보에 공통으로 주는 영향을 어느 정도 걷어 낼 수 있습니다. 향상폭은 변동폭·업무 최소 차이와 나란히 읽습니다.",
+          "body_md": "차이가 작으니 두 모델을 앙상블해 성능을 더 올려 줘.",
+          "correct": false,
+          "explanation_md": "어느 쪽이 나은지 아직 판정되지 않았는데 복잡도부터 늘리는 요청입니다. 앙상블의 향상도 같은 변동폭 안에서 읽어야 합니다.",
           "id": "a"
         },
         {
@@ -37210,9 +37666,9 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
           "id": "b"
         },
         {
-          "body_md": "차이가 작으니 두 모델을 앙상블해 성능을 더 올려 줘.",
-          "correct": false,
-          "explanation_md": "어느 쪽이 나은지 아직 판정되지 않았는데 복잡도부터 늘리는 요청입니다. 앙상블의 향상도 같은 변동폭 안에서 읽어야 합니다.",
+          "body_md": "0.003이 실험 변동 안에 있다는 가설로 판정해 줘 — 같은 seed 집합의 같은 분할마다 A와 B의 차이를 짝지어 계산하고, 그 차이의 평균과 분포를 업무 기준 0.010과 나란히 보고해 줘.",
+          "correct": true,
+          "explanation_md": "같은 분할에서 짝지어 비교하면 분할 난이도가 두 후보에 공통으로 주는 영향을 어느 정도 걷어 낼 수 있습니다. 향상폭은 변동폭·업무 최소 차이와 나란히 읽습니다.",
           "id": "c"
         },
         {
@@ -37243,15 +37699,15 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       "item_type": "next_prompt_choice",
       "options": [
         {
-          "body_md": "두 곡선이 함께 낮고 평탄한 것이 데이터 양이 아니라 정보 부족 때문이라는 가설을 검증해 줘 — 예측 시점에 존재하지만 아직 쓰지 않은 열이 있는지 목록으로 정리하고, 현재 지표가 이 문제의 목적에 맞는지, 0.71이 업무 baseline 0.69 대비 어느 정도인지 함께 판정해 줘.",
-          "correct": true,
-          "explanation_md": "train조차 잘 맞히지 못하고 격차도 작다면 암기할 여지가 없는 상태입니다. 데이터를 더 붓기 전에 정보·지표·baseline 셋을 먼저 확인합니다.",
-          "id": "a"
-        },
-        {
           "body_md": "데이터가 부족한 상태이니 표본을 5배로 늘릴 수집 계획을 세워 줘.",
           "correct": false,
           "explanation_md": "곡선이 평탄하다는 것은 데이터를 늘려도 점수가 오르지 않았다는 관측입니다. 같은 정보를 더 많이 붓는 일에 가깝습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "두 곡선이 함께 낮고 평탄한 것이 데이터 양이 아니라 정보 부족 때문이라는 가설을 검증해 줘 — 예측 시점에 존재하지만 아직 쓰지 않은 열이 있는지 목록으로 정리하고, 현재 지표가 이 문제의 목적에 맞는지, 0.71이 업무 baseline 0.69 대비 어느 정도인지 함께 판정해 줘.",
+          "correct": true,
+          "explanation_md": "train조차 잘 맞히지 못하고 격차도 작다면 암기할 여지가 없는 상태입니다. 데이터를 더 붓기 전에 정보·지표·baseline 셋을 먼저 확인합니다.",
           "id": "b"
         },
         {

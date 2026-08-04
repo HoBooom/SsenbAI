@@ -18,10 +18,29 @@ import { MarkdownKatex } from "@/components/concept/MarkdownKatex";
 import { VisualizationFrame } from "@/components/concept/VisualizationFrame";
 import { CodeSkeleton } from "@/components/notebook/CodeSkeleton";
 import { BlockPalette, type PaletteItem } from "@/components/notebook/BlockPalette";
+import { CodeTokens } from "@/components/notebook/PyCode";
 import { hashString, seededShuffle, type DropPosition } from "@/lib/cell";
-import type { QuizItem, SlotResult, VizBundle } from "@/lib/types";
+import type { QuizBlockPlacement, QuizItem, SlotResult, VizBundle } from "@/lib/types";
 
 const CHOICE_LABELS = ["A", "B", "C", "D", "E", "F"];
+
+/**
+ * 정답 코드 — 빈칸이 채워진 `full_solution`의 각 빈칸 줄 끝에 `# ← 설명`을 붙인다.
+ *
+ * 여러 줄짜리 정답 블록은 **마지막 줄**에 붙인다. 첫 줄에 붙이면 열린 괄호 뒤에 주석이
+ * 끼어 코드가 읽히지 않는다. `note`가 없는 슬롯은 그냥 넘어간다(주석 없는 정답 코드).
+ */
+function annotatedSolution(bp: QuizBlockPlacement): string {
+  let out = bp.full_solution;
+  for (const slot of bp.slots) {
+    if (!slot.note) continue;
+    const at = out.indexOf(slot.answer);
+    if (at === -1) continue;
+    const end = at + slot.answer.length;
+    out = `${out.slice(0, end)}  # ← ${slot.note}${out.slice(end)}`;
+  }
+  return out;
+}
 
 /** OX는 O/X 두 버튼으로 렌더한다 — 계약상 options는 id "o","x" 두 개로 고정돼 있다. */
 const TF_GLYPH: Record<string, string> = { o: "O", x: "X" };
@@ -302,6 +321,19 @@ export function SectionQuizModal({
                   >
                     {allFilled ? "확인" : "빈칸을 모두 채우세요"}
                   </button>
+                ) : null}
+
+                {/* ── 정답 코드 셀 (채점 후) ──
+                    팔레트와 판정 사이에 둔다. 빈칸이 채워진 완성 코드를 한 번 더 통으로
+                    보여 주고, 각 빈칸 줄에는 `# ← …`로 그 자리를 그렇게 채우는 이유를
+                    붙인다. 맞힌 사람에게도 근거를 남기려면 정오와 무관하게 보여야 한다. */}
+                {answered ? (
+                  <div className="mt-4">
+                    <p className="mb-1.5 text-[12px] font-bold text-muted">정답 코드</p>
+                    <pre className="ssb-scroll m-0 min-w-0 overflow-x-auto rounded-slot border border-muted bg-canvas p-3.5 font-mono text-[12.5px] leading-[1.7] text-ink">
+                      <CodeTokens code={annotatedSolution(bp)} />
+                    </pre>
+                  </div>
                 ) : null}
               </div>
             ) : null}

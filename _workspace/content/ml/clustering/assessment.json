@@ -146,15 +146,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "Z = StandardScaler().fit_transform(X)"
+            "answer": "Z = StandardScaler().fit_transform(X)",
+            "note": "단위가 다른 네 축만 표준화합니다. 여기에 종 이름을 끼우면 정답이 거리에 새어 듭니다"
           },
           {
             "id": "s2",
-            "answer": "model = KMeans(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(Z)"
+            "answer": "model = KMeans(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(Z)",
+            "note": "fit에 들어가는 것이 Z뿐이어야 종 이름을 안 보고 묶었다고 말할 수 있습니다"
           },
           {
             "id": "s3",
-            "answer": "print(\"posthoc_ari\", f\"{adjusted_rand_score(y_audit, model.labels_):.4f}\")"
+            "answer": "print(\"posthoc_ari\", f\"{adjusted_rand_score(y_audit, model.labels_):.4f}\")",
+            "note": "군집 번호는 뜻이 없어 정확도가 무의미합니다. 번호 치환에 불변인 ARI로 감사합니다"
           }
         ],
         "block_split": {
@@ -196,15 +199,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "same_pairs_a = a[:, None] == a[None, :]"
+            "answer": "same_pairs_a = a[:, None] == a[None, :]",
+            "note": "라벨을 정렬해 비교하면 어떤 점끼리 묶였는지가 사라지므로 쌍으로 봅니다"
           },
           {
             "id": "s2",
-            "answer": "print(\"partition_ari\", f\"{adjusted_rand_score(a, b):.1f}\")"
+            "answer": "print(\"partition_ari\", f\"{adjusted_rand_score(a, b):.1f}\")",
+            "note": "번호만 뒤바뀌어도 일치율은 무너지므로 치환에 불변인 ARI로 잽니다"
           },
           {
             "id": "s3",
-            "answer": "print(\"action_ready\", False)"
+            "answer": "print(\"action_ready\", False)",
+            "note": "분할이 안정한 것과 행동해도 되는 것은 다른 증거라 승인을 닫아 둡니다"
           }
         ],
         "block_split": {
@@ -242,15 +248,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "“ARI $1.0$이 12행이라는 표본 크기와 균형 잡힌 구성 때문에 나온 값일 가능성을 확인하고 싶습니다. 표본을 늘렸을 때·시드를 바꿨을 때·종 비율을 불균형하게 바꿨을 때 이 값이 어떻게 변하는지 비교하는 실험 절차를 설계해 주세요.”",
-          "correct": true,
-          "explanation_md": "관찰된 숫자가 어디에서 왔는지를 통제된 변화로 확인하는 요청입니다. 원인 가설(작고 균형 잡힌 표본)이 문면에 들어 있고 검증 절차를 요구합니다."
-        },
-        {
-          "id": "b",
           "body_md": "“실루엣 $0.4892$는 낮은 편이니 $0.7$ 이상이 나오도록 특징 조합과 $k$를 바꿔 주세요.”",
           "correct": false,
           "explanation_md": "진단 없이 점수만 올리라는 요청입니다. 게다가 실루엣은 목표가 아니라 첫째 층의 참고 지표이고, 점수에 맞춰 특징과 $k$를 고르면 기준을 사후에 바꾸는 일이 됩니다."
+        },
+        {
+          "id": "b",
+          "body_md": "“ARI $1.0$이 12행이라는 표본 크기와 균형 잡힌 구성 때문에 나온 값일 가능성을 확인하고 싶습니다. 표본을 늘렸을 때·시드를 바꿨을 때·종 비율을 불균형하게 바꿨을 때 이 값이 어떻게 변하는지 비교하는 실험 절차를 설계해 주세요.”",
+          "correct": true,
+          "explanation_md": "관찰된 숫자가 어디에서 왔는지를 통제된 변화로 확인하는 요청입니다. 원인 가설(작고 균형 잡힌 표본)이 문면에 들어 있고 검증 절차를 요구합니다."
         },
         {
           "id": "c",
@@ -286,9 +292,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "소속이 고정돼 있을 때 그 점들과의 제곱거리 합을 가장 작게 만드는 대표점이 산술평균이기 때문입니다.",
-          "correct": true,
-          "explanation_md": "갱신 단계는 어림짐작이 아니라 목적함수 $J$를 실제로 최소화하는 선택입니다."
+          "body_md": "평균을 쓰면 실루엣 계수가 직접 최대화되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "K-means가 직접 줄이는 값은 제곱거리 합 $J$이지 실루엣이 아닙니다. 실루엣은 결과를 사후에 채점하는 별개의 지표입니다."
         },
         {
           "id": "b",
@@ -298,9 +304,9 @@
         },
         {
           "id": "c",
-          "body_md": "평균을 쓰면 실루엣 계수가 직접 최대화되기 때문입니다.",
-          "correct": false,
-          "explanation_md": "K-means가 직접 줄이는 값은 제곱거리 합 $J$이지 실루엣이 아닙니다. 실루엣은 결과를 사후에 채점하는 별개의 지표입니다."
+          "body_md": "소속이 고정돼 있을 때 그 점들과의 제곱거리 합을 가장 작게 만드는 대표점이 산술평균이기 때문입니다.",
+          "correct": true,
+          "explanation_md": "갱신 단계는 어림짐작이 아니라 목적함수 $J$를 실제로 최소화하는 선택입니다."
         },
         {
           "id": "d",
@@ -411,15 +417,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    labels = squared.argmin(axis=1)"
+            "answer": "    labels = squared.argmin(axis=1)",
+            "note": "가장 가까운 중심을 고르는 단계라 argmax면 가장 먼 중심에 붙어 버립니다"
           },
           {
             "id": "s2",
-            "answer": "    updated = np.vstack([points[labels == j].mean(axis=0) for j in range(2)])"
+            "answer": "    updated = np.vstack([points[labels == j].mean(axis=0) for j in range(2)])",
+            "note": "K-means가 줄이는 것은 제곱거리 합이라 중심은 중앙값이 아니라 평균입니다"
           },
           {
             "id": "s3",
-            "answer": "print(\"centers_stable\", np.allclose(centers_1, centers_2))"
+            "answer": "print(\"centers_stable\", np.allclose(centers_1, centers_2))",
+            "note": "부동소수점 좌표는 정확히 같아지지 않으므로 허용 오차를 둔 비교가 필요합니다"
           }
         ],
         "block_split": {
@@ -460,15 +469,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "config = dict(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\")"
+            "answer": "config = dict(n_clusters=3, n_init=20, random_state=12, algorithm=\"lloyd\")",
+            "note": "k와 시드를 함께 고정해 두 실행에 넘겨야 달라진 원인이 스케일뿐이 됩니다"
           },
           {
             "id": "s2",
-            "answer": "Z = StandardScaler().fit_transform(X)"
+            "answer": "Z = StandardScaler().fit_transform(X)",
+            "note": "군집 번호가 아니라 원래 네 축을 표준화해야 같은 정보로 다시 묶습니다"
           },
           {
             "id": "s3",
-            "answer": "print(\"partition_ari\", f\"{adjusted_rand_score(raw_labels, std_labels):.4f}\")"
+            "answer": "print(\"partition_ari\", f\"{adjusted_rand_score(raw_labels, std_labels):.4f}\")",
+            "note": "두 실행의 번호는 서로 무관하게 붙으므로 일치율 대신 ARI로 비교합니다"
           }
         ],
         "block_split": {
@@ -551,9 +563,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "이 회원은 B의 전형적인 사례가 아니라 B와 C의 경계에 있는 사례이며, 한 유형만 밀어붙이기보다 두 유형을 함께 검토하는 편이 안전합니다.",
-          "correct": true,
-          "explanation_md": "하드 군집화가 버렸던 “얼마나 아슬아슬했는가”가 바로 이 숫자로 남습니다."
+          "body_md": "세 성분 모두 이 회원을 잘 설명하지 못한다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "책임도는 성분들끼리의 상대적인 몫이라 설명력 자체를 말해 주지 않습니다. “이 점이 그럴듯한가”에 답하는 것은 혼합 밀도 $p(x)$입니다."
         },
         {
           "id": "b",
@@ -563,9 +575,9 @@
         },
         {
           "id": "c",
-          "body_md": "세 성분 모두 이 회원을 잘 설명하지 못한다는 뜻입니다.",
-          "correct": false,
-          "explanation_md": "책임도는 성분들끼리의 상대적인 몫이라 설명력 자체를 말해 주지 않습니다. “이 점이 그럴듯한가”에 답하는 것은 혼합 밀도 $p(x)$입니다."
+          "body_md": "이 회원은 B의 전형적인 사례가 아니라 B와 C의 경계에 있는 사례이며, 한 유형만 밀어붙이기보다 두 유형을 함께 검토하는 편이 안전합니다.",
+          "correct": true,
+          "explanation_md": "하드 군집화가 버렸던 “얼마나 아슬아슬했는가”가 바로 이 숫자로 남습니다."
         },
         {
           "id": "d",
@@ -596,9 +608,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "두 성분 모두 그 점을 거의 설명하지 못하는데 상대 비율만 한쪽으로 크게 기운 상태이므로, 이 관측은 이상치 후보로 따로 봐야 합니다.",
-          "correct": true,
-          "explanation_md": "책임도는 “어느 성분 쪽인가”에, 혼합 밀도는 “모델이 설명할 수 있는 영역 안에 있는가”에 답합니다."
+          "body_md": "밀도가 낮다는 것은 그 관측이 두 성분의 경계에 있다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "경계에 있는 점은 최대 책임도가 $0.5$ 부근으로 낮게 나옵니다. 여기서는 책임도가 $0.99$이므로 경계가 아니라 바깥입니다."
         },
         {
           "id": "b",
@@ -614,9 +626,9 @@
         },
         {
           "id": "d",
-          "body_md": "밀도가 낮다는 것은 그 관측이 두 성분의 경계에 있다는 뜻입니다.",
-          "correct": false,
-          "explanation_md": "경계에 있는 점은 최대 책임도가 $0.5$ 부근으로 낮게 나옵니다. 여기서는 책임도가 $0.99$이므로 경계가 아니라 바깥입니다."
+          "body_md": "두 성분 모두 그 점을 거의 설명하지 못하는데 상대 비율만 한쪽으로 크게 기운 상태이므로, 이 관측은 이상치 후보로 따로 봐야 합니다.",
+          "correct": true,
+          "explanation_md": "책임도는 “어느 성분 쪽인가”에, 혼합 밀도는 “모델이 설명할 수 있는 영역 안에 있는가”에 답합니다."
         }
       ],
       "hint_md": "“이 성분이 제일 그럴듯하다”와 “이 점이 그럴듯하다”는 다른 문장입니다.",
@@ -677,15 +689,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "responsibility = weighted / weighted.sum(axis=1, keepdims=True)"
+            "answer": "responsibility = weighted / weighted.sum(axis=1, keepdims=True)",
+            "note": "한 점을 성분들이 나눠 갖는 비율이므로 행 방향으로 합을 1에 맞춥니다"
           },
           {
             "id": "s2",
-            "answer": "effective_count = responsibility.sum(axis=0)"
+            "answer": "effective_count = responsibility.sum(axis=0)",
+            "note": "그 성분이 실제로 붙들고 있는 유효 표본 수라 점을 따라 열 방향으로 더합니다"
           },
           {
             "id": "s3",
-            "answer": "updated_means = (responsibility * X[:, None]).sum(axis=0) / effective_count"
+            "answer": "updated_means = (responsibility * X[:, None]).sum(axis=0) / effective_count",
+            "note": "전체 N으로 나누면 몫이 작은 성분의 평균까지 0쪽으로 끌려 내려갑니다"
           }
         ],
         "block_split": {
@@ -726,15 +741,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "probability = model.predict_proba(X)"
+            "answer": "probability = model.predict_proba(X)",
+            "note": "predict는 하드 라벨만 주어 경계의 애매함이 그 자리에서 사라집니다"
           },
           {
             "id": "s2",
-            "answer": "print(\"ambiguous_count\", int((probability.max(axis=1) < 0.8).sum()))"
+            "answer": "print(\"ambiguous_count\", int((probability.max(axis=1) < 0.8).sum()))",
+            "note": "애매한 행은 최대 소속도가 임계에 못 미치는 쪽이라 부등호가 뜻을 뒤집습니다"
           },
           {
             "id": "s3",
-            "answer": "print(\"probability_row_sums\", np.allclose(probability.sum(axis=1), 1.0))"
+            "answer": "print(\"probability_row_sums\", np.allclose(probability.sum(axis=1), 1.0))",
+            "note": "행마다 소속도 합이 1이라는 계약이므로 열이 아니라 행으로 더해 확인합니다"
           }
         ],
         "block_split": {
@@ -772,9 +790,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "“최대 책임도가 낮은 14행이 어디에 몰려 있는지 확인하고 싶습니다. 이 행들의 혼합 밀도까지 함께 뽑아 ‘두 성분 사이에 걸친 행’과 ‘분포 바깥에 있는 행’으로 나눠 주고, 각각을 사람 검토 큐로 보낼 기준을 제안해 주세요.”",
-          "correct": true,
-          "explanation_md": "애매함의 원인을 두 갈래(경계 대 바깥)로 가르고, 그 구분을 실제 처리 절차로 옮기는 요청입니다. GMM을 쓰기로 한 이유가 바로 이 정보를 남기는 데 있었습니다."
+          "body_md": "“`reg_covar`를 더 작게 잡아 가능도를 올리고 경계를 뚜렷하게 만들어 주세요.”",
+          "correct": false,
+          "explanation_md": "`reg_covar`는 공분산이 $0$으로 붕괴하는 특이점을 막는 장치입니다. 줄이면 가능도가 비정상적으로 커지는 쪽으로 끌려갈 위험만 커지고, 경계의 애매함과는 다른 이야기입니다."
         },
         {
           "id": "b",
@@ -784,9 +802,9 @@
         },
         {
           "id": "c",
-          "body_md": "“`reg_covar`를 더 작게 잡아 가능도를 올리고 경계를 뚜렷하게 만들어 주세요.”",
-          "correct": false,
-          "explanation_md": "`reg_covar`는 공분산이 $0$으로 붕괴하는 특이점을 막는 장치입니다. 줄이면 가능도가 비정상적으로 커지는 쪽으로 끌려갈 위험만 커지고, 경계의 애매함과는 다른 이야기입니다."
+          "body_md": "“최대 책임도가 낮은 14행이 어디에 몰려 있는지 확인하고 싶습니다. 이 행들의 혼합 밀도까지 함께 뽑아 ‘두 성분 사이에 걸친 행’과 ‘분포 바깥에 있는 행’으로 나눠 주고, 각각을 사람 검토 큐로 보낼 기준을 제안해 주세요.”",
+          "correct": true,
+          "explanation_md": "애매함의 원인을 두 갈래(경계 대 바깥)로 가르고, 그 구분을 실제 처리 절차로 옮기는 요청입니다. GMM을 쓰기로 한 이유가 바로 이 정보를 남기는 데 있었습니다."
         },
         {
           "id": "d",
@@ -861,15 +879,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "빽빽한 쪽에 맞추면 성긴 쪽이 여러 조각으로 끊기고, 성긴 쪽에 맞추면 빽빽한 쪽 인근 무리들이 하나로 합쳐집니다.",
-          "correct": true,
-          "explanation_md": "하나의 $\\varepsilon$으로 두 밀도를 동시에 만족시킬 수 없다는 것이 DBSCAN의 대표적인 약점이고 HDBSCAN이 나온 이유입니다."
-        },
-        {
-          "id": "b",
           "body_md": "두 영역의 밀도가 평균으로 섞여 중간 밀도의 군집 하나가 만들어집니다.",
           "correct": false,
           "explanation_md": "DBSCAN은 밀도를 평균 내지 않습니다. 각 점의 반경 안 이웃 수를 그대로 세기 때문에 한쪽은 조각나고 다른 쪽은 병합되는 식으로 어긋납니다."
+        },
+        {
+          "id": "b",
+          "body_md": "빽빽한 쪽에 맞추면 성긴 쪽이 여러 조각으로 끊기고, 성긴 쪽에 맞추면 빽빽한 쪽 인근 무리들이 하나로 합쳐집니다.",
+          "correct": true,
+          "explanation_md": "하나의 $\\varepsilon$으로 두 밀도를 동시에 만족시킬 수 없다는 것이 DBSCAN의 대표적인 약점이고 HDBSCAN이 나온 이유입니다."
         },
         {
           "id": "c",
@@ -906,9 +924,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "책임도는 모든 성분에 대해 합이 $1$인 벡터이고, 멤버십 강도는 선택된 군집 하나에 대한 스칼라이며 잡음의 $0$은 “선택된 어느 군집에도 들어가지 않았다”는 뜻입니다.",
-          "correct": true,
-          "explanation_md": "두 출력의 계약이 다릅니다. 섞어서 비교하면 경계점·잡음·분포 밖 점을 모두 잘못 읽게 됩니다."
+          "body_md": "책임도는 하드 배정 뒤에 계산되고 멤버십 강도는 그 전에 계산됩니다.",
+          "correct": false,
+          "explanation_md": "순서가 반대입니다. 책임도가 먼저 나오고 하드 배정은 그 최댓값을 고른 결과이며, 멤버십 강도는 군집이 선택된 뒤에 그 군집에 대해 계산됩니다."
         },
         {
           "id": "b",
@@ -924,9 +942,9 @@
         },
         {
           "id": "d",
-          "body_md": "책임도는 하드 배정 뒤에 계산되고 멤버십 강도는 그 전에 계산됩니다.",
-          "correct": false,
-          "explanation_md": "순서가 반대입니다. 책임도가 먼저 나오고 하드 배정은 그 최댓값을 고른 결과이며, 멤버십 강도는 군집이 선택된 뒤에 그 군집에 대해 계산됩니다."
+          "body_md": "책임도는 모든 성분에 대해 합이 $1$인 벡터이고, 멤버십 강도는 선택된 군집 하나에 대한 스칼라이며 잡음의 $0$은 “선택된 어느 군집에도 들어가지 않았다”는 뜻입니다.",
+          "correct": true,
+          "explanation_md": "두 출력의 계약이 다릅니다. 섞어서 비교하면 경계점·잡음·분포 밖 점을 모두 잘못 읽게 됩니다."
         }
       ],
       "hint_md": "이름이 비슷하다고 뜻이 같지는 않습니다. 어떤 계산에서 나온 숫자인지를 먼저 봅니다.",
@@ -954,15 +972,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    min_samples=3,"
+            "answer": "    min_samples=3,",
+            "note": "DBSCAN은 군집 수를 입력으로 받지 않고 반경과 최소 이웃 수만 받습니다"
           },
           {
             "id": "s2",
-            "answer": "print(\"cluster_count\", len(set(model.labels_) - {-1}))"
+            "answer": "print(\"cluster_count\", len(set(model.labels_) - {-1}))",
+            "note": "라벨에 남은 -1은 군집이 아니므로 빼고 세야 군집 수가 맞게 나옵니다"
           },
           {
             "id": "s3",
-            "answer": "print(\"noise_indices\", np.flatnonzero(model.labels_ == -1).tolist())"
+            "answer": "print(\"noise_indices\", np.flatnonzero(model.labels_ == -1).tolist())",
+            "note": "잡음의 표식은 0이 아니라 -1이며 0은 이미 첫 번째 정상 군집입니다"
           }
         ],
         "block_split": {
@@ -1002,15 +1023,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    min_samples=5,"
+            "answer": "    min_samples=5,",
+            "note": "min_samples를 따로 고정해야 최소 크기만 바꿔도 잡음 판정이 함께 흔들리지 않습니다"
           },
           {
             "id": "s2",
-            "answer": "clustered = model.labels_ >= 0"
+            "answer": "clustered = model.labels_ >= 0",
+            "note": "0번도 선택된 군집이라 0 초과로 자르면 한 군집이 통째로 잡음에 섞입니다"
           },
           {
             "id": "s3",
-            "answer": "print(\"noise_probabilities\", np.round(model.probabilities_[~clustered], 3).tolist())"
+            "answer": "print(\"noise_probabilities\", np.round(model.probabilities_[~clustered], 3).tolist())",
+            "note": "잡음 쪽 강도를 보려는 자리라 마스크를 뒤집어 반대쪽 행을 읽습니다"
           }
         ],
         "block_split": {
@@ -1049,15 +1073,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "“그 두 행이 실제로 희소한 것인지 지금 설정 때문인지 가르고 싶습니다. `min_samples`를 고정한 채 `eps`만 여러 값으로 바꿔 두 행의 역할이 언제 바뀌는지 표로 만들고, 두 행을 지웠을 때 나머지 점들의 이웃 관계가 어떻게 달라지는지도 함께 보여 주세요.”",
-          "correct": true,
-          "explanation_md": "`-1`의 원인을 설정 대 데이터로 가르고, 삭제가 무엇을 함께 잃게 하는지까지 확인하는 요청입니다. 한 번에 한 축만 흔든다는 규율도 지킵니다."
-        },
-        {
-          "id": "b",
           "body_md": "“노이즈가 $0$이 되도록 `eps`를 키운 설정을 찾아 주세요.”",
           "correct": false,
           "explanation_md": "잡음 최소화는 이 절의 성공 기준이 아닙니다. $\\varepsilon$을 키우면 사이에 놓인 몇 점이 다리 역할을 해 서로 다른 두 집단이 하나로 합쳐질 수 있습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "“그 두 행이 실제로 희소한 것인지 지금 설정 때문인지 가르고 싶습니다. `min_samples`를 고정한 채 `eps`만 여러 값으로 바꿔 두 행의 역할이 언제 바뀌는지 표로 만들고, 두 행을 지웠을 때 나머지 점들의 이웃 관계가 어떻게 달라지는지도 함께 보여 주세요.”",
+          "correct": true,
+          "explanation_md": "`-1`의 원인을 설정 대 데이터로 가르고, 삭제가 무엇을 함께 잃게 하는지까지 확인하는 요청입니다. 한 번에 한 축만 흔든다는 규율도 지킵니다."
         },
         {
           "id": "c",
@@ -1138,9 +1162,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "두 숫자는 서로 다른 원인을 재고 있어서, 초기화에는 약간의 민감성이 있지만 데이터 구성에는 강하다는 서로 다른 사실이 평균에서 사라지기 때문입니다.",
-          "correct": true,
-          "explanation_md": "원인이 다르면 대응도 다릅니다. 앞이 약하면 `n_init`이나 초기화 방법을 바꾸고, 뒤가 약하면 데이터나 경계 자체를 의심합니다."
+          "body_md": "부분표본 쪽이 표본 수가 적어 신뢰도가 낮으므로 평균에 넣으면 왜곡되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "부분표본 실험은 신뢰도가 낮은 참고값이 아니라 “데이터 구성이 바뀌어도 버티는가”를 묻는 독립된 증거입니다."
         },
         {
           "id": "b",
@@ -1150,9 +1174,9 @@
         },
         {
           "id": "c",
-          "body_md": "부분표본 쪽이 표본 수가 적어 신뢰도가 낮으므로 평균에 넣으면 왜곡되기 때문입니다.",
-          "correct": false,
-          "explanation_md": "부분표본 실험은 신뢰도가 낮은 참고값이 아니라 “데이터 구성이 바뀌어도 버티는가”를 묻는 독립된 증거입니다."
+          "body_md": "두 숫자는 서로 다른 원인을 재고 있어서, 초기화에는 약간의 민감성이 있지만 데이터 구성에는 강하다는 서로 다른 사실이 평균에서 사라지기 때문입니다.",
+          "correct": true,
+          "explanation_md": "원인이 다르면 대응도 다릅니다. 앞이 약하면 `n_init`이나 초기화 방법을 바꾸고, 뒤가 약하면 데이터나 경계 자체를 의심합니다."
         },
         {
           "id": "d",
@@ -1220,15 +1244,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    adjusted_rand_score(labels[i], labels[j])"
+            "answer": "    adjusted_rand_score(labels[i], labels[j])",
+            "note": "시드마다 번호가 새로 붙으므로 완전 일치 비교는 거의 항상 거짓이 됩니다"
           },
           {
             "id": "s2",
-            "answer": "subsample = KMeans(3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(X[keep])"
+            "answer": "subsample = KMeans(3, n_init=20, random_state=12, algorithm=\"lloyd\").fit(X[keep])",
+            "note": "남긴 80% 행에만 fit해야 데이터 구성이 유일한 원인으로 남습니다"
           },
           {
             "id": "s3",
-            "answer": "print(\"stability_is_action_effect\", False)"
+            "answer": "print(\"stability_is_action_effect\", False)",
+            "note": "흔들어도 같은 분할이라는 사실이 그 분할에 효과가 있다는 뜻은 아닙니다"
           }
         ],
         "block_split": {
@@ -1269,15 +1296,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    support = sorted(np.bincount(current[current >= 0]).tolist())"
+            "answer": "    support = sorted(np.bincount(current[current >= 0]).tolist())",
+            "note": "-1을 함께 세면 잡음이 support 표에 군집 하나처럼 끼어들어 표가 어긋납니다"
           },
           {
             "id": "s2",
-            "answer": "adjacent = [adjusted_rand_score(labels[i], labels[i + 1]) for i in range(2)]"
+            "answer": "adjacent = [adjusted_rand_score(labels[i], labels[i + 1]) for i in range(2)]",
+            "note": "이웃한 후보끼리 비교해야 분할이 어느 구간에서 바뀌는지가 드러납니다"
           },
           {
             "id": "s3",
-            "answer": "print(\"chosen_eps\", None)"
+            "answer": "print(\"chosen_eps\", None)",
+            "note": "안정 구간이 보여도 선택은 도메인 심의 몫이라 비워 두는 것이 결론입니다"
           }
         ],
         "block_split": {
@@ -1316,9 +1346,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "“두 흔들림의 원인이 같은지 갈라 보고 싶습니다. 먼저 K-means++와 `n_init`을 올려 초기화 요인을 제거한 뒤에도 네 번째 군집의 분열이 남는지 확인하고, 남는다면 그 영역의 점들이 두 덩어리인지 연속적인 중간 영역인지 볼 수 있는 진단을 제안해 주세요.”",
-          "correct": true,
-          "explanation_md": "초기값 원인과 데이터 구성 원인을 순서대로 배제하는 요청입니다. 초기화를 고쳐도 남는 분열은 “거기에 경계가 없다”는 신호일 수 있습니다."
+          "body_md": "“네 번째 군집이 자주 갈리므로 $k=5$로 늘려 갈라진 두 덩어리를 각각 군집으로 만들어 주세요.”",
+          "correct": false,
+          "explanation_md": "불안정의 원인을 진단하지 않고 손잡이를 한 칸 더 돌리는 요청입니다. 그 영역이 연속적인 중간 지대라면 $k$를 늘려도 경계는 여전히 흔들립니다."
         },
         {
           "id": "b",
@@ -1328,9 +1358,9 @@
         },
         {
           "id": "c",
-          "body_md": "“네 번째 군집이 자주 갈리므로 $k=5$로 늘려 갈라진 두 덩어리를 각각 군집으로 만들어 주세요.”",
-          "correct": false,
-          "explanation_md": "불안정의 원인을 진단하지 않고 손잡이를 한 칸 더 돌리는 요청입니다. 그 영역이 연속적인 중간 지대라면 $k$를 늘려도 경계는 여전히 흔들립니다."
+          "body_md": "“두 흔들림의 원인이 같은지 갈라 보고 싶습니다. 먼저 K-means++와 `n_init`을 올려 초기화 요인을 제거한 뒤에도 네 번째 군집의 분열이 남는지 확인하고, 남는다면 그 영역의 점들이 두 덩어리인지 연속적인 중간 영역인지 볼 수 있는 진단을 제안해 주세요.”",
+          "correct": true,
+          "explanation_md": "초기값 원인과 데이터 구성 원인을 순서대로 배제하는 요청입니다. 초기화를 고쳐도 남는 분열은 “거기에 경계가 없다”는 신호일 수 있습니다."
         },
         {
           "id": "d",
@@ -1361,9 +1391,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "한 행이 여러 조건을 동시에 위반할 수 있어 조건별 계수에서 중복으로 세어지기 때문입니다.",
-          "correct": true,
-          "explanation_md": "취소 송장이면서 수량이 음수인 행은 두 조건에서 각각 한 번씩 세어집니다. 그래서 조건마다 독립으로 세고 제외 총량은 따로 계산합니다."
+          "body_md": "고객 ID 결측 행 일부가 나중에 채워져 다시 포함되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "이 집계에서 결측 행이 되살아나는 경로는 없습니다. 결측 행은 고객 단위 분석에서 빠지고 별도 큐로 갑니다."
         },
         {
           "id": "b",
@@ -1379,9 +1409,9 @@
         },
         {
           "id": "d",
-          "body_md": "고객 ID 결측 행 일부가 나중에 채워져 다시 포함되기 때문입니다.",
-          "correct": false,
-          "explanation_md": "이 집계에서 결측 행이 되살아나는 경로는 없습니다. 결측 행은 고객 단위 분석에서 빠지고 별도 큐로 갑니다."
+          "body_md": "한 행이 여러 조건을 동시에 위반할 수 있어 조건별 계수에서 중복으로 세어지기 때문입니다.",
+          "correct": true,
+          "explanation_md": "취소 송장이면서 수량이 음수인 행은 두 조건에서 각각 한 번씩 세어집니다. 그래서 조건마다 독립으로 세고 제외 총량은 따로 계산합니다."
         }
       ],
       "explanation_md": "겹치는 결함 조건의 개수는 더할 수 없습니다. 조건마다 독립으로 세고 제외 총량을 따로 계산해야 몇 달 뒤 프로필이 달라졌을 때 원인을 되짚을 수 있습니다.",
@@ -1406,15 +1436,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "번호는 실행마다 뒤바뀌므로 다음 실행에서 다른 사람들이 `VIP`가 되고, `VIP`는 관찰이 아니라 데이터에 없던 판정을 끼워 넣는 이름이기 때문입니다.",
-          "correct": true,
-          "explanation_md": "관찰된 것은 “이 집단은 최근에 자주, 많이 샀다”이고 “이 사람들이 더 가치 있다”는 데이터에 없던 말입니다."
-        },
-        {
-          "id": "b",
           "body_md": "매출은 Monetary 하나로만 계산되므로 세 축을 모두 반영한 이름이 아니기 때문입니다.",
           "correct": false,
           "explanation_md": "세 축을 모두 반영한 이름을 붙여도 문제는 남습니다. 번호에 이름을 붙였다는 사실과 관찰을 판정으로 바꿨다는 사실이 그대로이기 때문입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "번호는 실행마다 뒤바뀌므로 다음 실행에서 다른 사람들이 `VIP`가 되고, `VIP`는 관찰이 아니라 데이터에 없던 판정을 끼워 넣는 이름이기 때문입니다.",
+          "correct": true,
+          "explanation_md": "관찰된 것은 “이 집단은 최근에 자주, 많이 샀다”이고 “이 사람들이 더 가치 있다”는 데이터에 없던 말입니다."
         },
         {
           "id": "c",
@@ -1453,15 +1483,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "K-means는 각 군집이 대표 중심 주위의 둥근 덩어리라고 보고, GMM은 데이터가 여러 정규분포의 혼합에서 나왔다고 보며, HDBSCAN은 군집을 이웃이 빽빽하게 이어진 영역으로 봅니다.",
-          "correct": true,
-          "explanation_md": "K-means는 “대표점에서 가까운가”, GMM은 “이 분포에서 나왔을 법한가”, 밀도 기반은 “주변이 빽빽한가”를 묻습니다. 질문이 다르므로 답이 다른 것은 이상한 일이 아닙니다."
-        },
-        {
-          "id": "b",
           "body_md": "셋 다 군집이 둥글다고 가정하며, 차이는 군집 수를 입력으로 받는지 여부뿐입니다.",
           "correct": false,
           "explanation_md": "GMM은 공분산으로 크기와 방향이 다른 타원을 표현하고, HDBSCAN은 휜 띠나 고리도 이웃의 연쇄로 잡습니다. 둥글다는 가정은 K-means 쪽 이야기입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "K-means는 각 군집이 대표 중심 주위의 둥근 덩어리라고 보고, GMM은 데이터가 여러 정규분포의 혼합에서 나왔다고 보며, HDBSCAN은 군집을 이웃이 빽빽하게 이어진 영역으로 봅니다.",
+          "correct": true,
+          "explanation_md": "K-means는 “대표점에서 가까운가”, GMM은 “이 분포에서 나왔을 법한가”, 밀도 기반은 “주변이 빽빽한가”를 묻습니다. 질문이 다르므로 답이 다른 것은 이상한 일이 아닙니다."
         },
         {
           "id": "c",
@@ -1501,15 +1531,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "print(\"quantity_le_0\", sum(row[2] <= 0 for row in rows))"
+            "answer": "print(\"quantity_le_0\", sum(row[2] <= 0 for row in rows))",
+            "note": "걸러 내기 전 원본에서 세야 어떤 행이 왜 빠졌는지 계보가 남습니다"
           },
           {
             "id": "s2",
-            "answer": "reference_date = date(2011, 12, 10)"
+            "answer": "reference_date = date(2011, 12, 10)",
+            "note": "기준일을 고정해야 Recency 변화가 고객 탓인지 실행 시점 탓인지 갈립니다"
           },
           {
             "id": "s3",
-            "answer": "    current[\"money\"] += quantity * price"
+            "answer": "    current[\"money\"] += quantity * price",
+            "note": "금액은 단가만이 아니라 수량을 곱해야 그 거래가 실제로 낸 값이 됩니다"
           }
         ],
         "block_split": {
@@ -1551,15 +1584,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "transformed = np.c_[rfm[:, 0], np.log1p(rfm[:, 1]), np.log1p(rfm[:, 2])]"
+            "answer": "transformed = np.c_[rfm[:, 0], np.log1p(rfm[:, 1]), np.log1p(rfm[:, 2])]",
+            "note": "긴 꼬리를 갖는 축은 Frequency와 Monetary이고 Recency는 일수라 그대로 둡니다"
           },
           {
             "id": "s2",
-            "answer": "    profile_by_raw[raw_label] = \"profile_\" + hashlib.sha256(signature.encode()).hexdigest()[:8]"
+            "answer": "    profile_by_raw[raw_label] = \"profile_\" + hashlib.sha256(signature.encode()).hexdigest()[:8]",
+            "note": "이름을 실행 번호로 붙이면 다시 돌릴 때마다 같은 집단이 다른 이름을 답니다"
           },
           {
             "id": "s3",
-            "answer": "print(\"production_approval\", False)"
+            "answer": "print(\"production_approval\", False)",
+            "note": "사람 검토 흐름을 시험한 것뿐이라 승인은 코드가 열 수 있는 값이 아닙니다"
           }
         ],
         "block_split": {
@@ -1597,9 +1633,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "“발송 전에 효과를 잴 수 있는 상태인지 확인하고 싶습니다. 각 프로필 안에서 무작위로 대조군을 빼는 방식, 1차 지표와 보호 지표의 정의, 중단 조건을 포함한 실험 설계안을 만들고, 사람 검토에서 무엇을 확인해야 하는지 목록으로 정리해 주세요.”",
-          "correct": true,
-          "explanation_md": "정책이 채워졌다는 사실과 효과가 검증됐다는 사실을 갈라 놓고, 남은 게이트인 사람 검토와 홀드아웃을 실제 설계로 옮기는 요청입니다."
+          "body_md": "“매출이 가장 높은 프로필에 `VIP`, 가장 낮은 프로필에 `저가치`라는 이름을 붙여 주세요.”",
+          "correct": false,
+          "explanation_md": "중립 ID를 쓴 이유를 정면으로 되돌리는 요청입니다. 관찰을 판정으로 바꾸는 일이고, 번호가 뒤바뀌면 다음 실행에서 다른 사람들이 그 이름을 받습니다."
         },
         {
           "id": "b",
@@ -1609,9 +1645,9 @@
         },
         {
           "id": "c",
-          "body_md": "“매출이 가장 높은 프로필에 `VIP`, 가장 낮은 프로필에 `저가치`라는 이름을 붙여 주세요.”",
-          "correct": false,
-          "explanation_md": "중립 ID를 쓴 이유를 정면으로 되돌리는 요청입니다. 관찰을 판정으로 바꾸는 일이고, 번호가 뒤바뀌면 다음 실행에서 다른 사람들이 그 이름을 받습니다."
+          "body_md": "“발송 전에 효과를 잴 수 있는 상태인지 확인하고 싶습니다. 각 프로필 안에서 무작위로 대조군을 빼는 방식, 1차 지표와 보호 지표의 정의, 중단 조건을 포함한 실험 설계안을 만들고, 사람 검토에서 무엇을 확인해야 하는지 목록으로 정리해 주세요.”",
+          "correct": true,
+          "explanation_md": "정책이 채워졌다는 사실과 효과가 검증됐다는 사실을 갈라 놓고, 남은 게이트인 사람 검토와 홀드아웃을 실제 설계로 옮기는 요청입니다."
         },
         {
           "id": "d",

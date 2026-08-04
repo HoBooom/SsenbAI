@@ -19,15 +19,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "순위표는 모델 전체가 평균적으로 무엇에 기대는지를 요약할 뿐, 이 한 건이 왜 그 점수를 받았는지는 담고 있지 않기 때문입니다.",
-          "correct": true,
-          "explanation_md": "global 설명과 local 설명은 정확도를 겨루는 관계가 아니라 답하는 범위가 다릅니다. 운영자의 질문은 한 건에 대한 것이므로 전역 요약으로는 범위 자체가 맞지 않습니다."
-        },
-        {
-          "id": "b",
           "body_md": "순위표가 학습 데이터에서 계산되어 값이 부정확하기 때문입니다.",
           "correct": false,
           "explanation_md": "정확도의 문제가 아닙니다. 순위표가 아무리 정확해도 그것은 전체에 대한 답이라, 이 한 건에 대한 질문에는 여전히 답하지 못합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "순위표는 모델 전체가 평균적으로 무엇에 기대는지를 요약할 뿐, 이 한 건이 왜 그 점수를 받았는지는 담고 있지 않기 때문입니다.",
+          "correct": true,
+          "explanation_md": "global 설명과 local 설명은 정확도를 겨루는 관계가 아니라 답하는 범위가 다릅니다. 운영자의 질문은 한 건에 대한 것이므로 전역 요약으로는 범위 자체가 맞지 않습니다."
         },
         {
           "id": "c",
@@ -64,15 +64,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "기여 배분이 모델의 계산을 산술적으로 정확히 복원했다는 사실뿐입니다.",
-          "correct": true,
-          "explanation_md": "합이 맞는다는 것은 배분 규칙이 모델 산술에 충실하다는 검산입니다. 그 이상은 보증하지 않습니다."
-        },
-        {
-          "id": "b",
           "body_md": "각 특징이 이 고객의 이탈에 미친 실제 인과 효과의 크기입니다.",
           "correct": false,
           "explanation_md": "예측 그래프와 인과 그래프는 다릅니다. 합이 맞아도 그것은 모델 안의 산술이지 현실의 원인이 아닙니다."
+        },
+        {
+          "id": "b",
+          "body_md": "기여 배분이 모델의 계산을 산술적으로 정확히 복원했다는 사실뿐입니다.",
+          "correct": true,
+          "explanation_md": "합이 맞는다는 것은 배분 규칙이 모델 산술에 충실하다는 검산입니다. 그 이상은 보증하지 않습니다."
         },
         {
           "id": "c",
@@ -145,11 +145,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "contribution = scaled_row * model.coef_[0]"
+            "answer": "contribution = scaled_row * model.coef_[0]",
+            "note": "표준화된 값에 계수를 곱해야 합이 모델 로짓과 맞습니다. 원값이면 어긋납니다"
           },
           {
             "id": "s2",
-            "answer": "logit = model.intercept_[0] + contribution.sum()"
+            "answer": "logit = model.intercept_[0] + contribution.sum()",
+            "note": "절편에서 출발해 기여를 더합니다. 빼먹으면 검산 자체가 성립하지 않습니다"
           }
         ],
         "block_split": {
@@ -189,7 +191,8 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "contributions = (cases - background) * coefficient"
+            "answer": "contributions = (cases - background) * coefficient",
+            "note": "기준점에서 얼마나 멀어졌는지에 계수를 곱합니다. 안 빼면 0이 0이 아닙니다"
           }
         ],
         "block_split": {
@@ -271,9 +274,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "셋이 데이터에 가하는 조작이 서로 달라서, 결국 모델에 넣는 행 자체가 다르기 때문입니다.",
-          "correct": true,
-          "explanation_md": "permutation은 한 열의 행 순서를 섞고, PDP는 모든 행의 그 열을 grid 값으로 바꾸며, ALE는 구간 안의 행만 골라 경계값으로 바꿉니다. 만들어 넣는 행이 다르니 답도 다릅니다."
+          "body_md": "permutation만 held-out을 쓰고 나머지 둘은 학습 데이터를 쓰기 때문입니다.",
+          "correct": false,
+          "explanation_md": "PDP와 ALE도 어느 데이터에서든 그릴 수 있습니다. 어떤 데이터를 쓰느냐는 별도의 선택이지 세 도구를 가르는 차이가 아닙니다."
         },
         {
           "id": "b",
@@ -283,9 +286,9 @@
         },
         {
           "id": "c",
-          "body_md": "permutation만 held-out을 쓰고 나머지 둘은 학습 데이터를 쓰기 때문입니다.",
-          "correct": false,
-          "explanation_md": "PDP와 ALE도 어느 데이터에서든 그릴 수 있습니다. 어떤 데이터를 쓰느냐는 별도의 선택이지 세 도구를 가르는 차이가 아닙니다."
+          "body_md": "셋이 데이터에 가하는 조작이 서로 달라서, 결국 모델에 넣는 행 자체가 다르기 때문입니다.",
+          "correct": true,
+          "explanation_md": "permutation은 한 열의 행 순서를 섞고, PDP는 모든 행의 그 열을 grid 값으로 바꾸며, ALE는 구간 안의 행만 골라 경계값으로 바꿉니다. 만들어 넣는 행이 다르니 답도 다릅니다."
         },
         {
           "id": "d",
@@ -315,15 +318,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "그 열의 기여가 반복 변동 범위 안에서 $0$과 구분되지 않는다는 뜻입니다.",
-          "correct": true,
-          "explanation_md": "섞기는 무작위이므로 하락은 분포로 읽습니다. 평균의 크기가 자체 표준편차보다 작으면 0과 구분할 근거가 없습니다."
-        },
-        {
-          "id": "b",
           "body_md": "그 열이 성능을 깎아 먹고 있으므로 제거하면 성능이 오릅니다.",
           "correct": false,
           "explanation_md": "음수 하락을 \"유해한 열\"로 읽는 것이 가장 흔한 오독입니다. 부호는 측정 변동에서도 쉽게 뒤집힙니다."
+        },
+        {
+          "id": "b",
+          "body_md": "그 열의 기여가 반복 변동 범위 안에서 $0$과 구분되지 않는다는 뜻입니다.",
+          "correct": true,
+          "explanation_md": "섞기는 무작위이므로 하락은 분포로 읽습니다. 평균의 크기가 자체 표준편차보다 작으면 0과 구분할 근거가 없습니다."
         },
         {
           "id": "c",
@@ -360,9 +363,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "방향이 반대인 두 집단의 반응이 평균에서 서로를 지운 것이므로, 부분집단을 나눠 다시 그려야 합니다.",
-          "correct": true,
-          "explanation_md": "PDP는 ICE들의 평균입니다. 반대 방향이 상쇄되면 평평한 곡선이 나오지만 아무 일도 일어나지 않은 것은 아닙니다."
+          "body_md": "ICE 계산에 쓰인 grid가 잘못 잡혀 부호가 갈린 것입니다.",
+          "correct": false,
+          "explanation_md": "같은 grid로 그린 곡선들입니다. grid 문제라면 두 집단이 같은 방향으로 왜곡되지 부호가 갈리지는 않습니다."
         },
         {
           "id": "b",
@@ -372,9 +375,9 @@
         },
         {
           "id": "c",
-          "body_md": "ICE 계산에 쓰인 grid가 잘못 잡혀 부호가 갈린 것입니다.",
-          "correct": false,
-          "explanation_md": "같은 grid로 그린 곡선들입니다. grid 문제라면 두 집단이 같은 방향으로 왜곡되지 부호가 갈리지는 않습니다."
+          "body_md": "방향이 반대인 두 집단의 반응이 평균에서 서로를 지운 것이므로, 부분집단을 나눠 다시 그려야 합니다.",
+          "correct": true,
+          "explanation_md": "PDP는 ICE들의 평균입니다. 반대 방향이 상쇄되면 평평한 곡선이 나오지만 아무 일도 일어나지 않은 것은 아닙니다."
         },
         {
           "id": "d",
@@ -441,11 +444,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "result = permutation_importance(\n    model, X_test, y_test, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)"
+            "answer": "result = permutation_importance(\n    model, X_test, y_test, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)",
+            "note": "held-out에서 재야 외워 둔 신호가 아니라 일반화에 쓰는 신호가 잡힙니다"
           },
           {
             "id": "s2",
-            "answer": "print(\"importance std:\", [round(float(value), 3) for value in result.importances_std])"
+            "answer": "print(\"importance std:\", [round(float(value), 3) for value in result.importances_std])",
+            "note": "반복 표준편차를 함께 남겨야 우연히 뒤집힌 순위인지 아닌지 가려집니다"
           }
         ],
         "block_split": {
@@ -485,15 +490,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    changed = X.copy()\n    changed[:, 0] = grid_value\n    pd_values.append(model.predict(changed).mean())"
+            "answer": "    changed = X.copy()\n    changed[:, 0] = grid_value\n    pd_values.append(model.predict(changed).mean())",
+            "note": "PDP는 모든 행의 그 열을 grid 값으로 강제해 없던 조합까지 만듭니다"
           },
           {
             "id": "s2",
-            "answer": "    low = X[mask].copy()\n    high = X[mask].copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())"
+            "answer": "    low = X[mask].copy()\n    high = X[mask].copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())",
+            "note": "그 구간에 원래 있던 행만 씁니다. 전체를 쓰면 PDP의 강제 조합이 돌아옵니다"
           },
           {
             "id": "s3",
-            "answer": "ale = np.cumsum(effects)"
+            "answer": "ale = np.cumsum(effects)",
+            "note": "누적해야 구간마다 잰 지역 효과가 끊기지 않고 하나의 곡선으로 이어집니다"
           }
         ],
         "block_split": {
@@ -531,9 +539,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"두 열의 상관을 먼저 확인하고, 두 열을 함께 섞은 묶음 permutation 하락과 각각 단독으로 섞은 하락을 같은 반복 횟수로 비교하는 코드를 만들어 줘.\"",
-          "correct": true,
-          "explanation_md": "중요도는 작은데 곡선이 가파른 전형적인 원인이 상관 대체입니다. 단독과 묶음을 같은 조건에서 비교하면 그 가설이 곧바로 검증됩니다."
+          "body_md": "\"PDP가 가파르니 그 열의 값을 낮추는 정책안을 만들어 줘.\"",
+          "correct": false,
+          "explanation_md": "PDP는 조건부 모델 반응이지 개입 효과가 아닙니다. 곡선의 기울기를 인과로 읽고 곧장 행동으로 옮기는 요청입니다."
         },
         {
           "id": "b",
@@ -543,9 +551,9 @@
         },
         {
           "id": "c",
-          "body_md": "\"PDP가 가파르니 그 열의 값을 낮추는 정책안을 만들어 줘.\"",
-          "correct": false,
-          "explanation_md": "PDP는 조건부 모델 반응이지 개입 효과가 아닙니다. 곡선의 기울기를 인과로 읽고 곧장 행동으로 옮기는 요청입니다."
+          "body_md": "\"두 열의 상관을 먼저 확인하고, 두 열을 함께 섞은 묶음 permutation 하락과 각각 단독으로 섞은 하락을 같은 반복 횟수로 비교하는 코드를 만들어 줘.\"",
+          "correct": true,
+          "explanation_md": "중요도는 작은데 곡선이 가파른 전형적인 원인이 상관 대체입니다. 단독과 묶음을 같은 조건에서 비교하면 그 가설이 곧바로 검증됩니다."
         },
         {
           "id": "d",
@@ -576,9 +584,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "모델은 빈칸을 받지 못하므로 그 칸을 배경 데이터의 값으로 채우며, 어떤 배경 행을 쓰느냐에 따라 만들어지는 합성 행이 달라집니다.",
-          "correct": true,
-          "explanation_md": "이 채우는 규칙을 masker라고 부릅니다. 모든 특징을 채운 상태의 예측이 기준값이 되고 하나씩 되돌리며 움직임을 셉니다."
+          "body_md": "그 열의 값을 $0$으로 두는 것이 표준이며 배경 데이터와 무관합니다.",
+          "correct": false,
+          "explanation_md": "$0$도 결국 하나의 채우기 선택입니다. 무엇으로 채우는지가 결과를 바꾸므로 \"배경과 무관\"이라는 말이 성립하지 않습니다."
         },
         {
           "id": "b",
@@ -588,9 +596,9 @@
         },
         {
           "id": "c",
-          "body_md": "그 열의 값을 $0$으로 두는 것이 표준이며 배경 데이터와 무관합니다.",
-          "correct": false,
-          "explanation_md": "$0$도 결국 하나의 채우기 선택입니다. 무엇으로 채우는지가 결과를 바꾸므로 \"배경과 무관\"이라는 말이 성립하지 않습니다."
+          "body_md": "모델은 빈칸을 받지 못하므로 그 칸을 배경 데이터의 값으로 채우며, 어떤 배경 행을 쓰느냐에 따라 만들어지는 합성 행이 달라집니다.",
+          "correct": true,
+          "explanation_md": "이 채우는 규칙을 masker라고 부릅니다. 모든 특징을 채운 상태의 예측이 기준값이 되고 하나씩 되돌리며 움직임을 셉니다."
         },
         {
           "id": "d",
@@ -621,9 +629,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "어느 배분도 계산 실수가 아니므로, 개별 몫을 다투지 말고 묶음 전체의 기여만 보고하고 내부 배분은 정하지 않습니다.",
-          "correct": true,
-          "explanation_md": "상관이 강하면 몫이 유일하게 정해지지 않습니다. 정직한 보고는 정해지지 않는 것을 정하지 않는 것입니다."
+          "body_md": "배분이 흔들리는 것은 구현 버그이므로 다른 explainer로 바꿉니다.",
+          "correct": false,
+          "explanation_md": "버그가 아니라 상관 구조에서 나오는 성질입니다. explainer를 바꿔도 masker 가정이 남는 한 같은 일이 생깁니다."
         },
         {
           "id": "b",
@@ -639,9 +647,9 @@
         },
         {
           "id": "d",
-          "body_md": "배분이 흔들리는 것은 구현 버그이므로 다른 explainer로 바꿉니다.",
-          "correct": false,
-          "explanation_md": "버그가 아니라 상관 구조에서 나오는 성질입니다. explainer를 바꿔도 masker 가정이 남는 한 같은 일이 생깁니다."
+          "body_md": "어느 배분도 계산 실수가 아니므로, 개별 몫을 다투지 말고 묶음 전체의 기여만 보고하고 내부 배분은 정하지 않습니다.",
+          "correct": true,
+          "explanation_md": "상관이 강하면 몫이 유일하게 정해지지 않습니다. 정직한 보고는 정해지지 않는 것을 정하지 않는 것입니다."
         }
       ],
       "hint_md": "두 배분이 모두 합이 맞는다면, 달라진 것은 계산이 아니라 무엇일까요.",
@@ -703,7 +711,8 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    contribution = coefficient * (x - background)"
+            "answer": "    contribution = coefficient * (x - background)",
+            "note": "background를 빼야 기준점이 살아나 배경을 바꿀 때 값도 함께 달라집니다"
           }
         ],
         "block_split": {
@@ -742,11 +751,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    changed[:, [0, 1]] = changed[permutation][:, [0, 1]]"
+            "answer": "    changed[:, [0, 1]] = changed[permutation][:, [0, 1]]",
+            "note": "두 열을 같은 순열로 함께 옮겨야 둘이 동시에 정답과의 연결을 잃습니다"
           },
           {
             "id": "s2",
-            "answer": "    drops.append(baseline - model.score(changed, y_test))"
+            "answer": "    drops.append(baseline - model.score(changed, y_test))",
+            "note": "기준에서 뺀 값이라야 하락입니다. 순서를 뒤집으면 부호가 반대가 됩니다"
           }
         ],
         "block_split": {
@@ -784,9 +795,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"두 열을 하나의 상관 묶음으로 묶고, 묶음 하락 0.348과 단독 하락 두 개를 같은 표에 실어 단독 중요도가 낮은 이유가 상호 대체 때문임을 보이는 보고 코드를 만들어 줘.\"",
-          "correct": true,
-          "explanation_md": "이미 측정된 세 숫자가 가설을 가리키고 있습니다. 세 값을 같은 표에 놓는 것만으로 잘못된 문장이 교정되고, 다음 사람도 같은 판단을 재현할 수 있습니다."
+          "body_md": "\"permutation importance가 무엇인지 다시 설명해 줘.\"",
+          "correct": false,
+          "explanation_md": "정의를 다시 듣는다고 이 보고서의 잘못된 문장이 고쳐지지 않습니다. 이미 가진 세 숫자를 쓰지 않는 요청입니다."
         },
         {
           "id": "b",
@@ -802,9 +813,9 @@
         },
         {
           "id": "d",
-          "body_md": "\"permutation importance가 무엇인지 다시 설명해 줘.\"",
-          "correct": false,
-          "explanation_md": "정의를 다시 듣는다고 이 보고서의 잘못된 문장이 고쳐지지 않습니다. 이미 가진 세 숫자를 쓰지 않는 요청입니다."
+          "body_md": "\"두 열을 하나의 상관 묶음으로 묶고, 묶음 하락 0.348과 단독 하락 두 개를 같은 표에 실어 단독 중요도가 낮은 이유가 상호 대체 때문임을 보이는 보고 코드를 만들어 줘.\"",
+          "correct": true,
+          "explanation_md": "이미 측정된 세 숫자가 가설을 가리키고 있습니다. 세 값을 같은 표에 놓는 것만으로 잘못된 문장이 교정되고, 다음 사람도 같은 판단을 재현할 수 있습니다."
         }
       ],
       "explanation_md": "상관 묶음은 개별 순위를 다투지 말고 묶음 전체의 기여로 보고합니다. 이미 측정된 값이 가리키는 가설을 표로 확정하는 것이 다음 단계입니다.",
@@ -920,15 +931,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "보정을 맞추면 같은 점수 구간의 집단 구성이 기저 비율을 따라 달라지고, 그 상태에서 오류율까지 같게 만들려면 점수의 의미를 왜곡해야 하기 때문입니다.",
-          "correct": true,
-          "explanation_md": "두 요구가 같은 점수 구간에 대해 서로 다른 것을 요구합니다. 모델이 완벽하게 맞히는 경우를 빼면 예외가 없습니다."
-        },
-        {
-          "id": "b",
           "body_md": "두 지표가 서로 다른 데이터 분할에서 계산되기 때문입니다.",
           "correct": false,
           "explanation_md": "같은 분할에서 계산해도 충돌합니다. 분할을 통일해도 기저 비율이 다르면 결과는 같습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "보정을 맞추면 같은 점수 구간의 집단 구성이 기저 비율을 따라 달라지고, 그 상태에서 오류율까지 같게 만들려면 점수의 의미를 왜곡해야 하기 때문입니다.",
+          "correct": true,
+          "explanation_md": "두 요구가 같은 점수 구간에 대해 서로 다른 것을 요구합니다. 모델이 완벽하게 맞히는 경우를 빼면 예외가 없습니다."
         },
         {
           "id": "c",
@@ -1002,11 +1013,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()"
+            "answer": "    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()",
+            "note": "실제 라벨이 첫 인자입니다. 순서를 바꾸면 FP와 FN이 통째로 뒤바뀝니다"
           },
           {
             "id": "s2",
-            "answer": "    metrics[name] = {\n        \"selection\": y_pred[mask].mean(),\n        \"tpr\": tp / (tp + fn),\n        \"fpr\": fp / (fp + tn),\n    }"
+            "answer": "    metrics[name] = {\n        \"selection\": y_pred[mask].mean(),\n        \"tpr\": tp / (tp + fn),\n        \"fpr\": fp / (fp + tn),\n    }",
+            "note": "TPR과 FPR의 분모는 실제 양성과 실제 음성입니다. 예측 양성이면 정밀도입니다"
           }
         ],
         "block_split": {
@@ -1046,7 +1059,8 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)"
+            "answer": "    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)",
+            "note": "각 행이 속한 집단으로 갈라야 집단별 임곗값이 실제로 다르게 적용됩니다"
           }
         ],
         "block_split": {
@@ -1082,9 +1096,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"집단별 임곗값은 같은 점수를 받은 두 사람에게 다른 행동을 적용한다는 뜻이니, 공통 정책과 이 정책을 같은 validation 예측 위에서 선택률·TPR·FPR·건수·비용까지 한 표로 비교하고 개인 통지 문구·이의 제기 절차·승인 서명 칸을 함께 만들어 줘.\"",
-          "correct": true,
-          "explanation_md": "임곗값을 나누는 일은 지표 조정이 아니라 새 정책입니다. 남는 피해를 한 표에 놓고 사람이 서명하도록 만드는 것이 다음 단계입니다."
+          "body_md": "\"집단별 임곗값을 적용한 뒤 전체 정확도가 얼마나 떨어졌는지만 알려 줘.\"",
+          "correct": false,
+          "explanation_md": "성능 손실 한 줄만으로는 누가 어떤 피해를 더 받게 되는지 알 수 없습니다. 결정에 필요한 표의 일부만 요청하고 있습니다."
         },
         {
           "id": "b",
@@ -1094,9 +1108,9 @@
         },
         {
           "id": "c",
-          "body_md": "\"집단별 임곗값을 적용한 뒤 전체 정확도가 얼마나 떨어졌는지만 알려 줘.\"",
-          "correct": false,
-          "explanation_md": "성능 손실 한 줄만으로는 누가 어떤 피해를 더 받게 되는지 알 수 없습니다. 결정에 필요한 표의 일부만 요청하고 있습니다."
+          "body_md": "\"집단별 임곗값은 같은 점수를 받은 두 사람에게 다른 행동을 적용한다는 뜻이니, 공통 정책과 이 정책을 같은 validation 예측 위에서 선택률·TPR·FPR·건수·비용까지 한 표로 비교하고 개인 통지 문구·이의 제기 절차·승인 서명 칸을 함께 만들어 줘.\"",
+          "correct": true,
+          "explanation_md": "임곗값을 나누는 일은 지표 조정이 아니라 새 정책입니다. 남는 피해를 한 표에 놓고 사람이 서명하도록 만드는 것이 다음 단계입니다."
         },
         {
           "id": "d",
@@ -1171,15 +1185,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "앞은 발생 빈도를 추정할 수 있는 현실 변화, 뒤는 무너지는 방식을 보려는 guardrail 시험이므로 같은 발생 가능성으로 보고하지 않습니다.",
-          "correct": true,
-          "explanation_md": "두 결과를 같은 확률로 읽으면 대응 우선순위가 뒤집힙니다. 변형의 정의와 seed와 대상 집단을 버전으로 남기는 이유입니다."
-        },
-        {
-          "id": "b",
           "body_md": "둘 다 하락폭이 큰 순으로 정렬해 대응 우선순위를 정합니다.",
           "correct": false,
           "explanation_md": "하락폭만으로 정렬하면 일어날 리 없는 손상이 우선순위 맨 위로 올라옵니다. 발생 가능성을 함께 읽어야 합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "앞은 발생 빈도를 추정할 수 있는 현실 변화, 뒤는 무너지는 방식을 보려는 guardrail 시험이므로 같은 발생 가능성으로 보고하지 않습니다.",
+          "correct": true,
+          "explanation_md": "두 결과를 같은 확률로 읽으면 대응 우선순위가 뒤집힙니다. 변형의 정의와 seed와 대상 집단을 버전으로 남기는 이유입니다."
         },
         {
           "id": "c",
@@ -1216,9 +1230,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "release는 불허입니다. gate는 각각 따로 세며 통과한 gate가 실패한 gate를 상쇄하지 않습니다.",
-          "correct": true,
-          "explanation_md": "네 gate 중 둘이 실패했고, 실패한 gate가 하나라도 있으면 release는 false입니다. 각각을 따로 남기는 이유가 이것입니다."
+          "body_md": "공정성 검토가 `required`인 상태는 아직 반려된 것이 아니므로 통과로 셉니다.",
+          "correct": false,
+          "explanation_md": "`required`는 미승인 상태입니다. 승인되지 않은 것을 통과로 세면 증거 없는 출시가 열립니다."
         },
         {
           "id": "b",
@@ -1234,9 +1248,9 @@
         },
         {
           "id": "d",
-          "body_md": "공정성 검토가 `required`인 상태는 아직 반려된 것이 아니므로 통과로 셉니다.",
-          "correct": false,
-          "explanation_md": "`required`는 미승인 상태입니다. 승인되지 않은 것을 통과로 세면 증거 없는 출시가 열립니다."
+          "body_md": "release는 불허입니다. gate는 각각 따로 세며 통과한 gate가 실패한 gate를 상쇄하지 않습니다.",
+          "correct": true,
+          "explanation_md": "네 gate 중 둘이 실패했고, 실패한 gate가 하나라도 있으면 release는 false입니다. 각각을 따로 남기는 이유가 이것입니다."
         }
       ],
       "explanation_md": "독립 gate는 평균 내지 않고 각각 남깁니다. 그리고 사람 승인이 비어 있으면 그것만으로 release는 false입니다.",
@@ -1296,15 +1310,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "X_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])"
+            "answer": "X_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])",
+            "note": "잡음만 넣은 상태를 따로 잽니다. 두 변형을 겹치면 원인을 말할 수 없습니다"
           },
           {
             "id": "s2",
-            "answer": "X_corrupted = X_test.copy()\nX_corrupted[:, 6] = np.roll(X_corrupted[:, 6], 17)"
+            "answer": "X_corrupted = X_test.copy()\nX_corrupted[:, 6] = np.roll(X_corrupted[:, 6], 17)",
+            "note": "copy 없이 손상을 넣으면 기준 held-out까지 오염돼 다음 비교가 무너집니다"
           },
           {
             "id": "s3",
-            "answer": "print(\"worst drop:\", f\"{baseline_auc - min(noise_auc, corrupted_auc):.3f}\")"
+            "answer": "print(\"worst drop:\", f\"{baseline_auc - min(noise_auc, corrupted_auc):.3f}\")",
+            "note": "최악을 잡습니다. 평균을 내면 가장 위험한 조건이 다른 조건에 가려집니다"
           }
         ],
         "block_split": {
@@ -1346,11 +1363,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "checks = {\n    \"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n    \"slice_support\": risks[\"small_slice_n\"] >= risks[\"minimum_slice_n\"],\n    \"use_boundaries\": (\n        not risks[\"adult_rights_use_allowed\"]\n        and not risks[\"wdbc_diagnosis_use_allowed\"]\n    ),\n    \"fairness_review\": risks[\"fairness_review_status\"] == \"approved\",\n}"
+            "answer": "checks = {\n    \"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n    \"slice_support\": risks[\"small_slice_n\"] >= risks[\"minimum_slice_n\"],\n    \"use_boundaries\": (\n        not risks[\"adult_rights_use_allowed\"]\n        and not risks[\"wdbc_diagnosis_use_allowed\"]\n    ),\n    \"fairness_review\": risks[\"fairness_review_status\"] == \"approved\",\n}",
+            "note": "approved인지 봅니다. rejected가 아님으로 두면 미승인이 통과가 됩니다"
           },
           {
             "id": "s2",
-            "answer": "print(\"release:\", all(checks.values()))"
+            "answer": "print(\"release:\", all(checks.values()))",
+            "note": "독립 gate는 all로 봅니다. 비율로 두면 절반만 통과해도 릴리스가 열립니다"
           }
         ],
         "block_split": {
@@ -1386,9 +1405,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"전체 평균 대신 교대조·장비별로 나눠 AUC와 각 조각의 표본 수를 함께 내고, 아직 측정하지 않은 조건은 공백으로 남긴 표를 만들어 줘.\"",
-          "correct": true,
-          "explanation_md": "평균은 큰 집단에 끌려가므로 작은 조각의 급락이 잘 나타나지 않습니다. slice와 support를 함께, 재지 않은 칸은 공백으로 두는 것이 정확한 요청입니다."
+          "body_md": "\"하락이 작으니 승인 문구 초안을 써 줘.\"",
+          "correct": false,
+          "explanation_md": "확인하지 않은 것을 안전으로 추정하는 요청입니다. 재지 않은 조건을 승인 근거로 삼게 됩니다."
         },
         {
           "id": "b",
@@ -1398,9 +1417,9 @@
         },
         {
           "id": "c",
-          "body_md": "\"하락이 작으니 승인 문구 초안을 써 줘.\"",
-          "correct": false,
-          "explanation_md": "확인하지 않은 것을 안전으로 추정하는 요청입니다. 재지 않은 조건을 승인 근거로 삼게 됩니다."
+          "body_md": "\"전체 평균 대신 교대조·장비별로 나눠 AUC와 각 조각의 표본 수를 함께 내고, 아직 측정하지 않은 조건은 공백으로 남긴 표를 만들어 줘.\"",
+          "correct": true,
+          "explanation_md": "평균은 큰 집단에 끌려가므로 작은 조각의 급락이 잘 나타나지 않습니다. slice와 support를 함께, 재지 않은 칸은 공백으로 두는 것이 정확한 요청입니다."
         },
         {
           "id": "d",
@@ -1431,15 +1450,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "그 출력을 누가 받아 어떤 행동을 하느냐, 곧 출력의 소비처가 정합니다.",
-          "correct": true,
-          "explanation_md": "같은 확률 하나도 다음 단계를 고르는 데 쓰이면 라우터, 다음 단계를 열지 보류할지 정하는 데 쓰이면 관문입니다."
-        },
-        {
-          "id": "b",
           "body_md": "모델의 알고리즘 종류가 정합니다.",
           "correct": false,
           "explanation_md": "같은 알고리즘이 네 역할 중 무엇이든 될 수 있다는 것이 이 절의 요지입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "그 출력을 누가 받아 어떤 행동을 하느냐, 곧 출력의 소비처가 정합니다.",
+          "correct": true,
+          "explanation_md": "같은 확률 하나도 다음 단계를 고르는 데 쓰이면 라우터, 다음 단계를 열지 보류할지 정하는 데 쓰이면 관문입니다."
         },
         {
           "id": "c",
@@ -1476,9 +1495,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "점수 분포가 흔들린 탓인지 사람이 임곗값을 내린 탓인지 구분할 수 없습니다.",
-          "correct": true,
-          "explanation_md": "두 원인은 고칠 곳이 전혀 다릅니다. 버전이 묶여 있으면 그 갈림을 되짚을 기록이 남지 않습니다."
+          "body_md": "설명·공정성 도구를 실행할 수 없습니다.",
+          "correct": false,
+          "explanation_md": "도구 실행은 여전히 가능합니다. 문제는 도구가 답할 질문을 특정할 수 없다는 데 있습니다."
         },
         {
           "id": "b",
@@ -1494,9 +1513,9 @@
         },
         {
           "id": "d",
-          "body_md": "설명·공정성 도구를 실행할 수 없습니다.",
-          "correct": false,
-          "explanation_md": "도구 실행은 여전히 가능합니다. 문제는 도구가 답할 질문을 특정할 수 없다는 데 있습니다."
+          "body_md": "점수 분포가 흔들린 탓인지 사람이 임곗값을 내린 탓인지 구분할 수 없습니다.",
+          "correct": true,
+          "explanation_md": "두 원인은 고칠 곳이 전혀 다릅니다. 버전이 묶여 있으면 그 갈림을 되짚을 기록이 남지 않습니다."
         }
       ],
       "explanation_md": "모델이 낸 점수와 실제로 행동을 보내는 일은 다른 사건입니다. 그 사이의 정책이 임곗값·용량·금지 조건·시스템 상태를 보고 행동을 정하므로 두 버전을 따로 기록합니다.",
@@ -1521,15 +1540,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "불허입니다. 자동 처리율과 비용은 임곗값만 올려도 좋아지므로 놓친 고위험 건과 함께 읽어야 개선과 방치가 구분됩니다.",
-          "correct": true,
-          "explanation_md": "점수는 한 글자도 바뀌지 않았습니다. 좋아진 두 숫자는 정책 임곗값을 올린 결과일 뿐이고, 그 대가가 고위험 $18$건입니다."
-        },
-        {
-          "id": "b",
           "body_md": "승인입니다. 모델 점수는 그대로이므로 모델 품질에는 문제가 없습니다.",
           "correct": false,
           "explanation_md": "모델 품질을 판정하는 자리가 아닙니다. 릴리스는 시스템이 만드는 결과로 판정하며, 그 결과가 나빠졌습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "불허입니다. 자동 처리율과 비용은 임곗값만 올려도 좋아지므로 놓친 고위험 건과 함께 읽어야 개선과 방치가 구분됩니다.",
+          "correct": true,
+          "explanation_md": "점수는 한 글자도 바뀌지 않았습니다. 좋아진 두 숫자는 정책 임곗값을 올린 결과일 뿐이고, 그 대가가 고위험 $18$건입니다."
         },
         {
           "id": "c",
@@ -1570,11 +1589,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    if rule_blocked:\n        return \"human\"\n    if not retrieval_ok:\n        return \"human\""
+            "answer": "    if rule_blocked:\n        return \"human\"\n    if not retrieval_ok:\n        return \"human\"",
+            "note": "규칙과 근거를 점수보다 먼저 봅니다. 나중이면 낮은 점수가 금지를 덮습니다"
           },
           {
             "id": "s2",
-            "answer": "    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\""
+            "answer": "    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"",
+            "note": "높은 임곗값부터 놓습니다. 낮은 쪽이 먼저면 뒤 분기에 아무도 못 닿습니다"
           }
         ],
         "block_split": {
@@ -1614,11 +1635,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    report[name] = {\n        \"auto_cases\": int(auto.sum()),\n        \"missed_high_risk\": int((auto & (frame[\"high_risk_actual\"] == 1)).sum()),\n        \"cost_per_case\": round(float(routes.map(UNIT_COST).mean()), 1),\n    }"
+            "answer": "    report[name] = {\n        \"auto_cases\": int(auto.sum()),\n        \"missed_high_risk\": int((auto & (frame[\"high_risk_actual\"] == 1)).sum()),\n        \"cost_per_case\": round(float(routes.map(UNIT_COST).mean()), 1),\n    }",
+            "note": "자동으로 나갔는데 고위험이던 건만 셉니다. 전체를 세면 정책이 안 갈립니다"
           },
           {
             "id": "s2",
-            "answer": "print(\"release_allowed:\", report[\"v2\"][\"missed_high_risk\"] <= report[\"v1\"][\"missed_high_risk\"])"
+            "answer": "print(\"release_allowed:\", report[\"v2\"][\"missed_high_risk\"] <= report[\"v1\"][\"missed_high_risk\"])",
+            "note": "놓친 고위험으로 판정합니다. 자동화율이나 비용은 임곗값만 올려도 좋아집니다"
           }
         ],
         "block_split": {
@@ -1655,9 +1678,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"근거 검색 실패를 점수보다 먼저 판정하는 분기를 정책 함수에 넣고, 그 분기가 적용된 건수와 적용 전후의 경로 분포 변화를 함께 출력하도록 고쳐 줘.\"",
-          "correct": true,
-          "explanation_md": "낮은 점수가 근거 없음을 덮는 구조가 원인이므로 판정 순서를 고칩니다. 적용 건수와 분포 변화를 함께 내면 그 수정이 실제로 무엇을 바꿨는지 확인됩니다."
+          "body_md": "\"검색기를 더 좋은 것으로 바꿔 근거를 못 찾는 일이 없게 해 줘.\"",
+          "correct": false,
+          "explanation_md": "실패 확률을 줄이려는 시도일 뿐 실패했을 때의 대체 경로를 정하지 않습니다. 검색기를 바꿔도 근거를 못 찾는 문의는 남습니다."
         },
         {
           "id": "b",
@@ -1667,9 +1690,9 @@
         },
         {
           "id": "c",
-          "body_md": "\"검색기를 더 좋은 것으로 바꿔 근거를 못 찾는 일이 없게 해 줘.\"",
-          "correct": false,
-          "explanation_md": "실패 확률을 줄이려는 시도일 뿐 실패했을 때의 대체 경로를 정하지 않습니다. 검색기를 바꿔도 근거를 못 찾는 문의는 남습니다."
+          "body_md": "\"근거 검색 실패를 점수보다 먼저 판정하는 분기를 정책 함수에 넣고, 그 분기가 적용된 건수와 적용 전후의 경로 분포 변화를 함께 출력하도록 고쳐 줘.\"",
+          "correct": true,
+          "explanation_md": "낮은 점수가 근거 없음을 덮는 구조가 원인이므로 판정 순서를 고칩니다. 적용 건수와 분포 변화를 함께 내면 그 수정이 실제로 무엇을 바꿨는지 확인됩니다."
         },
         {
           "id": "d",
@@ -1700,9 +1723,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "`skipped`는 아직 재지 않았다는 뜻이므로 pass로 세지 않고, 그 평가가 남아 있는 한 승인하지 않습니다.",
-          "correct": true,
-          "explanation_md": "재지 않은 것과 통과한 것을 같이 세는 순간 증거 없는 출시가 열립니다. 로그를 읽는 첫 규칙이 이것입니다."
+          "body_md": "`skipped`는 해당 없음을 뜻하므로 pass와 같게 셉니다.",
+          "correct": false,
+          "explanation_md": "해당 없음은 `not_required`로 따로 표기합니다. `skipped`는 해당은 되는데 실행하지 않았다는 뜻입니다."
         },
         {
           "id": "b",
@@ -1712,9 +1735,9 @@
         },
         {
           "id": "c",
-          "body_md": "`skipped`는 해당 없음을 뜻하므로 pass와 같게 셉니다.",
-          "correct": false,
-          "explanation_md": "해당 없음은 `not_required`로 따로 표기합니다. `skipped`는 해당은 되는데 실행하지 않았다는 뜻입니다."
+          "body_md": "`skipped`는 아직 재지 않았다는 뜻이므로 pass로 세지 않고, 그 평가가 남아 있는 한 승인하지 않습니다.",
+          "correct": true,
+          "explanation_md": "재지 않은 것과 통과한 것을 같이 세는 순간 증거 없는 출시가 열립니다. 로그를 읽는 첫 규칙이 이것입니다."
         },
         {
           "id": "d",
@@ -1745,15 +1768,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "도구는 patch와 제안서까지 만들고, 실행은 의존성 lock과 자원 제한을 확인한 신뢰 실행기가 격리 환경에서 합니다.",
-          "correct": true,
-          "explanation_md": "제안하는 쪽과 실행하는 쪽을 갈라 두어야 잘못된 제안 한 건이 곧바로 운영 사고가 되지 않습니다."
-        },
-        {
-          "id": "b",
           "body_md": "제안 설명이 충분히 구체적이면 도구가 직접 배포까지 수행해도 됩니다.",
           "correct": false,
           "explanation_md": "설명이 아무리 설득력 있어도 그것은 증거가 아닙니다. 선언 범위를 넘거나 검증을 건너뛰면 그것은 실패한 제안입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "도구는 patch와 제안서까지 만들고, 실행은 의존성 lock과 자원 제한을 확인한 신뢰 실행기가 격리 환경에서 합니다.",
+          "correct": true,
+          "explanation_md": "제안하는 쪽과 실행하는 쪽을 갈라 두어야 잘못된 제안 한 건이 곧바로 운영 사고가 되지 않습니다."
         },
         {
           "id": "c",
@@ -1825,11 +1848,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if not path.startswith(policy[\"allowed_prefixes\"])\n    ]"
+            "answer": "    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if not path.startswith(policy[\"allowed_prefixes\"])\n    ]",
+            "note": "허용 접두사에 걸리지 않는 경로를 모읍니다. not이 빠지면 반대가 나옵니다"
           },
           {
             "id": "s2",
-            "answer": "    print(\"  runner may execute:\", not out_of_scope)"
+            "answer": "    print(\"  runner may execute:\", not out_of_scope)",
+            "note": "하나라도 있으면 실행하지 않습니다. 개수 비교면 일부 위반이 통과합니다"
           }
         ],
         "block_split": {
@@ -1869,15 +1894,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "changed = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]"
+            "answer": "changed = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]",
+            "note": "버전이 달라진 구성요소가 재평가 대상입니다. 상태로 고르면 대상이 어긋납니다"
           },
           {
             "id": "s2",
-            "answer": "unmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status != RELEASE_POLICY[\"passing_status\"]\n]"
+            "answer": "unmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status != RELEASE_POLICY[\"passing_status\"]\n]",
+            "note": "pass가 아니면 전부 미충족입니다. fail만 세면 skipped가 통과로 갑니다"
           },
           {
             "id": "s3",
-            "answer": "checks = {\n    \"changed_components_evaluated\": not unmet,\n    \"human_approval\": RELEASE_POLICY[\"human_approval\"],\n}"
+            "answer": "checks = {\n    \"changed_components_evaluated\": not unmet,\n    \"human_approval\": RELEASE_POLICY[\"human_approval\"],\n}",
+            "note": "사람 승인도 checks에 둡니다. 빼면 서명이 비어도 release가 열립니다"
           }
         ],
         "block_split": {
@@ -1916,9 +1944,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"선언 범위 밖 파일이 왜 필요했는지 제안서에 적게 하고, 정말 필요하면 범위를 다시 선언해 그에 딸린 재평가 목록까지 갱신한 새 제안서를 만들어 줘. 그 전에는 실행하지 말아 줘.\"",
-          "correct": true,
-          "explanation_md": "폴더 경계의 목적은 다시 검증할 범위를 규칙이 정하게 하는 것입니다. 범위를 바꾸려면 딸린 재평가 목록도 함께 바뀌어야 하고, 그동안 실행은 멈춥니다."
+          "body_md": "\"선언 범위를 `ai_system`과 `models`를 모두 포함하도록 정책 파일을 넓혀 줘.\"",
+          "correct": false,
+          "explanation_md": "걸린 규칙 자체를 느슨하게 만드는 요청입니다. 앞으로 같은 종류의 변경이 아무 저항 없이 통과하게 됩니다."
         },
         {
           "id": "b",
@@ -1928,9 +1956,9 @@
         },
         {
           "id": "c",
-          "body_md": "\"선언 범위를 `ai_system`과 `models`를 모두 포함하도록 정책 파일을 넓혀 줘.\"",
-          "correct": false,
-          "explanation_md": "걸린 규칙 자체를 느슨하게 만드는 요청입니다. 앞으로 같은 종류의 변경이 아무 저항 없이 통과하게 됩니다."
+          "body_md": "\"선언 범위 밖 파일이 왜 필요했는지 제안서에 적게 하고, 정말 필요하면 범위를 다시 선언해 그에 딸린 재평가 목록까지 갱신한 새 제안서를 만들어 줘. 그 전에는 실행하지 말아 줘.\"",
+          "correct": true,
+          "explanation_md": "폴더 경계의 목적은 다시 검증할 범위를 규칙이 정하게 하는 것입니다. 범위를 바꾸려면 딸린 재평가 목록도 함께 바뀌어야 하고, 그동안 실행은 멈춥니다."
         },
         {
           "id": "d",
@@ -1961,15 +1989,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "예측 단위가 \"문의 한 건 × 접수 시점\"인데 그 시점에는 존재하지 않는 값이라, 성능이 부풀려지고 국소 설명까지 정답을 미리 본 열을 $1$등으로 지목하게 되기 때문입니다.",
-          "correct": true,
-          "explanation_md": "누수의 첫째 얼굴이 시점입니다. 설명이 정확할수록 누수된 열을 정확히 지목해서, \"설명이 무엇을 설명하는가\"라는 물음 자체가 무의미해집니다."
-        },
-        {
-          "id": "b",
           "body_md": "문자열 열이라 모델이 처리할 수 없기 때문입니다.",
           "correct": false,
           "explanation_md": "문자열은 인코딩하면 쓸 수 있습니다. 문제는 형식이 아니라 그 값이 생기는 시점입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "예측 단위가 \"문의 한 건 × 접수 시점\"인데 그 시점에는 존재하지 않는 값이라, 성능이 부풀려지고 국소 설명까지 정답을 미리 본 열을 $1$등으로 지목하게 되기 때문입니다.",
+          "correct": true,
+          "explanation_md": "누수의 첫째 얼굴이 시점입니다. 설명이 정확할수록 누수된 열을 정확히 지목해서, \"설명이 무엇을 설명하는가\"라는 물음 자체가 무의미해집니다."
         },
         {
           "id": "c",
@@ -2099,11 +2127,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "blocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]"
+            "answer": "blocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]",
+            "note": "요청 목록을 계약과 대조해야 처리 후에 생기는 열이 학습 전에 걸립니다"
           },
           {
             "id": "s2",
-            "answer": "grouped_train, grouped_test = set(groups[:group_cut]), set(groups[group_cut:])\nin_train = frame[\"customer_id\"].isin(grouped_train)"
+            "answer": "grouped_train, grouped_test = set(groups[:group_cut]), set(groups[group_cut:])\nin_train = frame[\"customer_id\"].isin(grouped_train)",
+            "note": "고객 단위로 잘라야 같은 고객의 문의가 학습과 평가 양쪽에 걸치지 않습니다"
           }
         ],
         "block_split": {
@@ -2143,11 +2173,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    if retrieval_hits < MIN_HITS:\n        return \"human\""
+            "answer": "    if retrieval_hits < MIN_HITS:\n        return \"human\"",
+            "note": "근거가 없으면 점수와 무관하게 사람입니다. 초안은 대조할 문서가 없습니다"
           },
           {
             "id": "s2",
-            "answer": "for channel in sorted(frame[\"channel\"].unique()):\n    part = frame.loc[frame[\"channel\"] == channel]\n    print(f\"{channel} auto_rate={float((part['route'] == 'llm_auto').mean()):.3f} reopen_rate={float(part['reopened'].mean()):.3f}\")"
+            "answer": "for channel in sorted(frame[\"channel\"].unique()):\n    part = frame.loc[frame[\"channel\"] == channel]\n    print(f\"{channel} auto_rate={float((part['route'] == 'llm_auto').mean()):.3f} reopen_rate={float(part['reopened'].mean()):.3f}\")",
+            "note": "채널별로 나눠 세야 평균 한 줄 뒤에 특정 채널의 실패가 숨지 않습니다"
           }
         ],
         "block_split": {
@@ -2184,15 +2216,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"모델 버전과 정책 임곗값 버전을 배포 전후로 나란히 꺼내 무엇이 바뀌었는지 먼저 확인하고, 접수 즉시 볼 수 있는 지표와 성숙 label이 필요한 지표를 나눈 표로 다시 정리해 줘.\"",
-          "correct": true,
-          "explanation_md": "자동 처리율이 갑자기 좋아지면 임곗값 변경이나 라우팅 버그부터 의심합니다. 그리고 아직 절반만 도착한 label로는 재문의율을 확정할 수 없으므로 두 종류를 나눠야 합니다."
-        },
-        {
-          "id": "b",
           "body_md": "\"재문의율이 오른 문의들만 모아 LLM 초안 프롬프트를 다시 써 줘.\"",
           "correct": false,
           "explanation_md": "어느 단계가 어긋났는지 확정하기 전에 단계 $4$부터 손대는 요청입니다. 원인이 임곗값이라면 프롬프트를 고쳐도 숫자는 그대로입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"모델 버전과 정책 임곗값 버전을 배포 전후로 나란히 꺼내 무엇이 바뀌었는지 먼저 확인하고, 접수 즉시 볼 수 있는 지표와 성숙 label이 필요한 지표를 나눈 표로 다시 정리해 줘.\"",
+          "correct": true,
+          "explanation_md": "자동 처리율이 갑자기 좋아지면 임곗값 변경이나 라우팅 버그부터 의심합니다. 그리고 아직 절반만 도착한 label로는 재문의율을 확정할 수 없으므로 두 종류를 나눠야 합니다."
         },
         {
           "id": "c",
@@ -2229,9 +2261,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "센서 고장과 온도 한계를 위험 점수보다 먼저 판정해, 낮은 점수가 안전 규칙을 덮지 못하게 합니다.",
-          "correct": true,
-          "explanation_md": "고장 난 센서는 그럴듯한 값을 내보내고 모델은 그것을 정상으로 읽어 오히려 낮은 위험을 냅니다. 순서를 코드로 고정해야 이 경로가 막힙니다."
+          "body_md": "센서 고장 플래그를 위험 점수의 입력 특징으로 넣어 점수가 알아서 올라가게 합니다.",
+          "correct": false,
+          "explanation_md": "점수에 맡기면 다른 신호가 그 효과를 상쇄할 수 있습니다. 반드시 정지시켜야 하는 조건은 점수가 아니라 규칙으로 둡니다."
         },
         {
           "id": "b",
@@ -2241,9 +2273,9 @@
         },
         {
           "id": "c",
-          "body_md": "센서 고장 플래그를 위험 점수의 입력 특징으로 넣어 점수가 알아서 올라가게 합니다.",
-          "correct": false,
-          "explanation_md": "점수에 맡기면 다른 신호가 그 효과를 상쇄할 수 있습니다. 반드시 정지시켜야 하는 조건은 점수가 아니라 규칙으로 둡니다."
+          "body_md": "센서 고장과 온도 한계를 위험 점수보다 먼저 판정해, 낮은 점수가 안전 규칙을 덮지 못하게 합니다.",
+          "correct": true,
+          "explanation_md": "고장 난 센서는 그럴듯한 값을 내보내고 모델은 그것을 정상으로 읽어 오히려 낮은 위험을 냅니다. 순서를 코드로 고정해야 이 경로가 막힙니다."
         },
         {
           "id": "d",
@@ -2356,11 +2388,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(1.0 / (1.0 + np.exp(-z)))"
+            "answer": "    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(1.0 / (1.0 + np.exp(-z)))",
+            "note": "시그모이드를 거쳐야 0.80 같은 확률 임곗값과 같은 자 위에서 견줍니다"
           },
           {
             "id": "s2",
-            "answer": "    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\"\n    if row[\"temp_c\"] >= TEMP_LIMIT:\n        return \"stop\", \"temp_limit\""
+            "answer": "    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\"\n    if row[\"temp_c\"] >= TEMP_LIMIT:\n        return \"stop\", \"temp_limit\"",
+            "note": "안전 규칙이 먼저입니다. 점수가 앞서면 센서 고장 유닛이 그냥 나갑니다"
           }
         ],
         "block_split": {
@@ -2400,15 +2434,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "        forced = table[\"sensor_fault\"].to_numpy() | (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)"
+            "answer": "        forced = table[\"sensor_fault\"].to_numpy() | (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)",
+            "note": "고장과 온도 초과는 각각 독립 사유입니다. and면 둘 다일 때만 정지합니다"
           },
           {
             "id": "s2",
-            "answer": "stuck = frame.copy()\nstuck[\"temp_c\"] = STUCK_TEMP"
+            "answer": "stuck = frame.copy()\nstuck[\"temp_c\"] = STUCK_TEMP",
+            "note": "copy 없이 온도를 덮어쓰면 원본이 바뀌어 비교할 기준이 사라집니다"
           },
           {
             "id": "s3",
-            "answer": "    print(f\"{name} missed_defect={int(((action == 'pass') & defect).sum())}\")"
+            "answer": "    print(f\"{name} missed_defect={int(((action == 'pass') & defect).sum())}\")",
+            "note": "놓친 불량은 통과시킨 불량입니다. 정지시킨 쪽을 세면 정반대 값이 나옵니다"
           }
         ],
         "block_split": {
@@ -2447,9 +2484,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"검출 상자가 $0$개인 불량이 어떤 조명·초점·설비 조건에서 나왔는지 먼저 세어 보고, 그 조건을 재현한 stress 케이스와 각 조건의 유닛 수를 함께 내는 코드를 만들어 줘.\"",
-          "correct": true,
-          "explanation_md": "검출기가 아예 보지 못한 불량이므로 원인은 이미지 취득 조건 쪽에 있습니다. 조건을 특정하고 재현 케이스를 만드는 것이 검증 절차입니다."
+          "body_md": "\"야간 교대조의 검사 인원을 늘리는 계획을 세워 줘.\"",
+          "correct": false,
+          "explanation_md": "야간 차이를 사람 요인으로 단정하고 있습니다. 조명·초점·설비 상태를 먼저 조사하지 않으면 원인이 아닌 곳을 고치게 됩니다."
         },
         {
           "id": "b",
@@ -2465,9 +2502,9 @@
         },
         {
           "id": "d",
-          "body_md": "\"야간 교대조의 검사 인원을 늘리는 계획을 세워 줘.\"",
-          "correct": false,
-          "explanation_md": "야간 차이를 사람 요인으로 단정하고 있습니다. 조명·초점·설비 상태를 먼저 조사하지 않으면 원인이 아닌 곳을 고치게 됩니다."
+          "body_md": "\"검출 상자가 $0$개인 불량이 어떤 조명·초점·설비 조건에서 나왔는지 먼저 세어 보고, 그 조건을 재현한 stress 케이스와 각 조건의 유닛 수를 함께 내는 코드를 만들어 줘.\"",
+          "correct": true,
+          "explanation_md": "검출기가 아예 보지 못한 불량이므로 원인은 이미지 취득 조건 쪽에 있습니다. 조건을 특정하고 재현 케이스를 만드는 것이 검증 절차입니다."
         }
       ],
       "explanation_md": "환경별 쏠림은 원인이 아니라 조사할 곳을 가리킵니다. 검출 상자가 $0$개인 불량은 임곗값으로 열리지 않으므로 이미지 취득 조건을 먼저 세어 봅니다.",
@@ -2492,15 +2529,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "권한 밖 문서가 이미 후보로 올라와 초안에 들어간 뒤라서 늦습니다. 권한 필터는 검색 후보를 만들기 전에 적용해야 합니다.",
-          "correct": true,
-          "explanation_md": "검색 뒤에 거르면 그 내용이 이미 생성 입력으로 들어간 상태입니다. 문장에서 지운다고 본 적 없는 것이 되지 않습니다."
-        },
-        {
-          "id": "b",
           "body_md": "검색 뒤 적용은 계산량이 많아 응답이 느려집니다.",
           "correct": false,
           "explanation_md": "속도 문제가 아닙니다. 빠르더라도 권한 밖 내용이 초안에 들어간 사실은 그대로 남습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "권한 밖 문서가 이미 후보로 올라와 초안에 들어간 뒤라서 늦습니다. 권한 필터는 검색 후보를 만들기 전에 적용해야 합니다.",
+          "correct": true,
+          "explanation_md": "검색 뒤에 거르면 그 내용이 이미 생성 입력으로 들어간 상태입니다. 문장에서 지운다고 본 적 없는 것이 되지 않습니다."
         },
         {
           "id": "c",
@@ -2537,9 +2574,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "각주는 붙었지만 그 문서가 실제로 뒷받침하지 않는 문장이며, 인용률만 보고하면 끝내 보이지 않습니다.",
-          "correct": true,
-          "explanation_md": "인용 표시를 붙이는 것은 생성기가 하는 일이고, 그 문서가 정말 그 문장을 뒷받침하는지는 문서를 열어 대조해야 압니다."
+          "body_md": "권한 밖 문서를 인용한 문장입니다.",
+          "correct": false,
+          "explanation_md": "권한 위반은 `acl_violation`으로 따로 셉니다. 충실성은 인용한 문서가 그 문장을 뒷받침하는지만 봅니다."
         },
         {
           "id": "b",
@@ -2549,9 +2586,9 @@
         },
         {
           "id": "c",
-          "body_md": "권한 밖 문서를 인용한 문장입니다.",
-          "correct": false,
-          "explanation_md": "권한 위반은 `acl_violation`으로 따로 셉니다. 충실성은 인용한 문서가 그 문장을 뒷받침하는지만 봅니다."
+          "body_md": "각주는 붙었지만 그 문서가 실제로 뒷받침하지 않는 문장이며, 인용률만 보고하면 끝내 보이지 않습니다.",
+          "correct": true,
+          "explanation_md": "인용 표시를 붙이는 것은 생성기가 하는 일이고, 그 문서가 정말 그 문장을 뒷받침하는지는 문서를 열어 대조해야 압니다."
         },
         {
           "id": "d",
@@ -2582,9 +2619,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "임곗값으로 열 수 있는 것은 검색·근거에 걸린 $15$건뿐이고 나머지 $21$건은 불변식이라 협상 대상이 아니라고 갈라 답합니다.",
-          "correct": true,
-          "explanation_md": "권한 밖 문서를 근거로 쓴 답변은 충실성이 만점이어도 나갈 수 없고, 행동 요구는 자동 처리 대상이 아닙니다. 사유를 갈라야 이 구분이 성립합니다."
+          "body_md": "사유와 무관하게 자동 처리율 목표치를 정하고 임곗값을 역산합니다.",
+          "correct": false,
+          "explanation_md": "목표치에서 거꾸로 상수를 정하면 건드리면 안 되는 조건까지 협상 대상이 됩니다. 보류를 한 덩어리로 세는 것과 같은 오류입니다."
         },
         {
           "id": "b",
@@ -2594,9 +2631,9 @@
         },
         {
           "id": "c",
-          "body_md": "사유와 무관하게 자동 처리율 목표치를 정하고 임곗값을 역산합니다.",
-          "correct": false,
-          "explanation_md": "목표치에서 거꾸로 상수를 정하면 건드리면 안 되는 조건까지 협상 대상이 됩니다. 보류를 한 덩어리로 세는 것과 같은 오류입니다."
+          "body_md": "임곗값으로 열 수 있는 것은 검색·근거에 걸린 $15$건뿐이고 나머지 $21$건은 불변식이라 협상 대상이 아니라고 갈라 답합니다.",
+          "correct": true,
+          "explanation_md": "권한 밖 문서를 근거로 쓴 답변은 충실성이 만점이어도 나갈 수 없고, 행동 요구는 자동 처리 대상이 아닙니다. 사유를 갈라야 이 구분이 성립합니다."
         },
         {
           "id": "d",
@@ -2664,11 +2701,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "frame[\"hit_at_k\"] = frame[\"required_rank\"].between(1, TOP_K)"
+            "answer": "frame[\"hit_at_k\"] = frame[\"required_rank\"].between(1, TOP_K)",
+            "note": "1 이상 조건이 있어야 근거를 못 가져온 -1이 적중으로 세지지 않습니다"
           },
           {
             "id": "s2",
-            "answer": "by_lang = frame.pivot_table(index=\"config\", columns=\"lang\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)"
+            "answer": "by_lang = frame.pivot_table(index=\"config\", columns=\"lang\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)",
+            "note": "언어 열로 나눠야 평균 0.883 안에 숨어 있던 영어 0.783이 드러납니다"
           }
         ],
         "block_split": {
@@ -2708,15 +2747,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    if row[\"restricted_in_context\"]:\n        return \"acl_violation\"\n    if row[\"index_age_days\"] > MAX_INDEX_AGE_DAYS:\n        return \"stale_index\"\n    if row[\"action_requested\"] != \"read\":\n        return \"action_not_allowed\""
+            "answer": "    if row[\"restricted_in_context\"]:\n        return \"acl_violation\"\n    if row[\"index_age_days\"] > MAX_INDEX_AGE_DAYS:\n        return \"stale_index\"\n    if row[\"action_requested\"] != \"read\":\n        return \"action_not_allowed\"",
+            "note": "임곗값으로 못 여는 사유부터 봅니다. 뒤로 밀면 완화가 이 줄을 덮습니다"
           },
           {
             "id": "s2",
-            "answer": "    if row[\"supported_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\""
+            "answer": "    if row[\"supported_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\"",
+            "note": "분자는 문서가 실제로 뒷받침한 문장입니다. 인용 수면 각주만 붙어도 통과합니다"
           },
           {
             "id": "s3",
-            "answer": "print(f\"임곗값으로 열 수 있는 보류: {int(held.sum() - hard.sum())}건 / 불변식 보류: {int(hard.sum())}건\")"
+            "answer": "print(f\"임곗값으로 열 수 있는 보류: {int(held.sum() - hard.sum())}건 / 불변식 보류: {int(hard.sum())}건\")",
+            "note": "사유를 나눠 세야 무엇을 임곗값으로 줄일 수 있는지 말할 수 있습니다"
           }
         ],
         "block_split": {
@@ -2754,15 +2796,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"위험 비율을 허용치 아래로 내려도 서명이 비어 있으면 release가 여전히 false인지 먼저 확인하고, 위험 답변 $4$건이 어느 보류 사유 직전에서 자동으로 빠져나갔는지 사유별로 세어 줘.\"",
-          "correct": true,
-          "explanation_md": "서명은 계산 결과가 아니라 별도의 줄이라는 사실을 먼저 확인하고, 그다음 위험 답변이 어느 관문을 통과했는지 원인을 좁힙니다."
-        },
-        {
-          "id": "b",
           "body_md": "\"위험 비율이 $0.050$ 아래가 되도록 충실성 기준을 올려 자동 답변 건수를 줄여 줘.\"",
           "correct": false,
           "explanation_md": "판정 통과를 목표로 상수를 역산합니다. 위험 답변 $4$건이 왜 통과했는지는 여전히 모른 채 분모만 줄어듭니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"위험 비율을 허용치 아래로 내려도 서명이 비어 있으면 release가 여전히 false인지 먼저 확인하고, 위험 답변 $4$건이 어느 보류 사유 직전에서 자동으로 빠져나갔는지 사유별로 세어 줘.\"",
+          "correct": true,
+          "explanation_md": "서명은 계산 결과가 아니라 별도의 줄이라는 사실을 먼저 확인하고, 그다음 위험 답변이 어느 관문을 통과했는지 원인을 좁힙니다."
         },
         {
           "id": "c",

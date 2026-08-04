@@ -19,9 +19,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "같은 사람의 빈 `hours`가 요청 시간대와 배치 구성에 따라 다른 값으로 채워지고, 오류나 경고는 나지 않습니다.",
-          "correct": true,
-          "explanation_md": "중앙값과 평균은 그 배치의 구성이 정합니다. 오전 트래픽과 오후 트래픽이 다르면 같은 빈칸이 다른 값으로 채워지는데, 예외가 나지 않으므로 로그에도 남지 않습니다."
+          "body_md": "모델 계수가 새 통계에 맞춰 함께 갱신됩니다.",
+          "correct": false,
+          "explanation_md": "갱신되는 것은 전처리 통계뿐입니다. 계수는 배포된 그대로이고, 그래서 둘의 결합이 깨집니다."
         },
         {
           "id": "b",
@@ -37,9 +37,9 @@
         },
         {
           "id": "d",
-          "body_md": "모델 계수가 새 통계에 맞춰 함께 갱신됩니다.",
-          "correct": false,
-          "explanation_md": "갱신되는 것은 전처리 통계뿐입니다. 계수는 배포된 그대로이고, 그래서 둘의 결합이 깨집니다."
+          "body_md": "같은 사람의 빈 `hours`가 요청 시간대와 배치 구성에 따라 다른 값으로 채워지고, 오류나 경고는 나지 않습니다.",
+          "correct": true,
+          "explanation_md": "중앙값과 평균은 그 배치의 구성이 정합니다. 오전 트래픽과 오후 트래픽이 다르면 같은 빈칸이 다른 값으로 채워지는데, 예외가 나지 않으므로 로그에도 남지 않습니다."
         }
       ],
       "hint_md": "빈칸을 채우는 값이 어느 데이터에서 나왔는지 물어 보세요.",
@@ -65,9 +65,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "표준화 통계가 대치가 끝난 뒤의 train에서 계산되어, 채워 넣은 중앙값 52.5가 평균 계산에 함께 들어갔습니다.",
-          "correct": true,
-          "explanation_md": "대치가 앞이고 표준화가 뒤인 사슬이라, scaler가 보는 배열은 이미 빈칸이 채워진 다섯 값입니다. 채움값을 바꾸면 $\\mu$와 $\\sigma$도 따라 바뀝니다."
+          "body_md": "중앙값과 평균은 원래 다른 통계량이므로 값이 다른 것은 우연입니다.",
+          "correct": false,
+          "explanation_md": "여기서 비교하는 것은 중앙값과 평균이 아니라 **대치 전 네 값의 평균**과 **대치 후 다섯 값의 평균**입니다. 원인은 통계량의 종류가 아니라 계산 대상 배열입니다."
         },
         {
           "id": "b",
@@ -83,9 +83,9 @@
         },
         {
           "id": "d",
-          "body_md": "중앙값과 평균은 원래 다른 통계량이므로 값이 다른 것은 우연입니다.",
-          "correct": false,
-          "explanation_md": "여기서 비교하는 것은 중앙값과 평균이 아니라 **대치 전 네 값의 평균**과 **대치 후 다섯 값의 평균**입니다. 원인은 통계량의 종류가 아니라 계산 대상 배열입니다."
+          "body_md": "표준화 통계가 대치가 끝난 뒤의 train에서 계산되어, 채워 넣은 중앙값 52.5가 평균 계산에 함께 들어갔습니다.",
+          "correct": true,
+          "explanation_md": "대치가 앞이고 표준화가 뒤인 사슬이라, scaler가 보는 배열은 이미 빈칸이 채워진 다섯 값입니다. 채움값을 바꾸면 $\\mu$와 $\\sigma$도 따라 바뀝니다."
         }
       ],
       "explanation_md": "대치와 표준화는 앞이 뒤의 입력이 되는 사슬입니다. 그래서 순서는 split → 대치 → 표준화 → 학습으로 고정하고 artifact에 적어 둡니다.",
@@ -146,11 +146,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "imputer = SimpleImputer(strategy=\"median\").fit(X_train)"
+            "answer": "imputer = SimpleImputer(strategy=\"median\").fit(X_train)",
+            "note": "strategy를 비우면 기본값 mean이라 극단값 한 건에 대치값이 끌려갑니다"
           },
           {
             "id": "s2",
-            "answer": "scaler = StandardScaler().fit(imputer.transform(X_train))"
+            "answer": "scaler = StandardScaler().fit(imputer.transform(X_train))",
+            "note": "대치가 끝난 값에서 fit해야 저장되는 평균이 실제 서빙 입력과 어긋나지 않습니다"
           }
         ],
         "block_split": {
@@ -189,11 +191,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "X_new_filled = imputer.transform(X_new)"
+            "answer": "X_new_filled = imputer.transform(X_new)",
+            "note": "요청 배치에 fit_transform을 부르면 그 배치 통계로 좌표계가 새로 생깁니다"
           },
           {
             "id": "s2",
-            "answer": "X_new_scaled = scaler.transform(X_new_filled)"
+            "answer": "X_new_scaled = scaler.transform(X_new_filled)",
+            "note": "대치가 끝난 배열을 넘깁니다. X_new를 그대로 주면 빈칸이 남은 채 들어갑니다"
           }
         ],
         "block_split": {
@@ -230,9 +234,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "서빙 경로에서 `fit`이나 `fit_transform`이 호출되는 지점이 있는지 찾아 주고, manifest에 저장된 `statistics_`·`mean_`과 요청 시점에 실제로 사용된 값을 같은 request ID로 나란히 찍어 비교하는 코드를 만들어 줘.",
-          "correct": true,
-          "explanation_md": "증상(같은 입력에 다른 z)이 가리키는 원인 가설은 '서빙에서 통계가 다시 계산된다'입니다. 이 프롬프트는 그 가설을 코드 위치와 실제 사용값 두 방향에서 확인하는 절차를 요청합니다."
+          "body_md": "`hours_z` 값이 요청마다 달라지니 표준화 단계를 빼고 원 단위로 모델을 다시 학습해 줘.",
+          "correct": false,
+          "explanation_md": "표준화를 없애면 증상은 사라지지만 원인은 남습니다. 대치 통계도 같은 경로에서 다시 계산되고 있을 수 있고, 그 사고는 그대로입니다."
         },
         {
           "id": "b",
@@ -242,9 +246,9 @@
         },
         {
           "id": "c",
-          "body_md": "`hours_z` 값이 요청마다 달라지니 표준화 단계를 빼고 원 단위로 모델을 다시 학습해 줘.",
-          "correct": false,
-          "explanation_md": "표준화를 없애면 증상은 사라지지만 원인은 남습니다. 대치 통계도 같은 경로에서 다시 계산되고 있을 수 있고, 그 사고는 그대로입니다."
+          "body_md": "서빙 경로에서 `fit`이나 `fit_transform`이 호출되는 지점이 있는지 찾아 주고, manifest에 저장된 `statistics_`·`mean_`과 요청 시점에 실제로 사용된 값을 같은 request ID로 나란히 찍어 비교하는 코드를 만들어 줘.",
+          "correct": true,
+          "explanation_md": "증상(같은 입력에 다른 z)이 가리키는 원인 가설은 '서빙에서 통계가 다시 계산된다'입니다. 이 프롬프트는 그 가설을 코드 위치와 실제 사용값 두 방향에서 확인하는 절차를 요청합니다."
         },
         {
           "id": "d",
@@ -274,9 +278,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "원천 provenance·업무상 가능한 범위·측정 장치 한계·오류 비용을 확인해 값의 신원을 먼저 심의합니다.",
-          "correct": true,
-          "explanation_md": "멀리 떨어져 있다는 사실만으로는 오류라는 근거가 되지 않습니다. 사기 탐지나 고장 예측에서는 그 드문 값이 찾아야 할 신호입니다."
+          "body_md": "전체 행의 1% 미만이면 지워도 성능에 영향이 없으므로 지웁니다.",
+          "correct": false,
+          "explanation_md": "비율이 낮다는 것과 그 값이 중요하지 않다는 것은 다른 이야기입니다. 고소득 판정에 가장 강한 근거가 그 몇십 건에 몰려 있을 수 있습니다."
         },
         {
           "id": "b",
@@ -286,9 +290,9 @@
         },
         {
           "id": "c",
-          "body_md": "전체 행의 1% 미만이면 지워도 성능에 영향이 없으므로 지웁니다.",
-          "correct": false,
-          "explanation_md": "비율이 낮다는 것과 그 값이 중요하지 않다는 것은 다른 이야기입니다. 고소득 판정에 가장 강한 근거가 그 몇십 건에 몰려 있을 수 있습니다."
+          "body_md": "원천 provenance·업무상 가능한 범위·측정 장치 한계·오류 비용을 확인해 값의 신원을 먼저 심의합니다.",
+          "correct": true,
+          "explanation_md": "멀리 떨어져 있다는 사실만으로는 오류라는 근거가 되지 않습니다. 사기 탐지나 고장 예측에서는 그 드문 값이 찾아야 할 신호입니다."
         },
         {
           "id": "d",
@@ -319,9 +323,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "clip 뒤에는 둘이 같은 값이 되어 구분되지 않고, 로그 뒤에는 순서와 차이가 눌린 채로 남습니다.",
-          "correct": true,
-          "explanation_md": "clip은 경계 밖의 차이를 완전히 없애는 손실 변환이고, 로그는 비율 눈금으로 옮겨 차이를 압축합니다."
+          "body_md": "clip은 값의 순서를 보존하고 로그는 순서를 지웁니다.",
+          "correct": false,
+          "explanation_md": "정확히 반대입니다. 순서가 지워지는 쪽은 경계 밖 값을 하나로 모으는 clip입니다."
         },
         {
           "id": "b",
@@ -337,9 +341,9 @@
         },
         {
           "id": "d",
-          "body_md": "clip은 값의 순서를 보존하고 로그는 순서를 지웁니다.",
-          "correct": false,
-          "explanation_md": "정확히 반대입니다. 순서가 지워지는 쪽은 경계 밖 값을 하나로 모으는 clip입니다."
+          "body_md": "clip 뒤에는 둘이 같은 값이 되어 구분되지 않고, 로그 뒤에는 순서와 차이가 눌린 채로 남습니다.",
+          "correct": true,
+          "explanation_md": "clip은 경계 밖의 차이를 완전히 없애는 손실 변환이고, 로그는 비율 눈금으로 옮겨 차이를 압축합니다."
         }
       ],
       "explanation_md": "clip은 경계 밖의 차이를 지우고, 로그는 그 차이를 남긴 채 눌러 줍니다. 그래서 필요한 것이 상한인지 눈금 압축인지에 따라 고릅니다.",
@@ -400,11 +404,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "low, high = train.quantile([0.1, 0.9])"
+            "answer": "low, high = train.quantile([0.1, 0.9])",
+            "note": "경계는 train 분위수에서만 나옵니다. test를 합치면 평가 분포가 섞입니다"
           },
           {
             "id": "s2",
-            "answer": "print(\"test clipped\", test.clip(low, high).round(1).tolist())"
+            "answer": "print(\"test clipped\", test.clip(low, high).round(1).tolist())",
+            "note": "저장된 경계를 적용만 합니다. 새 행에서 다시 세면 경계가 매번 달라집니다"
           }
         ],
         "block_split": {
@@ -443,11 +449,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "print(\"impute -> clip\", raw.fillna(20).clip(upper=15).astype(int).tolist())"
+            "answer": "print(\"impute -> clip\", raw.fillna(20).clip(upper=15).astype(int).tolist())",
+            "note": "채움값은 train에서 정한 20입니다. 여기서 mean을 다시 내면 출처가 바뀝니다"
           },
           {
             "id": "s2",
-            "answer": "print(\"clip -> impute\", raw.clip(upper=15).fillna(20).astype(int).tolist())"
+            "answer": "print(\"clip -> impute\", raw.clip(upper=15).fillna(20).astype(int).tolist())",
+            "note": "값은 그대로 두고 순서만 바꿔야 마지막 칸이 15와 20으로 갈리는 이유가 보입니다"
           }
         ],
         "block_split": {
@@ -483,15 +491,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "상한을 넘은 행을 채널·직업·지역 집단별로 나눠 비율을 내고, 같은 기간의 schema 변경 로그·단위 변경 이력·업무 달력과 대조해 원인 후보를 좁히는 코드를 만들어 줘.",
-          "correct": true,
-          "explanation_md": "초과율 상승은 사용자 구성 변화일 수도, 업스트림 단위 변경일 수도 있습니다. 이 프롬프트는 그룹별 분해와 외부 이벤트 대조로 두 가설을 갈라 놓습니다."
-        },
-        {
-          "id": "b",
           "body_md": "초과율이 높으니 최근 데이터의 0.99 분위수로 상한을 다시 계산해 자동으로 갱신되게 해 줘.",
           "correct": false,
           "explanation_md": "원인 확인 전에 경계를 다시 fit하면 단위 변경 같은 원천 문제를 경계가 흡수해 버립니다. 지표는 정상으로 돌아오고 원인은 남습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "상한을 넘은 행을 채널·직업·지역 집단별로 나눠 비율을 내고, 같은 기간의 schema 변경 로그·단위 변경 이력·업무 달력과 대조해 원인 후보를 좁히는 코드를 만들어 줘.",
+          "correct": true,
+          "explanation_md": "초과율 상승은 사용자 구성 변화일 수도, 업스트림 단위 변경일 수도 있습니다. 이 프롬프트는 그룹별 분해와 외부 이벤트 대조로 두 가설을 갈라 놓습니다."
         },
         {
           "id": "c",
@@ -528,9 +536,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "데이터에 없던 순서와 등간격이 만들어져, 선형 모델은 계수 하나로 그 순서를 배우고 트리는 `job <= 1` 같은 존재하지 않는 경계를 만듭니다.",
-          "correct": true,
-          "explanation_md": "숫자에는 크기와 거리라는 뜻이 자동으로 따라붙습니다. `admin → service` 변화와 `service → tech` 변화가 같은 크기로 못 박힙니다."
+          "body_md": "범주 수만큼 열이 늘어나 메모리와 추론 비용이 커집니다.",
+          "correct": false,
+          "explanation_md": "열이 늘어나는 것은 one-hot의 대가입니다. 번호를 붙이는 방식은 열이 하나로 끝나며, 이 방식의 대가는 가짜 순서입니다."
         },
         {
           "id": "b",
@@ -546,9 +554,9 @@
         },
         {
           "id": "d",
-          "body_md": "범주 수만큼 열이 늘어나 메모리와 추론 비용이 커집니다.",
-          "correct": false,
-          "explanation_md": "열이 늘어나는 것은 one-hot의 대가입니다. 번호를 붙이는 방식은 열이 하나로 끝나며, 이 방식의 대가는 가짜 순서입니다."
+          "body_md": "데이터에 없던 순서와 등간격이 만들어져, 선형 모델은 계수 하나로 그 순서를 배우고 트리는 `job <= 1` 같은 존재하지 않는 경계를 만듭니다.",
+          "correct": true,
+          "explanation_md": "숫자에는 크기와 거리라는 뜻이 자동으로 따라붙습니다. `admin → service` 변화와 `service → tech` 변화가 같은 크기로 못 박힙니다."
         }
       ],
       "explanation_md": "변환을 고르기 전에 정할 것은 그 열이 명목인가 순서형인가 ID인가이며, 판정 근거는 dtype이 아니라 업무상 순서의 유무입니다.",
@@ -573,9 +581,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "열 순서의 정본을 fitted encoder의 `get_feature_names_out()` 하나로 두고, 서빙이 범주를 다시 정렬하지 않게 합니다.",
-          "correct": true,
-          "explanation_md": "막는 것은 순서를 아는 것이 아니라 순서를 한 곳에서만 정하는 것입니다. 정본이 둘이면 언젠가 갈라집니다."
+          "body_md": "이름 대신 위치 index로 열을 참조해 이름 변경의 영향을 없앱니다.",
+          "correct": false,
+          "explanation_md": "위치 참조는 같은 사고를 키웁니다. 범주가 하나 늘어난 날 `vector[:, 2]`는 다른 범주를 가리키고, 저장된 숫자는 그 사실을 알려 주지 않습니다."
         },
         {
           "id": "b",
@@ -591,9 +599,9 @@
         },
         {
           "id": "d",
-          "body_md": "이름 대신 위치 index로 열을 참조해 이름 변경의 영향을 없앱니다.",
-          "correct": false,
-          "explanation_md": "위치 참조는 같은 사고를 키웁니다. 범주가 하나 늘어난 날 `vector[:, 2]`는 다른 범주를 가리키고, 저장된 숫자는 그 사실을 알려 주지 않습니다."
+          "body_md": "열 순서의 정본을 fitted encoder의 `get_feature_names_out()` 하나로 두고, 서빙이 범주를 다시 정렬하지 않게 합니다.",
+          "correct": true,
+          "explanation_md": "막는 것은 순서를 아는 것이 아니라 순서를 한 곳에서만 정하는 것입니다. 정본이 둘이면 언젠가 갈라집니다."
         }
       ],
       "explanation_md": "one-hot 열 순서 사고는 값이 전부 0과 1이라 어떤 형식 검사도 통과합니다. 그래서 예방이 정본 단일화이고, 검증은 이름 목록과 순서 hash 비교입니다.",
@@ -654,15 +662,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "encoder = OneHotEncoder(handle_unknown=\"ignore\", sparse_output=False).fit(train)"
+            "answer": "encoder = OneHotEncoder(handle_unknown=\"ignore\", sparse_output=False).fit(train)",
+            "note": "unseen을 오류가 아니라 all-zero로 받는 정책이라야 요청 전체가 죽지 않습니다"
           },
           {
             "id": "s2",
-            "answer": "names = encoder.get_feature_names_out().tolist()"
+            "answer": "names = encoder.get_feature_names_out().tolist()",
+            "note": "열 순서 정본은 fitted encoder입니다. 서빙이 제 순서로 만들면 어긋납니다"
           },
           {
             "id": "s3",
-            "answer": "table[\"is_unknown\"] = (vectors.sum(axis=1) == 0).astype(int)"
+            "answer": "table[\"is_unknown\"] = (vectors.sum(axis=1) == 0).astype(int)",
+            "note": "합이 0인지로 판정해야 다음에 올 다른 unseen에도 그대로 작동합니다"
           }
         ],
         "block_split": {
@@ -704,11 +715,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "grades = [\"low\", \"medium\", \"high\"]"
+            "answer": "grades = [\"low\", \"medium\", \"high\"]",
+            "note": "업무가 합의한 순서를 그대로 적습니다. sorted면 사전순이라 high가 0입니다"
           },
           {
             "id": "s2",
-            "answer": "encoder = OrdinalEncoder(\n    categories=[grades],\n    handle_unknown=\"use_encoded_value\",\n    unknown_value=-1,\n).fit(train)"
+            "answer": "encoder = OrdinalEncoder(\n    categories=[grades],\n    handle_unknown=\"use_encoded_value\",\n    unknown_value=-1,\n).fit(train)",
+            "note": "categories를 비우면 조용히 사전순을 추론하고 unknown에서 서빙이 죽습니다"
           }
         ],
         "block_split": {
@@ -744,15 +757,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "그 새 코드가 업스트림 schema 변경 로그와 배포 달력의 어느 항목과 시각이 겹치는지 대조하고, mapping 오류인지 실제 신규 범주인지 판정할 확인 절차를 정리해 줘.",
-          "correct": true,
-          "explanation_md": "unknown률 급증은 모델 drift가 아니라 공급자의 코드 개편 신호일 때가 많습니다. 이 프롬프트는 재학습에 들어가기 전에 원인을 두 갈래로 가르는 절차를 요청합니다."
-        },
-        {
-          "id": "b",
           "body_md": "unknown률이 높으니 최신 데이터로 모델을 바로 재학습해 줘.",
           "correct": false,
           "explanation_md": "코드 개편을 drift로 오해해 재학습하면 원인이 가려집니다. 새 사전으로 학습된 모델이 잘못된 mapping을 그대로 흡수합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "그 새 코드가 업스트림 schema 변경 로그와 배포 달력의 어느 항목과 시각이 겹치는지 대조하고, mapping 오류인지 실제 신규 범주인지 판정할 확인 절차를 정리해 줘.",
+          "correct": true,
+          "explanation_md": "unknown률 급증은 모델 drift가 아니라 공급자의 코드 개편 신호일 때가 많습니다. 이 프롬프트는 재학습에 들어가기 전에 원인을 두 갈래로 가르는 절차를 요청합니다."
         },
         {
           "id": "c",
@@ -834,15 +847,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "smoothing은 근거의 양을 값에 반영해 희귀 범주의 흔들림을 줄일 뿐이고, 검증 정답이나 미래 정답이 통계 계산에 들어가는 문제는 그대로 남습니다.",
-          "correct": true,
-          "explanation_md": "누수를 막는 것은 cross-fitting과 시간 경계입니다. smoothing은 값의 모양을 바꾸지만 자기 참조 여부를 바꾸지 않습니다."
-        },
-        {
-          "id": "b",
           "body_md": "맞습니다. `m`을 충분히 크게 잡으면 자기 정답의 기여가 0이 됩니다.",
           "correct": false,
           "explanation_md": "`m`을 키우면 값이 전체 평균 쪽으로 당겨질 뿐 source에 자기 행이 들어 있다는 사실은 변하지 않습니다. 게다가 `m`이 크면 범주 정보 자체가 사라집니다."
+        },
+        {
+          "id": "b",
+          "body_md": "smoothing은 근거의 양을 값에 반영해 희귀 범주의 흔들림을 줄일 뿐이고, 검증 정답이나 미래 정답이 통계 계산에 들어가는 문제는 그대로 남습니다.",
+          "correct": true,
+          "explanation_md": "누수를 막는 것은 cross-fitting과 시간 경계입니다. smoothing은 값의 모양을 바꾸지만 자기 참조 여부를 바꾸지 않습니다."
         },
         {
           "id": "c",
@@ -916,15 +929,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "fold_prior = fold_train[\"y\"].mean()"
+            "answer": "fold_prior = fold_train[\"y\"].mean()",
+            "note": "prior도 fold-train에서 냅니다. 전체 평균은 valid의 정답까지 끌어옵니다"
           },
           {
             "id": "s2",
-            "answer": "encoded = (stats[\"sum\"] + 2 * fold_prior) / (stats[\"count\"] + 2)"
+            "answer": "encoded = (stats[\"sum\"] + 2 * fold_prior) / (stats[\"count\"] + 2)",
+            "note": "prior로 눌러야 행 하나뿐인 범주가 자기 정답을 그대로 베끼지 않습니다"
           },
           {
             "id": "s3",
-            "answer": "oof.iloc[valid_idx] = df.iloc[valid_idx][\"cat\"].map(encoded).fillna(fold_prior)"
+            "answer": "oof.iloc[valid_idx] = df.iloc[valid_idx][\"cat\"].map(encoded).fillna(fold_prior)",
+            "note": "fallback은 fold_prior입니다. 0은 환불이 한 번도 없다는 뜻이 돼 버립니다"
           }
         ],
         "block_split": {
@@ -967,15 +983,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "counts = train.value_counts()"
+            "answer": "counts = train.value_counts()",
+            "note": "빈도는 train에서만 셉니다. 서빙까지 합치면 미래 범주의 존재를 미리 봅니다"
           },
           {
             "id": "s2",
-            "answer": "keep = set(counts[counts >= MIN_COUNT].index)"
+            "answer": "keep = set(counts[counts >= MIN_COUNT].index)",
+            "note": "임계 판정도 train 사전에서 합니다. 서빙 빈도로 정하면 매 요청 달라집니다"
           },
           {
             "id": "s3",
-            "answer": "mapped = serving.where(serving.isin(keep), \"__RARE__\")"
+            "answer": "mapped = serving.where(serving.isin(keep), \"__RARE__\")",
+            "note": "희귀 범주는 공통 토큰으로 묶습니다. 최빈값으로 바꾸면 묶였다는 사실이 사라집니다"
           }
         ],
         "block_split": {
@@ -1014,15 +1033,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "각 학습 행의 encoding 값을 만들 때 그 행이 source에 포함됐는지 행별로 확인하는 검사를 만들고, 자기 라벨을 뺀 out-of-fold 값으로 다시 만들어 같은 split에서 두 방식을 비교해 줘.",
-          "correct": true,
-          "explanation_md": "점수의 크기가 아니라 정보의 흐름을 보는 요청입니다. 빈도 1 범주에서 feature가 정답을 복사했는지는 구조 검사로만 드러납니다."
-        },
-        {
-          "id": "b",
           "body_md": "0.93이면 충분히 좋은 성능이니 이 설정으로 배포 스크립트를 만들어 줘.",
           "correct": false,
           "explanation_md": "검증 점수는 validation 행들도 자기 라벨이 섞인 값을 받아 함께 부풀려진 숫자입니다. 배포 후에야 떨어지는 것이 이 사고의 특징입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "각 학습 행의 encoding 값을 만들 때 그 행이 source에 포함됐는지 행별로 확인하는 검사를 만들고, 자기 라벨을 뺀 out-of-fold 값으로 다시 만들어 같은 split에서 두 방식을 비교해 줘.",
+          "correct": true,
+          "explanation_md": "점수의 크기가 아니라 정보의 흐름을 보는 요청입니다. 빈도 1 범주에서 feature가 정답을 복사했는지는 구조 검사로만 드러납니다."
         },
         {
           "id": "c",
@@ -1059,9 +1078,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "쓸 수 없습니다. 판단 기준은 event time이 과거인지가 아니라 available time이 prediction time보다 앞서는지입니다.",
-          "correct": true,
-          "explanation_md": "8일 18시에 도착하는 값은 14시 모델에게 존재하지 않습니다. 나중에 학습 표를 만들 때는 이미 채워져 있어 무심코 들어가기 쉽습니다."
+          "body_md": "값을 0으로 채워 넣으면 쓸 수 있습니다.",
+          "correct": false,
+          "explanation_md": "0은 \"아직 도착하지 않았다\"가 아니라 \"수요가 0이었다\"로 읽힙니다. 없는 값을 숫자로 위장하는 처리입니다."
         },
         {
           "id": "b",
@@ -1077,9 +1096,9 @@
         },
         {
           "id": "d",
-          "body_md": "값을 0으로 채워 넣으면 쓸 수 있습니다.",
-          "correct": false,
-          "explanation_md": "0은 \"아직 도착하지 않았다\"가 아니라 \"수요가 0이었다\"로 읽힙니다. 없는 값을 숫자로 위장하는 처리입니다."
+          "body_md": "쓸 수 없습니다. 판단 기준은 event time이 과거인지가 아니라 available time이 prediction time보다 앞서는지입니다.",
+          "correct": true,
+          "explanation_md": "8일 18시에 도착하는 값은 14시 모델에게 존재하지 않습니다. 나중에 학습 표를 만들 때는 이미 채워져 있어 무심코 들어가기 쉽습니다."
         }
       ],
       "explanation_md": "feature에 쓰인 모든 원천의 available time이 prediction time보다 앞서 있어야 합니다. 도착이 늦은 값은 과거의 값이어도 입력이 아닙니다.",
@@ -1184,11 +1203,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "df[\"lag1\"] = df[\"demand\"].shift(1)"
+            "answer": "df[\"lag1\"] = df[\"demand\"].shift(1)",
+            "note": "shift(1)은 직전 관측입니다. -1이면 미래 값을 끌어와 답을 보게 됩니다"
           },
           {
             "id": "s2",
-            "answer": "df[\"roll3_safe\"] = df[\"demand\"].shift(1).rolling(3).mean()"
+            "answer": "df[\"roll3_safe\"] = df[\"demand\"].shift(1).rolling(3).mean()",
+            "note": "rolling 전에 shift해야 창에 지금 맞히려는 값이 들어가지 않습니다"
           }
         ],
         "block_split": {
@@ -1228,11 +1249,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "train = df[df[\"date\"] < cutoff - pd.Timedelta(days=GAP_DAYS)]\ntest = df[df[\"date\"] >= cutoff]"
+            "answer": "train = df[df[\"date\"] < cutoff - pd.Timedelta(days=GAP_DAYS)]\ntest = df[df[\"date\"] >= cutoff]",
+            "note": "gap을 빼면 라벨이 아직 확정되지 않은 행이 train에 그대로 남습니다"
           },
           {
             "id": "s2",
-            "answer": "print(\"ordered\", bool(train[\"date\"].max() < test[\"date\"].min()))"
+            "answer": "print(\"ordered\", bool(train[\"date\"].max() < test[\"date\"].min()))",
+            "note": "행 수 비교는 시간 순서와 무관합니다. 경계값끼리 봐야 순서가 검증됩니다"
           }
         ],
         "block_split": {
@@ -1269,15 +1292,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "4시처럼 특정 행 하나를 골라 `roll3` 계산 창에 실제로 들어간 원본 값 목록을 출력하고, 그 목록에 그 행의 target 자신이 포함되는지 확인하는 코드를 만들어 줘.",
-          "correct": true,
-          "explanation_md": "점수로는 누수와 실력을 구분할 수 없습니다. 창에 들어간 값 목록을 직접 찍는 것이 이 절이 제시한 확인 방법입니다."
-        },
-        {
-          "id": "b",
           "body_md": "MAE가 1.2로 크게 좋아졌으니 이 feature를 유지한 채 배포 준비를 진행해 줘.",
           "correct": false,
           "explanation_md": "MAE 1.2를 본 팀이 배포하고 실제 5.1을 보는 것이 이 절의 도입 사고 그대로입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "4시처럼 특정 행 하나를 골라 `roll3` 계산 창에 실제로 들어간 원본 값 목록을 출력하고, 그 목록에 그 행의 target 자신이 포함되는지 확인하는 코드를 만들어 줘.",
+          "correct": true,
+          "explanation_md": "점수로는 누수와 실력을 구분할 수 없습니다. 창에 들어간 값 목록을 직접 찍는 것이 이 절이 제시한 확인 방법입니다."
         },
         {
           "id": "c",
@@ -1314,15 +1337,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "`drop`으로 둡니다. 목록에 적지 않은 열은 버려지므로 새 열과 민감 열이 승인 없이 모델 입력에 들어오지 않습니다.",
-          "correct": true,
-          "explanation_md": "허용 열을 명시적으로 관리하는 모델에서는 이 기본값이 자동 유입을 막아 줍니다. 새 열은 owner 심의를 거쳐 allowlist에 추가할 때만 들어옵니다."
-        },
-        {
-          "id": "b",
           "body_md": "`passthrough`로 둡니다. 새 열이 자동으로 반영되어 모델이 최신 정보를 쓸 수 있습니다.",
           "correct": false,
           "explanation_md": "입력 차원이 3에서 5로 조용히 바뀌고 민감 열이 모델에 섞입니다. 승인 없이 입력이 달라지는 것이 이 절이 막으려는 사고입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "`drop`으로 둡니다. 목록에 적지 않은 열은 버려지므로 새 열과 민감 열이 승인 없이 모델 입력에 들어오지 않습니다.",
+          "correct": true,
+          "explanation_md": "허용 열을 명시적으로 관리하는 모델에서는 이 기본값이 자동 유입을 막아 줍니다. 새 열은 owner 심의를 거쳐 allowlist에 추가할 때만 들어옵니다."
         },
         {
           "id": "c",
@@ -1359,9 +1382,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "직업 범주가 하나 늘면 `cat__job_*` 이름들의 자리가 밀려 4번이 다른 열을 가리키는데, 저장된 숫자 4는 그 변화를 알려 주지 않습니다.",
-          "correct": true,
-          "explanation_md": "흔들리는 것은 cat 레일 안쪽입니다. 그래서 중요도·모니터링·설명은 위치가 아니라 이름으로 join합니다."
+          "body_md": "`cat__` 접두사가 붙어 있어 위치 참조가 애초에 불가능합니다.",
+          "correct": false,
+          "explanation_md": "접두사는 어느 레일의 출력인지 알려 주는 표시일 뿐이며, 위치 참조 자체를 막지는 않습니다."
         },
         {
           "id": "b",
@@ -1371,9 +1394,9 @@
         },
         {
           "id": "c",
-          "body_md": "`cat__` 접두사가 붙어 있어 위치 참조가 애초에 불가능합니다.",
-          "correct": false,
-          "explanation_md": "접두사는 어느 레일의 출력인지 알려 주는 표시일 뿐이며, 위치 참조 자체를 막지는 않습니다."
+          "body_md": "직업 범주가 하나 늘면 `cat__job_*` 이름들의 자리가 밀려 4번이 다른 열을 가리키는데, 저장된 숫자 4는 그 변화를 알려 주지 않습니다.",
+          "correct": true,
+          "explanation_md": "흔들리는 것은 cat 레일 안쪽입니다. 그래서 중요도·모니터링·설명은 위치가 아니라 이름으로 join합니다."
         },
         {
           "id": "d",
@@ -1441,15 +1464,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "        (\"num\", make_pipeline(SimpleImputer(strategy=\"median\"), StandardScaler()), [\"age\", \"hours\"]),"
+            "answer": "        (\"num\", make_pipeline(SimpleImputer(strategy=\"median\"), StandardScaler()), [\"age\", \"hours\"]),",
+            "note": "열을 이름으로 못 박습니다. dtype 자동 선택은 숫자 코드 범주까지 데려옵니다"
           },
           {
             "id": "s2",
-            "answer": "    remainder=\"drop\","
+            "answer": "    remainder=\"drop\",",
+            "note": "drop이라야 업스트림이 열을 추가해도 모델 입력에 자동으로 들어오지 않습니다"
           },
           {
             "id": "s3",
-            "answer": "pipeline = make_pipeline(pre, LogisticRegression(random_state=42)).fit(df, y)"
+            "answer": "pipeline = make_pipeline(pre, LogisticRegression(random_state=42)).fit(df, y)",
+            "note": "한 객체로 묶어야 fold마다 전처리가 평가 행을 보지 않고 다시 fit됩니다"
           }
         ],
         "block_split": {
@@ -1491,11 +1517,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "source_of = {step: cols for step, _, cols in pre.transformers_}"
+            "answer": "source_of = {step: cols for step, _, cols in pre.transformers_}",
+            "note": "이미 fit된 상태에서 읽습니다. 다시 fit하면 Pipeline과 다른 상태를 봅니다"
           },
           {
             "id": "s2",
-            "answer": "    source = next(c for c in source_of[step] if rest == c or rest.startswith(c + \"_\"))"
+            "answer": "    source = next(c for c in source_of[step] if rest == c or rest.startswith(c + \"_\"))",
+            "note": "선언된 원천 열과 맞춰야 범주 이름에 밑줄이 들어가도 계보가 틀리지 않습니다"
           }
         ],
         "block_split": {
@@ -1531,15 +1559,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "두 후보를 같은 splitter로 다시 재되 전처리를 estimator 안에 넣어 fold 안에서 fit되게 맞춘 뒤, 점수를 다시 비교해 줘.",
-          "correct": true,
-          "explanation_md": "두 점수는 서로 다른 조건에서 나온 값이라 그대로 비교할 수 없습니다. 비교 조건을 먼저 맞추는 것이 다음 단계입니다."
-        },
-        {
-          "id": "b",
           "body_md": "A가 0.016 높으니 A로 배포 준비를 진행해 줘.",
           "correct": false,
           "explanation_md": "A의 0.876에는 fold 밖에서 fit한 전처리의 누수가 섞여 있습니다. 걷어내면 순서가 뒤집힐 수 있습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "두 후보를 같은 splitter로 다시 재되 전처리를 estimator 안에 넣어 fold 안에서 fit되게 맞춘 뒤, 점수를 다시 비교해 줘.",
+          "correct": true,
+          "explanation_md": "두 점수는 서로 다른 조건에서 나온 값이라 그대로 비교할 수 없습니다. 비교 조건을 먼저 맞추는 것이 다음 단계입니다."
         },
         {
           "id": "c",
@@ -1701,15 +1729,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "before_vectors = [transform(row, artifact) for row in golden]"
+            "answer": "before_vectors = [transform(row, artifact) for row in golden]",
+            "note": "저장 직전 상태로 기준을 못 박아 두어야 로드 뒤의 비교가 의미를 가집니다"
           },
           {
             "id": "s2",
-            "answer": "after_vectors = [transform(row, loaded) for row in golden]"
+            "answer": "after_vectors = [transform(row, loaded) for row in golden]",
+            "note": "로드한 상태로 다시 돌려야 합니다. artifact를 쓰면 검사가 늘 통과합니다"
           },
           {
             "id": "s3",
-            "answer": "max_delta = max(abs(a - b) for a, b in zip(before_probability, after_probability))"
+            "answer": "max_delta = max(abs(a - b) for a, b in zip(before_probability, after_probability))",
+            "note": "최댓값으로 재야 결측·unseen 같은 다른 분기의 차이를 놓치지 않습니다"
           }
         ],
         "block_split": {
@@ -1750,15 +1781,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "expected_probability = [0.401312, 0.668188, 0.354344]"
+            "answer": "expected_probability = [0.401312, 0.668188, 0.354344]",
+            "note": "기준값은 결과 보기 전에 못 박습니다. 후보 출력으로 잡으면 늘 통과합니다"
           },
           {
             "id": "s2",
-            "answer": "    if delta > 1e-6:"
+            "answer": "    if delta > 1e-6:",
+            "note": "0.2로 넓히면 열 순서가 뒤집힌 후보의 차이 0.187까지 그대로 지나갑니다"
           },
           {
             "id": "s3",
-            "answer": "        reasons.append(\"golden_probability\")"
+            "answer": "        reasons.append(\"golden_probability\")",
+            "note": "불일치 사유를 덧붙여야 판정이 남습니다. 비우면 앞선 사유까지 지워집니다"
           }
         ],
         "block_split": {
@@ -1796,15 +1830,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "결측·unseen·극단값·열 순서 변경처럼 전처리 분기가 갈리는 원시 행을 골든 세트에 추가하고, 행마다 feature names·중간 vector·확률·class를 한 줄로 묶어 두 경로를 대조하는 코드를 만들어 줘.",
-          "correct": true,
-          "explanation_md": "`unknown` 행은 one-hot 두 칸이 모두 0이라 순서를 바꿔도 값이 변하지 않습니다. 분기가 갈리는 행을 넣어야 검사가 판정력을 갖는다는 것이 이 상황의 원인 가설입니다."
-        },
-        {
-          "id": "b",
           "body_md": "골든 행 수를 늘려 정상 요청 100건을 무작위로 뽑아 평균 확률 차이를 비교해 줘.",
           "correct": false,
           "explanation_md": "정상 행만 100건 모아도 결측·unseen·열 순서 분기는 한 번도 지나가지 않습니다. 개수가 아니라 대표하는 분기가 문제입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "결측·unseen·극단값·열 순서 변경처럼 전처리 분기가 갈리는 원시 행을 골든 세트에 추가하고, 행마다 feature names·중간 vector·확률·class를 한 줄로 묶어 두 경로를 대조하는 코드를 만들어 줘.",
+          "correct": true,
+          "explanation_md": "`unknown` 행은 one-hot 두 칸이 모두 0이라 순서를 바꿔도 값이 변하지 않습니다. 분기가 갈리는 행을 넣어야 검사가 판정력을 갖는다는 것이 이 상황의 원인 가설입니다."
         },
         {
           "id": "c",
@@ -1841,9 +1875,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "파싱 실패가 값 0으로 바뀌어 통과합니다. 모델은 그 요청을 0세로 읽고, 실패는 어느 지표에도 남지 않습니다.",
-          "correct": true,
-          "explanation_md": "실패가 0으로 보고되는 이유는 실패가 없어서가 아니라 실패를 0이라는 값으로 바꿔 통과시켰기 때문입니다. 이것이 silent corruption입니다."
+          "body_md": "`errors=\"coerce\"`가 원래 값을 복원해 주므로 실제 손상은 없습니다.",
+          "correct": false,
+          "explanation_md": "`coerce`는 파싱 실패를 `NaN`으로 만들 뿐 값을 복원하지 않습니다. 그 `NaN`을 0으로 채운 것이 손상의 실체입니다."
         },
         {
           "id": "b",
@@ -1853,9 +1887,9 @@
         },
         {
           "id": "c",
-          "body_md": "`errors=\"coerce\"`가 원래 값을 복원해 주므로 실제 손상은 없습니다.",
-          "correct": false,
-          "explanation_md": "`coerce`는 파싱 실패를 `NaN`으로 만들 뿐 값을 복원하지 않습니다. 그 `NaN`을 0으로 채운 것이 손상의 실체입니다."
+          "body_md": "파싱 실패가 값 0으로 바뀌어 통과합니다. 모델은 그 요청을 0세로 읽고, 실패는 어느 지표에도 남지 않습니다.",
+          "correct": true,
+          "explanation_md": "실패가 0으로 보고되는 이유는 실패가 없어서가 아니라 실패를 0이라는 값으로 바꿔 통과시켰기 때문입니다. 이것이 silent corruption입니다."
         },
         {
           "id": "d",
@@ -1885,15 +1919,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "누락은 모델이 학습한 의미를 구성할 수 없는 오류라 복구 대상이고, extra는 업스트림 schema가 바뀌었다는 신호라 검토 대상이라 조치가 다릅니다.",
-          "correct": true,
-          "explanation_md": "두 상황은 다음에 할 일이 완전히 다릅니다. 한 줄로 합치면 실패를 보고도 무엇을 해야 할지 알 수 없습니다."
-        },
-        {
-          "id": "b",
           "body_md": "두 경우에 반환해야 하는 HTTP 상태 코드가 규격상 다르기 때문입니다.",
           "correct": false,
           "explanation_md": "상태 코드 규격의 문제가 아닙니다. 사람이 다음에 취할 조치가 갈린다는 것이 이유입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "누락은 모델이 학습한 의미를 구성할 수 없는 오류라 복구 대상이고, extra는 업스트림 schema가 바뀌었다는 신호라 검토 대상이라 조치가 다릅니다.",
+          "correct": true,
+          "explanation_md": "두 상황은 다음에 할 일이 완전히 다릅니다. 한 줄로 합치면 실패를 보고도 무엇을 해야 할지 알 수 없습니다."
         },
         {
           "id": "c",
@@ -1966,15 +2000,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "CHECK = {\"integer\": pd.api.types.is_integer_dtype, \"string\": pd.api.types.is_string_dtype}"
+            "answer": "CHECK = {\"integer\": pd.api.types.is_integer_dtype, \"string\": pd.api.types.is_string_dtype}",
+            "note": "종류 판정 함수로 봐야 pandas 버전이 달라도 결과가 흔들리지 않습니다"
           },
           {
             "id": "s2",
-            "answer": "    extra = sorted(set(frame.columns) - set(expected))"
+            "answer": "    extra = sorted(set(frame.columns) - set(expected))",
+            "note": "extra를 비워 두면 업스트림이 새 열을 붙였다는 신호를 통째로 잃습니다"
           },
           {
             "id": "s3",
-            "answer": "    bad_dtype = sorted(c for c, kind in expected.items()\n                       if c in frame.columns and not CHECK[kind](frame[c]))"
+            "answer": "    bad_dtype = sorted(c for c, kind in expected.items()\n                       if c in frame.columns and not CHECK[kind](frame[c]))",
+            "note": "파싱 가능 여부로 판정하면 문자열 '31'이 정상인 것처럼 조용히 통과합니다"
           }
         ],
         "block_split": {
@@ -2016,15 +2053,18 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "v_request = pipeline[:-1].transform(request[train.columns])"
+            "answer": "v_request = pipeline[:-1].transform(request[train.columns])",
+            "note": "학습 열 이름 순서로 골라야 키 순서만 다른 요청도 같은 vector가 됩니다"
           },
           {
             "id": "s2",
-            "answer": "print(\"class 같음\", pipeline.predict(base).tolist() == pipeline.predict(swapped).tolist())"
+            "answer": "print(\"class 같음\", pipeline.predict(base).tolist() == pipeline.predict(swapped).tolist())",
+            "note": "class만 보면 통과합니다. 그래서 단계별 vector를 함께 봐야 합니다"
           },
           {
             "id": "s3",
-            "answer": "print(\"vector parity\", bool(np.allclose(v_base, v_swapped)))"
+            "answer": "print(\"vector parity\", bool(np.allclose(v_base, v_swapped)))",
+            "note": "허용 오차를 넓히면 자리 바뀜까지 통과하므로 조정이 아니라 검사 끄기입니다"
           }
         ],
         "block_split": {

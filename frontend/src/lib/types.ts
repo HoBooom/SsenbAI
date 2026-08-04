@@ -363,6 +363,12 @@ export type ImplementationRole = "practice" | "scratch";
 export interface Slot {
   id: string;
   answer: string;
+  /**
+   * [additive] 이 빈칸이 왜 그 답인지 한 줄 설명.
+   * 점검 문제에서 채점 뒤 **정답 코드 셀**의 해당 줄에 `# ← …` 주석으로 붙는다.
+   * 실습 셀에서는 읽지 않는다(문제 풀이 중 정답이 새면 안 되므로 채점 후에만 쓴다).
+   */
+  note?: string;
 }
 
 export interface BlockSplit {

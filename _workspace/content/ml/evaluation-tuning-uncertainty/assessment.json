@@ -19,9 +19,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "정확도의 분모가 평가 대상 전체이므로, 다수 클래스만 맞혀도 값이 높아진다는 뜻입니다.",
-          "correct": true,
-          "explanation_md": "정확도는 100명 전체를 분모로 삼습니다. 음성이 95명이면 음성만 맞혀도 이미 95점이고, 정작 찾아야 할 5명은 점수에 5%만 반영됩니다."
+          "body_md": "이 데이터에서는 어떤 모델도 재현율을 높일 수 없다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "이것은 규칙 하나에 대한 관찰일 뿐입니다. 다른 모델이 도달할 수 있는 재현율의 상한을 말해 주지 않습니다."
         },
         {
           "id": "b",
@@ -37,9 +37,9 @@
         },
         {
           "id": "d",
-          "body_md": "이 데이터에서는 어떤 모델도 재현율을 높일 수 없다는 뜻입니다.",
-          "correct": false,
-          "explanation_md": "이것은 규칙 하나에 대한 관찰일 뿐입니다. 다른 모델이 도달할 수 있는 재현율의 상한을 말해 주지 않습니다."
+          "body_md": "정확도의 분모가 평가 대상 전체이므로, 다수 클래스만 맞혀도 값이 높아진다는 뜻입니다.",
+          "correct": true,
+          "explanation_md": "정확도는 100명 전체를 분모로 삼습니다. 음성이 95명이면 음성만 맞혀도 이미 95점이고, 정작 찾아야 할 5명은 점수에 5%만 반영됩니다."
         }
       ],
       "hint_md": "그 95%의 분모가 무엇인지 되물어 보세요.",
@@ -64,15 +64,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "두 지표의 분모가 다르기 때문에 명단을 늘리면 정의상 따라오는 성질입니다.",
-          "correct": true,
-          "explanation_md": "정밀도의 분모는 내가 만든 명단이고 재현율의 분모는 실제로 존재하는 정답 전체입니다. 명단을 늘리면 앞쪽 분모만 커지고 뒤쪽은 그대로이므로 두 값이 반대로 움직입니다."
-        },
-        {
-          "id": "b",
           "body_md": "모델이 과적합되어 일반화 성능이 무너진 것입니다.",
           "correct": false,
           "explanation_md": "모델을 건드리지 않았고 순위도 그대로입니다. 과적합이라면 순위 자체가 흔들렸어야 합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "두 지표의 분모가 다르기 때문에 명단을 늘리면 정의상 따라오는 성질입니다.",
+          "correct": true,
+          "explanation_md": "정밀도의 분모는 내가 만든 명단이고 재현율의 분모는 실제로 존재하는 정답 전체입니다. 명단을 늘리면 앞쪽 분모만 커지고 뒤쪽은 그대로이므로 두 값이 반대로 움직입니다."
         },
         {
           "id": "c",
@@ -155,11 +155,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()"
+            "answer": "tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()",
+            "note": "ravel은 tn, fp, fn, tp 순서로 풀리고 labels 고정이 그 순서를 지켜 줍니다"
           },
           {
             "id": "s2",
-            "answer": "print(f\"accuracy={(tp + tn) / len(y_true):.3f}\")"
+            "answer": "print(f\"accuracy={(tp + tn) / len(y_true):.3f}\")",
+            "note": "정확도의 분모는 평가 대상 전체입니다. tp+fp로 나누면 그것은 정밀도입니다"
           }
         ],
         "block_split": {
@@ -199,11 +201,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "y_true = np.repeat([1, 0, 1, 0], [12, 18, 8, 62])"
+            "answer": "y_true = np.repeat([1, 0, 1, 0], [12, 18, 8, 62])",
+            "note": "FP는 실제 0을 1이라 말한 칸이라 실제 label은 1, 0, 1, 0 순서가 됩니다"
           },
           {
             "id": "s2",
-            "answer": "y_pred = np.repeat([1, 1, 0, 0], [12, 18, 8, 62])"
+            "answer": "y_pred = np.repeat([1, 1, 0, 0], [12, 18, 8, 62])",
+            "note": "앞 두 묶음이 양성 예측이라 1, 1, 0, 0입니다. 뒤집으면 두 지표가 서로 바뀝니다"
           }
         ],
         "block_split": {
@@ -284,15 +288,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "연락했더라도 붙잡지 못했을 몫은 모델이 놓쳐서 생긴 손실이 아니기 때문입니다.",
-          "correct": true,
-          "explanation_md": "나머지 9만 원은 명단에 넣었어도 어차피 잃었을 값입니다. 모델의 계산서에 올리면 과대 계상이 되고, FN이 비싸 보이는 만큼 threshold가 필요 이상으로 내려갑니다."
-        },
-        {
-          "id": "b",
           "body_md": "미래에 받을 돈이므로 현재 가치로 할인해야 하기 때문입니다.",
           "correct": false,
           "explanation_md": "할인율 이야기가 아닙니다. 0.25는 시간 가치가 아니라 개입이 실제로 먹히는 비율입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "연락했더라도 붙잡지 못했을 몫은 모델이 놓쳐서 생긴 손실이 아니기 때문입니다.",
+          "correct": true,
+          "explanation_md": "나머지 9만 원은 명단에 넣었어도 어차피 잃었을 값입니다. 모델의 계산서에 올리면 과대 계상이 되고, FN이 비싸 보이는 만큼 threshold가 필요 이상으로 내려갑니다."
         },
         {
           "id": "c",
@@ -329,9 +333,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "총점은 상쇄를 허용하므로, 비용이 아주 낮으면 재현율이 무너진 후보도 1등이 될 수 있습니다.",
-          "correct": true,
-          "explanation_md": "guardrail은 점수가 아니라 조건입니다. 조건을 점수로 바꾸는 순간 치명적 실패가 평균 뒤에 숨고, 누가 그 절충을 승인했는지도 남지 않습니다."
+          "body_md": "가중합을 쓰면 후보의 순서를 매길 수 없기 때문입니다.",
+          "correct": false,
+          "explanation_md": "순서는 오히려 잘 매겨집니다. 문제는 그 순서가 채택 불가 조건을 삼켜 버린다는 데 있습니다."
         },
         {
           "id": "b",
@@ -347,9 +351,9 @@
         },
         {
           "id": "d",
-          "body_md": "가중합을 쓰면 후보의 순서를 매길 수 없기 때문입니다.",
-          "correct": false,
-          "explanation_md": "순서는 오히려 잘 매겨집니다. 문제는 그 순서가 채택 불가 조건을 삼켜 버린다는 데 있습니다."
+          "body_md": "총점은 상쇄를 허용하므로, 비용이 아주 낮으면 재현율이 무너진 후보도 1등이 될 수 있습니다.",
+          "correct": true,
+          "explanation_md": "guardrail은 점수가 아니라 조건입니다. 조건을 점수로 바꾸는 순간 치명적 실패가 평균 뒤에 숨고, 누가 그 절충을 승인했는지도 남지 않습니다."
         }
       ],
       "explanation_md": "primary는 순서를 매기고 guardrail은 통과 여부를 판정합니다. 역할이 다른 둘을 하나의 총점으로 합치면 안전 조건이 조용히 거래됩니다.",
@@ -408,11 +412,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "cost_fn = int(value_lost * save_rate)"
+            "answer": "cost_fn = int(value_lost * save_rate)",
+            "note": "FN 단가는 잃는 값 전액이 아니라 연락했다면 붙잡았을 확률까지 곱한 값입니다"
           },
           {
             "id": "s2",
-            "answer": "cost = fp * cost_fp + fn * cost_fn"
+            "answer": "cost = fp * cost_fp + fn * cost_fn",
+            "note": "FP 건수에는 FP 단가가 붙어야 하며 바꿔 곱하면 최적 경계가 반대로 움직입니다"
           }
         ],
         "block_split": {
@@ -451,11 +457,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "prediction = (probability >= threshold).astype(int)"
+            "answer": "prediction = (probability >= threshold).astype(int)",
+            "note": "확률을 그대로 정수로 바꾸면 1 미만이 전부 0이 되어 아무도 양성이 안 됩니다"
           },
           {
             "id": "s2",
-            "answer": "for name, ok in ((\"recall\", recall >= 0.75), (\"capacity\", prediction.sum() <= 100))"
+            "answer": "for name, ok in ((\"recall\", recall >= 0.75), (\"capacity\", prediction.sum() <= 100))",
+            "note": "두 조건을 한 점수로 더하면 무엇이 막았는지가 상쇄되어 기록에 남지 않습니다"
           }
         ],
         "block_split": {
@@ -492,9 +500,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"개입 성공 확률을 0.1·0.25·0.4 세 시나리오로 두고 각각의 FN 단가와 최적 threshold를 계산해 주세요. 그리고 이 범위 안에서 후보 순위나 배포 결정이 뒤집히는 지점이 있는지 함께 표시해 주세요.\"",
-          "correct": true,
-          "explanation_md": "모르는 값을 단일 숫자로 밀어 넣지 않고 범위로 두었고, 결론이 가정에 얼마나 민감한지까지 확인하도록 요청했습니다. 범위 안 어디서도 결론이 같다면 그 결정은 튼튼합니다."
+          "body_md": "\"통신업계 평균 이탈 방어 성공률을 검색해서 그 값으로 채워 주세요.\"",
+          "correct": false,
+          "explanation_md": "다른 회사의 채널·상품·고객 구성에서 나온 값입니다. 우리 개입이 먹히는 비율은 결국 실험으로 확인해야 하고, 그전까지는 가정임을 드러내야 합니다."
         },
         {
           "id": "b",
@@ -504,9 +512,9 @@
         },
         {
           "id": "c",
-          "body_md": "\"통신업계 평균 이탈 방어 성공률을 검색해서 그 값으로 채워 주세요.\"",
-          "correct": false,
-          "explanation_md": "다른 회사의 채널·상품·고객 구성에서 나온 값입니다. 우리 개입이 먹히는 비율은 결국 실험으로 확인해야 하고, 그전까지는 가정임을 드러내야 합니다."
+          "body_md": "\"개입 성공 확률을 0.1·0.25·0.4 세 시나리오로 두고 각각의 FN 단가와 최적 threshold를 계산해 주세요. 그리고 이 범위 안에서 후보 순위나 배포 결정이 뒤집히는 지점이 있는지 함께 표시해 주세요.\"",
+          "correct": true,
+          "explanation_md": "모르는 값을 단일 숫자로 밀어 넣지 않고 범위로 두었고, 결론이 가정에 얼마나 민감한지까지 확인하도록 요청했습니다. 범위 안 어디서도 결론이 같다면 그 결정은 튼튼합니다."
         },
         {
           "id": "d",
@@ -536,9 +544,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "재현율이 오르고 FP와 업무량도 함께 늘며, score의 순위 자체는 바뀌지 않습니다.",
-          "correct": true,
-          "explanation_md": "threshold는 이미 정해진 순위 위에서 어디까지 자를지만 정합니다. 더 많이 담으니 놓침은 줄고 헛걸음은 늘어나며, 누가 더 위험한지의 순서는 그대로입니다."
+          "body_md": "업무량은 그대로이고 재현율만 오릅니다.",
+          "correct": false,
+          "explanation_md": "경계를 내리면 양성으로 넘어오는 건수 자체가 늘어납니다. 재현율을 얻는 대가가 바로 그 업무량입니다."
         },
         {
           "id": "b",
@@ -554,9 +562,9 @@
         },
         {
           "id": "d",
-          "body_md": "업무량은 그대로이고 재현율만 오릅니다.",
-          "correct": false,
-          "explanation_md": "경계를 내리면 양성으로 넘어오는 건수 자체가 늘어납니다. 재현율을 얻는 대가가 바로 그 업무량입니다."
+          "body_md": "재현율이 오르고 FP와 업무량도 함께 늘며, score의 순위 자체는 바뀌지 않습니다.",
+          "correct": true,
+          "explanation_md": "threshold는 이미 정해진 순위 위에서 어디까지 자를지만 정합니다. 더 많이 담으니 놓침은 줄고 헛걸음은 늘어나며, 누가 더 위험한지의 순서는 그대로입니다."
         }
       ],
       "explanation_md": "\"threshold를 조정해 성능을 개선했다\"는 표현은 정확하지 않습니다. 정확한 표현은 \"재현율과 업무량의 교환 비율을 다시 골랐다\"입니다.",
@@ -626,9 +634,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "모델의 출력이 잘 보정된 확률인지, 즉 0.3이라고 말한 건들에서 실제 양성이 30% 나오는지입니다.",
-          "correct": true,
-          "explanation_md": "이 식은 확률 $p$에 기대 비용을 곱해 유도한 것입니다. 0.3이라 말한 건들의 실제 비율이 12%라면 계산된 경계는 틀린 자리를 가리킵니다."
+          "body_md": "양성 비율이 정확히 50%인지입니다.",
+          "correct": false,
+          "explanation_md": "이 식에는 유병률이 들어 있지 않습니다. 대신 확률이 실제 빈도와 맞아야 한다는 조건이 붙습니다."
         },
         {
           "id": "b",
@@ -638,9 +646,9 @@
         },
         {
           "id": "c",
-          "body_md": "양성 비율이 정확히 50%인지입니다.",
-          "correct": false,
-          "explanation_md": "이 식에는 유병률이 들어 있지 않습니다. 대신 확률이 실제 빈도와 맞아야 한다는 조건이 붙습니다."
+          "body_md": "모델의 출력이 잘 보정된 확률인지, 즉 0.3이라고 말한 건들에서 실제 양성이 30% 나오는지입니다.",
+          "correct": true,
+          "explanation_md": "이 식은 확률 $p$에 기대 비용을 곱해 유도한 것입니다. 0.3이라 말한 건들의 실제 비율이 12%라면 계산된 경계는 틀린 자리를 가리킵니다."
         },
         {
           "id": "d",
@@ -673,11 +681,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "prediction = (score >= 0.55).astype(int)"
+            "answer": "prediction = (score >= 0.55).astype(int)",
+            "note": "계약이 동률 포함이면 구현도 동률을 포함해야 문서와 어긋나지 않습니다"
           },
           {
             "id": "s2",
-            "answer": "tied = int((score == 0.55).sum())"
+            "answer": "tied = int((score == 0.55).sum())",
+            "note": "경계에 걸린 행만 세는 자리라 부등호로 세면 위쪽 전체가 함께 잡힙니다"
           }
         ],
         "block_split": {
@@ -716,11 +726,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "feasible = contacts <= capacity"
+            "answer": "feasible = contacts <= capacity",
+            "note": "실행 가능 여부를 가르는 것은 비용이 아니라 연락 건수라 용량과 비교합니다"
           },
           {
             "id": "s2",
-            "answer": "feasible_best = int(np.flatnonzero(feasible)[np.argmin(costs[feasible])])"
+            "answer": "feasible_best = int(np.flatnonzero(feasible)[np.argmin(costs[feasible])])",
+            "note": "걸러 낸 부분집합 안에서 골라야 합니다. 전체 argmin은 전역 최소일 뿐입니다"
           }
         ],
         "block_split": {
@@ -801,15 +813,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"오프라인 평가 스크립트와 서빙 코드가 threshold를 비교할 때 쓰는 부등호와 반올림 규칙을 각각 뽑아 대조해 주세요. 경계값에 정확히 걸린 행이 몇 건인지도 함께 세어 두 경로의 명단 차이를 설명해 주세요.\"",
-          "correct": true,
-          "explanation_md": "score 분포가 같은데 결과만 다르다는 사실에서 '판정 규칙 불일치'라는 가설이 나옵니다. 동률 건수는 그 가설을 직접 검증할 수 있는 수치입니다."
-        },
-        {
-          "id": "b",
           "body_md": "\"운영 재현율이 0.80이 되도록 threshold를 낮춰 주세요.\"",
           "correct": false,
           "explanation_md": "원인을 모른 채 숫자만 맞추는 요청입니다. 규칙 불일치가 원인이라면 두 경로의 차이는 그대로 남고, 다음 달에 같은 문제가 다시 나타납니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"오프라인 평가 스크립트와 서빙 코드가 threshold를 비교할 때 쓰는 부등호와 반올림 규칙을 각각 뽑아 대조해 주세요. 경계값에 정확히 걸린 행이 몇 건인지도 함께 세어 두 경로의 명단 차이를 설명해 주세요.\"",
+          "correct": true,
+          "explanation_md": "score 분포가 같은데 결과만 다르다는 사실에서 '판정 규칙 불일치'라는 가설이 나옵니다. 동률 건수는 그 가설을 직접 검증할 수 있는 수치입니다."
         },
         {
           "id": "c",
@@ -845,9 +857,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "데이터 수집과 특징 계산 파이프라인이 정상인지, 모델의 판별력이 유지되는지를 먼저 확인합니다.",
-          "correct": true,
-          "explanation_md": "체온계가 고장 났는데 열의 기준을 올리는 격이 되지 않으려면 이 순서가 필요합니다. 판별력이 무너졌다면 경계선을 어디로 옮겨도 해결되지 않습니다."
+          "body_md": "guardrail을 완화해 현재 상태가 통과하도록 조정합니다.",
+          "correct": false,
+          "explanation_md": "조건을 결과에 맞추는 일입니다. guardrail은 이런 순간에 작동하라고 미리 적어 둔 것입니다."
         },
         {
           "id": "b",
@@ -863,9 +875,9 @@
         },
         {
           "id": "d",
-          "body_md": "guardrail을 완화해 현재 상태가 통과하도록 조정합니다.",
-          "correct": false,
-          "explanation_md": "조건을 결과에 맞추는 일입니다. guardrail은 이런 순간에 작동하라고 미리 적어 둔 것입니다."
+          "body_md": "데이터 수집과 특징 계산 파이프라인이 정상인지, 모델의 판별력이 유지되는지를 먼저 확인합니다.",
+          "correct": true,
+          "explanation_md": "체온계가 고장 났는데 열의 기준을 올리는 격이 되지 않으려면 이 순서가 필요합니다. 판별력이 무너졌다면 경계선을 어디로 옮겨도 해결되지 않습니다."
         }
       ],
       "explanation_md": "score가 이상해졌을 때의 첫 대응은 threshold 이동이 아니라 수집·전처리·판별력 점검입니다. 경계선을 옮기는 일은 순위가 여전히 쓸 만할 때만 의미가 있습니다.",
@@ -890,9 +902,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "유병률이 실제보다 낮아 보이고, 옳게 경고한 건이 FP로 기록되어 정밀도가 낮게 나옵니다.",
-          "correct": true,
-          "explanation_md": "아직 떠나지 않은 사람이 전부 음성으로 세어지므로 양성 비율이 작아지고, 나중에 실제로 떠날 사람에 대한 경고가 오답으로 적힙니다. 그리고 그 낮은 정밀도를 근거로 threshold를 잘못 올리게 됩니다."
+          "body_md": "정밀도와 재현율이 같은 비율로 낮아져 순위 비교에는 영향이 없습니다.",
+          "correct": false,
+          "explanation_md": "두 지표가 같은 방향으로 같은 폭만큼 움직이지 않습니다. 게다가 이 왜곡은 최근 cohort에 몰려 있어 시점별 비교도 깨집니다."
         },
         {
           "id": "b",
@@ -902,9 +914,9 @@
         },
         {
           "id": "c",
-          "body_md": "정밀도와 재현율이 같은 비율로 낮아져 순위 비교에는 영향이 없습니다.",
-          "correct": false,
-          "explanation_md": "두 지표가 같은 방향으로 같은 폭만큼 움직이지 않습니다. 게다가 이 왜곡은 최근 cohort에 몰려 있어 시점별 비교도 깨집니다."
+          "body_md": "유병률이 실제보다 낮아 보이고, 옳게 경고한 건이 FP로 기록되어 정밀도가 낮게 나옵니다.",
+          "correct": true,
+          "explanation_md": "아직 떠나지 않은 사람이 전부 음성으로 세어지므로 양성 비율이 작아지고, 나중에 실제로 떠날 사람에 대한 경고가 오답으로 적힙니다. 그리고 그 낮은 정밀도를 근거로 threshold를 잘못 올리게 됩니다."
         },
         {
           "id": "d",
@@ -967,9 +979,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "곡선은 모든 threshold의 결과를 함께 그려 두므로, 한 지점을 고르지 않고도 후보의 순위 능력을 견줄 수 있기 때문입니다.",
-          "correct": true,
-          "explanation_md": "어느 한 threshold를 골라 비교하면 그 선택 자체가 이미 한쪽에 유리합니다. 곡선은 그 문제를 우회해 '이 모델로 만들 수 있는 정책 목록 전체'를 견줍니다."
+          "body_md": "곡선을 그리면 세 후보의 threshold를 하나로 통일할 수 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "통일이 목적이 아닙니다. 후보마다 다른 경계를 쓰더라도 순위 능력만은 공정하게 견줄 수 있게 하는 것이 곡선의 역할입니다."
         },
         {
           "id": "b",
@@ -979,9 +991,9 @@
         },
         {
           "id": "c",
-          "body_md": "곡선을 그리면 세 후보의 threshold를 하나로 통일할 수 있기 때문입니다.",
-          "correct": false,
-          "explanation_md": "통일이 목적이 아닙니다. 후보마다 다른 경계를 쓰더라도 순위 능력만은 공정하게 견줄 수 있게 하는 것이 곡선의 역할입니다."
+          "body_md": "곡선은 모든 threshold의 결과를 함께 그려 두므로, 한 지점을 고르지 않고도 후보의 순위 능력을 견줄 수 있기 때문입니다.",
+          "correct": true,
+          "explanation_md": "어느 한 threshold를 골라 비교하면 그 선택 자체가 이미 한쪽에 유리합니다. 곡선은 그 문제를 우회해 '이 모델로 만들 수 있는 정책 목록 전체'를 견줍니다."
         },
         {
           "id": "d",
@@ -1011,9 +1023,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "평가 cohort의 양성 비율입니다. PR의 무정보 기준선이 곧 유병률이라 같은 0.35도 유병률에 따라 무작위 수준일 수도 열 배일 수도 있습니다.",
-          "correct": true,
-          "explanation_md": "양성이 35%인 데이터에서 0.35는 아무것도 안 한 것과 같고, 양성이 3.5%인 데이터에서 0.35는 무작위의 열 배입니다. 기준선 없이는 읽을 수 없는 숫자입니다."
+          "body_md": "threshold 값입니다. 면적은 특정 threshold에서 계산되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "면적은 모든 threshold를 훑어 만든 곡선 전체에서 나옵니다. 특정 지점의 값이 아닙니다."
         },
         {
           "id": "b",
@@ -1029,9 +1041,9 @@
         },
         {
           "id": "d",
-          "body_md": "threshold 값입니다. 면적은 특정 threshold에서 계산되기 때문입니다.",
-          "correct": false,
-          "explanation_md": "면적은 모든 threshold를 훑어 만든 곡선 전체에서 나옵니다. 특정 지점의 값이 아닙니다."
+          "body_md": "평가 cohort의 양성 비율입니다. PR의 무정보 기준선이 곧 유병률이라 같은 0.35도 유병률에 따라 무작위 수준일 수도 열 배일 수도 있습니다.",
+          "correct": true,
+          "explanation_md": "양성이 35%인 데이터에서 0.35는 아무것도 안 한 것과 같고, 양성이 3.5%인 데이터에서 0.35는 무작위의 열 배입니다. 기준선 없이는 읽을 수 없는 숫자입니다."
         }
       ],
       "explanation_md": "ROC의 기준선은 유병률과 무관하게 늘 대각선이지만, PR의 기준선은 유병률과 함께 오르내립니다. 그래서 PR 계열 값은 cohort를 밝히지 않으면 읽히지 않습니다.",
@@ -1056,15 +1068,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "면적은 곡선 전체를 평균 낸 값이라, 실제로 쓰는 좁은 운영 구간의 품질이 나머지 구간에 가려질 수 있기 때문입니다.",
-          "correct": true,
-          "explanation_md": "연락 용량이 상위 5%라면 나머지 95% 구간의 순위 품질은 한 번도 쓰이지 않습니다. 그런데 면적은 그 95%까지 포함해 계산됩니다."
-        },
-        {
-          "id": "b",
           "body_md": "ROC-AUC가 잘못 계산되었기 때문입니다.",
           "correct": false,
           "explanation_md": "두 값 모두 정상입니다. 서로 다른 질문에 답하고 있을 뿐입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "면적은 곡선 전체를 평균 낸 값이라, 실제로 쓰는 좁은 운영 구간의 품질이 나머지 구간에 가려질 수 있기 때문입니다.",
+          "correct": true,
+          "explanation_md": "연락 용량이 상위 5%라면 나머지 95% 구간의 순위 품질은 한 번도 쓰이지 않습니다. 그런데 면적은 그 95%까지 포함해 계산됩니다."
         },
         {
           "id": "c",
@@ -1104,11 +1116,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "print(f\"average_precision={average_precision_score(y_test, probability):.3f} (baseline={prevalence:.3f})\")"
+            "answer": "print(f\"average_precision={average_precision_score(y_test, probability):.3f} (baseline={prevalence:.3f})\")",
+            "note": "AP는 무정보 기준선인 유병률과 짝으로 적어야 높은 값인지 판단할 수 있습니다"
           },
           {
             "id": "s2",
-            "answer": "print(f\"at fpr={fpr[index]:.3f}: false_positives={round(fpr[index] * (1 - y_test).sum())}\")"
+            "answer": "print(f\"at fpr={fpr[index]:.3f}: false_positives={round(fpr[index] * (1 - y_test).sum())}\")",
+            "note": "FPR의 분모는 전체가 아니라 실제 음성이라 음성 수를 곱해야 건수가 됩니다"
           }
         ],
         "block_split": {
@@ -1147,11 +1161,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    gain = captured / y_true.sum()"
+            "answer": "    gain = captured / y_true.sum()",
+            "note": "gain의 분모는 실제 양성 전체입니다. k로 나누면 그것은 정밀도가 됩니다"
           },
           {
             "id": "s2",
-            "answer": "    lift = precision_at_k / baseline"
+            "answer": "    lift = precision_at_k / baseline",
+            "note": "lift는 밀도의 배수라 분자에 건수가 아니라 상위 구간 정밀도가 와야 합니다"
           }
         ],
         "block_split": {
@@ -1321,9 +1337,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "층화는 fold 간 클래스 비율만 맞출 뿐, 같은 고객의 여러 달이 서로 다른 fold로 흩어지는 것을 전혀 막지 못하기 때문입니다.",
-          "correct": true,
-          "explanation_md": "클래스 균형과 개체 경계는 별개의 계약입니다. 성비 규칙을 지켜 반을 나눠도 쌍둥이는 다른 반으로 갈립니다."
+          "body_md": "층화를 하면 fold 수를 5개 이상으로 둘 수 없기 때문입니다.",
+          "correct": false,
+          "explanation_md": "fold 수 제약은 희귀 양성이 적을 때 생기는 별개의 한계입니다. 여기서의 쟁점은 개체 누수입니다."
         },
         {
           "id": "b",
@@ -1333,9 +1349,9 @@
         },
         {
           "id": "c",
-          "body_md": "층화를 하면 fold 수를 5개 이상으로 둘 수 없기 때문입니다.",
-          "correct": false,
-          "explanation_md": "fold 수 제약은 희귀 양성이 적을 때 생기는 별개의 한계입니다. 여기서의 쟁점은 개체 누수입니다."
+          "body_md": "층화는 fold 간 클래스 비율만 맞출 뿐, 같은 고객의 여러 달이 서로 다른 fold로 흩어지는 것을 전혀 막지 못하기 때문입니다.",
+          "correct": true,
+          "explanation_md": "클래스 균형과 개체 경계는 별개의 계약입니다. 성비 규칙을 지켜 반을 나눠도 쌍둥이는 다른 반으로 갈립니다."
         },
         {
           "id": "d",
@@ -1366,15 +1382,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "성능이 나빠진 것이 아니라, 신규 고객을 예측하는 실제 성능이 처음으로 드러난 것입니다.",
-          "correct": true,
-          "explanation_md": "행 CV의 0.88에는 같은 고객을 이미 열한 번 본 이득이 섞여 있었습니다. splitter는 배포 시나리오를 데이터 위에 재현하는 장치입니다."
-        },
-        {
-          "id": "b",
           "body_md": "GroupKFold가 fold를 불균등하게 나눠 생긴 계산 오류입니다.",
           "correct": false,
           "explanation_md": "fold 크기가 조금 달라질 수는 있지만 0.17의 격차를 만들지는 않습니다. 격차의 원인은 개체 경계입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "성능이 나빠진 것이 아니라, 신규 고객을 예측하는 실제 성능이 처음으로 드러난 것입니다.",
+          "correct": true,
+          "explanation_md": "행 CV의 0.88에는 같은 고객을 이미 열한 번 본 이득이 섞여 있었습니다. splitter는 배포 시나리오를 데이터 위에 재현하는 장치입니다."
         },
         {
           "id": "c",
@@ -1413,11 +1429,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=3)"
+            "answer": "cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=3)",
+            "note": "양성이 20%뿐이라 층화하지 않으면 어떤 fold에는 양성이 거의 없게 됩니다"
           },
           {
             "id": "s2",
-            "answer": "print(f\"mean={scores.mean():.3f} std={scores.std(ddof=1):.3f} min={scores.min():.3f}\")"
+            "answer": "print(f\"mean={scores.mean():.3f} std={scores.std(ddof=1):.3f} min={scores.min():.3f}\")",
+            "note": "평균만 적으면 배포를 막아야 할 최악 fold가 보고에서 사라져 버립니다"
           }
         ],
         "block_split": {
@@ -1457,11 +1475,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "groups = np.repeat(np.arange(n_customers), months)"
+            "answer": "groups = np.repeat(np.arange(n_customers), months)",
+            "note": "한 고객의 다섯 달이 같은 번호여야 합니다. 행마다 다르면 경계가 사라집니다"
           },
           {
             "id": "s2",
-            "answer": "group_scores = cross_val_score(model, X, y, cv=group_cv, groups=groups, scoring=\"accuracy\", n_jobs=1)"
+            "answer": "group_scores = cross_val_score(model, X, y, cv=group_cv, groups=groups, scoring=\"accuracy\", n_jobs=1)",
+            "note": "groups를 넘기지 않으면 GroupKFold는 무엇을 묶어야 할지 알 수 없습니다"
           }
         ],
         "block_split": {
@@ -1542,15 +1562,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"fold 3에 어떤 기간·group·클래스 구성이 몰려 있는지와 그 fold의 양성 support를 뽑아 주세요. 그리고 그 조건이 실제 운영에서 얼마나 오래 이어질 수 있는지 판단할 수 있게 월별 분포를 함께 보여 주세요.\"",
-          "correct": true,
-          "explanation_md": "낮은 fold는 지워야 할 잡음이 아니라 오류 분석으로 넘길 단서입니다. 그 조건이 운영에서 한 달쯤 이어지면 서비스가 무너집니다."
-        },
-        {
-          "id": "b",
           "body_md": "\"fold 3을 제외하고 나머지 네 fold의 평균을 다시 계산해 주세요.\"",
           "correct": false,
           "explanation_md": "가장 중요한 정보를 지우는 요청입니다. 평균은 원래 그 fold를 감추는 방향으로 작동하는데, 아예 빼면 흔적조차 남지 않습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"fold 3에 어떤 기간·group·클래스 구성이 몰려 있는지와 그 fold의 양성 support를 뽑아 주세요. 그리고 그 조건이 실제 운영에서 얼마나 오래 이어질 수 있는지 판단할 수 있게 월별 분포를 함께 보여 주세요.\"",
+          "correct": true,
+          "explanation_md": "낮은 fold는 지워야 할 잡음이 아니라 오류 분석으로 넘길 단서입니다. 그 조건이 운영에서 한 달쯤 이어지면 서비스가 무너집니다."
         },
         {
           "id": "c",
@@ -1587,9 +1607,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "후보의 진짜 실력이 모두 같아도, 많이 뽑을수록 그 표본에 우연히 잘 맞은 후보를 만날 기회가 늘어나기 때문입니다.",
-          "correct": true,
-          "explanation_md": "공정한 동전을 나눠 주고 앞면이 많이 나온 사람을 우승시키는 대회와 같습니다. 참가자를 늘리면 실력이 그대로여도 우승 기록이 좋아집니다."
+          "body_md": "후보가 많으면 validation 표본이 작아져 분산이 커지기 때문입니다.",
+          "correct": false,
+          "explanation_md": "후보 수를 늘려도 validation 표본 크기는 그대로입니다. 달라지는 것은 그 표본을 몇 번 훑었는가입니다."
         },
         {
           "id": "b",
@@ -1605,9 +1625,9 @@
         },
         {
           "id": "d",
-          "body_md": "후보가 많으면 validation 표본이 작아져 분산이 커지기 때문입니다.",
-          "correct": false,
-          "explanation_md": "후보 수를 늘려도 validation 표본 크기는 그대로입니다. 달라지는 것은 그 표본을 몇 번 훑었는가입니다."
+          "body_md": "후보의 진짜 실력이 모두 같아도, 많이 뽑을수록 그 표본에 우연히 잘 맞은 후보를 만날 기회가 늘어나기 때문입니다.",
+          "correct": true,
+          "explanation_md": "공정한 동전을 나눠 주고 앞면이 많이 나온 사람을 우승시키는 대회와 같습니다. 참가자를 늘리면 실력이 그대로여도 우승 기록이 좋아집니다."
         }
       ],
       "explanation_md": "그래서 후보 수는 실험 기록에 반드시 남깁니다. 같은 0.87이라도 후보 5개 중 최고인지 500개 중 최고인지에 따라 신뢰도가 전혀 다릅니다.",
@@ -1675,15 +1695,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "알고리즘의 우열이 아니라 탐색 예산의 차이입니다.",
-          "correct": true,
-          "explanation_md": "실력이 같아도 참가자를 20배 늘리면 우승 기록은 저절로 좋아집니다. 예산이 다르면 최고점 비교는 성립하지 않습니다."
-        },
-        {
-          "id": "b",
           "body_md": "부스팅이 로지스틱보다 표현력이 크다는 사실입니다.",
           "correct": false,
           "explanation_md": "표현력 차이는 있을 수 있지만 이 비교로는 확인되지 않습니다. 예산 차이가 결과를 이미 오염시켰습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "알고리즘의 우열이 아니라 탐색 예산의 차이입니다.",
+          "correct": true,
+          "explanation_md": "실력이 같아도 참가자를 20배 늘리면 우승 기록은 저절로 좋아집니다. 예산이 다르면 최고점 비교는 성립하지 않습니다."
         },
         {
           "id": "c",
@@ -1722,11 +1742,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    search.fit(X[train_index], y[train_index])"
+            "answer": "    search.fit(X[train_index], y[train_index])",
+            "note": "outer train 안에서만 후보를 비교해야 채점용 fold가 선택에 새지 않습니다"
           },
           {
             "id": "s2",
-            "answer": "    outer_scores.append(search.score(X[valid_index], y[valid_index]))"
+            "answer": "    outer_scores.append(search.score(X[valid_index], y[valid_index]))",
+            "note": "best_score_는 고를 때 쓴 최고점이라 걷어내려던 낙관성을 다시 담습니다"
           }
         ],
         "block_split": {
@@ -1766,11 +1788,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "search.fit(X_development, y_development)"
+            "answer": "search.fit(X_development, y_development)",
+            "note": "탐색이 development 안에서만 일어나야 test가 잠긴 상태로 남습니다"
           },
           {
             "id": "s2",
-            "answer": "test_probability = search.predict_proba(X_test)[:, 1]"
+            "answer": "test_probability = search.predict_proba(X_test)[:, 1]",
+            "note": "최종 점수는 잠긴 test에서 냅니다. development는 이미 선택에 쓴 데이터입니다"
           }
         ],
         "block_split": {
@@ -1894,9 +1918,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"이탈 확률 × 고객 가치\"처럼 그 숫자를 곱셈에 넣어 기대 손실이나 예산을 계산할 때입니다.",
-          "correct": true,
-          "explanation_md": "순위만 쓰는 용도(상위 100명 명단)에서는 크기가 필요 없습니다. 숫자를 곱셈에 넣는 순간 그 크기가 진짜여야 결과도 진짜가 됩니다."
+          "body_md": "모델의 학습 손실을 계산할 때입니다.",
+          "correct": false,
+          "explanation_md": "학습 손실은 이미 계산이 끝난 값입니다. 여기서의 쟁점은 배포된 점수를 어떤 결정에 쓰느냐입니다."
         },
         {
           "id": "b",
@@ -1912,9 +1936,9 @@
         },
         {
           "id": "d",
-          "body_md": "모델의 학습 손실을 계산할 때입니다.",
-          "correct": false,
-          "explanation_md": "학습 손실은 이미 계산이 끝난 값입니다. 여기서의 쟁점은 배포된 점수를 어떤 결정에 쓰느냐입니다."
+          "body_md": "\"이탈 확률 × 고객 가치\"처럼 그 숫자를 곱셈에 넣어 기대 손실이나 예산을 계산할 때입니다.",
+          "correct": true,
+          "explanation_md": "순위만 쓰는 용도(상위 100명 명단)에서는 크기가 필요 없습니다. 숫자를 곱셈에 넣는 순간 그 크기가 진짜여야 결과도 진짜가 됩니다."
         }
       ],
       "explanation_md": "판단 기준은 **그 숫자를 어디에 쓰는가**입니다. 순위 지표는 값의 크기에 대해 아무것도 보장하지 않습니다.",
@@ -2030,11 +2054,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "calibrated = CalibratedClassifierCV(FrozenEstimator(base), method=\"sigmoid\")"
+            "answer": "calibrated = CalibratedClassifierCV(FrozenEstimator(base), method=\"sigmoid\")",
+            "note": "FrozenEstimator를 벗기면 기본 모델까지 다시 학습돼 다른 모델을 보정합니다"
           },
           {
             "id": "s2",
-            "answer": "calibrated.fit(X_calibration, y_calibration)"
+            "answer": "calibrated.fit(X_calibration, y_calibration)",
+            "note": "보정을 학습용 행에서 하면 이미 정답을 본 행으로 매핑을 배워 과신이 남습니다"
           }
         ],
         "block_split": {
@@ -2073,11 +2099,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "raw_observed, raw_predicted = calibration_curve(y_test, raw, n_bins=6, strategy=\"quantile\")"
+            "answer": "raw_observed, raw_predicted = calibration_curve(y_test, raw, n_bins=6, strategy=\"quantile\")",
+            "note": "매핑을 배운 calibration에서 그리면 reliability가 낙관적으로 나옵니다"
           },
           {
             "id": "s2",
-            "answer": "print(f\"calibrated: brier={brier_score_loss(y_test, adjusted):.3f} auc={roc_auc_score(y_test, adjusted):.3f}\")"
+            "answer": "print(f\"calibrated: brier={brier_score_loss(y_test, adjusted):.3f} auc={roc_auc_score(y_test, adjusted):.3f}\")",
+            "note": "보정 후 Brier를 원래 확률로 재면 두 줄이 같아져 개선 여부가 안 보입니다"
           }
         ],
         "block_split": {
@@ -2113,9 +2141,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"기본 모델은 그대로 두고, 튜닝에 쓰지 않은 별도 calibration 데이터에서 Platt과 isotonic 매핑을 각각 학습해 붙여 주세요. 보정 전후의 Brier·ECE·ROC-AUC를 함께 표로 내어 순위가 보존되었는지 확인할 수 있게 해 주세요.\"",
-          "correct": true,
-          "explanation_md": "Brier가 나쁘다는 것은 탈락 사유가 아니라 보정을 붙여야 한다는 신호입니다. 별도 데이터 사용과 순위 보존 확인까지 요청에 담겨 있습니다."
+          "body_md": "\"ROC-AUC가 가장 높으니 그대로 배포하고 예산은 사람이 조정하게 해 주세요.\"",
+          "correct": false,
+          "explanation_md": "곱셈에 들어가는 숫자가 틀렸다는 문제를 사람의 감으로 덮는 것입니다. 다음 분기에도 같은 왜곡이 반복됩니다."
         },
         {
           "id": "b",
@@ -2131,9 +2159,9 @@
         },
         {
           "id": "d",
-          "body_md": "\"ROC-AUC가 가장 높으니 그대로 배포하고 예산은 사람이 조정하게 해 주세요.\"",
-          "correct": false,
-          "explanation_md": "곱셈에 들어가는 숫자가 틀렸다는 문제를 사람의 감으로 덮는 것입니다. 다음 분기에도 같은 왜곡이 반복됩니다."
+          "body_md": "\"기본 모델은 그대로 두고, 튜닝에 쓰지 않은 별도 calibration 데이터에서 Platt과 isotonic 매핑을 각각 학습해 붙여 주세요. 보정 전후의 Brier·ECE·ROC-AUC를 함께 표로 내어 순위가 보존되었는지 확인할 수 있게 해 주세요.\"",
+          "correct": true,
+          "explanation_md": "Brier가 나쁘다는 것은 탈락 사유가 아니라 보정을 붙여야 한다는 신호입니다. 별도 데이터 사용과 순위 보존 확인까지 요청에 담겨 있습니다."
         }
       ],
       "explanation_md": "보정은 순위를 유지한 채 확률 척도만 다시 배우는 학습입니다. 그래서 자기 몫의 데이터가 필요하고, 검사는 보정에 쓰지 않은 데이터에서 합니다.",
@@ -2157,9 +2185,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "학습에 쓴 행의 잔차는 실제보다 작아서, 그 값으로 정한 폭은 좁게 나오고 목표 coverage를 지키지 못하기 때문입니다.",
-          "correct": true,
-          "explanation_md": "그 행들의 정답을 이미 보고 맞춘 결과라 빗나간 정도가 작게 나옵니다. conformal은 '과거에 실제로 얼마나 빗나갔는지의 기록'에서 폭을 가져오는 절차이므로 그 기록이 정직해야 합니다."
+          "body_md": "conformal 절차가 회귀 모델의 학습 데이터를 읽을 수 없기 때문입니다.",
+          "correct": false,
+          "explanation_md": "기술적으로는 읽을 수 있습니다. 읽을 수 있는데도 쓰지 않는 것이 규율입니다."
         },
         {
           "id": "b",
@@ -2169,9 +2197,9 @@
         },
         {
           "id": "c",
-          "body_md": "conformal 절차가 회귀 모델의 학습 데이터를 읽을 수 없기 때문입니다.",
-          "correct": false,
-          "explanation_md": "기술적으로는 읽을 수 있습니다. 읽을 수 있는데도 쓰지 않는 것이 규율입니다."
+          "body_md": "학습에 쓴 행의 잔차는 실제보다 작아서, 그 값으로 정한 폭은 좁게 나오고 목표 coverage를 지키지 못하기 때문입니다.",
+          "correct": true,
+          "explanation_md": "그 행들의 정답을 이미 보고 맞춘 결과라 빗나간 정도가 작게 나옵니다. conformal은 '과거에 실제로 얼마나 빗나갔는지의 기록'에서 폭을 가져오는 절차이므로 그 기록이 정직해야 합니다."
         },
         {
           "id": "d",
@@ -2201,9 +2229,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "이 절차로 만든 구간을 많이 모아 보면 그중 약 90%가 참값을 담는다는 평균적 보장이며, 교환 가능성 가정이 필요합니다.",
-          "correct": true,
-          "explanation_md": "배달 앱의 \"도착 예정 20~30분\"과 같습니다. 전체 주문의 90%가 그 안에 오더라도 폭우 속 산 위 아파트 한 건이 90%인 것은 아닙니다."
+          "body_md": "모델이 참 함수를 90%만큼 알고 있다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "구간은 모델이 무엇을 아는지에 대한 진술이 아닙니다. 과거 잔차 분포에서 나온 폭일 뿐입니다."
         },
         {
           "id": "b",
@@ -2213,9 +2241,9 @@
         },
         {
           "id": "c",
-          "body_md": "모델이 참 함수를 90%만큼 알고 있다는 뜻입니다.",
-          "correct": false,
-          "explanation_md": "구간은 모델이 무엇을 아는지에 대한 진술이 아닙니다. 과거 잔차 분포에서 나온 폭일 뿐입니다."
+          "body_md": "이 절차로 만든 구간을 많이 모아 보면 그중 약 90%가 참값을 담는다는 평균적 보장이며, 교환 가능성 가정이 필요합니다.",
+          "correct": true,
+          "explanation_md": "배달 앱의 \"도착 예정 20~30분\"과 같습니다. 전체 주문의 90%가 그 안에 오더라도 폭우 속 산 위 아파트 한 건이 90%인 것은 아닙니다."
         },
         {
           "id": "d",
@@ -2292,11 +2320,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "calibration_residual = np.abs(y_calibration - model.predict(X_calibration))"
+            "answer": "calibration_residual = np.abs(y_calibration - model.predict(X_calibration))",
+            "note": "잔차는 학습에 쓰지 않은 calibration 행에서 재야 실패 기록이 됩니다"
           },
           {
             "id": "s2",
-            "answer": "k = int(np.ceil((len(calibration_residual) + 1) * (1 - alpha)))"
+            "answer": "k = int(np.ceil((len(calibration_residual) + 1) * (1 - alpha)))",
+            "note": "아직 보지 못한 새 예측 하나를 셈에 넣어야 하므로 n이 아니라 n+1입니다"
           }
         ],
         "block_split": {
@@ -2335,11 +2365,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "covered = (y_test >= lower) & (y_test <= upper)"
+            "answer": "covered = (y_test >= lower) & (y_test <= upper)",
+            "note": "구간 안에 있는지 볼 값은 실제값입니다. 예측값으로 재면 늘 100%가 나옵니다"
           },
           {
             "id": "s2",
-            "answer": "print(f\"empirical coverage={covered.mean():.3f} mean width={np.mean(upper - lower):.2f}\")"
+            "answer": "print(f\"empirical coverage={covered.mean():.3f} mean width={np.mean(upper - lower):.2f}\")",
+            "note": "coverage는 폭과 짝으로 봐야 넓혀서 얻어 낸 값인지 구분할 수 있습니다"
           }
         ],
         "block_split": {
@@ -2376,9 +2408,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"고정 폭 대신 정규화된 잔차나 CQR로 입력마다 폭이 달라지게 만들고, 두 방식의 slice별 coverage와 평균 폭을 비교해 주세요. 그리고 calibration 표본 수가 그 방법을 감당할 만한지, 폭이 큰 요청을 보류로 넘기면 보류율이 얼마가 되는지도 함께 계산해 주세요.\"",
-          "correct": true,
-          "explanation_md": "고정 폭 하나를 모두에게 더하는 구조가 원인이라는 가설을 세우고, 확장 방식과 그 대가(표본 요구·보류율)까지 함께 확인하도록 요청했습니다."
+          "body_md": "\"test 데이터에서 $q$를 다시 골라 coverage가 정확히 0.90이 되도록 맞춰 주세요.\"",
+          "correct": false,
+          "explanation_md": "평가에 쓸 데이터로 폭을 고르는 것입니다. 그 순간 coverage 수치는 더 이상 검증이 아니라 맞춤이 됩니다."
         },
         {
           "id": "b",
@@ -2388,9 +2420,9 @@
         },
         {
           "id": "c",
-          "body_md": "\"test 데이터에서 $q$를 다시 골라 coverage가 정확히 0.90이 되도록 맞춰 주세요.\"",
-          "correct": false,
-          "explanation_md": "평가에 쓸 데이터로 폭을 고르는 것입니다. 그 순간 coverage 수치는 더 이상 검증이 아니라 맞춤이 됩니다."
+          "body_md": "\"고정 폭 대신 정규화된 잔차나 CQR로 입력마다 폭이 달라지게 만들고, 두 방식의 slice별 coverage와 평균 폭을 비교해 주세요. 그리고 calibration 표본 수가 그 방법을 감당할 만한지, 폭이 큰 요청을 보류로 넘기면 보류율이 얼마가 되는지도 함께 계산해 주세요.\"",
+          "correct": true,
+          "explanation_md": "고정 폭 하나를 모두에게 더하는 구조가 원인이라는 가설을 세우고, 확장 방식과 그 대가(표본 요구·보류율)까지 함께 확인하도록 요청했습니다."
         },
         {
           "id": "d",
@@ -2420,9 +2452,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "모델의 실력이 아니라 서로 다른 실험 조건의 차이입니다.",
-          "correct": true,
-          "explanation_md": "순풍에서 98m를 뛴 기록과 맞바람에서 100m를 뛴 기록을 나란히 놓은 것과 같습니다. 표는 정밀해 보이지만 아무것도 재지 않았습니다."
+          "body_md": "두 모델 계열의 표현력 차이입니다.",
+          "correct": false,
+          "explanation_md": "표현력을 비교하려면 조건이 같아야 합니다. 지금 표에서는 어떤 차이가 어디서 왔는지 분리할 수 없습니다."
         },
         {
           "id": "b",
@@ -2432,9 +2464,9 @@
         },
         {
           "id": "c",
-          "body_md": "두 모델 계열의 표현력 차이입니다.",
-          "correct": false,
-          "explanation_md": "표현력을 비교하려면 조건이 같아야 합니다. 지금 표에서는 어떤 차이가 어디서 왔는지 분리할 수 없습니다."
+          "body_md": "모델의 실력이 아니라 서로 다른 실험 조건의 차이입니다.",
+          "correct": true,
+          "explanation_md": "순풍에서 98m를 뛴 기록과 맞바람에서 100m를 뛴 기록을 나란히 놓은 것과 같습니다. 표는 정밀해 보이지만 아무것도 재지 않았습니다."
         },
         {
           "id": "d",
@@ -2465,9 +2497,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "threshold·slice·보정·paired 비교를 나중에 재학습 없이 표 계산만으로 다시 할 수 있기 때문입니다.",
-          "correct": true,
-          "explanation_md": "합계만 적은 가계부와 영수증을 남긴 가계부의 차이입니다. \"threshold 0.4면 연락량은?\", \"수도권만 보면?\"에 다시 살아 보지 않고 답할 수 있습니다."
+          "body_md": "행 단위 장부가 있으면 fold 점수의 표준편차를 신뢰구간으로 쓸 수 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "fold들이 train을 겹쳐 쓰는 사정은 장부를 남겨도 그대로입니다. 구간을 말하려면 표본 구조에 맞춘 bootstrap이 필요합니다."
         },
         {
           "id": "b",
@@ -2483,9 +2515,9 @@
         },
         {
           "id": "d",
-          "body_md": "행 단위 장부가 있으면 fold 점수의 표준편차를 신뢰구간으로 쓸 수 있기 때문입니다.",
-          "correct": false,
-          "explanation_md": "fold들이 train을 겹쳐 쓰는 사정은 장부를 남겨도 그대로입니다. 구간을 말하려면 표본 구조에 맞춘 bootstrap이 필요합니다."
+          "body_md": "threshold·slice·보정·paired 비교를 나중에 재학습 없이 표 계산만으로 다시 할 수 있기 때문입니다.",
+          "correct": true,
+          "explanation_md": "합계만 적은 가계부와 영수증을 남긴 가계부의 차이입니다. \"threshold 0.4면 연락량은?\", \"수도권만 보면?\"에 다시 살아 보지 않고 답할 수 있습니다."
         }
       ],
       "explanation_md": "이 장부에는 실제 정답과 식별 가능한 정보가 함께 들어 있으므로 접근 권한과 보존 기간을 함께 둡니다. 그리고 각 예측은 그 행을 학습하지 않은 모델에서 나와야 합니다.",
@@ -2510,15 +2542,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "가장 높은 후보를 자동 승격하지 않고, 차단 사유와 후보 manifest·실패한 실행을 기록한 뒤 데이터·모델·제품 요구를 다시 검토합니다.",
-          "correct": true,
-          "explanation_md": "\"그래도 뭔가는 배포해야 한다\"는 압력이 가장 위험한 순간입니다. 게이트는 다른 후보와 무관하게 각자 판정되는 최소 조건입니다."
-        },
-        {
-          "id": "b",
           "body_md": "통과 기준을 조금 낮춰 최고점 후보가 통과하도록 조정합니다.",
           "correct": false,
           "explanation_md": "결과를 보고 조건을 고치는 일입니다. 게이트를 미리 적어 둔 이유가 바로 이 순간을 막기 위해서입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "가장 높은 후보를 자동 승격하지 않고, 차단 사유와 후보 manifest·실패한 실행을 기록한 뒤 데이터·모델·제품 요구를 다시 검토합니다.",
+          "correct": true,
+          "explanation_md": "\"그래도 뭔가는 배포해야 한다\"는 압력이 가장 위험한 순간입니다. 게이트는 다른 후보와 무관하게 각자 판정되는 최소 조건입니다."
         },
         {
           "id": "c",
@@ -2557,11 +2589,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "difference = candidate_b - candidate_a"
+            "answer": "difference = candidate_b - candidate_a",
+            "note": "같은 fold끼리 빼야 fold 난이도가 상쇄됩니다. 정렬하면 그 짝이 깨집니다"
           },
           {
             "id": "s2",
-            "answer": "    print(f\"{name}: worst fold={scores.min():.2f} guardrail={guardrail} pass={bool(scores.min() >= guardrail)}\")"
+            "answer": "    print(f\"{name}: worst fold={scores.min():.2f} guardrail={guardrail} pass={bool(scores.min() >= guardrail)}\")",
+            "note": "guardrail은 최악 fold에 겁니다. 평균으로 보면 0.68이 다른 fold에 가려집니다"
           }
         ],
         "block_split": {
@@ -2600,11 +2634,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "passes = np.logical_and.reduce(list(gates.values()))"
+            "answer": "passes = np.logical_and.reduce(list(gates.values()))",
+            "note": "or로 묶으면 조건 하나만 통과해도 후보가 되어 게이트가 무력해집니다"
           },
           {
             "id": "s2",
-            "answer": "print(\"selected:\", survivors[np.argmax(mean_ap[passes])])"
+            "answer": "print(\"selected:\", survivors[np.argmax(mean_ap[passes])])",
+            "note": "통과한 후보 안에서 고릅니다. 전체 argmax는 게이트를 어긴 최고점을 뽑습니다"
           }
         ],
         "block_split": {
@@ -2641,9 +2677,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"게이트를 먼저 적용해 부스팅의 탈락 사유를 어느 slice의 어떤 수치에서 나왔는지와 함께 기록해 주세요. 통과한 후보들은 사전에 정한 최소 개선폭 기준으로 순서를 정하고, 트리 후보의 Brier는 별도 calibration 데이터에서 매핑을 학습해 붙인 뒤 다시 비교해 주세요.\"",
-          "correct": true,
-          "explanation_md": "게이트 → 순서 → 확률층 보정의 순서를 지켰고, 탈락 사유를 재현 가능한 형태로 남기도록 요청했습니다. Brier가 나쁜 것은 탈락 사유가 아니라 보정 신호입니다."
+          "body_md": "\"Brier가 나쁜 랜덤 포레스트를 제외하고 로지스틱과 부스팅만 비교해 주세요.\"",
+          "correct": false,
+          "explanation_md": "순위가 좋은 후보의 확률은 나중에 보정으로 고칠 수 있으므로 확률층만 보고 후보를 버리지 않습니다. 게다가 게이트를 통과한 후보를 먼저 제외하는 것은 순서가 뒤바뀐 판단입니다."
         },
         {
           "id": "b",
@@ -2659,9 +2695,9 @@
         },
         {
           "id": "d",
-          "body_md": "\"Brier가 나쁜 랜덤 포레스트를 제외하고 로지스틱과 부스팅만 비교해 주세요.\"",
-          "correct": false,
-          "explanation_md": "순위가 좋은 후보의 확률은 나중에 보정으로 고칠 수 있으므로 확률층만 보고 후보를 버리지 않습니다. 게다가 게이트를 통과한 후보를 먼저 제외하는 것은 순서가 뒤바뀐 판단입니다."
+          "body_md": "\"게이트를 먼저 적용해 부스팅의 탈락 사유를 어느 slice의 어떤 수치에서 나왔는지와 함께 기록해 주세요. 통과한 후보들은 사전에 정한 최소 개선폭 기준으로 순서를 정하고, 트리 후보의 Brier는 별도 calibration 데이터에서 매핑을 학습해 붙인 뒤 다시 비교해 주세요.\"",
+          "correct": true,
+          "explanation_md": "게이트 → 순서 → 확률층 보정의 순서를 지켰고, 탈락 사유를 재현 가능한 형태로 남기도록 요청했습니다. Brier가 나쁜 것은 탈락 사유가 아니라 보정 신호입니다."
         }
       ],
       "explanation_md": "심의는 순위표가 아니라 게이트에서 시작합니다. primary 1등이어도 사전 등록한 조건을 넘지 못하면 그 자리에서 탈락하고, 그 판단이 어느 숫자에서 나왔는지가 함께 기록되어야 합니다.",
@@ -2686,15 +2722,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"목표 런타임에서 warm-up 제외 여부·batch 크기·thread 수·동시성·반복 수를 manifest에 적고 p50·p95·p99와 최대 메모리를 다시 측정해 주세요. 그 결과를 후보 탈락 조건으로 적용했을 때 남는 후보가 무엇인지도 정리해 주세요.\"",
-          "correct": true,
-          "explanation_md": "측정 조건을 명시해 재현 가능하게 만들고, 지연을 참고 항목이 아니라 탈락 조건으로 쓰도록 요청했습니다. 구조 대리지표는 실제 밀리초를 대신하지 못합니다."
-        },
-        {
-          "id": "b",
           "body_md": "\"노트북에서 잰 40ms를 보고서에 쓰고 서버 값은 참고로만 적어 주세요.\"",
           "correct": false,
           "explanation_md": "제품이 살아가는 곳은 서버입니다. 목표 런타임이 아닌 환경의 수치를 대표값으로 쓰면 배포 후에 되돌아오게 됩니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"목표 런타임에서 warm-up 제외 여부·batch 크기·thread 수·동시성·반복 수를 manifest에 적고 p50·p95·p99와 최대 메모리를 다시 측정해 주세요. 그 결과를 후보 탈락 조건으로 적용했을 때 남는 후보가 무엇인지도 정리해 주세요.\"",
+          "correct": true,
+          "explanation_md": "측정 조건을 명시해 재현 가능하게 만들고, 지연을 참고 항목이 아니라 탈락 조건으로 쓰도록 요청했습니다. 구조 대리지표는 실제 밀리초를 대신하지 못합니다."
         },
         {
           "id": "c",

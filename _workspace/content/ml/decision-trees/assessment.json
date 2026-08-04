@@ -19,15 +19,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "이 고객의 경로에는 `prior` 질문이 없으므로, 모델은 이전 접촉 값을 보지도 않았습니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. decision path는 쓰인 정보와 쓰이지 않은 정보를 갈라 주는 기록입니다. 이 고객은 루트에서 왼쪽으로 빠져 `prior` 노드를 만나지 않았으므로 그 값은 이 예측의 근거가 될 수 없습니다."
-        },
-        {
-          "id": "b",
           "body_md": "설명에 임계값 $400$이 빠져 있어서 문장이 불완전합니다.",
           "correct": false,
           "explanation_md": "숫자를 덧붙이는 문제가 아닙니다. 아예 방문하지 않은 노드의 조건을 근거로 든 것이라, 임계값을 채워 넣어도 사실이 되지 않습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "이 고객의 경로에는 `prior` 질문이 없으므로, 모델은 이전 접촉 값을 보지도 않았습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. decision path는 쓰인 정보와 쓰이지 않은 정보를 갈라 주는 기록입니다. 이 고객은 루트에서 왼쪽으로 빠져 `prior` 노드를 만나지 않았으므로 그 값은 이 예측의 근거가 될 수 없습니다."
         },
         {
           "id": "c",
@@ -145,11 +145,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "model = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X, y)\n"
+            "answer": "model = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X, y)\n",
+            "note": "읽기 예산을 미리 못 박아야 승인 자리에서 소리 내어 읽을 규칙이 남습니다"
           },
           {
             "id": "s2",
-            "answer": "rules = export_text(model, feature_names=list(X.columns), decimals=0)\n"
+            "answer": "rules = export_text(model, feature_names=list(X.columns), decimals=0)\n",
+            "note": "이름을 넘기지 않으면 규칙이 balance가 아니라 feature_2로 찍힙니다"
           }
         ],
         "block_split": {
@@ -189,11 +191,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "visited = model.decision_path(row).indices.tolist()\n"
+            "answer": "visited = model.decision_path(row).indices.tolist()\n",
+            "note": "설명에 필요한 것은 그 한 건이 지나간 노드 전부입니다. 전체 데이터가 아닙니다"
           },
           {
             "id": "s2",
-            "answer": "leaf = int(model.apply(row)[0])\n"
+            "answer": "leaf = int(model.apply(row)[0])\n",
+            "note": "apply는 도착한 잎 하나만 돌려줍니다. 경로와 도착지는 서로 다른 값입니다"
           }
         ],
         "block_split": {
@@ -229,15 +233,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"노드 ID는 재학습하면 다른 질문에 붙는다는 가정이 맞는지부터 확인하고 싶습니다. 현재 로그 스키마에서 `path`만으로 당시 질문을 복원할 수 있는지 판정하는 절차를 적어 주고, 복원이 불가능하다면 앞으로 어떤 필드를 함께 남겨야 하는지 목록으로 보여 주세요.\"",
-          "correct": true,
-          "explanation_md": "맞습니다. 원인 가설(노드 ID가 모델 버전에 종속)을 세우고, 지금 로그로 복원이 되는지 판정하는 절차부터 요청했습니다. 그다음에야 무엇을 고칠지 정할 수 있습니다."
-        },
-        {
-          "id": "b",
           "body_md": "\"`path=[0, 2, 4]`를 고객이 이해할 수 있는 한국어 설명 문장으로 바꿔 주세요.\"",
           "correct": false,
           "explanation_md": "그 번호가 어떤 질문이었는지 모르는 상태에서 문장을 만들면 근거 없는 설명이 만들어집니다. 매끄러운 문장일수록 검증되지 않은 주장이 사실처럼 읽힙니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"노드 ID는 재학습하면 다른 질문에 붙는다는 가정이 맞는지부터 확인하고 싶습니다. 현재 로그 스키마에서 `path`만으로 당시 질문을 복원할 수 있는지 판정하는 절차를 적어 주고, 복원이 불가능하다면 앞으로 어떤 필드를 함께 남겨야 하는지 목록으로 보여 주세요.\"",
+          "correct": true,
+          "explanation_md": "맞습니다. 원인 가설(노드 ID가 모델 버전에 종속)을 세우고, 지금 로그로 복원이 되는지 판정하는 절차부터 요청했습니다. 그다음에야 무엇을 고칠지 정할 수 있습니다."
         },
         {
           "id": "c",
@@ -320,9 +324,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "다수 클래스가 가중치를 거의 다 가져가므로, 이득이 커 보여도 희귀 양성의 recall이 떨어질 수 있습니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 불균형 데이터에서는 소수 클래스 몇 건이 한쪽에서 사라져도 가중 불순도가 거의 움직이지 않습니다. 자식별 클래스 절대 개수와 업무상 오류 비용을 함께 봐야 하는 이유입니다."
+          "body_md": "양성이 줄었다는 것은 계산 오류의 신호이므로 불순도 함수를 다시 구현해야 합니다.",
+          "correct": false,
+          "explanation_md": "계산은 정상입니다. 한쪽 자식의 양성이 줄어드는 것은 분할의 정상적인 결과이며, 문제는 그 손실이 요약 숫자에 거의 나타나지 않는다는 점입니다."
         },
         {
           "id": "b",
@@ -338,9 +342,9 @@
         },
         {
           "id": "d",
-          "body_md": "양성이 줄었다는 것은 계산 오류의 신호이므로 불순도 함수를 다시 구현해야 합니다.",
-          "correct": false,
-          "explanation_md": "계산은 정상입니다. 한쪽 자식의 양성이 줄어드는 것은 분할의 정상적인 결과이며, 문제는 그 손실이 요약 숫자에 거의 나타나지 않는다는 점입니다."
+          "body_md": "다수 클래스가 가중치를 거의 다 가져가므로, 이득이 커 보여도 희귀 양성의 recall이 떨어질 수 있습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 불균형 데이터에서는 소수 클래스 몇 건이 한쪽에서 사라져도 가중 불순도가 거의 움직이지 않습니다. 자식별 클래스 절대 개수와 업무상 오류 비용을 함께 봐야 하는 이유입니다."
         }
       ],
       "explanation_md": "가중합은 작고 순수한 조각에 속지 않게 해 주지만, 반대로 소수 클래스의 손실을 숨깁니다. 요약 지표 하나로 분기를 채택하지 않습니다.",
@@ -400,11 +404,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "cutoffs = (balance[:-1] + balance[1:]) / 2.0\n"
+            "answer": "cutoffs = (balance[:-1] + balance[1:]) / 2.0\n",
+            "note": "관측값을 그대로 경계로 쓰면 그 값을 가진 행을 어느 쪽에 둘지가 흐려집니다"
           },
           {
             "id": "s2",
-            "answer": "    w_left, w_right = len(left) / len(y), len(right) / len(y)\n"
+            "answer": "    w_left, w_right = len(left) / len(y), len(right) / len(y)\n",
+            "note": "자식은 크기 비율로 가중해야 합니다. 절반씩 주면 작은 자식이 과대평가됩니다"
           }
         ],
         "block_split": {
@@ -444,11 +450,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    model = DecisionTreeClassifier(criterion=criterion, max_depth=2, random_state=42).fit(balance, y)\n"
+            "answer": "    model = DecisionTreeClassifier(criterion=criterion, max_depth=2, random_state=42).fit(balance, y)\n",
+            "note": "criterion 하나만 바꾸고 깊이와 seed를 고정해야 비교가 성립합니다"
           },
           {
             "id": "s2",
-            "answer": "tied = np.hstack([balance, balance])\n"
+            "answer": "tied = np.hstack([balance, balance])\n",
+            "note": "같은 열을 옆으로 붙여야 동률 후보가 둘 생깁니다. vstack은 행 수를 어긋냅니다"
           }
         ],
         "block_split": {
@@ -484,9 +492,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"두 후보의 이득이 사실상 동률이라 승자가 계산 조건으로 정해지고 있다는 가설을 검증하고 싶습니다. 루트 후보별 불순도 감소량을 상위 다섯 개까지 출력하고, feature 열 순서와 라이브러리 버전을 함께 기록하는 코드를 작성해 주세요.\"",
-          "correct": true,
-          "explanation_md": "맞습니다. 원인 가설(근소한 이득 차이)을 세우고 그것을 확인할 수치를 뽑는 절차를 요청했습니다. 후보별 점수를 봐야 동률인지 진짜 구조 변화인지 갈립니다."
+          "body_md": "\"`random_state`를 $42$로 고정했는데도 결과가 달라지는 것은 버그이니 sklearn 이슈를 찾아 주세요.\"",
+          "correct": false,
+          "explanation_md": "seed만 고정하면 안전하다고 본 것이 오해입니다. 열 순서나 라이브러리 버전이 바뀌면 동률 후보의 승자가 달라질 수 있으므로 버그로 단정할 근거가 없습니다."
         },
         {
           "id": "b",
@@ -502,9 +510,9 @@
         },
         {
           "id": "d",
-          "body_md": "\"`random_state`를 $42$로 고정했는데도 결과가 달라지는 것은 버그이니 sklearn 이슈를 찾아 주세요.\"",
-          "correct": false,
-          "explanation_md": "seed만 고정하면 안전하다고 본 것이 오해입니다. 열 순서나 라이브러리 버전이 바뀌면 동률 후보의 승자가 달라질 수 있으므로 버그로 단정할 근거가 없습니다."
+          "body_md": "\"두 후보의 이득이 사실상 동률이라 승자가 계산 조건으로 정해지고 있다는 가설을 검증하고 싶습니다. 루트 후보별 불순도 감소량을 상위 다섯 개까지 출력하고, feature 열 순서와 라이브러리 버전을 함께 기록하는 코드를 작성해 주세요.\"",
+          "correct": true,
+          "explanation_md": "맞습니다. 원인 가설(근소한 이득 차이)을 세우고 그것을 확인할 수치를 뽑는 절차를 요청했습니다. 후보별 점수를 봐야 동률인지 진짜 구조 변화인지 갈립니다."
         }
       ],
       "explanation_md": "같은 점수를 내는 두 트리도 첫 질문과 사람이 읽는 설명 문장은 다를 수 있습니다. 동률 후보의 점수·feature 순서·dtype·라이브러리 버전을 artifact에 남겨야 재현됩니다.",
@@ -529,9 +537,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "잎마다 표본이 거의 하나씩 남을 때까지 쪼갠 결과이므로, 일반적인 규칙이 아니라 학습 데이터의 우연까지 외웠다는 신호로 읽습니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 판단 기준은 train 점수 자체가 아니라 train과 검증의 격차입니다. train이 올라가는 동안 cv가 $0.809$에서 $0.756$으로 내려갔다면 추가된 깊이는 잡음을 배운 것입니다."
+          "body_md": "train이 완벽하므로 이 트리를 채택하고, cv가 낮은 것은 검증 분할이 나빴다고 보면 됩니다.",
+          "correct": false,
+          "explanation_md": "완벽한 train 점수는 근거가 아니라 경고입니다. 검증 분할을 의심하려면 여러 fold에서 같은 방향의 격차가 나타나지 않아야 하는데, cv는 이미 fold 다섯 개의 평균입니다."
         },
         {
           "id": "b",
@@ -547,9 +555,9 @@
         },
         {
           "id": "d",
-          "body_md": "train이 완벽하므로 이 트리를 채택하고, cv가 낮은 것은 검증 분할이 나빴다고 보면 됩니다.",
-          "correct": false,
-          "explanation_md": "완벽한 train 점수는 근거가 아니라 경고입니다. 검증 분할을 의심하려면 여러 fold에서 같은 방향의 격차가 나타나지 않아야 하는데, cv는 이미 fold 다섯 개의 평균입니다."
+          "body_md": "잎마다 표본이 거의 하나씩 남을 때까지 쪼갠 결과이므로, 일반적인 규칙이 아니라 학습 데이터의 우연까지 외웠다는 신호로 읽습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 판단 기준은 train 점수 자체가 아니라 train과 검증의 격차입니다. train이 올라가는 동안 cv가 $0.809$에서 $0.756$으로 내려갔다면 추가된 깊이는 잡음을 배운 것입니다."
         }
       ],
       "explanation_md": "깊이는 크면 좋은 값이 아니라 과소적합과 과적합 사이에서 고르는 값이고, 고르는 근거는 train이 아니라 검증 성능입니다.",
@@ -574,9 +582,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "`min_samples_leaf`입니다. 결론 하나가 서려면 최소 몇 건이 뒷받침해야 하는지를 정하므로, 경로가 짧든 길든 근거가 얇은 잎이 사라집니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. `min_samples_leaf`는 결론의 근거량을 자릅니다. 값을 $20$으로 두면 고객 한 명만을 위한 잎은 생길 수 없고, 잎 확률과 임계값도 덜 흔들립니다."
+          "body_md": "둘 다 같은 것을 제한하므로 어느 쪽을 써도 결과가 같습니다.",
+          "correct": false,
+          "explanation_md": "레버마다 같은 트리에서 잘라 내는 부분이 다릅니다. 하나는 경로의 길이를, 다른 하나는 잎의 지지도를 자릅니다."
         },
         {
           "id": "b",
@@ -592,9 +600,9 @@
         },
         {
           "id": "d",
-          "body_md": "둘 다 같은 것을 제한하므로 어느 쪽을 써도 결과가 같습니다.",
-          "correct": false,
-          "explanation_md": "레버마다 같은 트리에서 잘라 내는 부분이 다릅니다. 하나는 경로의 길이를, 다른 하나는 잎의 지지도를 자릅니다."
+          "body_md": "`min_samples_leaf`입니다. 결론 하나가 서려면 최소 몇 건이 뒷받침해야 하는지를 정하므로, 경로가 짧든 길든 근거가 얇은 잎이 사라집니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. `min_samples_leaf`는 결론의 근거량을 자릅니다. 값을 $20$으로 두면 고객 한 명만을 위한 잎은 생길 수 없고, 잎 확률과 임계값도 덜 흔들립니다."
         }
       ],
       "hint_md": "사람이 검토할 한 경로의 길이를 줄이는 것과, 결론을 뒷받침하는 사례 수를 요구하는 것은 다른 요구입니다.",
@@ -655,11 +663,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    cv = cross_val_score(DecisionTreeClassifier(max_depth=depth, random_state=42),\n                         X_train, y_train, cv=5).mean()\n"
+            "answer": "    cv = cross_val_score(DecisionTreeClassifier(max_depth=depth, random_state=42),\n                         X_train, y_train, cv=5).mean()\n",
+            "note": "후보는 train 안 교차검증으로 고릅니다. train 점수로 고르면 늘 최대 깊이가 뽑힙니다"
           },
           {
             "id": "s2",
-            "answer": "best_depth = depths[int(np.argmax(cv_means))]\n"
+            "answer": "best_depth = depths[int(np.argmax(cv_means))]\n",
+            "note": "test 점수로 고르면 그 점수가 더는 미래 성능의 추정치가 아니게 됩니다"
           }
         ],
         "block_split": {
@@ -699,11 +709,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    model = DecisionTreeClassifier(random_state=42, ccp_alpha=alpha).fit(X_train, y_train)\n"
+            "answer": "    model = DecisionTreeClassifier(random_state=42, ccp_alpha=alpha).fit(X_train, y_train)\n",
+            "note": "깊이까지 함께 묶으면 ccp_alpha가 무엇을 잘랐는지 보이지 않습니다"
           },
           {
             "id": "s2",
-            "answer": "final = DecisionTreeClassifier(random_state=42, ccp_alpha=best_alpha).fit(X_train, y_train)\n"
+            "answer": "final = DecisionTreeClassifier(random_state=42, ccp_alpha=best_alpha).fit(X_train, y_train)\n",
+            "note": "최종 모델도 선택 근거가 만들어진 train에서 다시 학습해야 평가가 남습니다"
           }
         ],
         "block_split": {
@@ -784,9 +796,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "값이 비어 있다는 사실 자체가 예측에 쓸모 있는 정보인데, 조용히 채우면 그 정보가 사라지기 때문입니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 결측 여부가 원래 값과 얽혀 있는 상황(MNAR)에서는 빈칸이 단순 누락이 아니라 신호입니다. 대치는 값을 복원하는 것이 아니라 입력을 완성하기 위한 약속이므로, 채운 값과 비어 있었다는 사실을 분리해 둡니다."
+          "body_md": "지시 열이 있어야 트리가 결측 행을 항상 같은 자식으로 보내도록 강제할 수 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "지시 열은 결측 여부를 후보 질문으로 쓸 수 있게 할 뿐 특정 방향을 강제하지 않습니다. 어느 자식으로 보낼지는 학습 결과로 정해집니다."
         },
         {
           "id": "b",
@@ -796,9 +808,9 @@
         },
         {
           "id": "c",
-          "body_md": "지시 열이 있어야 트리가 결측 행을 항상 같은 자식으로 보내도록 강제할 수 있기 때문입니다.",
-          "correct": false,
-          "explanation_md": "지시 열은 결측 여부를 후보 질문으로 쓸 수 있게 할 뿐 특정 방향을 강제하지 않습니다. 어느 자식으로 보낼지는 학습 결과로 정해집니다."
+          "body_md": "값이 비어 있다는 사실 자체가 예측에 쓸모 있는 정보인데, 조용히 채우면 그 정보가 사라지기 때문입니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 결측 여부가 원래 값과 얽혀 있는 상황(MNAR)에서는 빈칸이 단순 누락이 아니라 신호입니다. 대치는 값을 복원하는 것이 아니라 입력을 완성하기 위한 약속이므로, 채운 값과 비어 있었다는 사실을 분리해 둡니다."
         },
         {
           "id": "d",
@@ -874,15 +886,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "예측은 대체로 유지되었지만 구조는 바뀌었으므로, 규칙 문장을 정책으로 쓰는 용도라면 성능과 별도로 구조 안정성을 보고해야 합니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 예측 안정성과 구조 안정성은 다른 값입니다. 자동 ranking이라면 예측 일치율이 중요하지만, 어제까지 안내하던 기준 문장이 바뀌는 용도에서는 구조 변화가 더 큰 사건입니다."
-        },
-        {
-          "id": "b",
           "body_md": "일치율이 $0.875$로 높으므로 구조 변화는 표기 차이일 뿐이고 같은 모델로 취급해도 됩니다.",
           "correct": false,
           "explanation_md": "임계값이 $1.0$만큼 이동하면 그 구간의 고객은 실제로 반대쪽 가지로 갑니다. 평균이 비슷하다는 사실이 규칙 문장이 같다는 뜻은 아닙니다."
+        },
+        {
+          "id": "b",
+          "body_md": "예측은 대체로 유지되었지만 구조는 바뀌었으므로, 규칙 문장을 정책으로 쓰는 용도라면 성능과 별도로 구조 안정성을 보고해야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 예측 안정성과 구조 안정성은 다른 값입니다. 자동 ranking이라면 예측 일치율이 중요하지만, 어제까지 안내하던 기준 문장이 바뀌는 용도에서는 구조 변화가 더 큰 사건입니다."
         },
         {
           "id": "c",
@@ -922,11 +934,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "    (\"cat\", make_pipeline(SimpleImputer(strategy=\"most_frequent\"),\n                          OneHotEncoder(handle_unknown=\"ignore\")), [\"job\"]),\n"
+            "answer": "    (\"cat\", make_pipeline(SimpleImputer(strategy=\"most_frequent\"),\n                          OneHotEncoder(handle_unknown=\"ignore\")), [\"job\"]),\n",
+            "note": "이 인자가 없으면 처음 보는 직업 코드 하나에서 요청이 예외로 죽어 버립니다"
           },
           {
             "id": "s2",
-            "answer": "model = make_pipeline(pre, DecisionTreeClassifier(max_depth=2, random_state=42)).fit(df, y)\n"
+            "answer": "model = make_pipeline(pre, DecisionTreeClassifier(max_depth=2, random_state=42)).fit(df, y)\n",
+            "note": "대치값과 범주 사전은 학습 데이터에서만 정해져야 서빙 값이 새지 않습니다"
           }
         ],
         "block_split": {
@@ -966,11 +980,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "y_changed = y_original.copy()\ny_changed[3] = 1\n"
+            "answer": "y_changed = y_original.copy()\ny_changed[3] = 1\n",
+            "note": "copy 없이 고치면 원본 라벨까지 함께 바뀌어 비교할 대상이 사라집니다"
           },
           {
             "id": "s2",
-            "answer": "print(f\"prediction agreement={np.mean(pred_a == pred_b):.3f}\")\n"
+            "answer": "print(f\"prediction agreement={np.mean(pred_a == pred_b):.3f}\")\n",
+            "note": "재야 할 값은 각자의 train 점수가 아니라 두 모델이 같은 답을 낸 비율입니다"
           }
         ],
         "block_split": {
@@ -1006,9 +1022,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"단일 트리의 구조적 불안정성이 원인이라는 가설을 확인하고 싶습니다. 부트스트랩 표본 $200$개로 재학습해 루트 feature의 등장 빈도와 임계값 분포, 원본 모델과의 행별 예측 일치율을 계산하는 코드를 작성해 주세요.\"",
-          "correct": true,
-          "explanation_md": "맞습니다. 흔들림의 크기를 재는 것이 먼저입니다. 루트가 표본마다 갈린다면 지금 뽑힌 첫 질문은 이번 표본의 우연일 수 있고, 그 판정 없이는 정책 문구를 고칠 수도 지킬 수도 없습니다."
+          "body_md": "\"두 정책 문장 중 어느 쪽이 더 설득력 있는지 평가하고 더 나은 문장을 골라 주세요.\"",
+          "correct": false,
+          "explanation_md": "문장의 설득력은 근거가 아닙니다. 선명하게 읽히는 규칙일수록 검증 없이 통과되기 쉬우므로, 골라야 할 것은 문장이 아니라 흔들림의 크기입니다."
         },
         {
           "id": "b",
@@ -1018,9 +1034,9 @@
         },
         {
           "id": "c",
-          "body_md": "\"두 정책 문장 중 어느 쪽이 더 설득력 있는지 평가하고 더 나은 문장을 골라 주세요.\"",
-          "correct": false,
-          "explanation_md": "문장의 설득력은 근거가 아닙니다. 선명하게 읽히는 규칙일수록 검증 없이 통과되기 쉬우므로, 골라야 할 것은 문장이 아니라 흔들림의 크기입니다."
+          "body_md": "\"단일 트리의 구조적 불안정성이 원인이라는 가설을 확인하고 싶습니다. 부트스트랩 표본 $200$개로 재학습해 루트 feature의 등장 빈도와 임계값 분포, 원본 모델과의 행별 예측 일치율을 계산하는 코드를 작성해 주세요.\"",
+          "correct": true,
+          "explanation_md": "맞습니다. 흔들림의 크기를 재는 것이 먼저입니다. 루트가 표본마다 갈린다면 지금 뽑힌 첫 질문은 이번 표본의 우연일 수 있고, 그 판정 없이는 정책 문구를 고칠 수도 지킬 수도 없습니다."
         },
         {
           "id": "d",
@@ -1051,15 +1067,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "`noise_id`는 후보 경계가 많아 train에서 우연히 라벨을 가르는 분할을 여러 번 얻었을 뿐, holdout에서는 예측이 그 열에 기대지 않았습니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. MDI는 학습 구조 안에서 달성한 감소만 집계하므로 과적합한 분할도 그대로 적립됩니다. permutation은 holdout에서 관계를 끊어 일반화 의존을 직접 확인하므로 이 착시가 걷힙니다."
-        },
-        {
-          "id": "b",
           "body_md": "두 지표의 눈금이 달라 생긴 차이이므로, 같은 범위로 정규화하면 순위가 일치합니다.",
           "correct": false,
           "explanation_md": "눈금 문제가 아닙니다. 같은 열의 MDI가 얕은 트리에서는 $0.029$, 깊이를 풀면 $0.499$까지 움직이는 것처럼, 두 지표는 재는 대상 자체가 다릅니다."
+        },
+        {
+          "id": "b",
+          "body_md": "`noise_id`는 후보 경계가 많아 train에서 우연히 라벨을 가르는 분할을 여러 번 얻었을 뿐, holdout에서는 예측이 그 열에 기대지 않았습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. MDI는 학습 구조 안에서 달성한 감소만 집계하므로 과적합한 분할도 그대로 적립됩니다. permutation은 holdout에서 관계를 끊어 일반화 의존을 직접 확인하므로 이 착시가 걷힙니다."
         },
         {
           "id": "c",
@@ -1097,15 +1113,15 @@
       "options": [
         {
           "id": "a",
-          "body_md": "모델이 예측할 때 그 열의 패턴에 많이 의존했다는 사실뿐이며, 방향도 개입 효과도 따라 나오지 않습니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 중요도는 모델이 사용한 연관성의 요약입니다. 값이 오를 때 예측이 어느 쪽으로 움직이는지는 PDP·ALE 같은 별도 분석이, 개입 효과는 무작위 실험이나 식별 가정이 있어야 합니다."
-        },
-        {
-          "id": "b",
           "body_md": "최근 접속일이 이탈을 결정하는 가장 강한 원인이라는 사실입니다. 다만 효과 크기는 따로 추정해야 합니다.",
           "correct": false,
           "explanation_md": "원인이라는 결론 자체가 나오지 않습니다. 효과 크기의 문제가 아니라, 연관성에서 인과로 넘어가는 단계에 별도의 설계가 필요합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "모델이 예측할 때 그 열의 패턴에 많이 의존했다는 사실뿐이며, 방향도 개입 효과도 따라 나오지 않습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 중요도는 모델이 사용한 연관성의 요약입니다. 값이 오를 때 예측이 어느 쪽으로 움직이는지는 PDP·ALE 같은 별도 분석이, 개입 효과는 무작위 실험이나 식별 가정이 있어야 합니다."
         },
         {
           "id": "c",
@@ -1178,11 +1194,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "mdi = model.feature_importances_\n"
+            "answer": "mdi = model.feature_importances_\n",
+            "note": "MDI는 학습 중 분기가 줄인 불순도의 합이라 모델을 다시 돌리지 않습니다"
           },
           {
             "id": "s2",
-            "answer": "perm = permutation_importance(model, X_test, y_test, n_repeats=20,\n                              random_state=42, scoring=\"accuracy\")\n"
+            "answer": "perm = permutation_importance(model, X_test, y_test, n_repeats=20,\n                              random_state=42, scoring=\"accuracy\")\n",
+            "note": "train에서 돌리면 외운 분할이 값을 지켜 MDI와 같은 착시가 반복됩니다"
           }
         ],
         "block_split": {
@@ -1222,11 +1240,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "model = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X_train, y_train)\n"
+            "answer": "model = DecisionTreeClassifier(max_depth=2, random_state=42).fit(X_train, y_train)\n",
+            "note": "심의 자료로 내놓을 트리는 읽기 예산을 걸어 따로 학습해야 읽을 수 있습니다"
           },
           {
             "id": "s2",
-            "answer": "    path = model.decision_path(row).indices.tolist()\n"
+            "answer": "    path = model.decision_path(row).indices.tolist()\n",
+            "note": "이의 제기에 답할 것은 도착한 잎 하나가 아니라 그 행이 지나간 노드 목록입니다"
           }
         ],
         "block_split": {
@@ -1262,9 +1282,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "\"후보 경계가 많은 열이 MDI를 부풀렸다는 가설을 확인하고 싶습니다. 열마다 고유값 수·MDI·holdout permutation importance·해당 열로 갈린 잎의 최소 표본 수를 한 표로 출력하고, train에서만 높은 열을 표시하는 코드를 작성해 주세요.\"",
-          "correct": true,
-          "explanation_md": "맞습니다. 고카디널리티 편향을 가설로 세우고, 그것을 판정할 수치를 나란히 뽑는 절차를 요청했습니다. holdout에서 무너지는지 확인해야 슬라이드 문장을 유지할지 정할 수 있습니다."
+          "body_md": "\"보고서 순위가 안정되도록 모델의 정확도를 더 끌어올려 주세요.\"",
+          "correct": false,
+          "explanation_md": "정확도와 중요도 순위의 타당성은 다른 문제입니다. 점수가 올라도 ID 열이 상위에 남아 있으면 같은 잘못된 문장이 그대로 나갑니다."
         },
         {
           "id": "b",
@@ -1280,9 +1300,9 @@
         },
         {
           "id": "d",
-          "body_md": "\"보고서 순위가 안정되도록 모델의 정확도를 더 끌어올려 주세요.\"",
-          "correct": false,
-          "explanation_md": "정확도와 중요도 순위의 타당성은 다른 문제입니다. 점수가 올라도 ID 열이 상위에 남아 있으면 같은 잘못된 문장이 그대로 나갑니다."
+          "body_md": "\"후보 경계가 많은 열이 MDI를 부풀렸다는 가설을 확인하고 싶습니다. 열마다 고유값 수·MDI·holdout permutation importance·해당 열로 갈린 잎의 최소 표본 수를 한 표로 출력하고, train에서만 높은 열을 표시하는 코드를 작성해 주세요.\"",
+          "correct": true,
+          "explanation_md": "맞습니다. 고카디널리티 편향을 가설로 세우고, 그것을 판정할 수치를 나란히 뽑는 절차를 요청했습니다. holdout에서 무너지는지 확인해야 슬라이드 문장을 유지할지 정할 수 있습니다."
         }
       ],
       "explanation_md": "ID형 열은 예측 편향뿐 아니라 개인정보·재식별 위험도 있으므로, 중요도를 낮추는 처리보다 입력에서 제거하는 판단을 먼저 검토합니다.",
@@ -1352,9 +1372,9 @@
       "options": [
         {
           "id": "a",
-          "body_md": "$37$세부터 $39$세까지가 통째로 반대쪽 가지로 옮겨 가므로, 아무도 검증한 적 없는 새 산출물이 하나 만들어지는 것입니다.",
-          "correct": true,
-          "explanation_md": "맞습니다. 검증받은 것은 $36.5$ 버전이고 $40$ 버전은 재 본 적이 없습니다. 정책은 원 모델의 성능과 안전성을 자동으로 물려받지 않으므로, 고정 holdout에서 원 모델과의 행별 일치율·정책 자체 성능·뒤집힌 행의 오판 비용을 다시 재야 합니다."
+          "body_md": "$36.5$는 소수점이 있어 정밀하고 $40$은 반올림 값이라 예측 정확도가 반드시 떨어지기 때문입니다.",
+          "correct": false,
+          "explanation_md": "떨어진다는 보장은 없습니다. 성능이 오를 수도 있으며, 문제는 방향이 아니라 아무도 재 보지 않았다는 사실입니다."
         },
         {
           "id": "b",
@@ -1370,9 +1390,9 @@
         },
         {
           "id": "d",
-          "body_md": "$36.5$는 소수점이 있어 정밀하고 $40$은 반올림 값이라 예측 정확도가 반드시 떨어지기 때문입니다.",
-          "correct": false,
-          "explanation_md": "떨어진다는 보장은 없습니다. 성능이 오를 수도 있으며, 문제는 방향이 아니라 아무도 재 보지 않았다는 사실입니다."
+          "body_md": "$37$세부터 $39$세까지가 통째로 반대쪽 가지로 옮겨 가므로, 아무도 검증한 적 없는 새 산출물이 하나 만들어지는 것입니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 검증받은 것은 $36.5$ 버전이고 $40$ 버전은 재 본 적이 없습니다. 정책은 원 모델의 성능과 안전성을 자동으로 물려받지 않으므로, 고정 holdout에서 원 모델과의 행별 일치율·정책 자체 성능·뒤집힌 행의 오판 비용을 다시 재야 합니다."
         }
       ],
       "hint_md": "규칙 문장에서 숫자 하나가 바뀌면 어느 고객의 결과가 달라지는지 세어 보세요.",
@@ -1435,11 +1455,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "train, validation, test = bank.iloc[:402], bank.iloc[402:504], bank.iloc[504:]\n"
+            "answer": "train, validation, test = bank.iloc[:402], bank.iloc[402:504], bank.iloc[504:]\n",
+            "note": "날짜 순서를 지켜 잘라야 합니다. 섞으면 미래로 과거를 맞히는 점수가 됩니다"
           },
           {
             "id": "s2",
-            "answer": "assert \"duration\" not in FEATURES and set(FEATURES).issubset(bank.columns)\n"
+            "answer": "assert \"duration\" not in FEATURES and set(FEATURES).issubset(bank.columns)\n",
+            "note": "열이 있는지만 보면 통화 뒤에야 정해지는 duration이 그대로 통과합니다"
           }
         ],
         "block_split": {
@@ -1479,11 +1501,13 @@
         "slots": [
           {
             "id": "s1",
-            "answer": "test_leaf = tree.apply(transform.transform(test[FEATURES]))\n"
+            "answer": "test_leaf = tree.apply(transform.transform(test[FEATURES]))\n",
+            "note": "트리는 전처리를 거친 벡터를 받으므로 원본 표를 그대로 넘기면 맞지 않습니다"
           },
           {
             "id": "s2",
-            "answer": "shadow = pd.Series(test_leaf).value_counts(normalize=True).reindex(baseline.index, fill_value=0.0)\n"
+            "answer": "shadow = pd.Series(test_leaf).value_counts(normalize=True).reindex(baseline.index, fill_value=0.0)\n",
+            "note": "잎 목록을 맞춰야 shadow에서 아무도 도착하지 않은 잎이 빠지지 않습니다"
           }
         ],
         "block_split": {
