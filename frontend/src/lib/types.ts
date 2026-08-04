@@ -363,6 +363,12 @@ export type ImplementationRole = "practice" | "scratch";
 export interface Slot {
   id: string;
   answer: string;
+  /**
+   * [additive] 이 빈칸이 왜 그 답인지 한 줄 설명.
+   * 점검 문제에서 채점 뒤 **정답 코드 셀**의 해당 줄에 `# ← …` 주석으로 붙는다.
+   * 실습 셀에서는 읽지 않는다(문제 풀이 중 정답이 새면 안 되므로 채점 후에만 쓴다).
+   */
+  note?: string;
 }
 
 export interface BlockSplit {
@@ -906,9 +912,30 @@ export interface QuizItem {
   stem_md: string;
   stimulus: { code: string; language: string; intentional_error?: boolean } | null;
   options: QuizOption[];
+  /**
+   * `answer_format === "block_placement"`일 때만 존재(assessment.v1 §10).
+   * 실습 셀의 `full_solution`·`slots`·`block_split`·`distractors`를 그대로 재사용하므로
+   * 배치·채점 경로도 실습(`lib/cell.ts`)과 같은 것을 쓴다 — 두 벌로 만들면 판정이 갈린다.
+   */
+  block_placement: QuizBlockPlacement | null;
   explanation_md: string | null;                // 종합 해설
   hint_md: string | null;
   viz_ref: string | null;
+}
+
+/** 문항용 블록 배치 — notebook.v1 변형의 부분집합. */
+export interface QuizBlockPlacement {
+  full_solution: string;
+  slots: Slot[];
+  block_split: BlockSplit;
+  distractors?: string[];
+  /**
+   * [additive] 정답 코드를 실제로 실행한 출력. 채점 후 정답 코드 아래에 함께 보여 준다.
+   * 실습(study→problem)이 하던 "빈칸을 채우면 실행 결과가 열린다"를 점검 문제가 흡수하기
+   * 위한 필드다. 코드가 단독 실행되지 않아 출력을 확정할 수 없으면 비워 둔다 —
+   * 실행하지 않은 값을 지어내 붙이면 학습자가 틀린 결과를 외운다.
+   */
+  static_output?: string;
 }
 
 /** GET /lessons/{id}/quiz — 발행분만. 문항 없는 섹션은 키 자체가 없다. */

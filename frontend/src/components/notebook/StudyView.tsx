@@ -21,6 +21,7 @@ export function StudyView({
   implByCell,
   onPickImpl,
   onGoProblem,
+  showProblemEntry = true,
 }: {
   /** "{track}.{slug}" — 셀 출력 이미지 자산 base 파생용(계약 D10) */
   lessonId: string;
@@ -28,6 +29,8 @@ export function StudyView({
   implByCell: Record<string, number>;
   onPickImpl: (cellId: string, index: number) => void;
   onGoProblem: () => void;
+  /** 절 하단 점검 문제가 있는 화면에서는 감춘다 — 같은 코드를 두 버튼이 가리키게 되기 때문. */
+  showProblemEntry?: boolean;
 }) {
   let inCounter = 0;
 
@@ -114,17 +117,19 @@ export function StudyView({
         })}
       </div>
 
-      <div className="mt-[26px] flex flex-wrap items-center justify-between gap-3.5 border-t border-hairline pt-5">
-        <span className="text-[13px] text-faint">
-          코드를 다 읽었다면 이제 직접 풀어볼 차례예요.
-        </span>
-        <button
-          onClick={onGoProblem}
-          className="rounded-md bg-primary px-[26px] py-3 text-[16px] font-bold text-on-dark transition-transform duration-100 active:scale-95"
-        >
-          문제 풀기 →
-        </button>
-      </div>
+      {showProblemEntry ? (
+        <div className="mt-[26px] flex flex-wrap items-center justify-between gap-3.5 border-t border-hairline pt-5">
+          <span className="text-[13px] text-faint">
+            코드를 다 읽었다면 이제 직접 풀어볼 차례예요.
+          </span>
+          <button
+            onClick={onGoProblem}
+            className="rounded-md bg-primary px-[26px] py-3 text-[16px] font-bold text-on-dark transition-transform duration-100 active:scale-95"
+          >
+            문제 풀기 →
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

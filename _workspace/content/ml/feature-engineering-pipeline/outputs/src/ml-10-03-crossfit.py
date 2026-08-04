@@ -22,20 +22,25 @@ from sklearn.model_selection import KFold
 
 # 범주 C는 행이 하나뿐입니다 — naive 평균이 그 행의 정답을 그대로 베끼는 자리입니다.
 df = pd.DataFrame({"cat": ["A", "A", "A", "B", "B", "C"], "y": [1, 1, 0, 0, 1, 1]})
-global_mean = df["y"].mean()
-print(f"global mean {global_mean:.3f}")
+development_mean = df["y"].mean()
+print(f"development mean {development_mean:.3f}")
 
 # 틀린 순서 — development train 전체로 범주 평균을 만들어 같은 행에 붙입니다.
 naive = df["cat"].map(df.groupby("cat")["y"].mean())
 
-# 올바른 순서 — 각 행은 자기가 빠진 fold에서 계산한 통계만 받습니다.
+# 올바른 순서 — 각 행은 자기가 빠진 fold-train의 통계와 prior만 받습니다.
 oof = pd.Series(index=df.index, dtype=float)
-for train_idx, valid_idx in KFold(3, shuffle=True, random_state=42).split(df):
-    stats = df.iloc[train_idx].groupby("cat")["y"].agg(["sum", "count"])
-    # smoothing — 관측이 적은 범주의 0·1을 전체 평균 쪽으로 당깁니다(m=2).
-    encoded = (stats["sum"] + 2 * global_mean) / (stats["count"] + 2)
-    # 그 fold에 없던 범주는 전체 평균으로 fallback합니다.
-    oof.iloc[valid_idx] = df.iloc[valid_idx]["cat"].map(encoded).fillna(global_mean)
+for fold_id, (train_idx, valid_idx) in enumerate(
+    KFold(3, shuffle=True, random_state=42).split(df), start=1
+):
+    fold_train = df.iloc[train_idx]
+    fold_prior = fold_train["y"].mean()
+    stats = fold_train.groupby("cat")["y"].agg(["sum", "count"])
+    # smoothing — fold-train 안의 prior만 사용해 valid target을 차단합니다(m=2).
+    encoded = (stats["sum"] + 2 * fold_prior) / (stats["count"] + 2)
+    # 그 fold-train에 없던 범주도 같은 fold_prior로 fallback합니다.
+    oof.iloc[valid_idx] = df.iloc[valid_idx]["cat"].map(encoded).fillna(fold_prior)
+    print(f"fold {fold_id} train prior {fold_prior:.3f} valid rows {valid_idx.tolist()}")
 
 out = df.assign(naive=naive.round(3), oof=oof.round(3))
 # 점수가 아니라 이 열이 판정 근거입니다 — naive가 y를 그대로 복사한 행을 찾습니다.

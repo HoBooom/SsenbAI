@@ -1,0 +1,1955 @@
+{
+  "schema_version": "assessment.v1",
+  "items": [
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-1-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.boosting",
+        "ml.residual"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "residual-boosting",
+      "stem_md": "배깅으로 학습한 트리 열 그루가 신규 가입 고객 집단에서 **모두 같은 방향으로** 이탈 확률을 낮게 예측하고 있습니다. 여기에 트리를 더 붙여 평균을 내도 그 집단의 예측은 거의 그대로였습니다. 이 상황이 boosting으로 넘어갈 근거가 되는 이유는 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "평균은 트리마다 흩어지는 흔들림을 줄일 뿐이고, 모든 트리가 같은 방향으로 빗나가는 부분은 그대로 남기 때문입니다. boosting은 그 남은 빗나감을 다음 트리의 학습 타깃으로 넘깁니다.",
+          "correct": true,
+          "explanation_md": "배깅이 줄이는 것은 분산이고, 체계적으로 치우친 부분은 평균이 되돌리지 못합니다. boosting은 '지금 예측이 어디서 얼마나 빗나갔는가'를 다음 트리의 과제로 넘겨 그 부분을 공략합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "배깅은 트리를 병렬로 학습하므로 순차 학습인 boosting보다 항상 정확도가 낮기 때문입니다.",
+          "correct": false,
+          "explanation_md": "병렬이냐 순차냐는 학습 방식의 차이이지 정확도의 우열이 아닙니다. 문제는 '같은 방향으로 빗나간 부분이 평균으로 사라지지 않는다'는 데 있습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "배깅은 얕은 트리만 쓸 수 있어 표현력이 부족하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "배깅은 오히려 깊은 트리를 쓰는 경우가 많고, 얕은 트리를 약한 학습기로 쓰는 쪽이 boosting입니다. 깊이 제한이 이 상황의 원인이 아닙니다."
+        },
+        {
+          "id": "d",
+          "body_md": "트리를 열 그루보다 많이 붙이면 배깅에서도 같은 집단의 예측이 결국 교정되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "트리를 늘리면 평균의 분산은 더 줄지만 치우침의 중심은 움직이지 않습니다. 문제에서 이미 '평균을 내도 거의 그대로'라고 확인했습니다."
+        }
+      ],
+      "hint_md": "평균이 줄여 주는 것은 무엇이고 줄여 주지 못하는 것은 무엇인지 나눠 보세요.",
+      "explanation_md": "배깅의 트리는 각자의 답이고, boosting의 트리는 앞 예측에 대한 수정 지시입니다. 그래서 boosting의 두 번째 트리는 원래 타깃이 아니라 앞 모델이 남긴 신호를 입력으로 받습니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-1-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "math_model_link",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.boosting",
+        "ml.negative-gradient"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "residual-boosting",
+      "stem_md": "이 절은 '잔차를 학습한다'는 설명이 제곱 오차에서만 정확하다고 말한 뒤, 부스팅이 실제로 따라가는 값을 $r_{im}=-\\left[\\partial L(y_i,F(x_i))/\\partial F(x_i)\\right]_{F=F_{m-1}}$로 다시 씁니다. 이렇게 일반화한 이유로 알맞은 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "분류 문제에서는 잔차를 정의할 수 없어 gradient만 쓸 수 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "분류에서도 $y-p$라는 차이는 정의됩니다. 실제로 로지스틱 손실의 음의 gradient가 바로 그 값입니다. 문제는 '정의할 수 없다'가 아니라 손실마다 달라진다는 데 있습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "잔차를 그대로 쓰면 값이 너무 커서 학습이 발산하므로 미분으로 크기를 줄이기 위해서입니다.",
+          "correct": false,
+          "explanation_md": "크기를 줄이는 일은 gradient가 아니라 학습률 $\\eta$가 맡습니다. 제곱 오차에서 음의 gradient는 잔차와 크기까지 같습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "트리는 미분 가능한 함수가 아니므로 타깃도 미분값으로 바꿔야 학습이 가능하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "미분하는 대상은 트리가 아니라 손실을 예측값으로 미분한 것입니다. 트리는 그렇게 계산된 값을 근사하는 회귀 학습기로 쓰입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "절대 오차나 로지스틱 손실처럼 다른 손실을 쓸 때마다 '잔차'를 새로 정의하지 않아도 되도록, 손실이 줄어드는 방향이라는 하나의 절차로 묶기 위해서입니다.",
+          "correct": true,
+          "explanation_md": "제곱 오차 $\\tfrac12(y-F)^2$의 음의 gradient는 $y-F$ — 손으로 계산한 잔차 그대로입니다. 잔차 부스팅은 gradient boosting의 특수한 경우였고, 손실이 바뀌어도 같은 절차를 쓸 수 있게 됩니다."
+        }
+      ],
+      "explanation_md": "gradient는 손실이 가장 빨리 커지는 방향이므로 부호를 뒤집은 음의 gradient가 손실이 가장 빨리 줄어드는 방향입니다. 새 트리는 그 값을 근사하고, 제곱 오차에서 그 값이 마침 잔차와 같습니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-1-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.boosting",
+        "ml.logit"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "residual-boosting",
+      "stem_md": "이진 분류 GBDT는 클래스 확률에 직접 보정량을 더하지 않고 로짓 $F(x)$를 단계적으로 보정한 뒤 $p(x)=1/(1+e^{-F(x)})$로 확률을 만듭니다. 덧셈을 로짓 공간에서 하는 이유는 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "확률을 더하면 계산이 느려져 학습 시간이 크게 늘기 때문입니다.",
+          "correct": false,
+          "explanation_md": "속도 문제가 아니라 값의 범위 문제입니다. 확률에 계속 더하면 0~1 밖의 값이 나와 확률로 해석할 수 없게 됩니다."
+        },
+        {
+          "id": "b",
+          "body_md": "로짓 공간에서 더해야 트리 출력이 항상 양수가 되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "트리 출력은 로짓 공간에서도 음수가 될 수 있고 그래야 확률을 내리는 수정이 가능합니다. 부호 제약은 이유가 아닙니다."
+        },
+        {
+          "id": "c",
+          "body_md": "확률은 0과 1 사이에 갇혀 있어 계속 더하면 범위를 벗어나지만, 로짓은 실수 전체에서 자유롭게 더할 수 있고 시그모이드가 항상 0~1로 되돌려 주기 때문입니다.",
+          "correct": true,
+          "explanation_md": "가법 모델이 안전하게 성립하는 공간이 로짓입니다. 같은 크기의 로짓 수정이라도 현재 확률 위치에 따라 확률 변화량은 달라집니다."
+        },
+        {
+          "id": "d",
+          "body_md": "로짓을 쓰면 각 트리의 출력이 서로 독립이 되어 병렬 학습이 가능해지기 때문입니다.",
+          "correct": false,
+          "explanation_md": "boosting의 트리는 로짓 공간에서도 순차 의존적입니다. 다음 트리는 현재 예측이 있어야 만들 수 있습니다."
+        }
+      ],
+      "explanation_md": "회귀의 '가격 보정량'과 분류의 '로짓 보정량'은 출력 공간이 다를 뿐, 손실을 줄이는 방향을 순서대로 더한다는 원리는 같습니다. 로지스틱 손실의 음의 gradient는 $y_i-p_i$입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-1-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.residual",
+        "ml.learning-rate"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "residual-boosting",
+      "stem_md": "타깃 `[3, 5, 8, 10]`에 대해 평균을 기준 예측으로 두고, 약한 트리의 출력 `[-2.5, -2.5, 2.5, 2.5]`를 학습률 0.4만큼만 반영해 한 round의 수정을 관찰하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import numpy as np\n\n# 타깃 네 건과 x 좌표 — 여기까지 fixture\ny = np.array([3.0, 5.0, 8.0, 10.0])\nx = np.arange(1, 5)\npred0 = np.full_like(y, y.mean())\nresidual = y - pred0\n# 약한 트리의 출력과 학습률 — 한 round에 반영할 몫\nweak_tree = np.where(x < 2.5, -2.5, 2.5)\neta = 0.4\npred1 = pred0 + eta * weak_tree\n\n# 잔차·수정된 예측·MSE 변화를 함께 확인\nprint(\"residual\", residual.tolist())\nprint(\"updated\", pred1.tolist())\nprint(\"mse\", f\"{np.mean((y - pred0) ** 2):.2f}\", \"->\", f\"{np.mean((y - pred1) ** 2):.2f}\")",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "pred0 = np.full_like(y, y.mean())",
+            "note": "모든 행을 같은 값에서 시작해야 이후 수정이 온전히 트리의 몫이 됩니다"
+          },
+          {
+            "id": "s2",
+            "answer": "residual = y - pred0",
+            "note": "잔차는 실제값에서 예측을 뺀 방향입니다. 뒤집으면 수정이 반대로 갑니다"
+          },
+          {
+            "id": "s3",
+            "answer": "pred1 = pred0 + eta * weak_tree",
+            "note": "eta를 곱해 조금만 반영합니다. 통째로 더하면 트리 하나가 다 결정합니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "pred0 = np.full_like(y, y.mean())",
+            "residual = y - pred0",
+            "pred1 = pred0 + eta * weak_tree"
+          ]
+        },
+        "static_output": "residual [-3.5, -1.5, 1.5, 3.5]\nupdated [5.5, 5.5, 7.5, 7.5]\nmse 7.25 -> 3.25\n",
+        "distractors": [
+          "residual = pred0 - y",
+          "pred1 = pred0 + weak_tree",
+          "pred1 = eta * weak_tree"
+        ]
+      },
+      "hint_md": "잔차의 부호가 '예측을 올려야 한다'를 뜻하도록 방향을 맞춰 보세요.",
+      "explanation_md": "기준 예측에서 실제값을 뺀 것이 아니라 **실제값에서 기준 예측을 뺀 것**이 잔차이고, 새 예측은 기준 예측에 $\\eta$를 곱한 트리 출력을 더한 값입니다. 이 fixture에서는 MSE가 `7.25 → 3.25`로 줄어듭니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-1-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.negative-gradient",
+        "ml.logit"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "residual-boosting",
+      "stem_md": "라벨이 `[0, 0, 1, 1]`이고 초기 로짓이 모두 0인 상태에서 logistic loss의 음의 gradient로 로짓을 $\\eta=0.3$만큼 한 번 옮기는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import numpy as np\n\n# 라벨과 초기 로짓 0 — 모든 행의 시작 확률은 0.5\ny = np.array([0.0, 0.0, 1.0, 1.0])\nlogits = np.zeros(len(y))\n# 현재 로짓에 대응하는 확률\np0 = 1.0 / (1.0 + np.exp(-logits))\nnegative_gradient = y - p0\neta = 0.3\nupdated_logits = logits + eta * negative_gradient\np1 = 1.0 / (1.0 + np.exp(-updated_logits))\n\n# 한 round 이동 뒤의 음의 gradient와 확률 확인\nprint(\"negative_gradient\", negative_gradient.tolist())\nprint(\"prob\", [f\"{value:.4f}\" for value in p1])",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "negative_gradient = y - p0",
+            "note": "음의 gradient는 y에서 p를 뺀 값입니다. 뒤집으면 확률이 반대로 움직입니다"
+          },
+          {
+            "id": "s2",
+            "answer": "updated_logits = logits + eta * negative_gradient",
+            "note": "이동은 확률이 아니라 로짓 위에서 합니다. eta가 빠지면 보폭이 커집니다"
+          },
+          {
+            "id": "s3",
+            "answer": "p1 = 1.0 / (1.0 + np.exp(-updated_logits))",
+            "note": "옮긴 로짓을 다시 시그모이드에 넣어야 확률이 0과 1 사이에 남습니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "negative_gradient = y - p0",
+            "updated_logits = logits + eta * negative_gradient",
+            "p1 = 1.0 / (1.0 + np.exp(-updated_logits))"
+          ]
+        },
+        "static_output": "negative_gradient [-0.5, -0.5, 0.5, 0.5]\nprob ['0.4626', '0.4626', '0.5374', '0.5374']\n",
+        "distractors": [
+          "negative_gradient = p0 - y",
+          "p1 = p0 + eta * negative_gradient",
+          "updated_logits = logits + negative_gradient"
+        ]
+      },
+      "hint_md": "더하는 자리가 확률인지 로짓인지 확인하세요.",
+      "explanation_md": "logistic loss의 음의 gradient는 $y_i-p_i$이고, 그 값을 **확률이 아니라 로짓에** 더한 뒤 시그모이드로 다시 확률을 만듭니다. 이 fixture에서는 확률이 `0.4626`·`0.5374`가 되고 logloss가 `0.6931 → 0.6210`으로 줄어듭니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-1-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.boosting",
+        "ml.residual"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "residual-boosting",
+      "stem_md": "회귀 boosting을 한 round 돌렸더니 MSE가 `7.25 → 8.90`으로 **커졌습니다.** 타깃과 기준 예측은 코드에 찍어 확인했고 값이 정상이며, 약한 트리의 출력 부호도 잔차 부호와 같은 방향입니다. 학습률은 0.4이고 round는 한 번만 돌렸습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "트리를 200그루까지 늘리고 검증 손실 곡선을 그려 줘.",
+          "correct": false,
+          "explanation_md": "한 round의 갱신이 손실을 키우는 상태에서 round를 늘리면 잘못된 방향으로 더 멀리 갑니다. 게다가 검증 곡선과 조기 정지는 이 절의 범위 밖입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "MSE가 줄어들 때까지 학습률을 0.4에서 0.05로 낮춰서 다시 돌려 줘.",
+          "correct": false,
+          "explanation_md": "값을 낮추면 손실이 커지는 폭도 작아져 증상이 가려질 뿐 원인은 남습니다. 한 round에서 손실이 커진 이유를 먼저 밝혀야 합니다."
+        },
+        {
+          "id": "c",
+          "body_md": "잔차를 `실제값 - 예측값`으로 계산했는지, 새 예측이 `기준 예측 + 학습률 × 트리 출력`인지 두 줄을 각각 출력해 확인하고, 학습률을 곱하는 위치가 어긋났을 가능성부터 검증하는 절차를 제시해 줘.",
+          "correct": true,
+          "explanation_md": "한 round만 돌렸는데 손실이 커졌다면 방향이나 갱신식 자체를 의심해야 합니다. 부호와 갱신식이라는 두 가설을 세우고 각각을 출력으로 확인하는 절차를 요청했습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "잔차가 무엇이고 왜 부스팅에서 쓰는지 다시 설명해 줘.",
+          "correct": false,
+          "explanation_md": "잔차의 정의는 이미 알고 있고 부호도 확인했습니다. 이미 아는 것을 다시 묻는 프롬프트라 다음 한 걸음을 만들어 주지 못합니다."
+        }
+      ],
+      "explanation_md": "한 round만에 손실이 커졌다면 원인 후보는 잔차 방향이거나 갱신식입니다. 좋은 프롬프트는 원인 가설을 세우고 그것을 눈으로 확인할 출력 절차를 요청합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-2-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.xgboost",
+        "ml.regularization"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "xgboost-regularization-splits",
+      "stem_md": "이 절의 도입에서, 훈련 고객 **세 명**에게만 해당하고 그 셋이 모두 이탈한 가지가 만들어졌습니다. 훈련 손실은 분명히 줄었습니다. XGBoost가 목적 함수에 $\\Omega(f)=\\gamma T+\\tfrac12\\lambda\\sum_j w_j^2$를 써 넣은 이유로 알맞은 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "'손실이 줄었는가'만 묻는 절차에는 그런 가지를 거부할 근거가 없기 때문에, 손실 감소와 복잡도 비용을 같은 저울 위에 올려 **순이득**으로 승인 여부를 정하려는 것입니다.",
+          "correct": true,
+          "explanation_md": "분할이 손실을 0.8 줄이는데 잎 하나의 비용 $\\gamma$가 1.0이면 순이익은 음수이므로 분할하지 않습니다. 거부할 근거가 목적 함수 안에서 생깁니다."
+        },
+        {
+          "id": "b",
+          "body_md": "훈련 손실 계산이 부정확해지는 것을 막아 손실 값 자체를 더 정확히 재기 위해서입니다.",
+          "correct": false,
+          "explanation_md": "정규화 항은 손실을 더 정확히 재는 장치가 아닙니다. 손실은 그대로 재되 그 옆에 복잡도 비용을 나란히 두는 장치입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "트리를 여러 개 만들 때 병렬 학습이 가능하도록 트리 간 의존을 끊기 위해서입니다.",
+          "correct": false,
+          "explanation_md": "boosting의 트리는 정규화를 넣어도 여전히 순차 의존적입니다. 정규화는 병렬화와 관계가 없습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "결측값이 있는 행을 학습에서 자동으로 제외해 계산량을 줄이기 위해서입니다.",
+          "correct": false,
+          "explanation_md": "결측 처리는 정규화 항이 아니라 분할별 기본 방향 학습이 담당하고, XGBoost는 결측 행을 제외하지 않고 어느 쪽으로 보낼지 학습합니다."
+        }
+      ],
+      "hint_md": "1절의 절차에는 없었고 이 절에서 새로 생긴 것이 무엇인지 생각해 보세요.",
+      "explanation_md": "새 가지를 승인하는 기준은 손실 감소량이 아니라 **손실 감소량에서 복잡도 비용을 뺀 순이득**입니다. 정규화는 손실만 보는 절차에 '거부할 근거'를 만들어 준 설계입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-2-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.xgboost",
+        "ml.regularization"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "xgboost-regularization-splits",
+      "stem_md": "$\\gamma$와 $\\lambda$를 두고 '둘 다 과적합을 막으니 하나만 키우면 된다'고 정리하는 사람이 있습니다. 잎의 최적 점수가 $w_j^{*}=-G_j/(H_j+\\lambda)$이고 gain에서 $\\gamma$를 빼는 구조를 생각할 때, 두 값의 역할 차이를 바르게 설명한 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "$\\gamma$는 잎을 하나 더 만들 때 넘어야 할 문턱이라 **가지의 개수**를 억제하고, $\\lambda$는 분모를 키워 **한 잎이 내는 수정량의 크기**를 줄입니다. 서로 다른 실패를 막습니다.",
+          "correct": true,
+          "explanation_md": "같은 잎에 같은 데이터가 들어와도 $\\lambda$가 커지면 수정 폭이 줄고, $\\gamma$가 커지면 그 잎이 아예 만들어지지 않을 수 있습니다. 대체재가 아닙니다."
+        },
+        {
+          "id": "b",
+          "body_md": "$\\gamma$는 잎 점수를 0으로 만들고 $\\lambda$는 잎의 개수를 제한합니다.",
+          "correct": false,
+          "explanation_md": "역할이 뒤바뀌었습니다. 잎 점수를 정확히 0으로 만드는 것은 L1인 $\\alpha$이고, 잎 개수의 문턱은 $\\gamma$입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "$\\lambda$를 충분히 키우면 gain이 항상 음수가 되므로 $\\gamma$는 쓸 필요가 없습니다.",
+          "correct": false,
+          "explanation_md": "$\\lambda$는 분모를 키워 각 항을 줄일 뿐 gain을 항상 음수로 만들지 않습니다. 분할 개수 자체에 문턱을 세우는 일은 여전히 $\\gamma$가 합니다."
+        },
+        {
+          "id": "d",
+          "body_md": "$\\gamma$와 $\\lambda$는 모두 학습률과 같은 값이라 셋 중 하나만 조정하면 됩니다.",
+          "correct": false,
+          "explanation_md": "학습률은 완성된 트리의 출력을 축소하는 값이고, $\\gamma$·$\\lambda$는 트리를 만드는 단계에서 구조와 잎 점수를 통제합니다. 작용 지점이 다릅니다."
+        }
+      ],
+      "explanation_md": "$\\gamma$는 가지의 수를, $\\lambda$와 $\\alpha$는 한 잎이 내는 주장의 크기를 누릅니다. '훈련은 좋은데 검증이 나쁘다'와 '둘 다 나쁘다'는 서로 다른 실패이고 대응도 다릅니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-2-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.xgboost",
+        "ml.missing-values"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "xgboost-regularization-splits",
+      "stem_md": "XGBoost는 결측값을 각 분할에서 왼쪽·오른쪽에 보내 본 뒤 이득이 큰 쪽을 기본 방향으로 학습하므로, 학습 데이터의 결측을 평균으로 채워 넣는 전처리는 더 이상 필요하지 않고 결측 문제도 사실상 해결됩니다.",
+      "answer_format": "true_false",
+      "options": [
+        {
+          "id": "o",
+          "body_md": "맞습니다",
+          "correct": false,
+          "explanation_md": "기본 방향을 학습한다는 사실이 결측 문제의 해결을 뜻하지는 않습니다. 학습과 운영에서 결측이 생기는 원인이 달라지면 학습된 기본 방향이 엉뚱하게 작동하고, '값이 실제로 0'인 경우와 '알 수 없음'을 같은 0으로 저장하면 모델은 데이터가 아니라 저장 습관을 배웁니다."
+        },
+        {
+          "id": "x",
+          "body_md": "틀립니다",
+          "correct": true,
+          "explanation_md": "대치 없이 학습할 수 있다는 앞부분은 맞지만 '결측 문제가 해결된다'가 틀렸습니다. 결측의 의미가 학습과 서비스에서 같은지는 모델이 보장해 주지 않고 사람이 확인해야 합니다."
+        }
+      ],
+      "explanation_md": "결측은 채워 넣어야 할 빈칸이 아니라 어느 쪽으로 보낼지 학습할 상태입니다. 다만 통화 0회는 실제 관측값이지 결측이 아니며, 이 구분은 데이터를 준비하는 사람이 지켜야 합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-2-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.xgboost",
+        "ml.split-gain"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "xgboost-regularization-splits",
+      "stem_md": "고정된 $G_L=-6,\\ H_L=4,\\ G_R=2,\\ H_R=3$과 $\\lambda=2,\\ \\gamma=0.5$로 잎 weight와 정규화된 gain을 검산하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "# 고정된 gradient·hessian 합과 정규화 상수\ngl, hl, gr, hr = -6.0, 4.0, 2.0, 3.0\nreg_lambda = 2.0\ngamma = 0.5\n\n# 잎의 구조 점수 — 정규화가 여기서 개입\ndef structure_score(gradient_sum: float, hessian_sum: float) -> float:\n    return gradient_sum * gradient_sum / (hessian_sum + reg_lambda)\n\ngain = 0.5 * (\n    structure_score(gl, hl)\n    + structure_score(gr, hr)\n    - structure_score(gl + gr, hl + hr)\n) - gamma\nleft_weight = -gl / (hl + reg_lambda)\n\n# 잎 weight와 정규화된 gain, 그리고 분할 유지 여부\nprint(\"left_weight\", f\"{left_weight:.4f}\")\nprint(\"regularized_gain\", f\"{gain:.4f}\")\nprint(\"split_kept\", gain > 0.0)",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "    return gradient_sum * gradient_sum / (hessian_sum + reg_lambda)",
+            "note": "분모의 lambda가 잎 하나가 낼 수 있는 주장의 크기를 눌러 줍니다"
+          },
+          {
+            "id": "s2",
+            "answer": "gain = 0.5 * (\n    structure_score(gl, hl)\n    + structure_score(gr, hr)\n    - structure_score(gl + gr, hl + hr)\n) - gamma",
+            "note": "부모 점수를 빼야 나누기 전에 이미 얻던 몫까지 새 분할의 공으로 안 셉니다"
+          },
+          {
+            "id": "s3",
+            "answer": "left_weight = -gl / (hl + reg_lambda)",
+            "note": "weight 분모에도 lambda가 들어가야 데이터가 적은 잎이 튀지 않습니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "    return gradient_sum * gradient_sum / (hessian_sum + reg_lambda)",
+            "gain = 0.5 * (\n    structure_score(gl, hl)\n    + structure_score(gr, hr)\n    - structure_score(gl + gr, hl + hr)\n) - gamma",
+            "left_weight = -gl / (hl + reg_lambda)"
+          ]
+        },
+        "static_output": "left_weight 1.0000\nregularized_gain 2.0111\nsplit_kept True\n",
+        "distractors": [
+          "    return gradient_sum * gradient_sum / hessian_sum",
+          "gain = 0.5 * (\n    structure_score(gl, hl)\n    + structure_score(gr, hr)\n) - gamma",
+          "left_weight = -gl / hl"
+        ]
+      },
+      "hint_md": "'나눠서 새로 얻은 것'만 남기려면 무엇을 빼야 하는지 보세요.",
+      "explanation_md": "structure score의 분모에는 $\\lambda$가 들어가고, gain은 두 자식의 점수 합에서 **부모 점수를 빼고** 마지막에 $\\gamma$를 뺍니다. 부모 점수를 빼지 않으면 나누기 전에 이미 얻고 있던 점수까지 새 분할의 공으로 세어 gain을 과대평가합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-2-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.xgboost",
+        "ml.missing-values"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "xgboost-regularization-splits",
+      "stem_md": "UCI Iranian Churn 24행에서 앞뒤 8행씩을 학습에, 나머지 8행을 test에 쓰고, **test 복사본의 한 값만** `NaN`으로 바꿔 XGBoost가 결측 요청에도 유한한 확률을 내는지 확인하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import numpy as np\nfrom xgboost import XGBClassifier\n\ntrain_index = np.r_[0:8, 12:20]\ntest_index = np.r_[8:12, 20:24]\nX_test = X[test_index].copy()\nX_test[0, 3] = np.nan  # UCI row 2297의 Seconds of Use를 결측 경로 검사로만 변형합니다.\n\nmodel = XGBClassifier(\n    n_estimators=20, max_depth=2, learning_rate=0.15,\n    reg_lambda=1.0, random_state=7, n_jobs=1, tree_method=\"hist\",\n    eval_metric=\"logloss\", verbosity=0,\n)\nmodel.fit(X[train_index], y[train_index])\nprobability = model.predict_proba(X_test)[:, 1]\n\nprint(\"prob\", [f\"{value:.4f}\" for value in probability])",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "X_test = X[test_index].copy()",
+            "note": "copy를 빼면 슬라이스에 쓴 값이 원본 X까지 바꿔 train도 오염됩니다"
+          },
+          {
+            "id": "s2",
+            "answer": "X_test[0, 3] = np.nan",
+            "note": "NaN이라야 학습된 기본 방향을 검사합니다. 0.0은 그냥 다른 관측값입니다"
+          },
+          {
+            "id": "s3",
+            "answer": "model.fit(X[train_index], y[train_index])",
+            "note": "train 인덱스로만 fit합니다. 전체로 배우면 test가 학습에 들어갑니다"
+          },
+          {
+            "id": "s4",
+            "answer": "probability = model.predict_proba(X_test)[:, 1]",
+            "note": "확률이 필요하므로 predict_proba입니다. predict는 0과 1만 돌려줍니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "X_test = X[test_index].copy()",
+            "X_test[0, 3] = np.nan",
+            "model.fit(X[train_index], y[train_index])",
+            "probability = model.predict_proba(X_test)[:, 1]"
+          ]
+        },
+        "distractors": [
+          "X_test = X[test_index]",
+          "X_test[0, 3] = 0.0",
+          "model.fit(X, y)",
+          "probability = model.predict(X_test)"
+        ]
+      },
+      "hint_md": "'test 복사본에서만' 바꾼다는 조건과 '확률을 본다'는 목적을 코드에서 지켜야 합니다.",
+      "explanation_md": "`.copy()` 없이 슬라이싱한 배열에 값을 쓰면 원본까지 바뀌고, 결측을 `0.0`으로 대신 채우면 학습된 기본 방향을 검사할 수 없습니다. 또 학습은 반드시 train 인덱스로만 하고, 확률이 필요하므로 `predict`가 아니라 `predict_proba`를 씁니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-2-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.xgboost",
+        "ml.missing-values"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "xgboost-regularization-splits",
+      "stem_md": "학습 데이터에는 `seconds_of_use`가 비어 있는 행이 한 건도 없었습니다. 그런데 서비스에 올린 뒤 수집 파이프라인이 바뀌면서 이 열이 비면 `0`으로 채워 API에 들어오고 있고, 그 요청의 이탈 확률이 일제히 낮게 나옵니다. 응답은 실패하지 않고 오류 로그도 없습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "서비스가 보내는 `0`이 '실제 사용량 0'인지 '알 수 없음'인지 구분하는 필드가 있는지 요청 스키마에서 먼저 확인하고, 구분이 가능하다면 결측을 `NaN`으로 보내 학습된 기본 방향을 타게 했을 때 확률이 어떻게 달라지는지 같은 요청으로 비교하는 절차를 제시해 줘.",
+          "correct": true,
+          "explanation_md": "'0으로 채워진 값'과 '결측'을 모델이 구분할 수 없다는 것이 가설입니다. 스키마에서 구분 가능성을 확인하고 같은 요청을 두 형태로 보내 비교하는 검증 절차를 요청했습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "`seconds_of_use`가 낮을 때 확률이 올라가도록 `scale_pos_weight`를 키워서 다시 학습해 줘.",
+          "correct": false,
+          "explanation_md": "증상은 특정 입력 형태에서만 나타나는데 전체 학습 설정을 바꾸면 원인을 덮은 채 다른 집단의 예측까지 흔듭니다. 진단 없이 개선을 요구하는 프롬프트입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "XGBoost가 결측을 어떻게 처리하는지 기본 방향 학습 원리를 다시 설명해 줘.",
+          "correct": false,
+          "explanation_md": "기본 방향 학습은 이미 이 절에서 확인한 내용입니다. 지금 필요한 것은 원리 설명이 아니라 서비스 입력이 그 경로를 타고 있는지 확인하는 일입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "LightGBM과 CatBoost로도 학습해 결측 처리 성능을 비교해 줘.",
+          "correct": false,
+          "explanation_md": "라이브러리를 바꾸는 것은 이 문제의 범위 밖입니다. 어떤 구현을 쓰든 서비스가 결측을 `0`으로 보내는 한 같은 증상이 남습니다."
+        }
+      ],
+      "explanation_md": "학습과 서비스에서 결측의 뜻이 같은지는 모델이 보장해 주지 않습니다. 좋은 프롬프트는 '입력 표현이 학습과 어긋났다'는 가설을 세우고 같은 요청을 두 형태로 보내 비교하도록 요청합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-3-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.lightgbm",
+        "ml.leaf-wise"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "lightgbm-leaf-wise",
+      "stem_md": "leaf-wise 성장은 같은 잎 예산으로 훈련 손실을 더 빨리 줄이는 경우가 많습니다. 그 이점과 함께 따라오는 대가를 가장 정확히 짝지은 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "모든 잎을 같은 깊이로 나누므로 트리가 대칭이 되어 해석이 쉬워지지만, 그만큼 표현력이 줄어듭니다.",
+          "correct": false,
+          "explanation_md": "같은 깊이로 고르게 나누는 것은 level-wise입니다. leaf-wise는 비대칭 트리를 만들고 해석이 더 어려워지는 쪽입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "잎 한 개를 쓸 기회를 손실 감소가 가장 큰 곳에 몰아 쓰기 때문에 오차가 몰린 영역을 빨리 잡지만, 작은 표본에서 우연히 생긴 패턴도 큰 이득으로 보여 그 영역을 계속 세분화할 수 있습니다.",
+          "correct": true,
+          "explanation_md": "장점과 위험이 같은 선택에서 함께 나옵니다. 12명짜리 잎에서 우연히 모두 이탈한 규칙도 훈련 데이터에서는 큰 이득으로 보입니다. 그래서 잎 support 제약과 검증이 함께 가야 합니다."
+        },
+        {
+          "id": "c",
+          "body_md": "분할 계산 자체가 빨라져 학습 시간이 줄지만, 대신 메모리 사용량이 크게 늘어납니다.",
+          "correct": false,
+          "explanation_md": "개별 분할 계산을 싸게 만드는 것은 histogram과 히스토그램 차감이지 leaf-wise가 아닙니다. leaf-wise는 제한된 모델 크기를 어디에 쓸지 정하는 전략입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "훈련 손실이 빨리 줄어드는 만큼 검증 손실도 항상 함께 좋아지지만, 튜닝할 값이 많아집니다.",
+          "correct": false,
+          "explanation_md": "훈련 손실을 빨리 줄이는 것과 일반화가 좋아지는 것은 별개입니다. 작은 데이터에서는 균형 성장이 더 안정적일 수 있습니다."
+        }
+      ],
+      "explanation_md": "leaf-wise의 이점은 '같은 잎 예산을 오차가 몰린 곳에 몰아 쓴다'는 것입니다. 그 집중력이 실제 패턴을 향하는지 우연을 향하는지 가르는 것은 알고리즘이 아니라 잎 support와 검증 설계입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-3-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.leaf-wise",
+        "ml.split-gain"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "lightgbm-leaf-wise",
+      "stem_md": "leaf-wise 학습을 구현하면서 '다음에 나눌 잎은 방금 만든 두 자식 중에서 고른다'고 작성했습니다. 고정된 gain 표에서 실제 선택이 `root/R → root/R/R → root/L`로 나오는 상황과 비교할 때, 이 구현이 틀린 이유는 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "leaf-wise는 매 round마다 **현재 존재하는 모든 잎**을 다시 비교하므로, 앞 단계에서 선택되지 못하고 대기하던 잎이 지금 가장 큰 이득을 가질 수 있기 때문입니다.",
+          "correct": true,
+          "explanation_md": "세 번째로 선택된 `root/L`은 새로 만들어진 자식이 아니라 1round부터 대기하던 잎입니다. 후보를 새 자식으로 좁히면 이 선택이 나올 수 없습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "자식 노드는 부모보다 항상 이득이 작으므로 자식만 보면 이득이 계속 줄어들기 때문입니다.",
+          "correct": false,
+          "explanation_md": "자식의 이득이 부모보다 항상 작다는 규칙은 없습니다. 실제로 두 번째 선택인 `root/R/R`은 새로 생긴 자식이며 그 시점의 최댓값이었습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "leaf-wise는 깊이 순서대로 나눠야 하므로 자식보다 형제 노드를 먼저 봐야 하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "깊이 순서로 나누는 것은 level-wise입니다. leaf-wise에는 깊이 기준의 순서 규칙이 없습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "자식 중에서 고르면 `num_leaves` 제한을 초과하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "후보를 어디서 고르든 잎 수 상한은 별개로 적용됩니다. 문제는 상한이 아니라 후보 집합을 잘못 좁힌 데 있습니다."
+        }
+      ],
+      "hint_md": "세 번째로 선택된 잎이 두 번째 분할에서 생긴 자식인지 확인해 보세요.",
+      "explanation_md": "level-wise는 깊이를 기준으로, leaf-wise는 이득을 기준으로 다음 분할을 고릅니다. 그래서 leaf-wise에서는 현재 모든 잎이 매번 다시 후보가 됩니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-3-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.lightgbm",
+        "ml.leaf-wise"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "lightgbm-leaf-wise",
+      "stem_md": "`num_leaves = 31`로 설정하면 leaf-wise 트리에서도 모든 경로의 깊이가 5 이하로 제한됩니다.",
+      "answer_format": "true_false",
+      "options": [
+        {
+          "id": "o",
+          "body_md": "맞습니다",
+          "correct": false,
+          "explanation_md": "$2^5=32$라는 관계는 **균형 이진 트리**에서만 성립합니다. leaf-wise 트리는 비대칭이라 한쪽 경로만 반복해서 나뉘면 잎 수가 적어도 매우 깊은 가지가 생기고, 깊은 경로는 조건을 여러 개 결합해 작은 표본을 외우기 쉽습니다."
+        },
+        {
+          "id": "x",
+          "body_md": "틀립니다",
+          "correct": true,
+          "explanation_md": "잎 수와 깊이는 같은 개념이 아닙니다. `num_leaves ≤ 2^max_depth`는 균형 트리의 상한을 참고한 경험칙일 뿐이고, 깊이를 실제로 제한하려면 `max_depth`를 따로 걸어야 합니다."
+        }
+      ],
+      "explanation_md": "잎 수는 표현력의 상한이고 깊이는 한 경로의 조건 결합 수입니다. leaf-wise에서는 두 값이 자동으로 연결되지 않으므로 `max_depth`와 `min_data_in_leaf`를 함께 씁니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-3-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.leaf-wise",
+        "ml.split-gain"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "lightgbm-leaf-wise",
+      "stem_md": "세 round의 잎별 gain이 고정된 표로 주어졌을 때 leaf-wise가 어느 잎을 고르는지 재현하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "# round별 잎 gain 표 — 후보는 그 시점에 존재하는 모든 잎\nrounds = [\n    {\"root/L\": 0.18, \"root/R\": 0.61},\n    {\"root/L\": 0.18, \"root/R/L\": 0.09, \"root/R/R\": 0.27},\n    {\"root/L\": 0.22, \"root/R/L\": 0.09, \"root/R/R/L\": 0.06, \"root/R/R/R\": 0.04},\n]\nchosen = []\n# round마다 잎 하나를 골라 성장 경로를 기록\nfor step, gains in enumerate(rounds, start=1):\n    leaf = max(gains, key=lambda name: (gains[name], name))\n    chosen.append(leaf)\n    print(f\"round={step} choose={leaf} gain={gains[leaf]:.2f}\")\n\nprint(\"growth_path\", \" -> \".join(chosen))\n# 실제 LightGBM은 실행하지 않고 선택 규칙만 재현\nprint(\"library_executed\", False)",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "    leaf = max(gains, key=lambda name: (gains[name], name))",
+            "note": "후보는 그 시점의 모든 잎이고 기준은 gain 최댓값입니다. 깊이가 아닙니다"
+          },
+          {
+            "id": "s2",
+            "answer": "    chosen.append(leaf)",
+            "note": "고른 순서를 그대로 쌓아야 어느 잎이 언제 뽑혔는지 성장 경로가 남습니다"
+          },
+          {
+            "id": "s3",
+            "answer": "print(\"growth_path\", \" -> \".join(chosen))",
+            "note": "정렬하면 순서가 지워집니다. leaf-wise에서 중요한 건 뽑힌 차례입니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "    leaf = max(gains, key=lambda name: (gains[name], name))",
+            "    chosen.append(leaf)",
+            "print(\"growth_path\", \" -> \".join(chosen))"
+          ]
+        },
+        "static_output": "round=1 choose=root/R gain=0.61\nround=2 choose=root/R/R gain=0.27\nround=3 choose=root/L gain=0.22\ngrowth_path root/R -> root/R/R -> root/L\nlibrary_executed False\n",
+        "distractors": [
+          "    leaf = min(gains, key=lambda name: (gains[name], name))",
+          "    leaf = max(gains, key=lambda name: (len(name), name))",
+          "print(\"growth_path\", \" -> \".join(sorted(chosen)))"
+        ]
+      },
+      "hint_md": "선택 기준이 최댓값인지 최솟값인지, 그리고 무엇의 최댓값인지 확인하세요.",
+      "explanation_md": "각 round에서 후보는 그 시점에 존재하는 **모든 잎**이고, 선택 기준은 깊이나 이름이 아니라 gain의 최댓값입니다. 그 결과 `root/R → root/R/R → root/L` 순서가 나오고, 세 번째 선택은 새 자식이 아니라 대기하던 잎입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-3-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.histogram-binning",
+        "ml.lightgbm"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "lightgbm-leaf-wise",
+      "stem_md": "UCI 실제 24행의 `Seconds of Use`를 `[0, 1000, 3000, 6000, 10000, 20000]` 경계로 묶어 구간별 표본 수와 이탈률을 읽는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/iranian_churn_24.csv\")\ndata = pd.read_csv(data_path)\n\nimport numpy as np\n\n# UCI Iranian Churn 실제 24행에서 읽은 값입니다.\nseconds = data[\"seconds_of_use\"].to_numpy(dtype=int)\ny = data[\"churn\"].to_numpy(dtype=int)\nedges = np.array([0, 1000, 3000, 6000, 10000, 20000])\nbin_id = np.clip(np.searchsorted(edges, seconds, side=\"right\") - 1, 0, len(edges) - 2)\n\nfor index in range(len(edges) - 1):\n    mask = bin_id == index\n    if mask.any():\n        rate = y[mask].mean()\n        print(f\"[{edges[index]},{edges[index + 1]}) n={mask.sum()} churn={rate:.3f}\")\n    else:\n        print(f\"[{edges[index]},{edges[index + 1]}) n=0 churn=NA\")\nprint(\"library_executed\", False)",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "bin_id = np.clip(np.searchsorted(edges, seconds, side=\"right\") - 1, 0, len(edges) - 2)",
+            "note": "clip으로 양 끝을 막아야 경계 밖 값이 없는 구간으로 새지 않습니다"
+          },
+          {
+            "id": "s2",
+            "answer": "    mask = bin_id == index",
+            "note": "구간 번호로 고릅니다. 초 단위 값과 번호를 비교하면 늘 빈 구간이 됩니다"
+          },
+          {
+            "id": "s3",
+            "answer": "        rate = y[mask].mean()",
+            "note": "그 구간에 속한 행의 평균입니다. 전체 평균이면 구간 차이가 사라집니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "bin_id = np.clip(np.searchsorted(edges, seconds, side=\"right\") - 1, 0, len(edges) - 2)",
+            "    mask = bin_id == index",
+            "        rate = y[mask].mean()"
+          ]
+        },
+        "static_output": "[0,1000) n=6 churn=0.667\n[1000,3000) n=12 churn=0.667\n[3000,6000) n=3 churn=0.000\n[6000,10000) n=1 churn=0.000\n[10000,20000) n=2 churn=0.000\nlibrary_executed False\n",
+        "distractors": [
+          "bin_id = np.searchsorted(edges, seconds, side=\"right\")",
+          "    mask = seconds == index",
+          "        rate = y.mean()"
+        ]
+      },
+      "hint_md": "support가 1인 구간과 12인 구간의 비율을 같은 근거로 읽지 않으려면 무엇을 함께 세어야 할까요.",
+      "explanation_md": "`np.searchsorted(..., side=\"right\") - 1`로 구간 번호를 만들되 양 끝을 `np.clip`으로 막아야 경계 밖 값이 없는 구간으로 새지 않습니다. 그리고 각 구간의 이탈률은 전체 평균이 아니라 **그 구간에 속한 행**의 평균입니다. 이 fixture의 support는 `6/12/3/1/2`입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-3-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.lightgbm",
+        "ml.leaf-wise"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "lightgbm-leaf-wise",
+      "stem_md": "같은 데이터·같은 분할에서 `num_leaves=15, min_data_in_leaf=100`은 훈련 AUC 0.88 / 검증 AUC 0.85였고, `num_leaves=127, min_data_in_leaf=5`는 훈련 AUC 0.99 / 검증 AUC 0.79였습니다. 두 설정 모두 조기 정지를 켠 상태이고 누수 점검은 아직 하지 않았습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "검증 AUC가 더 높게 나오도록 `num_leaves`를 5부터 300까지 훑어서 가장 좋은 값을 찾아 줘.",
+          "correct": false,
+          "explanation_md": "값을 훑으면 이번 데이터에서 좋은 숫자는 나오지만 왜 무너졌는지는 남지 않습니다. 게다가 같은 검증 세트로 반복 탐색하면 검증에도 과적합합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "두 번째 설정에서 만들어진 잎들의 학습 표본 수 분포를 뽑고, 표본이 아주 적은 잎들이 검증 데이터에서는 몇 행을 받는지 세어 '작은 잎이 훈련에서만 완벽한가'라는 가설을 확인하는 절차를 제시해 줘.",
+          "correct": true,
+          "explanation_md": "훈련 0.99 / 검증 0.79는 작은 support의 잎을 외웠다는 가설을 가리킵니다. 그 가설을 잎 support 분포와 검증 쪽 행 수로 직접 확인하도록 요청했습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "`max_depth`를 낮추면 과적합이 해결되니 3으로 고정해서 다시 학습해 줘.",
+          "correct": false,
+          "explanation_md": "과적합은 깊이뿐 아니라 잎 수, 잎당 데이터 수, 반복 수, 학습률, 누수가 함께 만듭니다. 깊이 하나만 낮추는 것은 진단 없는 처방입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "leaf-wise와 level-wise의 차이를 예시와 함께 다시 설명해 줘.",
+          "correct": false,
+          "explanation_md": "두 성장 방식의 차이는 이 절에서 이미 다뤘습니다. 지금 필요한 것은 개념 설명이 아니라 이 실험 결과의 원인을 좁히는 일입니다."
+        }
+      ],
+      "explanation_md": "훈련 점수만 보면 가장 좋은 모델이 검증에서 가장 나쁠 수 있습니다. 좋은 프롬프트는 'train에 몇 행만 담긴 잎이 검증에서 확인된 적 없다'는 가설을 세우고 support를 직접 세도록 요청합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-4-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.catboost",
+        "ml.target-encoding",
+        "ml.data-leakage"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "catboost-categorical",
+      "stem_md": "유입 경로별 구매율로 범주를 바꾸는 단순 타깃 인코딩에서, `배너`는 데이터에 단 한 번 등장하고 그 고객은 구매하지 않아 인코딩 값이 0이 되었습니다. 이 방식의 누수가 정확히 무엇인지 바르게 말한 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "범주 수가 많아 열이 폭발적으로 늘어나는 것입니다.",
+          "correct": false,
+          "explanation_md": "차원 폭발은 원-핫 인코딩의 문제입니다. 타깃 인코딩은 한 칸으로 줄이는 대신 다른 문제를 들여옵니다."
+        },
+        {
+          "id": "b",
+          "body_md": "범주를 숫자로 바꾸면서 존재하지 않는 크기 순서를 만들어 낸 것입니다.",
+          "correct": false,
+          "explanation_md": "가짜 순서 문제는 범주 코드를 그대로 연속값으로 넘길 때 생깁니다. 타깃 인코딩은 그 문제를 피하려고 쓰는 방법이고, 여기서 생기는 문제는 자기 정답 참조입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "각 행에 적용되는 평균 안에 **그 행의 정답이 포함되어** 있어, 모델이 입력 특징을 통해 자기 정답을 미리 보게 되는 것입니다.",
+          "correct": true,
+          "explanation_md": "범주가 여러 번 등장해도 사정은 같고, 범주가 희귀할수록 자기 정답이 차지하는 몫이 커집니다. 훈련에서는 매우 잘 맞지만 새 데이터에서 무너집니다."
+        },
+        {
+          "id": "d",
+          "body_md": "평균을 계산할 때 결측값이 섞여 값이 왜곡되는 것입니다.",
+          "correct": false,
+          "explanation_md": "결측 처리와는 무관합니다. 결측이 하나도 없어도 각 행의 정답이 자기 인코딩 값에 들어가는 구조 자체가 문제입니다."
+        }
+      ],
+      "explanation_md": "누수의 정체는 '평균을 냈다'가 아니라 **'그 평균 안에 자기 정답이 들어 있다'** 입니다. 그래서 자기 정답을 통계에서 빼내는 방법이 필요하고, CatBoost는 순서가 있는 과거 통계를 택합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-4-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.catboost",
+        "ml.ordered-statistics"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "catboost-categorical",
+      "stem_md": "'CatBoost의 ordered target statistics를 썼으니 gradient 계산의 자기 참조도 함께 사라진다'는 정리가 있습니다. ordered statistics와 ordered boosting의 관계를 바르게 설명한 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "ordered boosting은 범주형 변수가 없으면 아무 역할도 하지 않습니다.",
+          "correct": false,
+          "explanation_md": "ordered boosting은 범주형 유무와 무관하게 유한 표본에서 잔차 추정에 남는 편향(prediction shift)을 다루는 설계입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "둘은 같은 기법의 다른 이름이므로 하나를 쓰면 다른 하나도 적용된 것입니다.",
+          "correct": false,
+          "explanation_md": "이름이 비슷할 뿐 관련된 다른 개념입니다. 하나는 범주형 값을 수치로 바꾸는 방법이고 다른 하나는 부스팅의 잔차 계산 방식입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "ordered statistics는 **특징**을 만들 때 순서를 쓰고 ordered boosting은 **gradient**를 만들 때 순서를 쓰므로, 범주 변환 쪽 누수를 막았다고 gradient 쪽 자기 참조까지 자동으로 사라지지는 않습니다.",
+          "correct": true,
+          "explanation_md": "두 레일의 동기는 '현재 행의 정답을 현재 행의 신호에 바로 넣지 않는다'로 같지만 작용 지점이 다릅니다. 서로를 대신하지 못합니다."
+        },
+        {
+          "id": "d",
+          "body_md": "ordered statistics는 추론 시에도 각 행보다 앞선 행의 정답을 사용합니다.",
+          "correct": false,
+          "explanation_md": "검증·테스트 데이터에는 정답이 없습니다. 추론 시점의 범주 통계는 학습 데이터 전체에서 축적된 값과 사전값으로 계산합니다."
+        }
+      ],
+      "explanation_md": "ordered statistics는 특징을, ordered boosting은 gradient를 만들 때 순서를 씁니다. 게다가 `boosting_type`·데이터 크기·CPU/GPU 모드에 따라 실제 동작이 달라지므로 이름만으로 단정할 수 없습니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-4-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.target-encoding",
+        "ml.ordered-statistics"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "catboost-categorical",
+      "stem_md": "사전값(prior)과 평활화 강도 $a$를 섞는 이유는, 과거 관측이 한두 건뿐인 범주의 통계가 0이나 1처럼 극단으로 튀는 것을 막고 관측이 쌓일수록 그 범주 고유의 경향을 더 믿게 하기 위해서입니다.",
+      "answer_format": "true_false",
+      "options": [
+        {
+          "id": "o",
+          "body_md": "맞습니다",
+          "correct": true,
+          "explanation_md": "사전값 0.4·강도 2에서 과거 한 번 등장해 타깃이 1이던 범주의 통계는 $(1+2\\times0.4)/(1+2)=0.6$으로 관측값만 쓴 1.0보다 보수적입니다. 100번 관측되면 분모의 2는 거의 영향을 주지 못합니다."
+        },
+        {
+          "id": "x",
+          "body_md": "틀립니다",
+          "correct": false,
+          "explanation_md": "prior는 신호를 흐리는 잡음이 아니라 표본이 적을 때 극단적인 주장을 눌러 주는 안전장치입니다. 데이터가 적을 때는 전체 경향을, 충분할 때는 그 범주의 경향을 더 믿는 수축 추정입니다."
+        }
+      ],
+      "explanation_md": "$a$는 '전체 경향을 믿다가 그 범주의 경향을 믿는 쪽으로' 전환이 얼마나 천천히 일어날지를 정하는 값입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-4-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.ordered-statistics",
+        "ml.data-leakage"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "catboost-categorical",
+      "stem_md": "여섯 행을 순서대로 지나며 각 행의 범주 통계를 계산하는 코드입니다. `prior`는 0.5이고, 범주 순서는 `payg, contract, payg, vip, payg, contract`, 라벨은 `1, 0, 0, 1, 1, 1`입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "from collections import defaultdict\n\n# 범주·라벨·prior — 행 순서가 곧 시간 순서\ncategories = [\"payg\", \"contract\", \"payg\", \"vip\", \"payg\", \"contract\"]\ny = [1, 0, 0, 1, 1, 1]\nprior = 0.5\npositive_so_far = defaultdict(float)\ncount_so_far = defaultdict(int)\nordered = []\n\n# 한 행씩 순서대로 지나며 범주 통계를 갱신\nfor category, target in zip(categories, y):\n    ordered.append((positive_so_far[category] + prior) / (count_so_far[category] + 1.0))\n    positive_so_far[category] += target\n    count_so_far[category] += 1\n\n# 행별 ordered target statistic 확인\nprint(\"ordered\", [f\"{value:.3f}\" for value in ordered])\nprint(\"library_executed\", False)",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "positive_so_far = defaultdict(float)\ncount_so_far = defaultdict(int)",
+            "note": "카운터를 비워 두고 시작해야 첫 등장 범주가 prior 하나만 받습니다"
+          },
+          {
+            "id": "s2",
+            "answer": "    ordered.append((positive_so_far[category] + prior) / (count_so_far[category] + 1.0))",
+            "note": "현재 행의 라벨을 카운터에 넣기 전에 계산해야 자기 정답을 되받지 않습니다"
+          },
+          {
+            "id": "s3",
+            "answer": "    positive_so_far[category] += target\n    count_so_far[category] += 1",
+            "note": "누적해서 더합니다. 대입으로 바꾸면 앞선 행의 기록이 매번 지워집니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "positive_so_far = defaultdict(float)\ncount_so_far = defaultdict(int)",
+            "    ordered.append((positive_so_far[category] + prior) / (count_so_far[category] + 1.0))",
+            "    positive_so_far[category] += target\n    count_so_far[category] += 1"
+          ]
+        },
+        "static_output": "ordered ['0.500', '0.500', '0.750', '0.500', '0.500', '0.250']\nlibrary_executed False\n",
+        "distractors": [
+          "    ordered.append((positive_so_far[category] + target + prior) / (count_so_far[category] + 2.0))",
+          "    ordered.append(sum(y) / len(y))",
+          "    positive_so_far[category] = target\n    count_so_far[category] = 1"
+        ]
+      },
+      "hint_md": "`ordered.append(...)`와 카운터 갱신 중 어느 쪽이 먼저 와야 자기 정답을 피할 수 있을까요.",
+      "explanation_md": "핵심은 **현재 행의 라벨을 카운터에 넣기 전에** 통계를 먼저 계산하는 순서입니다. 두 줄의 순서를 바꾸면 첫 등장 범주가 자기 정답을 그대로 특징으로 받습니다. 이 fixture의 결과는 `0.500, 0.500, 0.750, 0.500, 0.500, 0.250`이고 전체 평균과 나란히 놓으면 누수의 크기가 보입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-4-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.catboost",
+        "ml.deployment"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "catboost-categorical",
+      "stem_md": "CatBoost를 실행하기 전에 정수 코드를 업무상 순서가 없는 문자열 범주로 복원하고, `cat_features`와 재현성 설정을 계약으로 검사하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "# 정수 코드로 저장된 원본 레코드\nrecords = [\n    {\"tariff_plan_code\": 1, \"age_group\": 3},\n    {\"tariff_plan_code\": 2, \"age_group\": 2},\n    {\"tariff_plan_code\": 1, \"age_group\": 4},\n]\nplan_name = {1: \"payg\", 2: \"contract\"}\nfeatures = [\n    {\"tariff_plan\": plan_name[row[\"tariff_plan_code\"]], \"age_group\": str(row[\"age_group\"])}\n    for row in records\n]\n# 실행 설정 — 범주 열 지정과 재현성 항목\nconfig = {\n    \"cat_features\": [\"tariff_plan\", \"age_group\"],\n    \"iterations\": 40,\n    \"random_seed\": 17,\n    \"thread_count\": 1,\n}\n# 계약 검사 — 범주 열이 모두 문자열인지\nfor row in features:\n    assert all(isinstance(row[name], str) for name in config[\"cat_features\"])\n\nprint(\"cat_features\", config[\"cat_features\"])\nprint(\"row0\", features[0])\nprint(\"library_executed\", False)",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "plan_name = {1: \"payg\", 2: \"contract\"}",
+            "note": "코드를 이름으로 되돌립니다. 1과 2에는 업무상 크기 순서가 없습니다"
+          },
+          {
+            "id": "s2",
+            "answer": "    {\"tariff_plan\": plan_name[row[\"tariff_plan_code\"]], \"age_group\": str(row[\"age_group\"])}",
+            "note": "문자열로 넘겨야 트리가 1.5보다 작은가 같은 가짜 순서를 배우지 않습니다"
+          },
+          {
+            "id": "s3",
+            "answer": "    \"cat_features\": [\"tariff_plan\", \"age_group\"],",
+            "note": "복원된 열 이름을 적습니다. 비우면 범주가 수치로 취급돼 순서가 생깁니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "plan_name = {1: \"payg\", 2: \"contract\"}",
+            "    {\"tariff_plan\": plan_name[row[\"tariff_plan_code\"]], \"age_group\": str(row[\"age_group\"])}",
+            "    \"cat_features\": [\"tariff_plan\", \"age_group\"],"
+          ]
+        },
+        "static_output": "cat_features ['tariff_plan', 'age_group']\nrow0 {'tariff_plan': 'payg', 'age_group': '3'}\nlibrary_executed False\n",
+        "distractors": [
+          "    {\"tariff_plan\": row[\"tariff_plan_code\"], \"age_group\": row[\"age_group\"]}",
+          "    \"cat_features\": [],",
+          "    \"cat_features\": [\"tariff_plan_code\", \"age_group\"],"
+        ]
+      },
+      "hint_md": "`age_group`도 숫자처럼 보이지만 업무상 거리를 가진 값이 아닙니다.",
+      "explanation_md": "`1`, `2` 같은 정수 코드를 그대로 넘기면 트리가 '값이 1.5보다 작은가?'라는 존재하지 않는 순서를 학습합니다. 문자열로 복원하고 `cat_features`에 열 이름을 명시하며 seed·thread를 고정해야 같은 결과를 다시 만들 수 있습니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-4-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.data-leakage",
+        "ml.target-encoding"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "catboost-categorical",
+      "stem_md": "고객 단위 이탈 모델에 `Tariff Plan`과 고객 ID를 타깃 인코딩으로 넣었더니 검증 ROC-AUC가 0.99가 나왔습니다. 인코딩은 학습·검증을 나누기 **전에** 전체 데이터로 한 번에 계산했고, 같은 고객의 여러 행이 데이터에 들어 있습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "과적합으로 보이니 정규화를 강하게 걸고 트리 깊이를 줄여서 다시 학습해 줘.",
+          "correct": false,
+          "explanation_md": "규제 파라미터는 누수를 해결하지 못합니다. 평가 자체가 오염된 상태에서 모델을 단순하게 만들면 오염된 점수가 조금 내려갈 뿐입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "인코딩을 학습 fold 안에서만 적합하도록 순서를 바꾸고 같은 고객의 행이 학습과 검증에 동시에 들어가지 않게 그룹 분할로 다시 나눈 뒤, AUC가 얼마나 내려가는지 비교해 누수 가설을 확인하는 절차를 제시해 줘.",
+          "correct": true,
+          "explanation_md": "0.99라는 값 자체가 누수 신호입니다. 원인 후보 둘(분할 전 인코딩·고객 행 중복)을 모두 제거한 조건에서 점수를 다시 재 비교하는 검증 절차를 요청했습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "CatBoost로 바꾸면 ordered statistics가 누수를 막아 주니 라이브러리를 교체해 줘.",
+          "correct": false,
+          "explanation_md": "CatBoost가 내부 누수를 줄여도 데이터 분할 자체가 잘못되면 평가는 여전히 오염됩니다. 고객 ID의 통계가 미래 정보를 실어 나르는 문제는 남습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "검증 AUC가 0.99면 좋은 모델이니 테스트 세트에서도 확인해 최종 보고서를 만들어 줘.",
+          "correct": false,
+          "explanation_md": "검증 점수가 유난히 높으면 먼저 누수를 의심해야 합니다. 확인 없이 테스트를 열면 그 파티션까지 소모합니다."
+        }
+      ],
+      "explanation_md": "범주형 특징을 넘기기 전에 학습·검증·테스트 분할을 먼저 확정해야 합니다. 좋은 프롬프트는 누수 가설을 세우고, 그 원인을 제거한 조건에서 점수를 다시 재 비교하도록 요청합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-5-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "math_model_link",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.learning-rate",
+        "ml.boosting"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "learning-rate-early-stopping",
+      "stem_md": "갱신식 $F_m(x)=F_{m-1}(x)+\\eta\\,h_m(x)$를 두고 '학습률은 작을수록 안전하니 0.001로 두고 트리 수는 100으로 고정하자'는 제안이 나왔습니다. 이 제안의 문제를 가장 정확히 지적한 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "$\\eta$가 보폭이고 트리 수가 걸음 수이므로, 보폭을 줄이면 같은 거리를 가기 위해 걸음 수를 함께 늘려야 합니다. 보정 기회가 100번뿐이면 총 이동량이 너무 작아 과소적합합니다.",
+          "correct": true,
+          "explanation_md": "학습률과 트리 수는 따로 고르는 값이 아니라 하나의 이동 계약입니다. 작은 학습률의 이점은 더 많은 round라는 대가와 함께 옵니다."
+        },
+        {
+          "id": "b",
+          "body_md": "$\\eta$가 작으면 gradient의 방향 자체가 부정확해져 잘못된 곳으로 수렴하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "$\\eta$는 방향이 아니라 반영 비율만 바꿉니다. 방향은 손실의 음의 gradient가 정하고 $\\eta$와 무관합니다."
+        },
+        {
+          "id": "c",
+          "body_md": "$\\eta$가 0.01보다 작으면 부동소수점 오차로 보정이 사라지기 때문입니다.",
+          "correct": false,
+          "explanation_md": "0.001은 부동소수점에서 문제없이 다루는 크기입니다. 문제는 수치 오차가 아니라 총 보정량이 부족하다는 데 있습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "트리 수를 100으로 고정하면 조기 정지를 쓸 수 없기 때문입니다.",
+          "correct": false,
+          "explanation_md": "상한이 100이어도 조기 정지는 동작합니다. 다만 항상 상한에서 끝난다면 선택된 트리 수가 최적이라는 증거가 없다는 별개의 문제가 생깁니다."
+        }
+      ],
+      "explanation_md": "학습률은 보폭, 트리 수는 걸음 수입니다. 그리고 같은 목적지에 닿아도 걸음 수가 다르면 서빙 비용이 다릅니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-5-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.early-stopping"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "learning-rate-early-stopping",
+      "stem_md": "검증 손실이 round 1부터 `0.681, 0.642, 0.615, 0.604, 0.603, 0.605, 0.607`이고 patience가 2, `min_delta`가 0.0005일 때 조기 정지는 7번째 round에서 학습을 멈춥니다. 이때 배포할 모델로 알맞은 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "검증 손실이 가장 낮았던 5번째 round의 상태입니다.",
+          "correct": true,
+          "explanation_md": "조기 정지가 찾는 것은 '더 학습할 수 없는 시점'이 아니라 '독립된 검증 증거가 더 좋아지지 않는 시점'이고, 복원할 상태는 stop이 아니라 best입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "학습이 실제로 끝난 7번째 round의 상태입니다.",
+          "correct": false,
+          "explanation_md": "7번째는 두 번 연속 개선이 없어 멈춘 지점입니다. 그 상태를 배포하면 최고점보다 두 번 악화된 모델을 내보내게 됩니다."
+        },
+        {
+          "id": "c",
+          "body_md": "patience만큼 되돌린 4번째 round의 상태입니다.",
+          "correct": false,
+          "explanation_md": "patience는 몇 번까지 기다릴지를 정하는 값이지 되돌릴 칸 수가 아닙니다. best round는 손실이 가장 낮았던 5번째입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "7번째까지의 손실을 평균한 값에 가장 가까운 round의 상태입니다.",
+          "correct": false,
+          "explanation_md": "조기 정지는 평균이 아니라 최고 기록을 추적하는 상태 기계입니다. 평균에 가까운 round를 고르는 규칙은 없습니다."
+        }
+      ],
+      "hint_md": "멈춘 지점과 가장 좋았던 지점이 같은 round인지 확인해 보세요.",
+      "explanation_md": "best round와 stop round는 다릅니다. `min_delta`보다 충분히 좋아질 때만 best를 갱신하고 stale을 0으로 되돌리며, `stale = patience`가 되면 멈추되 복원하는 것은 best입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-5-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.early-stopping",
+        "ml.data-leakage"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "learning-rate-early-stopping",
+      "stem_md": "테스트 세트를 `eval_set`에 넣어 조기 정지를 걸면, 테스트 라벨을 학습에 직접 쓰지는 않으므로 최종 보고 성능의 독립성은 유지됩니다.",
+      "answer_format": "true_false",
+      "options": [
+        {
+          "id": "o",
+          "body_md": "맞습니다",
+          "correct": false,
+          "explanation_md": "트리 수가 테스트 라벨에 반응하는 순간 테스트는 더 이상 최종 평가가 아닙니다. 그 세트에서 선택이 일어났으므로 보고된 성능은 실제보다 낙관적입니다."
+        },
+        {
+          "id": "x",
+          "body_md": "틀립니다",
+          "correct": true,
+          "explanation_md": "훈련은 트리의 분할과 잎 값을 학습하고, 검증은 하이퍼파라미터와 최적 tree 수를 선택하며, 테스트는 모든 선택이 끝난 뒤 한 번만 여는 금고입니다. 조기 정지는 선택이므로 검증에서 해야 합니다."
+        }
+      ],
+      "explanation_md": "테스트 세트는 모든 선택이 잠긴 뒤 한 번 여는 금고입니다. 조기 정지의 정지 시점도 하나의 선택이라 검증 데이터에서 정해야 합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-5-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.early-stopping"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "learning-rate-early-stopping",
+      "stem_md": "검증 손실 trace `[0.681, 0.642, 0.615, 0.604, 0.603, 0.605, 0.607]`에 patience 2, `min_delta` 0.0005를 적용해 best round와 stop round를 분리해 찾는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "# 검증 손실 trace와 patience·min_delta 설정\nlosses = [0.681, 0.642, 0.615, 0.604, 0.603, 0.605, 0.607]\npatience = 2\nmin_delta = 0.0005\n# 최고 기록·해당 round·정체 카운터 초기화\nbest = float(\"inf\")\nbest_round = 0\nstale = 0\nstop_round = None\n\nfor round_no, loss in enumerate(losses, start=1):\n    if loss < best - min_delta:\n        best, best_round, stale = loss, round_no, 0\n    else:\n        stale += 1\n    if stale >= patience:\n        stop_round = round_no\n        break\n\n# best round와 stop round는 서로 다른 값\nprint(\"best_round\", best_round, \"best_loss\", f\"{best:.3f}\")\nprint(\"stop_round\", stop_round, \"patience\", patience)\nprint(\"test_consulted\", False)",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "    if loss < best - min_delta:",
+            "note": "min_delta를 빼야 충분히 좋아졌을 때만 갱신됩니다. 더하면 반대가 됩니다"
+          },
+          {
+            "id": "s2",
+            "answer": "        best, best_round, stale = loss, round_no, 0",
+            "note": "개선이면 stale도 0으로 되돌립니다. 남겨 두면 엉뚱한 round에 멈춥니다"
+          },
+          {
+            "id": "s3",
+            "answer": "    if stale >= patience:\n        stop_round = round_no\n        break",
+            "note": "크거나 같음이라야 patience만큼만 참습니다. 초과면 한 round 더 갑니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "    if loss < best - min_delta:",
+            "        best, best_round, stale = loss, round_no, 0",
+            "    if stale >= patience:\n        stop_round = round_no\n        break"
+          ]
+        },
+        "static_output": "best_round 5 best_loss 0.603\nstop_round 7 patience 2\ntest_consulted False\n",
+        "distractors": [
+          "    if loss < best + min_delta:",
+          "        best, best_round = loss, round_no",
+          "    if stale > patience:\n        stop_round = round_no\n        break"
+        ]
+      },
+      "hint_md": "`min_delta`를 더하는지 빼는지에 따라 '개선'의 뜻이 뒤집힙니다.",
+      "explanation_md": "개선 판정은 `loss < best - min_delta`여야 '충분히 좋아졌을 때만' best를 갱신합니다. 개선이 있으면 stale을 0으로 되돌리고, `stale >= patience`가 되면 멈춥니다. 이 trace에서는 best가 5, stop이 7입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-5-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "ai_code_verification",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.hyperparameter-tuning",
+        "ml.early-stopping"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "learning-rate-early-stopping",
+      "stem_md": "AI가 만들어 준 튜닝 설정 한 벌을 **실행하기 전에** 필수 계약부터 검사하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "# AI가 제안한 튜닝 설정 한 벌\nrequest = {\n    \"objective\": \"binary:logistic\",\n    \"metric\": \"logloss\",\n    \"learning_rate\": 0.05,\n    \"max_depth\": 3,\n    \"n_estimators_cap\": 300,\n    \"early_stopping_rounds\": 20,\n    \"eval_partition\": \"validation\",\n    \"random_state\": 17,\n    \"n_jobs\": 1,\n}\n# 반드시 들어 있어야 하는 키 목록\nrequired = {\n    \"objective\", \"metric\", \"learning_rate\", \"max_depth\", \"n_estimators_cap\",\n    \"early_stopping_rounds\", \"eval_partition\", \"random_state\", \"n_jobs\",\n}\n# 실행 전 계약 검사 — 점수가 아니라 재현 가능성을 봄\nchecks = {\n    \"schema_complete\": set(request) == required,\n    \"validation_only\": request[\"eval_partition\"] == \"validation\",\n    \"deterministic\": request[\"random_state\"] == 17 and request[\"n_jobs\"] == 1,\n    \"one_configuration\": True,\n}\n\nprint(\"checks\", checks)\nprint(\"approval_gate\", all(checks.values()))",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "    \"validation_only\": request[\"eval_partition\"] == \"validation\",",
+            "note": "평가는 validation에만 열어 둡니다. test를 허용하면 봉인이 풀립니다"
+          },
+          {
+            "id": "s2",
+            "answer": "    \"deterministic\": request[\"random_state\"] == 17 and request[\"n_jobs\"] == 1,",
+            "note": "재현성은 seed와 thread 고정입니다. 트리 수는 재현과 상관이 없습니다"
+          },
+          {
+            "id": "s3",
+            "answer": "print(\"approval_gate\", all(checks.values()))",
+            "note": "all이라야 하나만 어겨도 막힙니다. any면 하나만 맞아도 승인이 납니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "    \"validation_only\": request[\"eval_partition\"] == \"validation\",",
+            "    \"deterministic\": request[\"random_state\"] == 17 and request[\"n_jobs\"] == 1,",
+            "print(\"approval_gate\", all(checks.values()))"
+          ]
+        },
+        "static_output": "checks {'schema_complete': True, 'validation_only': True, 'deterministic': True, 'one_configuration': True}\napproval_gate True\n",
+        "distractors": [
+          "    \"validation_only\": request[\"eval_partition\"] in (\"validation\", \"test\"),",
+          "    \"deterministic\": request[\"n_estimators_cap\"] == 300,",
+          "print(\"approval_gate\", any(checks.values()))"
+        ]
+      },
+      "hint_md": "`any`로 승인하면 하나만 통과해도 실행됩니다.",
+      "explanation_md": "검사할 것은 점수가 아니라 **그 점수를 다시 만들 수 있는가**입니다. 평가 파티션이 validation으로 봉인되어 있는지, seed와 thread가 고정되어 재현되는지, 그리고 모든 검사를 통과했을 때만 승인되는지를 봅니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-5-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.learning-rate",
+        "ml.hyperparameter-tuning"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "learning-rate-early-stopping",
+      "stem_md": "`learning_rate=0.1`, 최대 2,000그루, `early_stopping_rounds=50`으로 학습했더니 검증에서 170번째가 최고였고, 훈련 PR-AUC와 검증 PR-AUC의 차이가 매우 컸습니다. 이어서 `learning_rate`만 0.03으로 낮췄더니 이번에도 훈련·검증 차이가 그대로였고 최적 round만 뒤로 밀렸습니다. `max_depth`는 6으로 고정한 상태입니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "학습률과 트리 수가 왜 한 쌍인지 다시 설명해 줘.",
+          "correct": false,
+          "explanation_md": "그 관계는 이미 두 번의 실험으로 확인했습니다. 지금 필요한 것은 남아 있는 격차의 다른 원인을 좁히는 일입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "검증 PR-AUC가 가장 높아질 때까지 학습률을 0.03에서 0.001까지 더 낮춰서 계속 시도해 줘.",
+          "correct": false,
+          "explanation_md": "같은 축을 계속 밀어도 격차의 원인이 그 축이 아니라면 트리 수와 학습 시간만 늘어납니다. 이미 한 번 확인한 방향을 반복하는 프롬프트입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "학습률과 깊이, 잎 최소 표본 수, subsample을 동시에 바꿔 grid search로 한 번에 최적 조합을 찾아 줘.",
+          "correct": false,
+          "explanation_md": "여러 값을 한꺼번에 바꾸면 무엇이 개선을 만들었는지 알 수 없어 다음 선택도 되돌리기도 어려워집니다."
+        },
+        {
+          "id": "d",
+          "body_md": "훈련·검증 격차가 남는 원인이 학습률이 아니라 트리 한 그루의 표현력이라는 가설을 세우고, `max_depth`와 잎 최소 표본 수만 한 번에 하나씩 낮춰 가며 최적 round·훈련/검증 격차·모델 크기를 함께 기록해 비교해 줘.",
+          "correct": true,
+          "explanation_md": "학습률만 낮췄는데 격차가 그대로라는 사실이 '한 트리가 너무 복잡하다'는 다음 가설을 가리킵니다. 한 번에 하나의 실패 가설만 바꾸고 증거를 기록하도록 요청했습니다."
+        }
+      ],
+      "explanation_md": "튜닝은 값을 뒤지는 일이 아니라 **어떤 실패 가설을 다루는지 정하고 그 증거를 남기는 일**입니다. 한 번에 하나의 가설씩 바꾸고 best round·격차·모델 크기·지연 시간을 함께 기록해야 되돌릴 수 있습니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-6-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "data_eval_judgment",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.imbalance",
+        "ml.evaluation"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "gbdt-comparison-calibration",
+      "stem_md": "UCI Iranian Churn 원본 3,150행 중 이탈은 495행입니다. 모든 고객을 '유지'로 예측하는 모델의 정확도는 약 84.3%입니다. 이 수치를 성과로 보고할 수 없는 이유로 알맞은 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "정확도는 확률이 잘 보정되었을 때만 계산할 수 있는 지표이기 때문입니다.",
+          "correct": false,
+          "explanation_md": "정확도는 보정과 무관하게 계산됩니다. 보정은 확률을 믿을 수 있는지에 대한 별개의 시험입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "정확도 84.3%는 무작위 추측인 50%보다 높지만 90%에 못 미쳐 기준 미달이기 때문입니다.",
+          "correct": false,
+          "explanation_md": "기준선은 50%가 아니라 다수 클래스 비율인 84.3%입니다. 그리고 '몇 % 이상이면 합격'이라는 절대 기준이 문제가 아닙니다."
+        },
+        {
+          "id": "c",
+          "body_md": "3,150행은 표본이 작아 정확도의 신뢰구간이 매우 넓기 때문입니다.",
+          "correct": false,
+          "explanation_md": "표본 크기와 무관하게, 아무도 찾지 못하는 모델의 84.3%는 애초에 의사결정에 쓸 수 없는 숫자입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "재현율이 0이라 연락할 이탈 고객을 한 명도 찾지 못하기 때문입니다. 정확도는 다수 클래스를 맞힌 성적표입니다.",
+          "correct": true,
+          "explanation_md": "불균형에서 정확도는 음성 다수를 맞힌 점수입니다. 무엇을 놓쳤는지(재현율)와 얼마나 헛되이 연락했는지(정밀도)는 따로 읽어야 합니다."
+        }
+      ],
+      "explanation_md": "불균형 문제에서는 PR-AUC, 특정 정밀도에서의 재현율, Precision@K·Recall@K가 더 직접적입니다. 다만 PR-AUC는 양성 비율의 영향을 받으므로 서로 다른 데이터셋의 값을 그대로 비교해서는 안 됩니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-6-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.calibration"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "gbdt-comparison-calibration",
+      "stem_md": "세 후보를 비교했더니 LightGBM이 PR-AUC 0.43으로 가장 높지만 Brier는 0.026으로 가장 나빴습니다. 'AUC가 가장 높으니 확률도 가장 믿을 만하다'는 결론이 틀린 이유와, 보정기를 어디서 학습해야 하는지를 바르게 짝지은 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "순위만 맞아도 AUC는 높게 나오므로 확률이 실제 빈도와 일치한다는 보장은 없고, 보정기는 반드시 **모델이 학습에 쓰지 않은 데이터**에서 적합해야 합니다.",
+          "correct": true,
+          "explanation_md": "순위화와 확률 추정은 다른 성질입니다. 보정기를 모델이 이미 본 데이터에서 적합하면 그 데이터의 예측이 지나치게 좋아 보정 자체가 왜곡됩니다."
+        },
+        {
+          "id": "b",
+          "body_md": "AUC는 임계값 0.5에서만 계산되므로 다른 임계값에서는 무의미하고, 보정기는 테스트 세트에서 적합해야 합니다.",
+          "correct": false,
+          "explanation_md": "AUC는 임계값 전반에서 계산되며 특정 임계값에 묶이지 않습니다. 그리고 테스트에서 보정 방법을 고르면 최종 평가가 오염됩니다."
+        },
+        {
+          "id": "c",
+          "body_md": "Brier score가 낮을수록 순위 성능이 좋다는 뜻이므로 두 지표는 서로 대체 가능하고, 보정기는 학습 세트에서 적합해도 됩니다.",
+          "correct": false,
+          "explanation_md": "Brier에는 분별력과 보정이 함께 반영되어 순위 성능의 대체 지표가 아닙니다. 학습 세트에서 적합한 보정기는 신뢰할 수 없습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "클래스 가중치를 쓰면 확률이 자동으로 보정되므로 별도 보정 데이터가 필요 없습니다.",
+          "correct": false,
+          "explanation_md": "클래스 가중치나 재표본화를 쓰면 학습 데이터가 본 사전확률 자체가 달라져 오히려 보정이 흔들립니다."
+        }
+      ],
+      "explanation_md": "확률이 잘 보정되었다는 것은 '확률 0.7을 받은 사례를 많이 모았을 때 그중 약 70%가 실제 양성'이라는 뜻입니다. 그리고 보정은 기저율이 바뀌면 시간이 지나며 깨지므로 운영 중에도 감시해야 합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-6-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "data_eval_judgment",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.calibration",
+        "ml.error-slice"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "gbdt-comparison-calibration",
+      "stem_md": "신뢰도 구간 중 가장 높은 확률 구간의 관측 양성 비율이 1.000으로 나왔다면, 그 구간에 들어간 사례 수와 무관하게 그 영역의 보정이 잘되었다는 증거로 볼 수 있습니다.",
+      "answer_format": "true_false",
+      "options": [
+        {
+          "id": "o",
+          "body_md": "맞습니다",
+          "correct": false,
+          "explanation_md": "표본이 적은 구간은 변동이 크므로 완벽한 일치는 보정이 잘되었다는 증거가 아니라 판단을 유보할 이유입니다. 각 구간의 사례 수(support)를 반드시 함께 봐야 합니다."
+        },
+        {
+          "id": "x",
+          "body_md": "틀립니다",
+          "correct": true,
+          "explanation_md": "표본 12개짜리 구간의 1.000과 12,000개짜리 구간의 1.000은 신뢰도가 전혀 다릅니다. 슬라이스와 구간에서 먼저 확인할 것은 점수가 아니라 support입니다."
+        }
+      ],
+      "explanation_md": "reliability 구간이든 오류 슬라이스든 점수보다 support를 먼저 봅니다. 많은 슬라이스를 탐색했다면 우연히 좋거나 나쁜 결과가 나올 가능성도 함께 셈해야 합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-6-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.calibration"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "gbdt-comparison-calibration",
+      "stem_md": "12개 교육용 확률을 세 구간으로 묶어 평균 예측 확률·관측 빈도·Brier score를 함께 읽는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/model_review_fixture.csv\")\ndata = pd.read_csv(data_path)\ncalibration_mask = data[\"calibration_row\"].notna()\ncalibration = data.loc[calibration_mask].sort_values(\"calibration_row\")\n\nimport numpy as np\nfrom sklearn.calibration import calibration_curve\nfrom sklearn.metrics import brier_score_loss\n\n# 커밋된 저자 교육 fixture이며 특정 GBDT의 성능 출력이 아닙니다.\ny = calibration[\"calibration_target\"].to_numpy(dtype=int)\nprobability = calibration[\"calibration_probability\"].to_numpy(dtype=float)\nobserved, mean_predicted = calibration_curve(y, probability, n_bins=3, strategy=\"uniform\")\n\nprint(\"mean_pred\", [f\"{value:.3f}\" for value in mean_predicted])\nprint(\"observed\", [f\"{value:.3f}\" for value in observed])\nprint(\"brier\", f\"{brier_score_loss(y, probability):.4f}\")\nprint(\"positive_rate\", f\"{y.mean():.3f}\")",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "probability = calibration[\"calibration_probability\"].to_numpy(dtype=float)",
+            "note": "연속 확률을 넘겨야 합니다. 0과 1로 자르면 구간이 두 점으로 무너집니다"
+          },
+          {
+            "id": "s2",
+            "answer": "observed, mean_predicted = calibration_curve(y, probability, n_bins=3, strategy=\"uniform\")",
+            "note": "확률을 그대로 묶어야 예측 확률과 관측 빈도가 얼마나 어긋났는지 보입니다"
+          },
+          {
+            "id": "s3",
+            "answer": "print(\"brier\", f\"{brier_score_loss(y, probability):.4f}\")",
+            "note": "Brier도 확률로 잽니다. 라벨로 자르면 자신감의 정도가 지워집니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "probability = calibration[\"calibration_probability\"].to_numpy(dtype=float)",
+            "observed, mean_predicted = calibration_curve(y, probability, n_bins=3, strategy=\"uniform\")",
+            "print(\"brier\", f\"{brier_score_loss(y, probability):.4f}\")"
+          ]
+        },
+        "static_output": "mean_pred ['0.188', '0.516', '0.833']\nobserved ['0.250', '0.600', '1.000']\nbrier 0.1414\npositive_rate 0.583\n",
+        "distractors": [
+          "probability = (calibration[\"calibration_probability\"] >= 0.5).to_numpy(dtype=float)",
+          "observed, mean_predicted = calibration_curve(y, (probability >= 0.5).astype(int), n_bins=3, strategy=\"uniform\")",
+          "print(\"brier\", f\"{brier_score_loss(y, (probability >= 0.5).astype(int)):.4f}\")"
+        ]
+      },
+      "hint_md": "보정은 '얼마나 확신했는가'를 보는 시험입니다. 자른 뒤에는 그 정보가 남지 않습니다.",
+      "explanation_md": "`calibration_curve`와 `brier_score_loss`에 넘겨야 하는 것은 0/1로 자른 예측 라벨이 아니라 **연속 확률**입니다. 라벨로 자른 값을 넘기면 구간이 두 점으로 무너져 보정 상태를 볼 수 없습니다. 이 fixture의 결과는 `(0.188, 0.250)`, `(0.516, 0.600)`, `(0.833, 1.000)`이고 Brier는 `0.1414`입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-6-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.error-slice",
+        "ml.evaluation"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "gbdt-comparison-calibration",
+      "stem_md": "UCI 실제 `age`·`complains` 열과 저자가 만든 확률을 분리한 채, 네 슬라이스의 표본 수·재현율·FPR을 계산하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/model_review_fixture.csv\")\ndata = pd.read_csv(data_path)\n\nimport numpy as np\n\n# UCI 실제 열과 저자가 만든 확률을 분리해 읽음\ny = data[\"churn\"].to_numpy(dtype=int)\nage = data[\"age\"].to_numpy(dtype=int)\ncomplains = data[\"complains\"].to_numpy(dtype=int)\nprobability = data[\"slice_probability\"].to_numpy(dtype=float)\nprediction = (probability >= 0.5).astype(int)\n\n# 나이와 불만 접수 여부로 나눈 네 슬라이스\nslices = [\n    (\"age<35\", age < 35), (\"age>=35\", age >= 35),\n    (\"complains=0\", complains == 0), (\"complains=1\", complains == 1),\n]\n# 슬라이스마다 네 칸을 직접 세고 표본 수까지 함께 출력\nfor name, mask in slices:\n    target, predicted = y[mask], prediction[mask]\n    tp = int(((target == 1) & (predicted == 1)).sum())\n    fn = int(((target == 1) & (predicted == 0)).sum())\n    fp = int(((target == 0) & (predicted == 1)).sum())\n    tn = int(((target == 0) & (predicted == 0)).sum())\n    recall = tp / (tp + fn) if tp + fn else float(\"nan\")\n    fpr = fp / (fp + tn) if fp + tn else float(\"nan\")\n    print(f\"{name:12s} n={mask.sum():2d} recall={recall:.3f} fpr={fpr:.3f}\")\nprint(\"fixture_scores\", True)",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "prediction = (probability >= 0.5).astype(int)",
+            "note": "임계값으로 라벨을 만들어야 네 칸을 셉니다. 확률 그대로는 셀 수 없습니다"
+          },
+          {
+            "id": "s2",
+            "answer": "    recall = tp / (tp + fn) if tp + fn else float(\"nan\")",
+            "note": "재현율의 분모는 실제 양성입니다. tp+fp로 두면 정밀도가 돼 버립니다"
+          },
+          {
+            "id": "s3",
+            "answer": "    fpr = fp / (fp + tn) if fp + tn else float(\"nan\")",
+            "note": "FPR의 분모는 실제 음성입니다. tp+fp면 헛경보 비율을 읽을 수 없습니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "prediction = (probability >= 0.5).astype(int)",
+            "    recall = tp / (tp + fn) if tp + fn else float(\"nan\")",
+            "    fpr = fp / (fp + tn) if fp + tn else float(\"nan\")"
+          ]
+        },
+        "static_output": "age<35       n=19 recall=0.800 fpr=0.111\nage>=35      n= 5 recall=0.500 fpr=0.667\ncomplains=0  n=16 recall=0.400 fpr=0.182\ncomplains=1  n= 8 recall=1.000 fpr=1.000\nfixture_scores True\n",
+        "distractors": [
+          "prediction = probability",
+          "    recall = tp / (tp + fp) if tp + fp else float(\"nan\")",
+          "    fpr = fp / (tp + fp) if tp + fp else float(\"nan\")"
+        ]
+      },
+      "hint_md": "'실제 양성 중 찾아낸 비율'과 '고른 것 중 맞힌 비율'의 분모가 다릅니다.",
+      "explanation_md": "재현율의 분모는 **실제 양성** $TP+FN$이고 FPR의 분모는 **실제 음성** $FP+TN$입니다. 분모를 $TP+FP$로 두면 정밀도가 되어 '무엇을 놓쳤는가'라는 질문에 답하지 못합니다. 이 fixture에서 `complains=1`은 recall 1.000이지만 FPR도 1.000이고 support가 8입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-6-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.error-slice",
+        "ml.imbalance"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "gbdt-comparison-calibration",
+      "stem_md": "임계값 0.5에서 슬라이스 성적을 뽑았더니 `complains=1` 슬라이스가 표본 8건에 recall 1.000, FPR 1.000이었습니다. 즉 그 집단 전원을 양성으로 예측했습니다. 전체 재현율은 0.63이고 다른 슬라이스에서는 FPR이 0.1~0.2 수준입니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "전체 재현율이 0.63으로 낮으니 임계값을 0.2로 낮춰서 다시 계산해 줘.",
+          "correct": false,
+          "explanation_md": "임계값을 낮추면 이 슬라이스의 FPR 1.000은 그대로인 채 다른 슬라이스의 오탐만 늘어납니다. 원인을 확인하기 전의 조정입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "`complains=1` 슬라이스의 재현율이 1.000이니 그 규칙을 업무 규칙으로 승격해 이 집단은 전원 연락하도록 바꿔 줘.",
+          "correct": false,
+          "explanation_md": "FPR도 1.000이므로 그 집단의 비이탈 고객까지 전부 연락하게 됩니다. 게다가 support가 8뿐이라 업무 규칙으로 승격할 근거가 없습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "그 슬라이스의 예측 확률 분포와 실제 양성 수를 먼저 뽑아 '모델이 `complains`를 사실상 단독 규칙으로 쓰고 있다'는 가설을 세우고, 표본 8건이 결론을 내리기에 충분한지 신뢰구간과 함께 판단하는 절차를 제시해 줘.",
+          "correct": true,
+          "explanation_md": "recall 1.0과 FPR 1.0이 같이 나온 것은 성능이 아니라 '전원 양성'이라는 행동의 부작용입니다. 원인 가설과 support 검증을 함께 요청했습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "오류 슬라이스가 무엇이고 어떤 후보로 나누는지 다시 정리해 줘.",
+          "correct": false,
+          "explanation_md": "슬라이스의 정의는 이미 알고 있고 표까지 뽑았습니다. 지금 필요한 것은 이 특정 결과를 어떻게 읽을지 정하는 일입니다."
+        }
+      ],
+      "explanation_md": "오류 슬라이스는 모델을 비난하는 표가 아니라 **다음 실험을 정하는 진단 도구**입니다. recall만 높고 FPR도 함께 1.0이면 좋은 성능이 아니라 임계값·표본 구성·데이터 품질을 더 조사하라는 신호입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-7-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "pipeline_judgment",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.data-leakage",
+        "ml.feature-selection"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "churn-e2e-review",
+      "stem_md": "이 절은 UCI Iranian Churn에서 `Status` 열을 입력에서 뺐습니다. 이 열은 정답인 `Churn`도 아니고 값도 정상적으로 채워져 있습니다. 그런데도 제외한 이유로 알맞은 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "`Age`에서 파생된 중복 정보라 같은 정보를 두 번 넣게 되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "중복 파생 때문에 뺀 열은 `Age Group`입니다. `Status`의 제외 사유는 시점 정의의 불명확함입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "결측률이 높아 학습에 쓸 수 있는 행이 크게 줄기 때문입니다.",
+          "correct": false,
+          "explanation_md": "`Status`가 비어 있어서 뺀 것이 아닙니다. 값은 채워져 있고 문제는 그 값이 언제 관측된 것인지 확정할 수 없다는 데 있습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "문서에 시점 정의가 분명하지 않아 9개월 말 상태인지 12개월 말 상태인지 확정할 수 없고, 그러면 잘 맞는 이유가 신호인지 누수인지 구분할 수 없기 때문입니다.",
+          "correct": true,
+          "explanation_md": "넣을 열의 기준은 '쓸모 있는가'가 아니라 '점수를 내는 순간에 그 값을 알고 있었는가'입니다. 모델은 그 열이 언제 만들어진 값인지 모르고, 시점을 아는 것은 사람뿐입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "범주형이라 원-핫 인코딩을 하면 열이 지나치게 늘어나기 때문입니다.",
+          "correct": false,
+          "explanation_md": "범주형이라는 이유로 열을 빼지는 않습니다. 이 절은 `Tariff Plan`을 범주형 규칙을 적용해 후보로 남겨 두었습니다."
+        }
+      ],
+      "explanation_md": "'일단 다 넣고 모델이 고르게 하자'가 통하지 않는 이유가 여기 있습니다. 관측 구간(1~9개월)·계획 간격(10~12개월)·라벨 시점(12개월 말)을 사람이 먼저 못 박아야 나머지 작업이 유효해집니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-7-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "pipeline_judgment",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.deployment",
+        "ml.model-artifact"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "churn-e2e-review",
+      "stem_md": "모델 파일만 서버에 복사했는데 같은 고객의 확률이 노트북과 다르게 나왔습니다. 모델 bytes는 동일합니다. 이 절이 배포 단위를 파일 하나가 아니라 bundle로 잡는 이유로 알맞은 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "모델 파일 형식이 pickle이라 서버의 파이썬 버전에 따라 확률이 달라지기 때문입니다.",
+          "correct": false,
+          "explanation_md": "직렬화 형식은 하나의 후보일 뿐입니다. 형식을 JSON·UBJ로 바꿔도 특징 순서·보정기·임곗값이 다르면 결정은 여전히 달라집니다."
+        },
+        {
+          "id": "b",
+          "body_md": "특징 열의 순서, 라이브러리 버전, 보정기, 임곗값처럼 파일 밖에 있는 구성요소가 결정을 바꾸는데 모델 파일에는 그 이력이 없기 때문입니다.",
+          "correct": true,
+          "explanation_md": "모델 bytes가 같다는 사실은 의사결정까지 같다는 보장이 아닙니다. 데이터·특징·모델+보정기·임곗값·서빙 스키마·monitoring·승인에 함께 버전을 매겨야 같은 결정을 재현할 수 있습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "모델 파일에 학습 데이터가 포함되어 있지 않아 서버에서 재학습이 필요하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "서빙은 재학습하지 않습니다. 학습된 모델을 그대로 쓰되 입력을 만드는 규칙이 같아야 한다는 것이 요점입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "모델 크기가 커서 전송 중 손상될 가능성이 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "전송 손상은 checksum으로 잡는 별개의 문제입니다. 여기서 다루는 것은 파일이 온전해도 결정이 달라지는 경우입니다."
+        }
+      ],
+      "explanation_md": "배포 단위는 모델 파일이 아니라 데이터·특징·모델·보정기·임곗값·스키마·승인을 함께 묶은 bundle입니다. 그래서 되돌릴 때도 model 하나가 아니라 호환되는 전체를 이전 bundle로 되돌립니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-7-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "data_eval_judgment",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.monitoring"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "churn-e2e-review",
+      "stem_md": "배포 다음 날 점수 분포의 PSI가 0.23으로 올라갔다면, 라벨이 아직 도착하지 않았더라도 모델의 재현율이 떨어졌다는 증거로 볼 수 있습니다.",
+      "answer_format": "true_false",
+      "options": [
+        {
+          "id": "o",
+          "body_md": "맞습니다",
+          "correct": false,
+          "explanation_md": "PSI 같은 분포 이동 지표는 **조사 신호**이지 성능 하락의 증거가 아닙니다. 분포는 새 캠페인이나 상류 로그 변경으로도 움직이며 어느 쪽도 모델이 덜 맞힌다는 뜻은 아닙니다."
+        },
+        {
+          "id": "x",
+          "body_md": "틀립니다",
+          "correct": true,
+          "explanation_md": "이 데이터에서 이탈 여부는 12개월 말에야 확정되므로 재현율은 그때까지 계산할 수 없습니다. 라벨이 성숙한 뒤 같은 시점에 점수를 받은 cohort에서 성능을 계산해야 합니다."
+        }
+      ],
+      "explanation_md": "선행 지표를 성능 지표로 착각하지 않는 것이 이 절의 규율입니다. 라벨 전에는 스키마·지연·점수 분포만 보고, 성능 승격은 라벨이 성숙한 뒤에 합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-7-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.deployment",
+        "ml.model-artifact"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "churn-e2e-review",
+      "stem_md": "UCI 실제 24행으로 학습한 교육용 모델을 직렬화하기 전과 다시 불러온 뒤의 서빙 확률이 정확히 같은지 확인하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "# 앞 셀에서 준비한 import와 데이터입니다.\nfrom pathlib import Path\nimport pandas as pd\ndata_path = Path(\"data/iranian_churn_24.csv\")\nfeature_columns = [\"call_failure\", \"complains\", \"subscription_length\", \"seconds_of_use\"]\ndata = pd.read_csv(data_path)\nX = data[feature_columns].to_numpy(dtype=float)\ny = data[\"churn\"].to_numpy(dtype=int)\n\nimport pickle\nimport numpy as np\nfrom sklearn.ensemble import GradientBoostingClassifier\n\ntrain = np.r_[0:8, 12:20]\nserve = np.r_[8:12, 20:24]\n# 학습 구간으로만 적합한 교육용 모델\nmodel = GradientBoostingClassifier(\n    n_estimators=12, learning_rate=0.1, max_depth=2, random_state=7\n).fit(X[train], y[train])\n\n# 직렬화 전후의 서빙 확률을 같은 입력에서 비교\np_before = model.predict_proba(X[serve])[:, 1]\nloaded = pickle.loads(pickle.dumps(model, protocol=5))\np_after = loaded.predict_proba(X[serve])[:, 1]\n\nprint(\"roundtrip_equal\", np.array_equal(p_before, p_after))\nprint(\"serve_prob\", [f\"{v:.4f}\" for v in p_after])",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "train = np.r_[0:8, 12:20]\nserve = np.r_[8:12, 20:24]",
+            "note": "학습과 서빙 구간이 겹치면 왕복이 같아도 그 확률로 말할 것이 없습니다"
+          },
+          {
+            "id": "s2",
+            "answer": "loaded = pickle.loads(pickle.dumps(model, protocol=5))",
+            "note": "실제로 저장하고 다시 읽어야 검사입니다. 같은 객체면 언제나 통과합니다"
+          },
+          {
+            "id": "s3",
+            "answer": "print(\"roundtrip_equal\", np.array_equal(p_before, p_after))",
+            "note": "정확히 같은지 봅니다. 허용 오차를 두면 직렬화가 모델을 바꿔도 통과합니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "train = np.r_[0:8, 12:20]\nserve = np.r_[8:12, 20:24]",
+            "loaded = pickle.loads(pickle.dumps(model, protocol=5))",
+            "print(\"roundtrip_equal\", np.array_equal(p_before, p_after))"
+          ]
+        },
+        "static_output": "roundtrip_equal True\nserve_prob ['0.1934', '0.5705', '0.1925', '0.4398', '0.7560', '0.7560', '0.7560', '0.7560']\n",
+        "distractors": [
+          "train = np.r_[0:24]\nserve = np.r_[8:12, 20:24]",
+          "loaded = model",
+          "print(\"roundtrip_equal\", np.allclose(p_before, p_after, atol=0.1))"
+        ]
+      },
+      "hint_md": "저장하고 다시 불러온 모델이 다른 답을 낸다면 그 위에 쌓은 어떤 평가도 의미가 없습니다.",
+      "explanation_md": "학습 인덱스와 서빙 인덱스가 겹치면 왕복 검사를 통과해도 그 확률로 아무것도 말할 수 없습니다. 그리고 비교는 `np.array_equal`로 **정확히 같은지** 봐야 합니다. 느슨한 허용 오차로 눈감으면 직렬화가 모델을 바꿔도 통과합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-7-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "ai_code_verification",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.monitoring",
+        "ml.deployment"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "churn-e2e-review",
+      "stem_md": "서빙 요청이 manifest의 특징 순서와 정확히 같은지 검사하고, 라벨이 도착하기 전에 볼 수 있는 점수 분포 이동(PSI)만 계산하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import math\n\nfeature_order = [\n    \"call_failure\", \"complains\", \"subscription_length\", \"seconds_of_use\"\n]\nvalid = {\n    \"call_failure\": 1.0,\n    \"complains\": 0.0,\n    \"subscription_length\": 24.0,\n    \"seconds_of_use\": 1094.0,\n}\ninvalid = {**valid, \"status\": 2.0}\n\ndef validate(payload):\n    got = list(payload)\n    if got != feature_order:\n        return False, f\"feature_order expected={feature_order} got={got}\"\n    if not all(math.isfinite(payload[name]) for name in feature_order):\n        return False, \"finite feature required\"\n    return True, \"ok\"\n\n# 저자 monitoring fixture: 실제 UCI 분포나 모델 score가 아닙니다.\nref = [40, 30, 20, 10]\nlive = [25, 25, 25, 25]\n\ndef psi(reference_counts, live_counts):\n    r_total, l_total = sum(reference_counts), sum(live_counts)\n    terms = []\n    for r_count, l_count in zip(reference_counts, live_counts):\n        r, l = r_count / r_total, l_count / l_total\n        terms.append((l - r) * math.log(l / r))\n    return sum(terms)\n\nprint(\"valid\", validate(valid))\nprint(\"invalid\", validate(invalid))\nprint(\"psi_fixture\", f\"{psi(ref, live):.4f}\")\nprint(\"label_ready\", \"after month 12\")",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "    if got != feature_order:",
+            "note": "순서까지 비교합니다. 집합 비교면 열이 뒤바뀐 요청이 그대로 통과합니다"
+          },
+          {
+            "id": "s2",
+            "answer": "        terms.append((l - r) * math.log(l / r))",
+            "note": "차이에 로그 비를 곱해야 어느 쪽으로 얼마나 쏠렸는지가 값에 담깁니다"
+          },
+          {
+            "id": "s3",
+            "answer": "print(\"label_ready\", \"after month 12\")",
+            "note": "라벨 도착 시점을 함께 남깁니다. PSI만으로 성능 하락이라 말할 수 없습니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "    if got != feature_order:",
+            "        terms.append((l - r) * math.log(l / r))",
+            "print(\"label_ready\", \"after month 12\")"
+          ]
+        },
+        "static_output": "valid (True, 'ok')\ninvalid (False, \"feature_order expected=['call_failure', 'complains', 'subscription_length', 'seconds_of_use'] got=['call_failure', 'complains', 'subscription_length', 'seconds_of_use', 'status']\")\npsi_fixture 0.2282\nlabel_ready after month 12\n",
+        "distractors": [
+          "    if set(got) != set(feature_order):",
+          "        terms.append(abs(l - r))",
+          "print(\"recall_drop\", psi(ref, live) > 0.2)"
+        ]
+      },
+      "hint_md": "`status` 열이 하나 더 붙은 요청이 막히려면 무엇을 비교해야 할까요.",
+      "explanation_md": "특징 순서를 집합으로만 비교하면 열이 뒤바뀐 요청이 통과해 모델이 오류 없이 엉뚱한 확률을 냅니다. 그래서 `list(payload)`와 `feature_order`를 **순서까지** 비교합니다. PSI 항은 $(l-r)\\log(l/r)$이고, 이 값은 조사 신호일 뿐이라 라벨이 도착한 뒤에야 성능을 계산할 수 있다는 사실을 출력에 함께 남깁니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-gradient-boosting-gbdt-7-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.deployment",
+        "ml.monitoring"
+      ],
+      "binds_lesson": "ml.gradient-boosting-gbdt",
+      "bound_section": "churn-e2e-review",
+      "stem_md": "같은 고객 요청에 대해 노트북에서는 이탈 확률 0.78이 나오는데 서버에서는 0.41이 나옵니다. 모델 파일의 checksum은 노트북과 서버가 같고, 요청 스키마 검증은 통과했으며 오류 로그도 없습니다. 서버에는 보정기와 임곗값이 별도 파일로 올라가 있습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "서버에서 같은 데이터로 모델을 다시 학습해 노트북과 확률이 맞을 때까지 seed를 바꿔 줘.",
+          "correct": false,
+          "explanation_md": "재학습은 확인해야 할 계약을 지웁니다. 게다가 seed를 바꿔 맞춘 확률은 원인을 설명하지 못하고 다음 배포에서 다시 어긋납니다."
+        },
+        {
+          "id": "b",
+          "body_md": "서버 확률이 낮으니 서버 쪽 임곗값을 0.41 아래로 낮춰서 같은 고객이 연락 대상에 들어가게 해 줘.",
+          "correct": false,
+          "explanation_md": "임곗값을 조정해도 두 환경의 확률이 다르다는 사실은 그대로입니다. 증상만 가리고 다른 고객의 대상 선정까지 흔듭니다."
+        },
+        {
+          "id": "c",
+          "body_md": "모델 bytes가 같으니 원인이 모델 밖에 있다는 가설을 세우고, 같은 입력 한 건에 대해 노트북과 서버의 특징 열 순서·dtype·단위·보정기 버전을 차례로 출력해 어느 단계에서 값이 갈라지는지 좁히는 절차를 제시해 줘.",
+          "correct": true,
+          "explanation_md": "checksum이 같다는 사실이 이미 하나의 가설을 지웠습니다. 남은 후보는 모델 밖의 구성요소이고, 같은 입력을 단계별로 찍어 갈라지는 지점을 좁히는 검증 절차를 요청했습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "GBDT가 확률을 어떻게 계산하는지, 로짓과 시그모이드의 관계를 다시 설명해 줘.",
+          "correct": false,
+          "explanation_md": "확률 계산 원리는 1절에서 이미 확인했습니다. 지금 필요한 것은 두 환경 사이에서 무엇이 다른지 좁히는 일입니다."
+        }
+      ],
+      "explanation_md": "같은 모델이 다른 답을 내는 원인은 대개 모델이 아니라 **입력을 만드는 규칙**입니다. 좋은 프롬프트는 이미 지운 가설을 다시 묻지 않고, 남은 후보를 같은 입력 한 건으로 단계별로 좁히도록 요청합니다.",
+      "status": "published",
+      "content_version": 1
+    }
+  ]
+}

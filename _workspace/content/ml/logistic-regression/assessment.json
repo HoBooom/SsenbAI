@@ -1,0 +1,1912 @@
+{
+  "schema_version": "assessment.v1",
+  "items": [
+    {
+      "id": "quiz-ml-logistic-regression-1-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.log-odds",
+        "ml.logistic-regression"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "log-odds-sigmoid",
+      "stem_md": "확률 $p$를 그대로 두지 않고 먼저 odds로, 다시 log-odds로 옮긴 뒤에야 가중합 $w^{\\top}x+b$와 등호로 묶었습니다. 이 두 번의 변환이 필요했던 이유는 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "로그를 씌우면 값이 항상 양수가 되어 계산이 안정되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "반대입니다. log-odds는 반반일 때 0이고 불리하면 음수가 됩니다. 애초에 확률은 원래 양수라서 양수로 만들 이유가 없었습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "가중합은 $-\\infty$부터 $+\\infty$까지 움직이는데 확률은 0과 1 사이에 갇혀 있어, 양변의 범위가 맞지 않으면 등호로 붙일 수 없기 때문입니다.",
+          "correct": true,
+          "explanation_md": "막힌 자리가 정확히 범위 불일치였습니다. odds는 $(0,\\infty)$까지 늘려 주지만 반반을 기준으로 아래쪽이 눌려 있어 아직 반쪽이고, 로그를 한 번 더 씌워야 $(-\\infty,\\infty)$가 되어 가중합과 범위가 정확히 맞습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "확률보다 log-odds가 컴퓨터에서 더 빠르게 계산되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "속도 문제가 아닙니다. $\\log$와 $\\exp$가 붙은 만큼 연산은 오히려 늘어납니다. 바꾼 이유는 범위이지 비용이 아닙니다."
+        },
+        {
+          "id": "d",
+          "body_md": "odds만으로도 범위가 이미 맞지만, 읽기 편하게 하려고 관례적으로 로그를 씌웁니다.",
+          "correct": false,
+          "explanation_md": "odds는 $(0,\\infty)$라 음수를 가질 수 없어 아직 범위가 맞지 않습니다. 게다가 네 배 유리가 $4$, 네 배 불리가 $0.25$로 적혀 눈금이 대칭이 아닙니다. 로그가 그 비대칭을 풀어 줍니다."
+        }
+      ],
+      "explanation_md": "확률·odds·log-odds는 서로 다른 세 믿음이 아니라 같은 믿음을 적는 세 눈금입니다. 셋 중 log-odds만 모든 실수를 가질 수 있어 범위 제한이 없는 가중합을 그대로 받습니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-1-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.logistic-regression",
+        "ml.odds-ratio"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "log-odds-sigmoid",
+      "stem_md": "결제 검토 모델에서 `낯선 지역 여부`의 계수가 $1.2$로 나왔습니다. 이 값을 보고서에 옮겨 적을 때 안전한 문장은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "다른 조건이 같을 때 이 특징이 1 늘면 odds가 약 3.3배가 됩니다.",
+          "correct": true,
+          "explanation_md": "log-odds 척도에서는 여전히 덧셈이므로 계수를 지수로 되돌린 $e^{1.2}\\approx3.32$가 odds 배수입니다. 이 배수는 출발 확률이 얼마든 동일합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "다른 조건이 같을 때 이 특징이 1 늘면 확률이 약 3.3배가 됩니다.",
+          "correct": false,
+          "explanation_md": "배수가 걸리는 것은 odds이지 확률이 아닙니다. 확률 0.5가 3.3배면 1.65가 되어 확률의 정의부터 깨집니다."
+        },
+        {
+          "id": "c",
+          "body_md": "다른 조건이 같을 때 이 특징이 1 늘면 확률이 언제나 약 0.28 오릅니다.",
+          "correct": false,
+          "explanation_md": "확률 증가폭은 출발점에 따라 다릅니다. 같은 계수로 600만 원 건은 $0.269\\to0.550$으로 0.281 올랐지만 1,000만 원 건은 $0.731\\to0.900$으로 0.169밖에 오르지 않았습니다. sigmoid의 기울기가 가운데에서 가장 크기 때문입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "낯선 지역에서 결제가 일어나는 것이 검토 필요 사건을 1.2만큼 일으킵니다.",
+          "correct": false,
+          "explanation_md": "계수는 조건부 연관의 크기이지 인과 효과가 아닙니다. 상관된 특징·상호작용·전처리 단위가 있으면 같은 숫자가 전혀 다른 뜻이 됩니다."
+        }
+      ],
+      "hint_md": "log-odds 척도의 덧셈이 원래 세계에서는 무엇이 되는지, 그리고 sigmoid의 기울기가 어디서 가장 큰지를 함께 떠올려 보세요.",
+      "explanation_md": "계수는 odds 배수 $e^{w_j}$로 읽습니다. \"확률이 얼마나 오릅니까\"라는 질문에는 어디에서 출발하는지를 알기 전까지 답할 수 없습니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-1-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.regularization",
+        "ml.logistic-regression"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "log-odds-sigmoid",
+      "stem_md": "scikit-learn `LogisticRegression`의 `C`를 키우면 규제가 강해져 계수가 0 쪽으로 눌리고 확률 곡선이 완만해집니다.",
+      "answer_format": "true_false",
+      "options": [
+        {
+          "id": "o",
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "이름이 직관과 반대라 자주 틀리는 자리입니다. `C`는 규제의 세기가 아니라 규제를 **푸는** 정도입니다. `C`를 키우면 계수가 자유로워져 곡선이 오히려 가팔라집니다."
+        },
+        {
+          "id": "x",
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "맞습니다. 계수를 0 쪽으로 누르고 곡선을 완만하게 만드는 것은 `C`를 **작게** 잡을 때입니다."
+        }
+      ],
+      "explanation_md": "`C`는 \"데이터를 맞혀\"와 \"계수를 작게\" 사이의 저울에서 앞쪽에 실리는 무게입니다. 그리고 `C`를 키워 확률이 0.99까지 올라가도 바뀐 것은 모델의 어조이지 근거의 양이 아닙니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-1-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.sigmoid",
+        "ml.log-odds"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "log-odds-sigmoid",
+      "stem_md": "선형 점수 다섯 개를 odds와 양성 확률로 옮기는 코드입니다. 빈칸 두 곳에 알맞은 줄을 배치해 주세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import numpy as np\n\n# 선형 점수 다섯 개 — log-odds 눈금\nscores = np.array([-4.0, -1.0, 0.0, 1.0, 4.0])\nodds = np.exp(scores)\nprobabilities = 1.0 / (1.0 + np.exp(-scores))\n\n# 같은 점수를 odds와 확률 두 눈금으로 나란히 확인\nfor z, o, p in zip(scores, odds, probabilities):\n    print(f\"z={z:+.1f} odds={o:.3f} p={p:.3f}\")",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "odds = np.exp(scores)",
+            "note": "z는 이미 로그 눈금이라 지수를 씌워야 odds로 돌아옵니다. log는 반대입니다"
+          },
+          {
+            "id": "s2",
+            "answer": "probabilities = 1.0 / (1.0 + np.exp(-scores))",
+            "note": "지수 앞의 음수 부호를 놓치면 곡선이 뒤집혀 z=4가 낮은 확률이 됩니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "odds = np.exp(scores)",
+            "probabilities = 1.0 / (1.0 + np.exp(-scores))"
+          ]
+        },
+        "distractors": [
+          "probabilities = 1.0 / (1.0 + np.exp(scores))",
+          "probabilities = np.clip(scores, 0.0, 1.0)",
+          "odds = np.log(scores)"
+        ],
+        "static_output": "z=-4.0 odds=0.018 p=0.018\nz=-1.0 odds=0.368 p=0.269\nz=+0.0 odds=1.000 p=0.500\nz=+1.0 odds=2.718 p=0.731\nz=+4.0 odds=54.598 p=0.982\n"
+      },
+      "hint_md": "log-odds를 odds로 되돌리는 것은 로그의 반대 연산이고, sigmoid의 분모에 들어가는 지수의 부호가 하나 남습니다.",
+      "explanation_md": "$z$를 지수로 되돌리면 odds, 그 값을 $1/(1+e^{-z})$로 접으면 확률입니다. 지수의 부호를 놓치면 곡선이 좌우로 뒤집혀 $z=4$가 낮은 확률이 되고, `clip`으로 자르면 $1.2$와 $8.7$이 똑같이 $1.0$이 되어 가장 위험한 건들끼리 구별이 사라집니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-1-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "ai_code_verification",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.predict-proba",
+        "ml.logistic-regression"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "log-odds-sigmoid",
+      "stem_md": "학습한 모델에서 **양성 확률 한 열**만 안전하게 뽑아 배치 CSV로 내보내려 합니다. 빈칸 두 곳에 알맞은 줄을 배치해 주세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import numpy as np\nfrom sklearn.linear_model import LogisticRegression\n\n# 학습용 fixture — 라벨은 0/1\nX = np.array([[-2.0], [-1.0], [0.0], [1.0], [2.0], [3.0]])\ny = np.array([0, 0, 0, 1, 1, 1])\nmodel = LogisticRegression(C=1.0, solver=\"lbfgs\", random_state=0).fit(X, y)\n\n# 배치로 내보낼 대상 행 — 여기서 양성 확률 한 열만 뽑음\nprobe = np.array([[-1.0], [0.0], [1.0], [2.0]])\npositive_index = int(np.where(model.classes_ == 1)[0][0])\nprobabilities = model.predict_proba(probe)[:, positive_index]\n\n# 열 위치의 근거가 되는 클래스 목록을 함께 남김\nprint(\"classes:\", model.classes_.tolist())",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "positive_index = int(np.where(model.classes_ == 1)[0][0])",
+            "note": "열 위치는 상수가 아니라 classes_에서 찾아야 라벨이 바뀌어도 안전합니다"
+          },
+          {
+            "id": "s2",
+            "answer": "probabilities = model.predict_proba(probe)[:, positive_index]",
+            "note": "predict는 0/1만 주므로 확률 한 열이 필요하면 predict_proba를 씁니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "positive_index = int(np.where(model.classes_ == 1)[0][0])",
+            "probabilities = model.predict_proba(probe)[:, positive_index]"
+          ]
+        },
+        "distractors": [
+          "probabilities = model.predict_proba(probe)[:, 1]",
+          "positive_index = 1",
+          "probabilities = model.predict(probe)"
+        ],
+        "static_output": "classes: [0, 1]\n"
+      },
+      "hint_md": "어느 열이 양성인지는 식이 아니라 `classes_`의 정렬 순서가 정합니다. label이 문자열이면 그 순서가 달라질 수 있습니다.",
+      "explanation_md": "열 번호를 상수로 박으면 label이 `\"churn\"`·`\"stay\"` 같은 문자열일 때 두 번째 열이 이탈이 아니라 잔류가 됩니다. 오류가 나지 않고 확률도 0~1이라 표가 멀쩡해 보이는 것이 이 사고의 위험입니다. 클래스 이름으로 열 위치를 찾고 그 mapping을 모델과 함께 저장합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-1-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.predict-proba",
+        "ml.logistic-regression"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "log-odds-sigmoid",
+      "stem_md": "이탈 예측 배치를 내보냈습니다. label은 `\"churn\"`과 `\"stay\"` 두 문자열이고, 코드는 `predict_proba(...)[:, 1]`을 `이탈확률` 열로 저장합니다. 실행은 오류 없이 끝났고 값은 전부 0과 1 사이입니다. 그런데 CRM 팀이 \"이탈확률 상위 100명이 오히려 최근 6개월 이용이 가장 활발한 고객\"이라고 알려 왔습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "`model.classes_`를 출력해 `churn`이 몇 번째 열인지 확인하고, 열 선택을 클래스 이름 기반으로 바꾼 다음, 바꾸기 전후의 상위 100명 명단이 얼마나 겹치는지 비교하는 코드를 만들어 줘.",
+          "correct": true,
+          "explanation_md": "증상(상위권이 뒤집혀 보임)에서 가장 그럴듯한 원인 가설(열 순서)을 세우고, 그것을 확인하는 출력과 수정 전후 비교까지 요청했습니다. 문자열 label은 사전식 정렬이라 `classes_`가 `[\"churn\", \"stay\"]`가 되고 두 번째 열이 잔류 확률이 됩니다."
+        },
+        {
+          "id": "b",
+          "body_md": "확률이 뒤집혀 보이니 `C`를 키워 모델을 다시 학습시키고 상위 100명을 다시 뽑아 줘.",
+          "correct": false,
+          "explanation_md": "원인을 확인하기 전에 학습을 건드리는 요청입니다. `C`는 확률 곡선의 가파름을 바꿀 뿐 어느 열이 양성인지는 바꾸지 않으므로, 재학습해도 상위 100명은 같은 방향으로 뒤집힌 채 남습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "이탈확률 열에 보정을 적용해 정확한 확률로 바꾸고, 그 값으로 상위 100명을 다시 뽑아 줘.",
+          "correct": false,
+          "explanation_md": "보정은 단조 변환이라 순위를 바꾸지 않습니다. 잘못된 열을 보정해도 상위 100명 명단은 그대로입니다. 지금 문제는 눈금이 아니라 어느 열을 읽었는가입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "상위 100명은 CRM 팀이 사람 눈으로 다시 확인하도록 알림 메일을 자동으로 보내는 코드를 만들어 줘.",
+          "correct": false,
+          "explanation_md": "증상을 사람 손으로 가리는 요청입니다. 원인이 열 순서라면 매일 같은 오류가 반복되고, 사람이 걸러 낸 사실은 코드에 남지 않습니다."
+        }
+      ],
+      "explanation_md": "예외도 경고도 없이 결과만 조용히 뒤집히는 사고에서는, 개선을 요청하기 전에 **어느 계약이 깨졌는지 출력해 확인하는 프롬프트**가 먼저입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-2-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.cross-entropy",
+        "ml.loss-function"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "cross-entropy-loss",
+      "stem_md": "정답이 1인 행에 한 모델은 $0.51$을, 다른 모델은 $0.99$를 주었습니다. 다른 행에서는 한 모델이 $0.49$를, 다른 모델이 $0.01$을 주었습니다. \"틀린 개수 세기\"라는 자를 학습에 쓸 수 없는 이유는 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "개수 세기가 확신한 오답에 지나치게 큰 벌점을 주어 학습이 불안정해지기 때문입니다.",
+          "correct": false,
+          "explanation_md": "방향이 반대입니다. 확신한 오답에 큰 벌점을 주는 것은 cross-entropy이고, 개수 세기는 아슬아슬한 오답과 확신한 오답을 똑같이 1로 셉니다."
+        },
+        {
+          "id": "b",
+          "body_md": "개수 세기는 threshold 0.5에서만 정의되므로 다른 문턱에서는 계산할 수 없기 때문입니다.",
+          "correct": false,
+          "explanation_md": "문턱을 바꿔도 개수는 셀 수 있습니다. 문제는 셀 수 있느냐가 아니라, 세고 나면 확신의 차이가 통째로 지워진다는 것입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "개수 세기는 정답이 1인 행과 0인 행을 구분하지 못하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "구분은 합니다. 각 행에서 예측과 정답을 비교해 맞음·틀림을 정하니까요. 지워지는 것은 정답의 종류가 아니라 확신의 정도입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "네 예측이 두 개의 값(맞음·틀림)으로 뭉개져, 계수를 어느 쪽으로 얼마나 고쳐야 하는지에 대한 정보가 사라지기 때문입니다.",
+          "correct": true,
+          "explanation_md": "$0.51$과 $0.99$는 둘 다 정답이고 $0.49$와 $0.01$은 둘 다 오답이라 개수는 같습니다. 그런데 사라진 그 차이가 바로 수정 방향과 세기입니다."
+        }
+      ],
+      "explanation_md": "확률 자체를 보는 자가 필요한 이유가 여기 있습니다. cross-entropy는 정답에 준 확률만 보고, 그 확률이 낮을수록 손실이 끝없이 커집니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-2-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "data_eval_judgment",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.cross-entropy",
+        "ml.label-quality"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "cross-entropy-loss",
+      "stem_md": "3,000행짜리 학습 데이터에서 행별 cross-entropy를 정렬했더니, 상위 12행이 전체 손실의 대부분을 차지했습니다. 이 12행을 보고 가장 먼저 해야 할 일은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "그 12행에 sample weight를 크게 주어 모델이 더 신경 쓰도록 다시 학습시킵니다.",
+          "correct": false,
+          "explanation_md": "가중치는 정보를 늘리지 않습니다. 한 번 관측한 것을 여러 번 세는 장치이므로, 그 행의 label이 틀렸다면 잘못된 신호만 그 배수만큼 커집니다."
+        },
+        {
+          "id": "b",
+          "body_md": "그 12행의 label이 제대로 붙어 있는지 원본 레코드를 열어 확인합니다.",
+          "correct": true,
+          "explanation_md": "손실이 큰 행은 gradient도 크게 밀어 계수를 크게 고칩니다. 그 행의 label이 잘못되어 있었다면 모델이 옳게 판단하고도 잘못된 방향으로 크게 끌려갑니다. 그래서 모델을 고치기 전에 label을 먼저 엽니다."
+        },
+        {
+          "id": "c",
+          "body_md": "그 12행을 학습에서 제외하고 남은 2,988행으로 다시 학습시킵니다.",
+          "correct": false,
+          "explanation_md": "label이 정상인 희귀 패턴이었다면 모델이 배워야 할 사례를 지운 것입니다. 지울지 남길지는 label을 확인한 다음에 정할 문제입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "규제를 강하게 걸어 확률이 극단으로 가지 않게 만들어 손실 상위 행의 값을 낮춥니다.",
+          "correct": false,
+          "explanation_md": "손실 숫자는 내려가지만 왜 그 12행에서 확신하며 틀렸는지는 그대로 남습니다. 증상을 눌러 진단을 어렵게 만드는 순서입니다."
+        }
+      ],
+      "explanation_md": "평균 손실은 확신한 오답 몇 행이 거의 혼자 끌어올릴 수 있습니다. 그 성질의 뒷면이 label 오류의 증폭이므로, 손실 상위 행에서는 모델보다 데이터를 먼저 봅니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-2-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.cross-entropy",
+        "ml.threshold"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "cross-entropy-loss",
+      "stem_md": "두 모델 중 평균 log-loss가 더 낮은 쪽을 고르면, 그 모델을 실제로 운영했을 때의 업무 비용도 더 낮습니다.",
+      "answer_format": "true_false",
+      "options": [
+        {
+          "id": "o",
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "log-loss는 학습을 위한 자이지 의사결정을 위한 자가 아닙니다. 검토 비용·놓침 피해·처리 용량은 모두 threshold를 넘긴 뒤의 행동에서 발생하므로, 학습 손실이 낮아도 자르는 위치가 잘못되면 업무 비용은 얼마든지 커집니다."
+        },
+        {
+          "id": "x",
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "맞습니다. 좋은 확률과 좋은 결정은 다른 문제입니다. log-loss는 확률을 정직하게 말하도록 훈련시킬 뿐, 그 확률로 어디서 자르고 누구에게 연락할지는 답해 주지 않습니다."
+        }
+      ],
+      "explanation_md": "log-loss는 proper scoring rule이라 자기가 믿는 확률을 그대로 말할 때 점수가 가장 좋아집니다. 그 성질과 \"업무 비용이 낮다\"는 성질은 서로 다른 두 가지입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-2-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.cross-entropy",
+        "ml.loss-function"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "cross-entropy-loss",
+      "stem_md": "네 건의 예측에서 **정답 클래스에 준 확률**만 뽑아 둔 배열로 행별 손실과 평균 log-loss를 계산합니다. 빈칸에 알맞은 줄을 배치해 주세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import numpy as np\n\n# 각 행이 정답 클래스에 준 확률\ncorrect_probabilities = np.array([0.9, 0.6, 0.6, 0.9])\nsample_losses = -np.log(correct_probabilities)\n\n# 행별 손실과, 학습이 실제로 줄이는 그 평균\nprint(\"sample losses:\", [round(float(value), 3) for value in sample_losses])\nprint(f\"mean log-loss={sample_losses.mean():.3f}\")",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "sample_losses = -np.log(correct_probabilities)",
+            "note": "정답에 준 확률의 로그에 음수를 붙여야 잘 맞힌 행이 작은 값을 받습니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "sample_losses = -np.log(correct_probabilities)"
+          ]
+        },
+        "distractors": [
+          "sample_losses = np.log(correct_probabilities)",
+          "sample_losses = 1.0 - correct_probabilities",
+          "sample_losses = -np.log(1.0 - correct_probabilities)"
+        ],
+        "static_output": "sample losses: [0.105, 0.511, 0.511, 0.105]\nmean log-loss=0.308\n"
+      },
+      "explanation_md": "정답에 준 확률을 $q$라 하면 손실은 $-\\log q$입니다. 음수 부호를 빼면 잘 맞힌 행이 큰 값을 받아 부호가 뒤집히고, $1-q$로 재면 아슬아슬한 오답과 확신한 오답의 차이가 두 배 남짓으로 눌려 과신을 고칠 이유가 사라집니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-2-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "ai_code_verification",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.cross-entropy",
+        "ml.numerical-stability"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "cross-entropy-loss",
+      "stem_md": "점수(logit)가 $\\pm1000$까지 나오는 모델에서도 손실이 무한대가 되지 않도록, 확률을 거치지 않고 logit에서 바로 이진 손실을 계산하려 합니다. 빈칸에 알맞은 줄을 배치해 주세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import numpy as np\n\n# 확률로 바꾸기 전의 원 점수와 정답\nlogits = np.array([4.0, -4.0, 4.0, -4.0])\nlabels = np.array([1.0, 1.0, 0.0, 0.0])\nlosses = np.logaddexp(0.0, logits) - labels * logits\n\n# 극단 점수에서도 무한대가 나오지 않는지 확인\nfor z, y, loss in zip(logits, labels.astype(int), losses):\n    print(f\"z={z:+.1f} y={y} loss={loss:.3f}\")\nprint(f\"mean={losses.mean():.3f}\")",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "losses = np.logaddexp(0.0, logits) - labels * logits",
+            "note": "확률을 거쳐 가지 않아야 극단 점수에서도 log 0으로 무너지지 않습니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "losses = np.logaddexp(0.0, logits) - labels * logits"
+          ]
+        },
+        "distractors": [
+          "losses = -(labels * np.log(1.0 / (1.0 + np.exp(-logits))) + (1.0 - labels) * np.log(1.0 - 1.0 / (1.0 + np.exp(-logits))))",
+          "losses = np.logaddexp(0.0, logits) + labels * logits",
+          "losses = -np.log(np.clip(1.0 / (1.0 + np.exp(-logits)), 1e-15, 1.0))"
+        ],
+        "static_output": "z=+4.0 y=1 loss=0.018\nz=-4.0 y=1 loss=4.018\nz=+4.0 y=0 loss=4.018\nz=-4.0 y=0 loss=0.018\nmean=2.018\n"
+      },
+      "hint_md": "$z=-1000$인 행에서 sigmoid를 먼저 계산하면 확률이 0으로 저장되고, 그다음 로그가 무한대를 냅니다. 실제 손실은 약 1000이라는 유한한 값입니다.",
+      "explanation_md": "수학이 같아도 계산 순서가 결과를 바꿉니다. 확률을 거쳐 가는 경로는 극단 점수에서 underflow로 0이 되고 $-\\log 0$이 무한대를 만듭니다. clipping은 무한대를 감추기만 할 뿐 신호를 왜곡하므로, logit을 받는 안정 구현을 씁니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-2-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.cross-entropy",
+        "ml.label-quality"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "cross-entropy-loss",
+      "stem_md": "장비 이상 예측 모델의 평균 log-loss가 지난 배치 0.31에서 이번 배치 1.64로 뛰었습니다. 확인해 보니 3,000행 중 12행이 전체 손실의 약 70%를 차지하고, 그 12행은 모두 정답이 1인데 모델이 0.01 미만을 준 행이었습니다. 데이터 수집 코드와 모델은 바뀌지 않았습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "손실 상위 12행의 원본 레코드와 label이 언제 누구에 의해 붙었는지 이력을 함께 뽑아서, label 오류로 보이는 행과 실제 희귀 패턴으로 보이는 행을 가를 수 있는 비교표를 만들어 줘.",
+          "correct": true,
+          "explanation_md": "평균을 끌어올린 행이 어떤 종류인지가 먼저 갈려야 다음 조치가 정해집니다. label 오류라면 모델이 옳게 판단하고도 잘못된 방향으로 끌려간 것이고, 희귀 패턴이라면 특징이 부족한 것이라 대응이 정반대입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "그 12행에 sample weight 5를 주고 다시 학습시켜서 평균 log-loss가 얼마나 내려가는지 보여 줘.",
+          "correct": false,
+          "explanation_md": "가중치는 관측을 늘리지 않고 같은 한 행을 여러 번 셉니다. 그 12행이 label 오류라면 잘못된 신호를 5배로 키우는 요청이 됩니다. label을 확인하기 전에 할 일이 아닙니다."
+        },
+        {
+          "id": "c",
+          "body_md": "확률을 $10^{-15}$로 clipping해서 손실이 튀지 않도록 손실 계산 코드를 고쳐 줘.",
+          "correct": false,
+          "explanation_md": "clipping은 값이 무한대로 발산하는 것을 막는 장치이지 손실이 큰 행의 원인을 없애 주지 않습니다. 여기서는 손실이 $\\infty$가 아니라 유한한 4.6 이상으로 나온 것이므로 숫자만 눌러 진단을 가리게 됩니다."
+        },
+        {
+          "id": "d",
+          "body_md": "규제 `C`를 낮춰 확률이 0이나 1에 붙지 않게 만들고, 손실이 안정되는지 확인해 줘.",
+          "correct": false,
+          "explanation_md": "확률을 가운데로 모으면 평균 손실은 내려갑니다. 그러나 왜 그 12행에서 확신하며 틀렸는지는 그대로 남고, 다른 모든 행의 확률까지 함께 뭉개집니다. 진단 없이 증상을 누르는 요청입니다."
+        }
+      ],
+      "explanation_md": "cross-entropy는 확신한 오답을 앞줄에 세우는 자입니다. 그 앞줄을 봤을 때 첫 질문은 \"모델을 어떻게 고칠까\"가 아니라 \"이 행의 정답이 정말 그 정답인가\"입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-3-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.decision-boundary",
+        "ml.sigmoid"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "decision-boundary-limits",
+      "stem_md": "확률은 분명히 S자 곡선인데 로지스틱 회귀의 결정 경계는 직선입니다. 그 이유로 알맞은 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "경계를 sigmoid를 적용하기 전 단계에서 구하기 때문에, sigmoid의 곡률이 경계에 반영되지 않습니다.",
+          "correct": false,
+          "explanation_md": "$p\\ge t$에 logit을 씌워 점수 조건으로 옮긴 것뿐이라 순서 문제가 아닙니다. sigmoid를 적용한 뒤에 확률 등고선을 그려도 같은 직선이 나옵니다."
+        },
+        {
+          "id": "b",
+          "body_md": "확률이 점수 $z$ 하나로만 정해지고 sigmoid가 단조 증가라, 확률이 특정 값인 자리는 곧 $z$가 특정 값인 자리이며 $z$는 덧셈으로만 만들어진 식이기 때문입니다.",
+          "correct": true,
+          "explanation_md": "sigmoid는 판의 높이를 확률 색으로 칠할 뿐 판의 모양을 휘게 하지 않습니다. 그래서 $0.3$·$0.5$·$0.7$ 등고선은 상수만 다른 같은 식이라 서로 평행한 직선이 됩니다."
+        },
+        {
+          "id": "c",
+          "body_md": "threshold가 0.5로 고정되어 있기 때문입니다. 다른 문턱을 쓰면 경계가 휩니다.",
+          "correct": false,
+          "explanation_md": "문턱을 올리면 우변 상수만 $\\log\\frac{t}{1-t}$로 바뀌어 같은 방향의 선이 옆으로 밀릴 뿐입니다. 모양은 바뀌지 않습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "특징이 두 개뿐이기 때문입니다. 특징이 늘어나면 경계가 곡면이 됩니다.",
+          "correct": false,
+          "explanation_md": "특징이 셋이면 평면, 그보다 많으면 초평면이 됩니다. 이름만 달라질 뿐 어디서도 휘지 않은 칸막이 하나라는 성질은 같습니다."
+        }
+      ],
+      "explanation_md": "선형인 것은 확률이 아니라 확률의 log-odds입니다. 이 한 칸 차이가 경계 모양과 계수 해석을 모두 결정합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-3-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.decision-boundary",
+        "ml.model-capacity"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "decision-boundary-limits",
+      "stem_md": "두 입력이 서로 다를 때만 1인 XOR 네 점에 로지스틱 회귀를 학습시켰더니 정확도가 0.50에서 더 올라가지 않았습니다. 규제를 거의 풀고(`C=100`) 반복 횟수를 열 배로 늘려도 같았습니다. 이 실패를 어떻게 읽어야 할까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "모델이 표현할 수 있는 경계의 모양 자체가 이 문제에 맞지 않는 것이므로, 학습을 더 해도 달라지지 않습니다.",
+          "correct": true,
+          "explanation_md": "정사각형 네 꼭짓점에서 대각선으로 마주 보는 두 점이 같은 클래스라, 직선 하나로는 각도를 아무리 바꿔도 한 점이 반드시 반대쪽에 남습니다. 직선 자 하나를 쥔 사람에게 동그라미를 그리라고 요구하는 상황입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "데이터가 네 점뿐이라 표본이 부족한 것이므로, 같은 규칙으로 점을 더 만들어 학습시키면 해결됩니다.",
+          "correct": false,
+          "explanation_md": "같은 규칙으로 점을 늘리면 네 모서리 주변에 점이 쌓일 뿐 배치는 그대로입니다. 표현할 수 없는 모양은 표본 수로 극복되지 않습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "규제가 아직 강해서 계수가 눌린 것이므로, `C`를 더 키우면 경계가 XOR에 맞게 휩니다.",
+          "correct": false,
+          "explanation_md": "`C`는 계수의 크기를 조절할 뿐 경계의 모양을 바꾸지 않습니다. $\\lVert w\\rVert$가 아무리 커져도 경계는 여전히 직선 하나입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "학습률이 맞지 않아 최적점에 도달하지 못한 것이므로, 최적화 설정을 바꾸면 정확도가 올라갑니다.",
+          "correct": false,
+          "explanation_md": "최적화가 완벽히 수렴해도 그 최적해가 직선입니다. 도달하지 못한 것이 아니라 도달할 곳이 그것뿐입니다."
+        }
+      ],
+      "hint_md": "정확도가 안 오를 때는 \"학습이 부족한가\"와 \"이 모델이 애초에 그을 수 있는 모양인가\"를 먼저 갈라야 합니다.",
+      "explanation_md": "성능 한계를 모델 탓과 데이터 탓으로 나누는 것이 이 절의 목적입니다. XOR은 모델 표현력 쪽의 가장 작은 반례이고, 대응은 상호작용 특징으로 공간을 늘리거나 다른 모델을 쓰는 것입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-3-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.extrapolation",
+        "ml.decision-boundary"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "decision-boundary-limits",
+      "stem_md": "나이 25~60세 데이터로만 학습한 모델에 82세인 사람이 들어오면, 모델은 본 적 없는 영역이므로 확률을 0.5 근처의 조심스러운 값으로 냅니다.",
+      "answer_format": "true_false",
+      "options": [
+        {
+          "id": "o",
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "사람의 직관과는 정반대입니다. 모델에는 \"본 적 없다\"고 말할 수단이 없고 식이 하나뿐이라, 나이가 클수록 점수가 오르는 방향이었다면 82는 60보다 훨씬 큰 점수를 만들고 sigmoid를 지나 0.99를 넘어갑니다."
+        },
+        {
+          "id": "x",
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "맞습니다. 가장 낯선 입력이 가장 확신에 찬 예측을 받을 수 있습니다. 선형 점수는 아무 저항 없이 학습 범위 바깥으로 계속 뻗어 나갑니다."
+        }
+      ],
+      "explanation_md": "확률만 봐서는 이 위험을 알 수 없습니다. 입력이 학습 범위 안에 있는지를 모델 밖에서 따로 검사하고, 벗어나면 높은 확률이라도 사람 검토로 보내는 정책이 필요합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-3-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.decision-boundary",
+        "ml.sigmoid"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "decision-boundary-limits",
+      "stem_md": "계수 $w=(1,-1)$·절편 $b=0.2$인 모델에서 네 점의 선형 점수·확률·판정을 함께 출력합니다. 빈칸 세 곳에 알맞은 줄을 배치해 주세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import numpy as np\n\n# 네 점과 고정된 계수·절편\npoints = {\"A\": (-1.0, 1.0), \"B\": (0.0, 0.0), \"C\": (1.0, 0.0), \"D\": (0.0, 1.0)}\nw = np.array([1.0, -1.0])\nb = 0.2\n\n# 점마다 선형 점수 → 확률 → 판정 순서로 출력\nfor name, coordinates in points.items():\n    score = float(np.dot(w, coordinates) + b)\n    probability = 1.0 / (1.0 + np.exp(-score))\n    prediction = int(probability >= 0.5)\n    print(f\"{name}: score={score:+.1f} p={probability:.3f} class={prediction}\")",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "    score = float(np.dot(w, coordinates) + b)",
+            "note": "절편까지 더해야 합니다. 빼먹으면 경계가 원점을 지나도록 통째로 옮겨집니다"
+          },
+          {
+            "id": "s2",
+            "answer": "    probability = 1.0 / (1.0 + np.exp(-score))",
+            "note": "지수 안의 음수 부호가 있어야 점수가 클수록 확률도 커지는 방향이 됩니다"
+          },
+          {
+            "id": "s3",
+            "answer": "    prediction = int(probability >= 0.5)",
+            "note": "문턱 0.5는 확률 눈금의 값입니다. 점수에 그대로 대면 0.62쯤으로 옮겨집니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "    score = float(np.dot(w, coordinates) + b)",
+            "    probability = 1.0 / (1.0 + np.exp(-score))",
+            "    prediction = int(probability >= 0.5)"
+          ]
+        },
+        "distractors": [
+          "    prediction = int(score >= 0.5)",
+          "    probability = 1.0 / (1.0 + np.exp(score))",
+          "    score = float(np.dot(w, coordinates))"
+        ],
+        "static_output": "A: score=-1.8 p=0.142 class=0\nB: score=+0.2 p=0.550 class=1\nC: score=+1.2 p=0.769 class=1\nD: score=-0.8 p=0.310 class=0\n"
+      },
+      "hint_md": "점수와 확률은 서로 다른 눈금입니다. 점수 쪽에서 경계에 해당하는 값은 0.5가 아닙니다.",
+      "explanation_md": "판정 규칙 $p\\ge0.5$는 점수 쪽에서는 $z\\ge0$입니다. `score >= 0.5`로 쓰면 문턱을 확률 0.62 근처로 몰래 옮긴 셈이 되어 경계선 부근 건들이 조용히 반대편으로 넘어갑니다. 절편을 빼먹으면 경계 자체가 원점을 지나도록 이동합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-3-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.interaction-feature",
+        "ml.decision-boundary"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "decision-boundary-limits",
+      "stem_md": "모델은 그대로 두고 축을 하나 더 만들어 XOR을 확장 공간에서 선형으로 가르려 합니다. 빈칸 두 곳에 알맞은 줄을 배치해 주세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import numpy as np\nfrom sklearn.linear_model import LogisticRegression\n\n# XOR — 두 축만으로는 직선 하나로 가를 수 없는 배치\nX = np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]])\ny = np.array([0, 1, 1, 0])\n\n# 원래 두 축 그대로 학습한 기준선\nlinear = LogisticRegression(C=100.0, solver=\"lbfgs\", random_state=0).fit(X, y)\nX_interaction = np.column_stack([X, X[:, 0] * X[:, 1]])\nexpanded = LogisticRegression(C=100.0, solver=\"lbfgs\", random_state=0).fit(X_interaction, y)\n\n# 축을 늘리기 전후의 판정 비교\nprint(\"linear prediction:\", linear.predict(X).tolist())\nprint(\"with interaction:\", expanded.predict(X_interaction).tolist())",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "X_interaction = np.column_stack([X, X[:, 0] * X[:, 1]])",
+            "note": "곱한 축이어야 (1,1)만 홀로 떠오릅니다. 더하면 (0,1)과 (1,0)이 겹칩니다"
+          },
+          {
+            "id": "s2",
+            "answer": "expanded = LogisticRegression(C=100.0, solver=\"lbfgs\", random_state=0).fit(X_interaction, y)",
+            "note": "확장 행렬을 만들어도 fit에 원래 X를 넣으면 축을 늘린 의미가 없습니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "X_interaction = np.column_stack([X, X[:, 0] * X[:, 1]])",
+            "expanded = LogisticRegression(C=100.0, solver=\"lbfgs\", random_state=0).fit(X_interaction, y)"
+          ]
+        },
+        "distractors": [
+          "X_interaction = np.column_stack([X, X[:, 0] + X[:, 1]])",
+          "expanded = LogisticRegression(C=100.0, solver=\"lbfgs\", random_state=0).fit(X, y)",
+          "X_interaction = np.column_stack([X, X])"
+        ],
+        "static_output": "linear prediction: [0, 0, 0, 0]\nwith interaction: [0, 1, 1, 0]\n"
+      },
+      "explanation_md": "두 값을 **곱한** 축이어야 $(1,1)$만 혼자 떠올라 평평한 판으로 갈립니다. 더한 축은 $(0,1)$과 $(1,0)$이 같은 값 1이 되어 양성 둘과 음성 하나가 겹치므로 아무것도 해결하지 못합니다. 그리고 확장 행렬을 만들었어도 `fit`에 원래 `X`를 넣으면 축을 늘린 의미가 사라집니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-3-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.decision-boundary",
+        "ml.interaction-feature"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "decision-boundary-limits",
+      "stem_md": "결제 검토 모델의 전체 정확도가 0.86입니다. 오답을 산점도에 찍어 보니 무작위로 흩어져 있지 않고 `국내·고액` 구역과 `해외·소액` 구역 두 곳에만 몰려 있습니다. 결측·단위·누수는 이미 점검해 문제가 없었습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "선형 모델의 한계가 분명하니 신경망으로 바꿔서 같은 데이터로 정확도를 다시 재 줘.",
+          "correct": false,
+          "explanation_md": "모델을 바꾸기 전에 갈라야 할 것이 남아 있습니다. 같은 위치에 서로 다른 정답이 겹쳐 있는 경우라면 표현력을 키워도 잡음을 외울 뿐입니다. 게다가 여기서는 모델을 그대로 두고 축 하나만 늘리는 훨씬 싼 길이 후보로 남아 있습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "`국내·고액` 건을 더 많이 잡도록 threshold를 낮춰서 그 구역의 오답이 줄어드는지 확인해 줘.",
+          "correct": false,
+          "explanation_md": "threshold를 옮기는 것은 같은 방향의 경계를 옆으로 미는 일입니다. 두 구역의 오답 방향이 서로 반대라면 한쪽을 줄이는 순간 다른 쪽이 늘어납니다. 위치로는 모양 문제를 고칠 수 없습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "정확도를 끌어올리도록 쓸 만한 특징을 최대한 많이 생성해서 넣고 결과를 보여 줘.",
+          "correct": false,
+          "explanation_md": "진단 없이 후보를 쏟아붓는 요청입니다. 근거 없는 다항·곱 항을 잔뜩 만들면 차원이 빠르게 늘고 과적합과 해석 혼선이 함께 옵니다. 어떤 조합이 왜 필요한지가 먼저입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "국내/해외 × 소액/고액 네 칸으로 오답 수와 전체 건수를 분모까지 나눠 출력하고, 두 열의 곱 항을 추가한 모델을 같은 fold에서 학습해 칸별 오답이 어떻게 달라지는지 비교해 줘.",
+          "correct": true,
+          "explanation_md": "\"한 구역에 몰린 오답\"이라는 증상에서 상호작용 가설을 세우고, 그 가설을 확인하는 칸별 분모와 통제된 비교까지 요청했습니다. 한 특징의 효과가 다른 특징의 값에 따라 뒤집히는 관계는 단변량 탐색에서 놓치기 쉽습니다."
+        }
+      ],
+      "explanation_md": "무작위로 흩어진 오답은 잡음이지만 한 구역에 몰린 오답은 경계 모양을 의심하라는 신호입니다. 다음 프롬프트는 그 신호를 칸별 분모로 확인하고 가설을 통제된 비교로 검증하는 것이어야 합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-4-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.threshold",
+        "ml.decision-policy"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "confusion-matrix-threshold",
+      "stem_md": "threshold 0.5는 무엇을 가정한 값일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "아무것도 가정하지 않은 값입니다. sigmoid에서 점수의 부호가 바뀌는 수학적 대칭점이며, 두 오류의 비용과 처리 용량을 아무도 묻지 않았을 때의 기본값입니다.",
+          "correct": true,
+          "explanation_md": "0.5가 나온 자리는 업무와 아무 관계가 없습니다. 놓침이 헛걸음보다 여덟 배 비싸다면 알맞은 문턱은 0.2 근처이고, 한 번 부를 때마다 사람이 두 시간을 쓴다면 0.8 근처입니다. 같은 모델·같은 확률인데 정답이 정반대입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "양성과 음성의 실제 비율이 반반이라고 가정한 값입니다.",
+          "correct": false,
+          "explanation_md": "base rate와는 무관합니다. 양성이 2%인 데이터에서도 sigmoid의 $z=0$ 지점은 여전히 0.5이고, 문턱이 자동으로 옮겨지지 않습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "precision과 recall이 같아지는 지점이라고 가정한 값입니다.",
+          "correct": false,
+          "explanation_md": "두 값이 0.5에서 같아진다는 보장은 없습니다. 다섯 건짜리 예시에서도 $t=0.5$의 precision과 recall이 우연히 같았을 뿐, 데이터가 바뀌면 곧바로 갈라집니다."
+        },
+        {
+          "id": "d",
+          "body_md": "학습 데이터에서 총비용이 가장 낮았던 지점이라고 가정한 값입니다.",
+          "correct": false,
+          "explanation_md": "0.5는 학습으로 고른 값이 아니라 식에서 나온 값입니다. 게다가 문턱은 훈련 행이 아니라 validation에서 골라야 하며, 훈련 행에서 고르면 확률 분포가 부풀려진 화면을 보고 정하게 됩니다."
+        }
+      ],
+      "explanation_md": "확률은 예측이고 threshold는 정책입니다. 비용과 용량을 한 번이라도 물었다면 그 답이 문턱이 되어야 하고, 0.5가 그대로 남아 있다는 것은 아직 묻지 않았다는 뜻입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-4-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "data_eval_judgment",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.confusion-matrix",
+        "ml.precision-recall"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "confusion-matrix-threshold",
+      "stem_md": "100건 중 실제 문제가 20건인 검토 업무에서, 모델이 30건을 지목했고 그중 15건이 실제 문제였습니다. positive를 `검토 필요`로 두면 precision 0.50·recall 0.75입니다. **모델도 데이터도 예측도 바꾸지 않고** positive의 정의만 `정상`으로 뒤집으면 무엇이 달라질까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "네 칸의 숫자가 달라지므로 같은 예측을 유지하려면 모델을 다시 학습해야 합니다.",
+          "correct": false,
+          "explanation_md": "네 칸의 건수 자체는 그대로이고 이름표만 서로 자리를 바꿉니다. 재학습이 필요한 상황이 아닙니다."
+        },
+        {
+          "id": "b",
+          "body_md": "precision과 recall뿐 아니라 accuracy도 함께 뒤집힙니다.",
+          "correct": false,
+          "explanation_md": "accuracy는 그대로입니다. 분자가 $TP+TN$이라 두 칸의 이름이 서로 바뀌어도 합은 변하지 않고, 분모도 전체 건수 그대로입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "precision과 recall의 분모가 통째로 다른 집합이 되어 두 값이 함께 바뀝니다.",
+          "correct": true,
+          "explanation_md": "precision의 분모는 \"양성이라고 말한 건수\", recall의 분모는 \"실제 양성 건수\"입니다. 양성이 무엇인지를 다시 정의하면 두 분모가 다른 집합이 되어 0.50과 0.75가 0.93과 0.81로 바뀝니다."
+        },
+        {
+          "id": "d",
+          "body_md": "아무것도 달라지지 않습니다. 이름만 바꾼 것이므로 지표는 그대로입니다.",
+          "correct": false,
+          "explanation_md": "이름을 바꾸면 지표의 분모가 바뀝니다. 실제로 0.50이던 precision이 0.93으로 보고되므로, 같은 표를 두 사람이 반대로 읽게 됩니다."
+        }
+      ],
+      "hint_md": "네 칸의 건수는 그대로인데 각 지표가 어느 칸을 분모로 쓰는지 다시 따져 보세요.",
+      "explanation_md": "지표 이름만 적힌 보고서는 읽을 수 없습니다. positive가 무엇인지, 분자와 분모가 몇 건인지, 그리고 행과 열 중 어느 쪽이 실제인지까지 함께 적어야 같은 표를 같게 읽습니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-4-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.threshold",
+        "ml.precision-recall"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "confusion-matrix-threshold",
+      "stem_md": "threshold를 낮추면 recall은 절대 내려가지 않고, precision은 반드시 함께 내려갑니다.",
+      "answer_format": "true_false",
+      "options": [
+        {
+          "id": "o",
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "앞 절반은 맞지만 뒤 절반이 지나칩니다. 더 많이 부르면 이미 부른 사람을 취소하지 않으므로 recall은 내려가지 않습니다. 그러나 precision은 \"대체로\" 내려갈 뿐이고, 순위가 완벽하지 않으면 새로 들어온 구간에 양성이 몰려 잠깐 오를 수 있습니다."
+        },
+        {
+          "id": "x",
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "맞습니다. recall의 단조성은 보장되지만 precision의 하락은 경향이지 보장이 아닙니다."
+        }
+      ],
+      "explanation_md": "여기서 자주 빠뜨리는 세 번째 값이 처리량입니다. 문턱을 내리면 부르는 건수 자체가 늘어나므로, recall만 보고 내리면 다음 날 아침 대기열이 몇 배가 되어 있을 수 있습니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-4-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.confusion-matrix",
+        "ml.threshold"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "confusion-matrix-threshold",
+      "stem_md": "모델이 이미 낸 확률 여덟 건에 문턱만 바꿔 가며 네 칸과 precision·recall을 계산합니다. 모델은 한 번도 다시 학습하지 않습니다. 빈칸 세 곳에 알맞은 줄을 배치해 주세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\n# 정답과, 모델이 이미 낸 확률 — 재학습은 없음\ny_true = np.array([1, 0, 1, 0, 1, 0, 1, 0])\nprobability = np.array([0.90, 0.80, 0.70, 0.60, 0.55, 0.40, 0.20, 0.10])\n\n# 문턱만 바꿔 가며 네 칸과 두 지표를 다시 셈\nfor threshold in (0.30, 0.50, 0.70):\n    prediction = (probability >= threshold).astype(int)\n    tn, fp, fn, tp = confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()\n    precision = tp / (tp + fp)\n    recall = tp / (tp + fn)\n    print(f\"t={threshold:.2f} TN={tn} FP={fp} FN={fn} TP={tp} precision={precision:.2f} recall={recall:.2f}\")",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "    prediction = (probability >= threshold).astype(int)",
+            "note": "반복문 변수를 그대로 써야 합니다. 0.5로 고정하면 세 줄이 전부 같아집니다"
+          },
+          {
+            "id": "s2",
+            "answer": "    precision = tp / (tp + fp)",
+            "note": "precision의 분모는 양성이라 부른 전체입니다. fn을 넣으면 recall이 됩니다"
+          },
+          {
+            "id": "s3",
+            "answer": "    recall = tp / (tp + fn)",
+            "note": "recall의 분모는 실제 양성 전체입니다. fp를 넣으면 precision이 됩니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "    prediction = (probability >= threshold).astype(int)",
+            "    precision = tp / (tp + fp)",
+            "    recall = tp / (tp + fn)"
+          ]
+        },
+        "distractors": [
+          "    precision = tp / (tp + fn)",
+          "    recall = tp / (tp + fp)",
+          "    prediction = (probability >= 0.5).astype(int)"
+        ],
+        "static_output": "t=0.30 TN=1 FP=3 FN=1 TP=3 precision=0.50 recall=0.75\nt=0.50 TN=2 FP=2 FN=1 TP=3 precision=0.60 recall=0.75\nt=0.70 TN=3 FP=1 FN=2 TP=2 precision=0.67 recall=0.50\n"
+      },
+      "hint_md": "precision은 \"우리가 부른 건수\"를, recall은 \"실제 양성 건수\"를 분모로 씁니다. 두 분모에 어느 오류 칸이 들어가는지 확인해 보세요.",
+      "explanation_md": "두 지표는 분자가 같고 분모만 다릅니다. 분모를 맞바꾸면 값이 서로 뒤바뀐 채 표에 남아도 코드는 아무 오류를 내지 않습니다. 그리고 반복문 안에서 문턱을 0.5로 고정하면 세 줄이 전부 같은 값이 되어 실험 자체가 사라집니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-4-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.threshold",
+        "ml.cost-matrix"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "confusion-matrix-threshold",
+      "stem_md": "놓침 한 건이 헛걸음 한 건보다 네 배 비싼 업무에서 후보 문턱별 총비용을 계산하고, 동률이면 낮은 문턱을 고른다는 규칙까지 코드에 적어 둡니다. 빈칸 두 곳에 알맞은 줄을 배치해 주세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\ny_true = np.array([1, 0, 1, 0, 1, 0, 1, 0])\nprobability = np.array([0.90, 0.80, 0.70, 0.60, 0.55, 0.40, 0.20, 0.10])\n# 놓침이 헛걸음보다 네 배 비싼 업무 단가\nfalse_positive_cost = 2\nfalse_negative_cost = 8\ncosts = {}\n\n# 후보 문턱마다 오류 종류를 따로 세어 총비용 산출\nfor threshold in (0.30, 0.50, 0.70):\n    prediction = (probability >= threshold).astype(int)\n    _, fp, fn, _ = confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()\n    costs[threshold] = int(fp * false_positive_cost + fn * false_negative_cost)\n\nbest_threshold = min(costs, key=lambda value: (costs[value], value))\n# 후보별 비용과 최종 선택 결과 출력\nprint(\"costs:\", costs)\nprint(f\"selected threshold={best_threshold:.2f} cost={costs[best_threshold]}\")",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "    costs[threshold] = int(fp * false_positive_cost + fn * false_negative_cost)",
+            "note": "오류 종류마다 제 단가를 곱해야 합니다. 맞바꾸면 정반대 문턱을 고릅니다"
+          },
+          {
+            "id": "s2",
+            "answer": "best_threshold = min(costs, key=lambda value: (costs[value], value))",
+            "note": "동률일 때 낮은 문턱을 고른다는 규칙까지 적어야 매번 같은 답이 나옵니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "    costs[threshold] = int(fp * false_positive_cost + fn * false_negative_cost)",
+            "best_threshold = min(costs, key=lambda value: (costs[value], value))"
+          ]
+        },
+        "distractors": [
+          "    costs[threshold] = int(fp + fn)",
+          "    costs[threshold] = int(fp * false_negative_cost + fn * false_positive_cost)",
+          "best_threshold = min(costs, key=costs.get)"
+        ],
+        "static_output": "costs: {0.3: 14, 0.5: 12, 0.7: 18}\nselected threshold=0.50 cost=12\n"
+      },
+      "explanation_md": "precision과 recall은 비율이라 서로 더할 수 없지만, 비용은 같은 단위라 더할 수 있습니다. 두 비용을 맞바꿔 곱하면 값이 그럴듯하게 나오면서 정반대 문턱을 고르게 되고, 오류 종류를 구분하지 않고 $fp+fn$으로 세면 비용표를 만든 이유가 사라집니다. 동률 규칙을 코드에 적지 않으면 같은 데이터에서도 실행마다 다른 문턱이 나올 수 있습니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-4-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.threshold",
+        "ml.capacity-constraint"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "confusion-matrix-threshold",
+      "stem_md": "validation에서 문턱별 총비용 곡선을 그렸더니 $t=0.15$에서 최저(520만 원)였습니다. 그런데 그 문턱은 하루 305건을 검토하라고 요구하고, 검토팀 처리 용량은 하루 150건입니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "비용 최저점이 $t=0.15$이니 그대로 적용하고, 대기열 길이를 매일 모니터링하는 알림을 붙여 줘.",
+          "correct": false,
+          "explanation_md": "계산서 위에서만 존재하는 정책을 그대로 배포하는 요청입니다. 모니터링은 밀린 건수를 보여 줄 뿐 용량 제약을 풀어 주지 않습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "하루 양성 판정 건수가 150건 이하가 되는 threshold 구간을 먼저 구하고, 그 구간 안에서만 총비용이 가장 낮은 값을 고르도록 선택 코드를 바꿔 줘. 구간별 recall과 건수도 함께 출력해 줘.",
+          "correct": true,
+          "explanation_md": "제약을 만족하는 구간을 먼저 남기고 그 안에서만 최적화하는 순서입니다. 순서를 바꾸면 실행할 수 없는 답을 최적해라고 부르게 되고, 실제로는 155건이 밀려 쌓여 처리 지연이 새 피해를 만듭니다."
+        },
+        {
+          "id": "c",
+          "body_md": "놓침이 가장 적은 문턱을 찾도록 recall이 최대가 되는 값을 골라 줘.",
+          "correct": false,
+          "explanation_md": "recall을 최대로 하면 문턱이 더 내려가 검토 건수가 더 늘어납니다. 이미 초과한 제약을 더 크게 어기는 방향입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "검토 인력을 두 배로 늘려 달라고 요청하는 제안서를 작성해 줘.",
+          "correct": false,
+          "explanation_md": "지금 정할 수 있는 것은 문턱이고, 인력 증원은 이 자리에서 결정할 수 없는 범위 밖 사안입니다. 용량이 실제로 늘어난 뒤라면 그때 제약을 다시 넣고 문턱을 재선택하면 됩니다."
+        }
+      ],
+      "explanation_md": "threshold 선택은 두 단계입니다. 먼저 용량·안전 같은 제약을 만족하는 구간을 남기고, **그 구간 안에서만** 비용이 가장 낮은 지점을 고릅니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-4-007",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.label-delay",
+        "ml.confusion-matrix"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "confusion-matrix-threshold",
+      "stem_md": "부정 결제 검토 모델을 배포한 뒤, 지난달 구간의 precision을 처음 계산했을 때는 0.71이었는데 이번 달에 **같은 구간**을 다시 계산하니 0.58이었습니다. 모델도 threshold도 배포 이후 한 번도 바뀌지 않았고, 이 업무의 정답은 이의 제기나 조사가 끝나야 확정되며 3일에서 60일이 걸립니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "입력이 drift했는지 확인하도록 이번 달과 지난달의 예측 확률 히스토그램을 그려 비교해 줘.",
+          "correct": false,
+          "explanation_md": "합리적인 점검이지만 지금 관찰과 어긋납니다. 바뀐 것은 **같은 구간**의 과거 숫자이므로 이후 입력 분포로는 설명되지 않습니다. 정답이 채워진 시점을 먼저 봐야 합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "성능이 떨어졌으니 최신 데이터로 모델을 재학습하고 두 버전의 precision을 비교해 줘.",
+          "correct": false,
+          "explanation_md": "모델이 나빠진 것이 아니라 표가 이제야 완성된 것일 수 있습니다. 원인을 가리기 전에 재학습하면 무엇이 바뀌었는지 더 알 수 없게 됩니다."
+        },
+        {
+          "id": "c",
+          "body_md": "precision이 떨어졌으니 threshold를 올려 더 확실한 건만 부르도록 바꿔 줘.",
+          "correct": false,
+          "explanation_md": "숫자를 되돌리는 조치이지 원인을 찾는 조치가 아닙니다. 지표가 내려간 이유가 label 성숙이라면 문턱을 올려도 몇 주 뒤 같은 하락이 반복됩니다."
+        },
+        {
+          "id": "d",
+          "body_md": "그 구간 예측 건의 label 확정 시점 분포를 뽑아서, 첫 계산 시점에 이미 정답이 도착해 있던 건과 그 뒤에 도착한 건의 precision을 따로 계산해 비교해 줘. 아직 대기 중인 건수도 함께 적어 줘.",
+          "correct": true,
+          "explanation_md": "먼저 도착하는 정답과 늦게 도착하는 정답이 다른 종류라는 가설을 세우고, 그것을 확정 시점으로 갈라 확인하는 요청입니다. 명백한 건은 빨리 확정되고 애매한 건은 조사가 길어지므로 최근 구간의 지표가 실제보다 좋아 보입니다."
+        }
+      ],
+      "explanation_md": "운영 confusion 표는 예측 직후에 완성되지 않습니다. 결과가 확정된 건만 분모에 넣고 대기 건수와 평균 대기 기간을 나란히 적어야, 표가 완성되는 과정을 성능 변화로 오해하지 않습니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-5-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.class-imbalance",
+        "ml.loss-function"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "imbalance-class-weight-cost",
+      "stem_md": "거래 10,000건 중 사기가 100건인 데이터에서 모델이 accuracy 0.99를 받았는데, 예측을 열어 보니 모든 행이 \"정상\"이었습니다. 이 문제의 정체는 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "손실이 모든 행의 평균이라 목적함수가 다수 클래스의 목소리로 채워져 있고, 양성 100건을 통째로 포기해도 평균이 여전히 작기 때문입니다.",
+          "correct": true,
+          "explanation_md": "양성을 잡으려 경계를 밀면 음성 몇 건이 넘어오며 평균 손실이 올라갑니다. 평균만 보면 손해이므로 학습이 양성을 포기하는 쪽으로 기울어집니다. 소수 클래스의 의견이 평균 속에서 지워지는 것입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "양성 데이터가 절대적으로 부족해서 학습 자체가 성립하지 않기 때문입니다.",
+          "correct": false,
+          "explanation_md": "드물다는 사실만으로 정해지지 않습니다. 두 클래스가 특징 공간에서 뚜렷이 갈라져 있으면 드물어도 잘 잡힙니다. 진짜 어려운 경우는 드물면서 겹치는 경우입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "accuracy 계산식이 불균형 데이터에서 잘못된 값을 내기 때문입니다.",
+          "correct": false,
+          "explanation_md": "0.99는 정확히 계산된 값입니다. 문제는 계산이 아니라 그 숫자가 \"사기를 한 건도 못 찾았다\"는 사실을 담지 못한다는 것입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "양성 label이 잘못 붙어 있어 모델이 양성 신호를 배우지 못했기 때문입니다.",
+          "correct": false,
+          "explanation_md": "label 품질은 항상 먼저 의심해야 할 항목이지만, 이 현상은 label이 완전히 정확해도 그대로 나타납니다. 원인은 평균 손실의 구조에 있습니다."
+        }
+      ],
+      "explanation_md": "불균형 자체가 늘 나쁜 것은 아닙니다. 실제 발생률 1%는 확률을 추정하는 데 쓰이는 진짜 정보이고, 억지로 50:50으로 맞추면 예측 확률이 현실의 발생률과 어긋납니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-5-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.class-weight",
+        "ml.class-imbalance"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "imbalance-class-weight-cost",
+      "stem_md": "`class_weight=\"balanced\"`가 계산하는 값 $w_c=\\dfrac{N}{K\\,N_c}$는 무엇을 맞추는 값일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "validation에서 recall이 최대가 되도록 탐색해 고른 값입니다.",
+          "correct": false,
+          "explanation_md": "탐색이 아니라 공식입니다. 데이터의 클래스 개수만 넣으면 바로 나오며, validation 결과는 이 값에 반영되지 않습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "놓침과 헛걸음의 업무 비용비를 반영해 계산한 값입니다.",
+          "correct": false,
+          "explanation_md": "빈도만 보고 계산한 값입니다. 같은 사기 데이터에서 balanced가 낸 양성 가중치는 50이었지만 업무가 말한 비용비는 20배였습니다. 둘은 애초에 다른 근거에서 나옵니다."
+        },
+        {
+          "id": "c",
+          "body_md": "양성 행을 그 배수만큼 복제해 넣은 것과 같은 값입니다.",
+          "correct": false,
+          "explanation_md": "손실에서 그 행을 여러 번 세는 것이지 관측이 늘어나는 것이 아닙니다. 그 행의 label이 틀렸다면 잘못된 신호가 그 배수만큼 커집니다."
+        },
+        {
+          "id": "d",
+          "body_md": "클래스 빈도의 역수로, 클래스 수와 상관없이 각 클래스가 목적함수의 같은 지분을 차지하게 맞춘 값입니다. 업무 피해액은 들어 있지 않습니다.",
+          "correct": true,
+          "explanation_md": "$N=10{,}000$·양성 100건이면 양성 가중치가 50, 음성이 약 0.505가 되어 양쪽 총 무게가 각각 5,000으로 반반이 됩니다. 이 식은 놓침이 헛걸음보다 몇 배 비싼지를 알지 못합니다."
+        }
+      ],
+      "explanation_md": "빈도 균형 공식과 업무 손실표는 서로 다른 근거입니다. base rate가 같아도 업무 비용은 바뀔 수 있고, 그 반대도 가능합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-5-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.class-weight",
+        "ml.threshold"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "imbalance-class-weight-cost",
+      "stem_md": "놓침이 헛걸음보다 8배 비싸다는 사실을 알아냈다면, class weight와 threshold 두 곳에 모두 반영해야 정확합니다.",
+      "answer_format": "true_false",
+      "options": [
+        {
+          "id": "o",
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "같은 8배가 두 번 적용됩니다. 가중치로 학습하면 확률 눈금이 이미 양성 쪽으로 기울어 0.5가 예전의 0.2쯤에 해당하는데, 여기서 문턱까지 0.2로 내리면 실제로는 0.06쯤에서 자른 것과 비슷해져 검토 대기열이 예상의 몇 배로 부풀어 오릅니다."
+        },
+        {
+          "id": "x",
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "맞습니다. 실무에서 흔히 쓰는 배치는 학습은 정직한 확률을 목표로 두고 비용은 threshold 한 자리에서만 반영하는 것입니다. 비용이 바뀌면 재학습 없이 문턱만 다시 고르면 됩니다."
+        }
+      ],
+      "explanation_md": "가중치를 쓰면 확률 눈금이 통째로 왜곡되어 \"0.7이면 70%쯤 일어난다\"는 읽기가 깨지고 보정 검사도 어려워집니다. 가중치가 꼭 필요한 경우는 양성이 극단적으로 드물어 학습이 아예 양성 신호를 잡지 못할 때이며, 그때도 \"비용 반영\"이 아니라 \"학습 성립\"을 위한 장치로 기록합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-5-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.class-weight",
+        "ml.class-imbalance"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "imbalance-class-weight-cost",
+      "stem_md": "열 건 중 양성이 두 건인 fixture에서 빈도 기반 가중치를 계산하고, 양성 한 행이 손실에서 갖는 지분 배수를 출력합니다. 빈칸 두 곳에 알맞은 줄을 배치해 주세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import numpy as np\nfrom sklearn.utils.class_weight import compute_class_weight\n\n# 열 건 중 양성 두 건인 불균형 fixture\ny = np.array([0, 0, 0, 0, 0, 0, 0, 0, 1, 1])\nclasses = np.array([0, 1])\nweights = compute_class_weight(class_weight=\"balanced\", classes=classes, y=y)\n\n# 클래스별 개수와 가중치, 그리고 두 값의 지분 배수\nfor label, weight in zip(classes, weights):\n    print(f\"class={label} count={(y == label).sum()} weight={weight:.3f}\")\nprint(f\"weight ratio positive/negative={weights[1] / weights[0]:.1f}\")",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "weights = compute_class_weight(class_weight=\"balanced\", classes=classes, y=y)",
+            "note": "balanced는 개수만 봅니다. 업무 비용비 8을 적어 넣으면 확률 눈금이 기웁니다"
+          },
+          {
+            "id": "s2",
+            "answer": "print(f\"weight ratio positive/negative={weights[1] / weights[0]:.1f}\")",
+            "note": "지분은 몇 배인지를 묻는 값이라서 두 값의 차가 아니라 나눗셈으로 읽습니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "weights = compute_class_weight(class_weight=\"balanced\", classes=classes, y=y)",
+            "print(f\"weight ratio positive/negative={weights[1] / weights[0]:.1f}\")"
+          ]
+        },
+        "distractors": [
+          "weights = compute_class_weight(class_weight={0: 1, 1: 8}, classes=classes, y=y)",
+          "weights = np.array([1.0, 8.0])",
+          "print(f\"weight ratio positive/negative={weights[1] - weights[0]:.1f}\")"
+        ],
+        "static_output": "class=0 count=8 weight=0.625\nclass=1 count=2 weight=2.500\nweight ratio positive/negative=4.0\n"
+      },
+      "explanation_md": "`balanced`는 개수만 보고 각 클래스가 목적함수의 절반씩 차지하도록 맞춥니다. 여기에 업무 비용비 8을 직접 적어 넣으면 빈도 균형이 아니라 비용 가중이 되어 확률 눈금이 기울고, 그 상태에서 문턱까지 비용으로 내리면 같은 배수가 두 번 반영됩니다. 지분은 비율이므로 두 값의 차가 아니라 나눗셈으로 읽습니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-5-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.cost-matrix",
+        "ml.class-imbalance"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "imbalance-class-weight-cost",
+      "stem_md": "열두 건 중 양성이 두 건인 데이터에서 \"모두 음성\" 정책과 후보 정책의 accuracy와 업무 비용을 함께 출력합니다. 빈칸 세 곳에 알맞은 줄을 배치해 주세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import numpy as np\n\n# 열두 건 중 양성 두 건, 놓침 8 · 헛걸음 1의 업무 단가\ny_true = np.array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0])\nmiss_cost = 8\nfalse_alarm_cost = 1\n\n# 한 정책의 accuracy와 오류 종류별 건수·비용을 함께 출력\ndef report(name, prediction):\n    accuracy = (prediction == y_true).mean()\n    fn = int(((y_true == 1) & (prediction == 0)).sum())\n    fp = int(((y_true == 0) & (prediction == 1)).sum())\n    cost = fn * miss_cost + fp * false_alarm_cost\n    print(f\"{name}: accuracy={accuracy:.3f} FN={fn} FP={fp} cost={cost}\")\n\n# 모두 음성 정책과 후보 정책 비교\nreport(\"all_negative\", np.zeros_like(y_true))\nreport(\"candidate\", np.array([1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]))",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "    fn = int(((y_true == 1) & (prediction == 0)).sum())",
+            "note": "실제가 양성인데 음성으로 본 행만 셉니다. 음성 예측 전체를 세면 안 됩니다"
+          },
+          {
+            "id": "s2",
+            "answer": "    fp = int(((y_true == 0) & (prediction == 1)).sum())",
+            "note": "실제가 음성인 행만 헛걸음입니다. 실제가 양성이었다면 그것은 맞힌 건입니다"
+          },
+          {
+            "id": "s3",
+            "answer": "    cost = fn * miss_cost + fp * false_alarm_cost",
+            "note": "두 오류의 단가가 다르므로 하나로 뭉치면 비용표를 만든 이유가 사라집니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "    fn = int(((y_true == 1) & (prediction == 0)).sum())",
+            "    fp = int(((y_true == 0) & (prediction == 1)).sum())",
+            "    cost = fn * miss_cost + fp * false_alarm_cost"
+          ]
+        },
+        "distractors": [
+          "    fn = int((prediction == 0).sum())",
+          "    cost = (fn + fp) * miss_cost",
+          "    fp = int(((y_true == 1) & (prediction == 1)).sum())"
+        ],
+        "static_output": "all_negative: accuracy=0.833 FN=2 FP=0 cost=16\ncandidate: accuracy=0.750 FN=1 FP=2 cost=10\n"
+      },
+      "hint_md": "FN과 FP는 둘 다 \"틀린 건\"이지만 실제 정답이 서로 반대입니다. 그리고 비용은 두 종류에 서로 다른 단가가 붙습니다.",
+      "explanation_md": "이 출력에서 `all_negative`는 accuracy 0.833으로 더 높지만 비용은 16으로 `candidate`의 10보다 큽니다. 정확도 하나로는 어느 쪽을 틀렸는지가 지워지므로 두 종류를 따로 세고 각각의 단가를 곱해야 합니다. `(fn + fp) * miss_cost`처럼 한 단가로 뭉치면 비용표를 만든 이유가 사라집니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-5-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.base-rate-drift",
+        "ml.class-imbalance"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "imbalance-class-weight-cost",
+      "stem_md": "배포 3개월 뒤 검토 대기열이 하루 120건에서 350건으로 늘었습니다. 모델과 threshold는 배포 이후 바뀌지 않았고, 예측 확률 분포를 보니 상위 꼬리가 두꺼워졌습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "분포가 바뀐 것 같으니 최신 데이터로 자동 재학습이 돌도록 파이프라인을 설정해 줘.",
+          "correct": false,
+          "explanation_md": "drift를 봤다고 즉시 모델을 갈아 끼우는 것은 이 절이 경계한 순서입니다. 무엇이 바뀌었는지(수집·label 정의·정책 값)를 먼저 가리고, 재학습은 승인 gate를 거쳐야 합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "대기열이 넘치니 threshold를 0.5로 올리고 검토 건수가 얼마나 줄어드는지 보여 줘.",
+          "correct": false,
+          "explanation_md": "원인을 확인하기 전에 정책부터 바꾸는 요청입니다. 실제로 위험 건이 늘어난 상황이라면 문턱을 올리는 순간 놓침이 함께 늘어나고, 그 피해는 대기열처럼 눈에 보이지 않습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "월별 실제 양성 비율을 분자·분모·기간과 함께 계산하고, 같은 threshold에서 예측 양성 건수가 어떻게 변했는지 나란히 출력해 줘. 그 기간에 데이터 수집 방식이나 label 정의가 바뀐 시점이 있으면 함께 표시해 줘.",
+          "correct": true,
+          "explanation_md": "대기열이 늘어난 원인 후보를 base rate 변화와 수집·정의 변경으로 좁히고, 그것을 분모까지 적어 확인하는 요청입니다. 양성 비율이 1%에서 3%로 올라갔다면 같은 문턱이 만드는 검토 건수도 세 배가 되므로, 모델을 건드릴 이유가 전혀 없습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "양성을 더 잘 잡도록 `class_weight=\"balanced\"`를 켜서 재학습하고 결과를 비교해 줘.",
+          "correct": false,
+          "explanation_md": "방향이 반대입니다. 가중치를 켜면 경계가 양성 쪽으로 더 움직여 검토 건수가 더 늘어나고, 확률 눈금까지 기울어 기존 threshold의 의미가 함께 깨집니다."
+        }
+      ],
+      "explanation_md": "불균형 문제의 숫자는 대부분 시간이 지나면 변합니다. base rate drift가 보이면 threshold와 보정을 다시 검토하되, 무엇이 바뀌었는지를 먼저 가린 다음에 손을 댑니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-6-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.calibration"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "calibration-brier-score",
+      "stem_md": "\"이 모델의 확률이 보정되어 있다\"는 말은 정확히 무엇을 뜻할까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "양성을 음성보다 위에 놓는 순위가 정확하다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "그것은 변별력입니다. 순위가 완벽해도 확률 눈금이 0.9~0.999에 몰려 있으면 보정은 낙제입니다. 두 축은 독립입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "예측 확률의 전체 평균이 실제 양성 비율과 같다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "필요조건이지 충분조건이 아닙니다. 전체 평균이 맞아도 낮은 구간에서 과소신하고 높은 구간에서 과신하면 서로 상쇄되어 평균만 맞는 상태가 됩니다. 그래서 구간별로 나눠 봅니다."
+        },
+        {
+          "id": "c",
+          "body_md": "예측 확률이 0과 1 사이에 제대로 들어와 있다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "sigmoid를 통과한 값은 언제나 0과 1 사이입니다. 범위가 맞다는 사실과 그 숫자가 현실의 빈도와 맞는다는 사실은 서로 다른 두 가지입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "0.7이라고 말한 사례를 충분히 많이 모았을 때 그중 약 70%가 실제로 양성이라는 뜻입니다.",
+          "correct": true,
+          "explanation_md": "보정은 $P(Y=1\\mid \\hat p=p)=p$라는 집단 빈도 약속입니다. 한 사건이 70%만큼 일어나는 관측은 없으므로, 비슷한 예측을 받은 사례를 묶어 장기 빈도로만 판단할 수 있습니다."
+        }
+      ],
+      "explanation_md": "보정은 평가 모집단과 기간에 매인 조건부 약속이므로, base rate나 수집 경로가 바뀌면 다시 검사해야 합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-6-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "data_eval_judgment",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.calibration",
+        "ml.ranking-metrics"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "calibration-brier-score",
+      "stem_md": "별도 데이터에서 sigmoid 보정기를 학습해 적용했더니 Brier score는 내려갔는데 ROC-AUC는 소수점 아래까지 그대로였습니다. 이 결과를 어떻게 읽어야 할까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "보정 데이터가 부족하다는 신호입니다. 표본을 늘리면 AUC가 움직입니다.",
+          "correct": false,
+          "explanation_md": "표본 수와 무관합니다. 보정기가 단조인 한 표본을 아무리 늘려도 순위는 보존되므로 AUC는 움직이지 않습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "보정이 실패했다는 신호입니다. 제대로 보정되면 AUC도 함께 올라가야 합니다.",
+          "correct": false,
+          "explanation_md": "AUC가 오르는 것은 순위가 바뀌었다는 뜻이고, 보정기가 순위를 바꿨다면 오히려 이상한 일입니다. Brier가 내려간 것이 보정이 작동했다는 증거입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "sigmoid 대신 isotonic으로 바꾸면 AUC도 함께 오를 것입니다.",
+          "correct": false,
+          "explanation_md": "isotonic도 단조 변환이라 순위를 바꾸지 않습니다. 오히려 계단이 평평한 구간에서 여러 점수가 같은 확률을 받아 동률이 생길 수 있어, 상위 $k$건을 뽑는 정책이라면 동률 처리 규칙이 따로 필요합니다."
+        },
+        {
+          "id": "d",
+          "body_md": "정상 동작입니다. 보정기는 단조 변환이라 순위를 바꾸지 않고 각 점수에 붙은 확률 값만 바꿉니다.",
+          "correct": true,
+          "explanation_md": "sigmoid·isotonic·temperature 모두 입력이 커지면 출력도 커지는 변환입니다. 그래서 순위 기반 지표는 그대로이고 바뀌는 것은 눈금뿐입니다. 좋아진 것은 변별력이 아니라 확률 크기의 정확도입니다."
+        }
+      ],
+      "explanation_md": "변별력과 보정은 독립된 두 품질 축입니다. 줄을 세워 위에서부터 100명만 부를 것이라면 변별력만 있으면 되지만, 확률을 계산에 넣는 순간 보정이 필요해집니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-6-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.brier-score",
+        "ml.baseline"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "calibration-brier-score",
+      "stem_md": "양성이 2%인 데이터에서 모델의 Brier score가 0.0190으로 나왔습니다. 값이 0에 가까우므로 이 모델의 확률은 믿을 만합니다.",
+      "answer_format": "true_false",
+      "options": [
+        {
+          "id": "o",
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "기준선과 비교하지 않은 Brier는 읽을 수 없습니다. 모든 사례에 양성 비율 $\\pi$를 그대로 답하는 가장 단순한 모델의 기대 Brier가 $\\pi(1-\\pi)$이므로, 여기서는 $0.02\\times0.98\\approx0.0196$입니다. 0.0190은 그 기준선과 사실상 같은 값입니다."
+        },
+        {
+          "id": "x",
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "맞습니다. 누가 더 위험한지 전혀 구별하지 못하는 모델도 이 정도 값을 받습니다. Brier에는 보정뿐 아니라 집단을 구별하는 능력(resolution)과 데이터 자체의 불확실성이 함께 들어 있습니다."
+        }
+      ],
+      "explanation_md": "값 하나만으로는 좋은지 나쁜지 말할 수 없습니다. 어떤 기준 모델과 비교했는지를 함께 적고, 모집단이 다르면 Brier끼리 직접 비교하지 않습니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-6-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.brier-score",
+        "ml.log-loss"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "calibration-brier-score",
+      "stem_md": "판정도 순위도 완전히 같은 두 확률 배열을 Brier score와 log-loss로 비교합니다. 빈칸 두 곳에 알맞은 줄을 배치해 주세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import numpy as np\nfrom sklearn.metrics import brier_score_loss, log_loss\n\n# 판정도 순위도 완전히 같은 두 확률 배열\ny_true = np.array([1, 0, 1, 0, 1, 0, 1, 0])\nprobability_a = np.array([0.70, 0.30, 0.70, 0.30, 0.70, 0.30, 0.70, 0.30])\nprobability_b = np.array([0.99, 0.01, 0.51, 0.49, 0.51, 0.49, 0.51, 0.49])\n\n# accuracy로는 구별되지 않는 차이를 확률 품질 지표로 확인\nfor name, probability in ((\"A\", probability_a), (\"B\", probability_b)):\n    accuracy = ((probability >= 0.5).astype(int) == y_true).mean()\n    brier = brier_score_loss(y_true, probability)\n    loss = log_loss(y_true, probability)\n    print(f\"{name}: accuracy={accuracy:.2f} brier={brier:.4f} log_loss={loss:.4f}\")",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "    brier = brier_score_loss(y_true, probability)",
+            "note": "합이 아니라 평균이어야 표본 수가 다른 실험과도 나란히 견줄 수 있습니다"
+          },
+          {
+            "id": "s2",
+            "answer": "    loss = log_loss(y_true, probability)",
+            "note": "정답이 0인 행에서는 1-p를 봐야 하므로 직접 계산하면 절반을 무시합니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "    brier = brier_score_loss(y_true, probability)",
+            "    loss = log_loss(y_true, probability)"
+          ]
+        },
+        "distractors": [
+          "    brier = ((probability - y_true) ** 2).sum()",
+          "    loss = -np.log(probability).mean()",
+          "    brier = np.abs(probability - y_true).mean()"
+        ],
+        "static_output": "A: accuracy=1.00 brier=0.0900 log_loss=0.3567\nB: accuracy=1.00 brier=0.1801 log_loss=0.5075\n"
+      },
+      "explanation_md": "두 배열의 accuracy는 모두 1.00이라 판정만 보면 구별되지 않습니다. Brier는 확률과 0/1 결과의 **평균** 제곱 거리이므로 합으로 두면 표본 수가 다른 실험과 비교할 수 없게 되고, 절댓값으로 재면 확신한 오답을 무겁게 세는 성질이 사라집니다. log-loss는 정답이 0인 행에서 $1-p$를 봐야 하므로 $-\\log p$만 평균 내면 정답을 통째로 무시하게 됩니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-6-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.calibration",
+        "ml.reliability-diagram"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "calibration-brier-score",
+      "stem_md": "확률을 두 구간으로 나눠 reliability diagram의 점 하나가 어떤 재료로 만들어지는지 계산합니다. 빈칸 두 곳에 알맞은 줄을 배치해 주세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import numpy as np\n\n# 확률과 실제 결과, 그리고 두 구간 mask\nprobability = np.array([0.10, 0.20, 0.30, 0.40, 0.60, 0.70, 0.80, 0.90])\ny_true = np.array([0, 0, 1, 0, 1, 1, 1, 1])\nbins = {\"low\": probability < 0.5, \"high\": probability >= 0.5}\n\n# reliability diagram의 점 하나 — 가로 좌표·세로 좌표·표본 수\nfor name, mask in bins.items():\n    mean_probability = probability[mask].mean()\n    observed_rate = y_true[mask].mean()\n    print(f\"{name}: n={mask.sum()} mean_p={mean_probability:.2f} observed={observed_rate:.2f}\")",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "    mean_probability = probability[mask].mean()",
+            "note": "가로 좌표는 그 구간에 속한 행들의 확률 평균이어야 두 점이 겹치지 않습니다"
+          },
+          {
+            "id": "s2",
+            "answer": "    observed_rate = y_true[mask].mean()",
+            "note": "세로 좌표는 실제 결과의 비율입니다. 예측으로 채우면 늘 대각선에 놓입니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "    mean_probability = probability[mask].mean()",
+            "    observed_rate = y_true[mask].mean()"
+          ]
+        },
+        "distractors": [
+          "    observed_rate = (probability[mask] >= 0.5).mean()",
+          "    mean_probability = probability.mean()",
+          "    observed_rate = y_true.mean()"
+        ],
+        "static_output": "low: n=4 mean_p=0.25 observed=0.25\nhigh: n=4 mean_p=0.75 observed=1.00\n"
+      },
+      "hint_md": "가로 좌표는 \"우리가 말한 값\", 세로 좌표는 \"실제로 일어난 비율\"입니다. 세로 좌표에 예측이 들어가면 무엇을 비교하는 그림이 될까요?",
+      "explanation_md": "세로 좌표에 `probability[mask] >= 0.5`를 넣으면 예측을 예측과 비교하는 셈이라, 모델이 아무리 과신해도 점이 대각선 근처에 얌전히 놓입니다. bin을 무시하고 전체 평균을 쓰면 두 점이 같은 자리에 겹쳐 구간별 왜곡이 통째로 가려집니다. 그리고 점 옆에는 언제나 표본 수 $n$을 함께 적어야 합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-6-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.calibration",
+        "ml.data-leakage"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "calibration-brier-score",
+      "stem_md": "reliability 곡선이 대각선에 거의 완벽히 붙었고 Brier가 0.06으로 좋습니다. 그런데 그 곡선을 그린 행이 모델 계수를 학습할 때 쓴 **train 분할 그대로**라는 것을 확인했습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "곡선을 더 붙게 만들도록 같은 데이터에 isotonic 보정기를 학습시켜서 Brier가 얼마나 내려가는지 보여 줘.",
+          "correct": false,
+          "explanation_md": "검사도 교정도 같은 오염된 행에서 하는 요청입니다. \"고칠 것이 없다\"고 배운 보정기가 실제 과신을 그대로 통과시킵니다."
+        },
+        {
+          "id": "b",
+          "body_md": "곡선이 이미 대각선에 붙었으니 보정기를 붙이지 말고 그대로 배포하자는 근거를 정리해 줘.",
+          "correct": false,
+          "explanation_md": "오염된 증거를 승인 근거로 삼는 요청입니다. 새 데이터에서는 0.9라고 말한 행 중 양성이 70%뿐일 수 있는데, 이 화면은 그 과신을 보여 주지 못합니다."
+        },
+        {
+          "id": "c",
+          "body_md": "모델이 한 번도 보지 않은 별도 분할에서 reliability 곡선과 Brier를 다시 계산해 train 결과와 나란히 비교해 줘. 분할을 뗄 여유가 없으면 교차검증으로 out-of-fold 예측을 모으는 방식으로 해 줘.",
+          "correct": true,
+          "explanation_md": "지금 곡선이 예뻐 보이는 이유가 \"모델이 이미 답을 본 행\"이라는 가설을 세우고, 그것을 독립 데이터에서 확인하는 요청입니다. 데이터가 부족할 때의 대안까지 조건으로 달아 두어 검사 자체가 무산되지 않게 했습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "train이 오염됐으니 test 분할에서 곡선을 다시 그리고 보정기도 test에서 학습시켜 줘.",
+          "correct": false,
+          "explanation_md": "독립 데이터를 쓰자는 방향은 맞지만 대상이 틀렸습니다. test는 모델·보정기·문턱을 모두 잠근 뒤 최종 확인에만 씁니다. 여기서 열면 더 이상 잠기지 않은 성적표가 됩니다."
+        }
+      ],
+      "explanation_md": "보정도 학습이므로 학습 데이터가 필요하고, 모델을 학습한 그 데이터를 다시 쓰면 검사도 교정도 함께 실패합니다. train은 계수를, calibration 분할은 보정기와 문턱을, test는 최종 확인만 맡습니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-7-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "pipeline_judgment",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.slice-audit",
+        "ml.fairness"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "classification-slice-fairness-review",
+      "stem_md": "test 60행에서 전체 FPR이 0.304였습니다. 모델도 문턱(0.20)도 예측도 바꾸지 않고 sex로 나눠 다시 세었더니 한쪽은 0.150, 다른 쪽은 0.423이었습니다. 이 표를 본 다음 가장 먼저 해야 할 일은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "왜 그런 차이가 생겼는지를 묻습니다. 집단마다 실제 양성 비율이 다른지, 특징이 더 부정확하게 기록되는지, 과거 판정 편향이 label에 들어갔는지, 표본이 적어 그 영역을 잘 모르는지, proxy가 작동하는지를 가립니다.",
+          "correct": true,
+          "explanation_md": "차이를 봤을 때 할 일은 숫자를 맞추는 것이 아니라 원인을 가리는 것입니다. 원인마다 대응이 전혀 다르고, 어떤 원인은 모델이 아니라 데이터 수집이나 label 정의를 고쳐야 합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "집단마다 threshold를 다르게 두어 두 FPR을 같은 값으로 맞춥니다.",
+          "correct": false,
+          "explanation_md": "집단별로 문턱을 다르게 두는 결정은 법적·윤리적·운영 검토가 필요하며 지표를 평준화했다는 사실만으로 정당화되지 않습니다. 그리고 원인을 모른 채 맞추면 다른 지표가 대신 깨집니다."
+        },
+        {
+          "id": "c",
+          "body_md": "전체 FPR을 낮추도록 모델을 재학습하고 두 집단의 값이 함께 내려가는지 확인합니다.",
+          "correct": false,
+          "explanation_md": "전체 값을 내려도 세 배 가까운 격차는 그대로 남을 수 있습니다. 평균 지표는 이 차이를 한 글자도 보여 주지 않는다는 것이 이 절의 관찰이었습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "test가 60행뿐이라 차이가 우연일 수 있으므로 이 결과는 보고하지 않습니다.",
+          "correct": false,
+          "explanation_md": "분모가 작다는 사실은 보고에서 빼야 할 이유가 아니라 **함께 적어야 할 정보**입니다. 값을 지우는 기준은 결과를 보기 전에 정해 두고, 기준 미만이면 `증거 부족`이라고 명시합니다."
+        }
+      ],
+      "explanation_md": "이 차이는 지표의 차이가 아니라 사람이 받는 대우의 차이입니다. 실제 음성인데 검토 대기열에 올라간 비율이 한쪽에서 훨씬 높다는 뜻이므로, 숫자를 맞추기 전에 원인을 묻습니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-7-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "pipeline_judgment",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.proxy-variable",
+        "ml.fairness"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "classification-slice-fairness-review",
+      "stem_md": "공정성을 위해 `sex`를 모델 특징에서 뺐는데도 sex별 오류율 차이가 그대로 남았습니다. 이유로 알맞은 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "one-hot 인코딩이 원래 열을 복원하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "one-hot은 남아 있는 범주 열을 펼칠 뿐 지운 열을 되살리지 않습니다. 차이를 만드는 것은 인코딩 방식이 아니라 남은 열들이 담고 있는 연관입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "학습 데이터가 부족해서입니다. 표본을 늘리면 차이가 사라집니다.",
+          "correct": false,
+          "explanation_md": "표본이 늘어도 proxy가 담고 있는 연관은 그대로입니다. 오히려 표본이 늘수록 그 연관을 더 정확히 학습합니다."
+        },
+        {
+          "id": "c",
+          "body_md": "확률을 보정하지 않아서입니다. 보정하면 집단별 오류율이 같아집니다.",
+          "correct": false,
+          "explanation_md": "보정은 순위를 바꾸지 않고 눈금만 다시 그립니다. 게다가 보정과 오류율 균형은 서로 다른 질문에 답하는 지표라 하나를 맞춰도 다른 하나는 보장되지 않습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "occupation·relationship·hours-per-week처럼 성별과 강하게 연관된 열이 남아 있어, 모델이 이름을 모르는 채로 비슷한 경계를 다시 그리기 때문입니다.",
+          "correct": true,
+          "explanation_md": "이런 열을 proxy(대리 변수)라고 부릅니다. 열을 지운 것은 이름을 지운 것이지 정보를 지운 것이 아닙니다. 게다가 지우고 나면 차이가 어디서 오는지 추적할 단서까지 사라져 감사할 수 없는 편향이 됩니다."
+        }
+      ],
+      "explanation_md": "열 삭제는 공정성 조치가 아니라 관측 포기에 가깝습니다. 실무에서는 모델이 특징으로 쓰는 열과 감사에만 쓰는 열을 나누고, 민감 속성은 학습에서 빼더라도 접근이 통제된 곳에 남겨 slice별 결과를 계산할 수 있게 합니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-7-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.fairness"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "classification-slice-fairness-review",
+      "stem_md": "집단 간 실제 양성 비율(base rate)이 서로 다르더라도, 선정 비율 동등·오류율 균형·보정 세 지표를 동시에 만족시킬 수 있습니다.",
+      "answer_format": "true_false",
+      "options": [
+        {
+          "id": "o",
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "완벽한 예측기로도 깨집니다. 집단 A의 실제 양성이 100명 중 50명, B가 100명 중 20명이면 오류가 하나도 없어도 선정 비율이 50%와 20%로 갈립니다. 게다가 base rate가 다르고 예측이 완벽하지 않다면 보정과 오류율 균형을 동시에 만족시키는 것도 일반적으로 불가능합니다."
+        },
+        {
+          "id": "x",
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "맞습니다. 세 지표는 서로 다른 피해를 막으려고 만들어진 서로 다른 질문이고, base rate가 다르면 동시에 만족되지 않습니다."
+        }
+      ],
+      "explanation_md": "그래서 \"공정성 검증을 통과했다\"고 쓸 때는 **어느 지표를 맞췄는지**를 함께 적어야 합니다. 적지 않으면 읽는 사람은 셋 다 맞췄다고 이해합니다. 다만 base rate가 같으면 보정과 오류율 균형 사이의 충돌은 사라지므로, \"공정성 지표는 원래 상충한다\"를 조건 없이 인용하면 틀린 말이 됩니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-7-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.threshold",
+        "ml.data-leakage"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "classification-slice-fairness-review",
+      "stem_md": "네 역할로 나눈 분할 중 `threshold_set` 70행에서만 운영 문턱을 고릅니다. 놓침을 헛걸음보다 5배 비싸게 두었고, 비용이 같으면 TP가 많은 쪽을 고릅니다. 빈칸 세 곳에 알맞은 줄을 배치해 주세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "from io import StringIO\nimport numpy as np\nimport pandas as pd\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import average_precision_score, brier_score_loss, confusion_matrix\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import OneHotEncoder, StandardScaler\n\n# UCI Adult adult.data에서 random_state=20260810으로 뽑은 실제 400행입니다.\n# source_row는 원본의 1-based 행 번호라 추출을 다시 검증할 수 있습니다.\nadult = pd.read_csv(\"data/adult_extract_400.csv\")\n\ndef strata(frame):\n    return frame[\"sex\"].astype(str) + \"|\" + frame[\"label\"].astype(str)\n\n# train·보정·threshold 선택·test의 네 역할을 분리합니다.\ntrain, remainder = train_test_split(adult, train_size=200, random_state=11, stratify=strata(adult))\ncalibration, remainder = train_test_split(remainder, train_size=70, random_state=12, stratify=strata(remainder))\nthreshold_set, test = train_test_split(remainder, train_size=70, random_state=13, stratify=strata(remainder))\nfeatures = [\"age\", \"hours_per_week\", \"education_num\", \"workclass\", \"occupation\", \"relationship\"]\npreprocess = ColumnTransformer([\n    (\"numeric\", StandardScaler(), features[:3]),\n    (\"categorical\", OneHotEncoder(handle_unknown=\"ignore\"), features[3:]),\n])\npipeline = Pipeline([\n    (\"preprocess\", preprocess),\n    (\"classifier\", LogisticRegression(max_iter=500, solver=\"lbfgs\", random_state=0)),\n]).fit(train[features], train[\"label\"])\n\n# calibration decision score에 별도 sigmoid(Platt)를 맞춥니다.\nplatt = LogisticRegression(C=1.0, solver=\"lbfgs\", random_state=0).fit(\n    pipeline.decision_function(calibration[features]).reshape(-1, 1), calibration[\"label\"]\n)\n\ndef positive_probability(estimator, values):\n    positive_index = int(np.flatnonzero(estimator.classes_ == 1)[0])\n    return estimator.predict_proba(values)[:, positive_index], positive_index\n\nraw_test_probability, _ = positive_probability(pipeline, test[features])\ncalibrated_test_probability, positive_index = positive_probability(\n    platt, pipeline.decision_function(test[features]).reshape(-1, 1)\n)\nthreshold_probability, _ = positive_probability(\n    platt, pipeline.decision_function(threshold_set[features]).reshape(-1, 1)\n)\n\n# FN을 FP보다 5배 비싸게 두고 threshold_set에서만 행동 기준을 고릅니다.\n\n# 문턱 후보를 훑으며 비용을 모으는 구간 — threshold_set 70행에서만\ncandidates = []\nfor threshold in np.arange(0.15, 0.71, 0.05):\n    prediction = (threshold_probability >= threshold).astype(int)\n    tn, fp, fn, tp = confusion_matrix(threshold_set[\"label\"], prediction, labels=[0, 1]).ravel()\n    candidates.append((5 * fn + fp, -tp, float(threshold)))\n\n# 비용 최소, 동률이면 정해 둔 규칙으로 하나 확정\n_, _, threshold = min(candidates)\ntest_prediction = (calibrated_test_probability >= threshold).astype(int)\n\n# 고른 문턱과 그때의 검증 비용을 확인합니다\nprint(f\"threshold={threshold:.2f} validation_cost={min(candidates)[0]}\")\nprint(\"test_positive\", int(test_prediction.sum()))\n",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "    prediction = (threshold_probability >= threshold).astype(int)",
+            "note": "문턱은 threshold_set에서만 고릅니다. test를 보면 성적표가 잠기지 않습니다"
+          },
+          {
+            "id": "s2",
+            "answer": "    candidates.append((5 * fn + fp, -tp, float(threshold)))",
+            "note": "놓침 쪽에 5를 곱해야 합니다. 그냥 더하면 5배라는 업무 판단이 사라집니다"
+          },
+          {
+            "id": "s3",
+            "answer": "test_prediction = (calibrated_test_probability >= threshold).astype(int)",
+            "note": "고른 문턱을 그대로 써야 합니다. 0.5로 되돌리면 선택 과정이 무의미해집니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "    prediction = (threshold_probability >= threshold).astype(int)",
+            "    candidates.append((5 * fn + fp, -tp, float(threshold)))",
+            "test_prediction = (calibrated_test_probability >= threshold).astype(int)"
+          ]
+        },
+        "distractors": [
+          "    prediction = (calibrated_test_probability >= threshold).astype(int)",
+          "    candidates.append((fn + fp, -tp, float(threshold)))",
+          "test_prediction = (calibrated_test_probability >= 0.5).astype(int)"
+        ],
+        "static_output": "threshold=0.20 validation_cost=23\ntest_positive 26\n"
+      },
+      "hint_md": "문턱을 고르는 데 쓰는 확률과, 고른 문턱을 마지막에 적용하는 확률은 서로 다른 분할에서 나와야 합니다.",
+      "explanation_md": "반복문 안에서 test 확률로 문턱을 고르면 test가 선택에 개입해 더 이상 잠긴 성적표가 아니게 됩니다. 비용을 $fn+fp$로 세면 5배라는 업무 판단이 사라지고, 마지막 줄에서 문턱을 0.5로 되돌리면 앞의 선택 과정 전체가 무의미해집니다. 실제로 이 코드가 고른 값은 0.20이었습니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-7-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.slice-audit",
+        "ml.confusion-matrix"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "classification-slice-fairness-review",
+      "stem_md": "test 60행을 sex·race별로 나눠 네 칸과 TPR·FPR을 감사합니다. 어떤 집단은 $n=2$이고 실제 양성이 0건이라 TPR을 계산할 수 없습니다. 빈칸 세 곳에 알맞은 줄을 배치해 주세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.compose import ColumnTransformer\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import confusion_matrix\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import OneHotEncoder, StandardScaler\n\n# 앞 셀에서 준비한 Adult 실제 400행과 네 역할 분할입니다.\nadult = pd.read_csv(\"data/adult_extract_400.csv\")\n\ndef strata(frame):\n    return frame[\"sex\"].astype(str) + \"|\" + frame[\"label\"].astype(str)\n\ntrain, remainder = train_test_split(adult, train_size=200, random_state=11, stratify=strata(adult))\ncalibration, remainder = train_test_split(remainder, train_size=70, random_state=12, stratify=strata(remainder))\nthreshold_set, test = train_test_split(remainder, train_size=70, random_state=13, stratify=strata(remainder))\nfeatures = [\"age\", \"hours_per_week\", \"education_num\", \"workclass\", \"occupation\", \"relationship\"]\npipeline = Pipeline([\n    (\"preprocess\", ColumnTransformer([\n        (\"numeric\", StandardScaler(), features[:3]),\n        (\"categorical\", OneHotEncoder(handle_unknown=\"ignore\"), features[3:]),\n    ])),\n    (\"classifier\", LogisticRegression(max_iter=500, solver=\"lbfgs\", random_state=0)),\n]).fit(train[features], train[\"label\"])\n\n# 앞 셀에서 맞춘 Platt 보정과 그때 고른 문턱으로 test 60행의 예측을 되살립니다.\nplatt = LogisticRegression(C=1.0, solver=\"lbfgs\", random_state=0).fit(\n    pipeline.decision_function(calibration[features]).reshape(-1, 1), calibration[\"label\"]\n)\ndef calibrated(frame):\n    return platt.predict_proba(pipeline.decision_function(frame[features]).reshape(-1, 1))[:, 1]\n\ncandidates = []\nfor t in np.arange(0.15, 0.71, 0.05):\n    prediction = (calibrated(threshold_set) >= t).astype(int)\n    tn, fp, fn, tp = confusion_matrix(threshold_set[\"label\"], prediction, labels=[0, 1]).ravel()\n    candidates.append((5 * fn + fp, -tp, float(t)))\n_, _, threshold = min(candidates)\n\naudit = test[[\"source_row\", \"race\", \"sex\", \"label\"]].copy()\naudit[\"prediction\"] = (calibrated(test) >= threshold).astype(int)\n\n# 두 속성으로 각각 나눠 집단별 네 칸을 확인\nfor field in [\"sex\", \"race\"]:\n    for group_name, rows in audit.groupby(field, sort=True):\n        tn, fp, fn, tp = confusion_matrix(rows[\"label\"], rows[\"prediction\"], labels=[0, 1]).ravel()\n        tpr = \"NA\" if tp + fn == 0 else f\"{tp / (tp + fn):.3f}\"\n        fpr = \"NA\" if fp + tn == 0 else f\"{fp / (fp + tn):.3f}\"\n        # 지표 옆에 표본 수와 실제 양성 수를 반드시 함께 표기\n        print(f\"{field}={group_name}: n={len(rows)} positives={int(rows['label'].sum())} \"\n              f\"TN={tn} FP={fp} FN={fn} TP={tp} TPR={tpr} FPR={fpr}\")",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "        tn, fp, fn, tp = confusion_matrix(rows[\"label\"], rows[\"prediction\"], labels=[0, 1]).ravel()",
+            "note": "labels를 고정해야 양성이 0건인 집단에서 표가 줄어 언패킹이 터지지 않습니다"
+          },
+          {
+            "id": "s2",
+            "answer": "        tpr = \"NA\" if tp + fn == 0 else f\"{tp / (tp + fn):.3f}\"",
+            "note": "분모가 0인 집단에는 숫자 대신 NA를 적어야 없는 값을 사실로 읽지 않습니다"
+          },
+          {
+            "id": "s3",
+            "answer": "        fpr = \"NA\" if fp + tn == 0 else f\"{fp / (fp + tn):.3f}\"",
+            "note": "FPR의 분모는 실제 음성이라 fp+tn입니다. fp+fn은 그냥 틀린 건수입니다"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "        tn, fp, fn, tp = confusion_matrix(rows[\"label\"], rows[\"prediction\"], labels=[0, 1]).ravel()",
+            "        tpr = \"NA\" if tp + fn == 0 else f\"{tp / (tp + fn):.3f}\"",
+            "        fpr = \"NA\" if fp + tn == 0 else f\"{fp / (fp + tn):.3f}\""
+          ]
+        },
+        "distractors": [
+          "        tn, fp, fn, tp = confusion_matrix(rows[\"label\"], rows[\"prediction\"]).ravel()",
+          "        tpr = f\"{tp / (tp + fn):.3f}\"",
+          "        fpr = \"NA\" if fp + tn == 0 else f\"{fp / (fp + fn):.3f}\""
+        ],
+        "static_output": "sex=Female: n=22 positives=2 TN=17 FP=3 FN=0 TP=2 TPR=1.000 FPR=0.150\nsex=Male: n=38 positives=12 TN=15 FP=11 FN=2 TP=10 TPR=0.833 FPR=0.423\nrace=Amer-Indian-Eskimo: n=2 positives=0 TN=1 FP=1 FN=0 TP=0 TPR=NA FPR=0.500\nrace=Asian-Pac-Islander: n=2 positives=0 TN=1 FP=1 FN=0 TP=0 TPR=NA FPR=0.500\nrace=Black: n=12 positives=2 TN=9 FP=1 FN=1 TP=1 TPR=0.500 FPR=0.100\nrace=White: n=44 positives=12 TN=21 FP=11 FN=1 TP=11 TPR=0.917 FPR=0.344\n"
+      },
+      "hint_md": "한 클래스만 등장하는 작은 집단에서 `confusion_matrix`가 몇 개의 값을 돌려줄지, 그리고 분모가 0인 칸에 무엇을 적어야 할지를 생각해 보세요.",
+      "explanation_md": "`labels=[0, 1]`을 빼면 실제 양성이 0건인 집단에서 표가 $1\\times1$로 줄어 `ravel()`이 값 하나만 내놓고 언패킹이 터집니다. 분모 0을 확인하지 않으면 계산이 불가능한 칸에 숫자가 찍히고, 읽는 사람은 그것을 사실로 받아들입니다. FPR의 분모는 실제 음성이므로 $fp+tn$이며, $fp+fn$은 \"틀린 건수\"라 전혀 다른 값입니다.",
+      "status": "published",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-logistic-regression-7-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.slice-audit",
+        "ml.fairness"
+      ],
+      "binds_lesson": "ml.logistic-regression",
+      "bound_section": "classification-slice-fairness-review",
+      "stem_md": "slice 감사 표가 이렇게 나왔습니다 — `race=Amer-Indian-Eskimo: n=2 positives=0 TN=1 FP=1 FN=0 TP=0 TPR=NA FPR=0.500`. 회의에서 \"이 집단의 FPR이 가장 높으니 여기부터 고치자\"는 말이 나왔습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "slice 최소 표본 기준과 그 근거를 결과와 별개로 문서에 먼저 적고, 기준 미만인 칸은 값을 지우고 `증거 부족`으로 표시하도록 감사 표 코드를 고쳐 줘. 남는 칸에는 비율과 함께 분자·분모도 출력해 줘.",
+          "correct": true,
+          "explanation_md": "0.500이 \"두 건 중 한 건\"이라는 사실을 먼저 드러내고, 값을 가리는 기준을 결과를 보기 전에 고정하는 요청입니다. 불리한 칸이 나온 뒤 기준을 올려 가리는 일이 실제로 벌어지기 때문에 순서가 중요합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "FPR 0.500이 가장 높으니 이 집단의 오류를 우선 줄이는 개선 계획을 세워 줘.",
+          "correct": false,
+          "explanation_md": "한 사람의 결과가 뒤집힐 때마다 0.5씩 튀는 값입니다. 거의 우연의 기록을 사실로 받아들이고 자원을 배분하는 요청이며, 다음 달에 다시 계산하면 완전히 다른 숫자가 나옵니다."
+        },
+        {
+          "id": "c",
+          "body_md": "표본이 너무 적어 해석할 수 없으니 이 집단 행은 감사 표에서 빼 줘.",
+          "correct": false,
+          "explanation_md": "값을 지우는 것과 행을 없애는 것은 다릅니다. `증거 부족` 표시는 \"여기서는 아직 말할 수 없다\"는 정보를 전달하고 데이터를 더 모아야 한다는 할 일 목록으로 남지만, 행을 빼면 그 집단이 존재했다는 사실까지 사라집니다."
+        },
+        {
+          "id": "d",
+          "body_md": "이 집단의 표본이 부족하니 오버샘플링으로 늘려 다시 학습하고 FPR이 내려가는지 확인해 줘.",
+          "correct": false,
+          "explanation_md": "부족한 것은 학습 표본이 아니라 **감사 표본**입니다. 오버샘플링은 기존 행을 여러 번 세는 것이라 test에서 결론을 낼 만한 관측을 늘려 주지 않고, 분모는 여전히 2입니다."
+        }
+      ],
+      "explanation_md": "비율만 적힌 칸은 근거 없이 읽힙니다. 최소 표본 기준을 결과 전에 정하고, 미달 칸은 `증거 부족`으로 남기며, 남는 칸에는 분자와 분모를 함께 적습니다. 그리고 이 표가 답하지 못하는 것 — 불확실성의 크기, 이의 제기 절차, 영향받는 사람의 관점 — 은 따로 다뤄야 합니다.",
+      "status": "published",
+      "content_version": 1
+    }
+  ]
+}

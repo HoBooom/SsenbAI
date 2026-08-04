@@ -898,6 +898,10 @@ export function SectionView({
                       editing={editing}
                       registryRef={nbRegistryRef}
                       editOps={editing ? notebookEditOps : null}
+                      // 절 하단 점검 문제가 이 절의 코드 셀에서 뽑은 블록 배치 문항을
+                      // 이미 담고 있으면 진입점을 하나로 모은다 — 같은 코드를 가리키는
+                      // "문제 풀기" 버튼이 화면에 둘 뜨는 것을 막는다.
+                      showProblemEntry={quizItems.length === 0}
                     />
                   </div>
                 }

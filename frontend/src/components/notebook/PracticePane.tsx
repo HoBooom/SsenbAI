@@ -38,6 +38,7 @@ export function PracticePane({
   editing = false,
   registryRef,
   editOps = null,
+  showProblemEntry = true,
 }: {
   notebookId: string;
   notebook: Notebook;
@@ -49,6 +50,8 @@ export function PracticePane({
   registryRef?: MutableRefObject<Map<string, () => string>>;
   /** markdown 셀·hints 구조 편집 연산. 편집 모드가 아니면 null. */
   editOps?: NotebookEditOps | null;
+  /** 절 하단 점검 문제가 이 코드를 이미 다루면 study→problem 진입을 감춘다. */
+  showProblemEntry?: boolean;
 }) {
   const [mode, setMode] = useState<Mode>("study");
   const [implByCell, setImplByCell] = useState<Record<string, number>>({});
@@ -71,6 +74,7 @@ export function PracticePane({
           implByCell={implByCell}
           onPickImpl={pickImpl}
           onGoProblem={() => setMode("problem")}
+          showProblemEntry={showProblemEntry}
         />
       ) : (
         <ProblemView
