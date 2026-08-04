@@ -19,8 +19,10 @@ from app.domains.diagnostics.schemas import (
     AdminStatusUpdateOut,
     AssessmentUsage,
     ClaimIn,
+    DiagnosisHistoryOut,
     DiagnosisResultOut,
     DiagnosisSessionOut,
+    DiagnosisSubjectsOut,
     DiagnosticItemType,
     FunnelEventIn,
     ItemStatus,
@@ -34,6 +36,8 @@ from app.shared.errors import ApiError
 
 router = APIRouter(prefix="/diagnostics", tags=["diagnostics"])
 events_router = APIRouter(tags=["events"])
+# 계정별 진단 이력 — 다른 /me 라우트(users·progress)와 같은 자리에 놓는다(§8.7.5).
+me_router = APIRouter(prefix="/me", tags=["diagnostics"])
 admin_router = APIRouter(prefix="/admin/diagnostics", tags=["admin"])
 
 DiagToken = Annotated[str | None, Header(alias="X-Diagnostic-Token")]
@@ -62,8 +66,15 @@ async def start_session(
         )
         if not allowed:
             raise ApiError(429, "RATE_LIMITED", "진단 시작이 너무 많습니다. 잠시 후 다시 시도하세요")
-    bank = body.bank if body is not None else "diag-core-v1"
-    return await service.start_session(db, user, bank)
+    scope = body.scope if body is not None else "full"
+    length = body.length if body is not None else 15
+    return await service.start_session(db, user, scope, length)
+
+
+@router.get("/subjects", response_model=DiagnosisSubjectsOut)
+async def list_subjects(db: DbSession):
+    """인트로 화면의 과목 카드·문항 수 버튼 가용성(비인증 — api-spec §8.7.5)."""
+    return await service.subject_availability(db)
 
 
 @router.post("/sessions/{sid}/responses", response_model=DiagnosisResultOut)
@@ -76,7 +87,10 @@ async def submit_responses(
 ):
     return await service.submit_answers(
         db, sid, user, x_diagnostic_token,
-        [{"item_id": a.item_id, "option_id": a.option_id} for a in body.answers],
+        [
+            {"item_id": a.item_id, "option_id": a.option_id, "slot_values": a.slot_values}
+            for a in body.answers
+        ],
     )
 
 
@@ -93,6 +107,12 @@ async def get_result(
 @router.post("/sessions/{sid}/claim", response_model=DiagnosisResultOut)
 async def claim_session(sid: UUID, body: ClaimIn, db: DbSession, user: CurrentUser):
     return await service.claim_session(db, sid, user, body.anon_token)
+
+
+@me_router.get("/diagnoses", response_model=DiagnosisHistoryOut)
+async def list_my_diagnoses(db: DbSession, user: CurrentUser):
+    """로그인 계정의 진단 이력(완료 세션 최신순 — api-spec §8.7.5)."""
+    return await service.list_user_diagnoses(db, user)
 
 
 @events_router.post("/events", status_code=204)

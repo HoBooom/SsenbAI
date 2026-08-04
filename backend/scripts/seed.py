@@ -632,10 +632,13 @@ def discover_assessment_banks() -> list[dict[str, Any]]:
     if not d.is_dir():
         print("seed: _workspace/content/assessments/ 없음 — 진단 뱅크 시드 스킵(저작 진행 중)")
     else:
-        for path in sorted(d.glob("*.json")):
+        # 한 단계 하위 디렉토리까지 본다 — `mvp-subjects/`처럼 레슨이 아직 없는 과목의
+        # 선행 저작분이 여기 산다(F-DIAG-002 §8.7.1).
+        for path in sorted([*d.glob("*.json"), *d.glob("*/*.json")]):
             doc = _load(path)
             if doc.get("schema_version") != "assessment.v1":
-                print(f"seed: assessments/{path.name} — schema_version != assessment.v1, 스킵")
+                rel = path.relative_to(d)
+                print(f"seed: assessments/{rel} — schema_version != assessment.v1, 스킵")
                 continue
             banks.append(doc)
 
@@ -730,8 +733,12 @@ def validate_assessment_items(
                 fail(f"true_false는 options가 id 'o','x' 두 개여야 함: {[o.get('id') for o in options]} (G21)")
 
         binds = item.get("binds_lesson")
-        if binds and binds not in existing_lesson_ids:
+        if binds and binds not in existing_lesson_ids and "lesson_quiz" in usage:
+            # 레슨 화면에 붙을 문항이 없는 레슨을 가리키면 갈 곳이 없다 — 차단.
             fail(f"binds_lesson 미실존 레슨: {binds} (게이트 19)")
+        # 진단 전용 문항은 아직 저작되지 않은 레슨을 **예약 id**로 가리킬 수 있다
+        # (dl·llm·mlops — F-DIAG-002 §8.7.1). 진단은 레슨 없이도 출제되므로 통과시키고,
+        # 적재 시각에 binds_lesson을 비워 담는다(추천 링크 없음 → 프론트 /curriculum 폴백).
 
         if "lesson_quiz" in usage:
             section = item.get("bound_section")
@@ -761,6 +768,7 @@ async def seed_assessments(db: AsyncSession, banks: list[dict[str, Any]] | None 
     banks 미지정 시 디스크에서 발견 — 파일 부재는 경고 후 스킵(병렬 저작 중 가정).
     """
     from app.domains.diagnostics.models import DiagnosticItem
+    from app.domains.diagnostics.subjects import subject_of
 
     if banks is None:
         banks = discover_assessment_banks()
@@ -772,14 +780,25 @@ async def seed_assessments(db: AsyncSession, banks: list[dict[str, Any]] | None 
     validate_assessment_items(all_items, existing_lesson_ids, lesson_binding_index())
 
     fixture_keys = {item["id"] for item in all_items}
+    reserved = 0
+    subject_counts: dict[str, int] = {}
     for item in all_items:
+        # 과목은 예약 바인딩을 비우기 **전에** 산출한다 — 접두사가 곧 과목이다.
+        subject = subject_of(item.get("binds_lesson"), item.get("concept_tags"))
+        binds = item.get("binds_lesson")
+        if binds and binds not in existing_lesson_ids:
+            binds = None  # 예약 lesson_id(미저작) — 추천 링크로 쓸 수 없다
+            reserved += 1
+        if subject:
+            subject_counts[subject] = subject_counts.get(subject, 0) + 1
         values = dict(
             usage=item.get("usage") or ["diagnostic"],
+            subject=subject,
             item_type=item["item_type"],
             difficulty=item["difficulty"],
             concept_tags=item["concept_tags"],
             gap_tag=item.get("gap_tag"),  # 뱅크 문안(부재 시 채점이 concept_tags[0] 폴백)
-            binds_lesson=item.get("binds_lesson"),
+            binds_lesson=binds,
             bound_section=item.get("bound_section"),
             stem_md=item["stem_md"],
             stimulus=item.get("stimulus"),
@@ -809,7 +828,9 @@ async def seed_assessments(db: AsyncSession, banks: list[dict[str, Any]] | None 
     ).all()
     for row in stale:
         await db.delete(row)
+    pools = ", ".join(f"{k}={v}" for k, v in sorted(subject_counts.items()))
     print(f"seed: diagnostic items={len(all_items)} (banks={len(banks)}, pruned={len(stale)})")
+    print(f"seed: 진단 과목 풀 — {pools or '없음'} (예약 바인딩 비움={reserved})")
 
 
 async def seed_code_dictionary_overrides(db: AsyncSession) -> None:

@@ -74,10 +74,14 @@ class DiagnosticItem(PKMixin, TimestampMixin, Base):
         ),
         Index("ix_diagnostic_items_status_type", "status", "item_type"),
         Index("ix_diagnostic_items_lesson_section", "binds_lesson", "bound_section"),
+        # 진단 출제 풀 조회 축(F-DIAG-002 §8.7.2) — 과목 × 서빙 상태 × 답안 형식.
+        Index("ix_diagnostic_items_subject_pool", "subject", "status", "answer_format"),
     )
 
     item_key: Mapped[str] = mapped_column(String(120), unique=True)  # assessment.v1 items[].id
     usage: Mapped[Any] = mapped_column(JSONB, server_default=text("'[\"diagnostic\"]'"))
+    # 진단 과목(math|ml|dl|llm|mlops) — 시드가 binds_lesson·concept_tags 접두사에서 산출.
+    subject: Mapped[str | None] = mapped_column(String(20))
     item_type: Mapped[str] = mapped_column(String(40))
     difficulty: Mapped[str] = mapped_column(String(10))
     concept_tags: Mapped[Any] = mapped_column(JSONB)  # ["{track}.{concept-slug}", ...] 1개+
@@ -104,6 +108,7 @@ class DiagnosticSession(PKMixin, TimestampMixin, Base):
             "status IN ('active','completed')", name="ck_diagnostic_sessions_status"
         ),
         Index("ix_diagnostic_sessions_user", "user_id", "status"),
+        Index("ix_diagnostic_sessions_user_completed", "user_id", "completed_at"),
     )
 
     user_id: Mapped[UUID | None] = mapped_column(
@@ -111,6 +116,9 @@ class DiagnosticSession(PKMixin, TimestampMixin, Base):
     )  # NULL = 익명(claim 전)
     anon_token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
     bank_slug: Mapped[str] = mapped_column(String(80), server_default=text("'diag-core-v1'"))
+    # 진단 모드(F-DIAG-002 §8.7.2) — "full" 또는 과목 key. 이력 목록 표기의 근거.
+    scope: Mapped[str] = mapped_column(String(20), server_default=text("'full'"))
+    item_count: Mapped[int | None] = mapped_column(Integer)  # 실제 출제 수
     item_ids: Mapped[Any] = mapped_column(JSONB)  # [diagnostic_items.id ...] 출제 순서 고정
     status: Mapped[str] = mapped_column(String(20), server_default=text("'active'"))
     result: Mapped[Any | None] = mapped_column(JSONB)  # 채점 결과 통저장(결과 페이지 단일 read)

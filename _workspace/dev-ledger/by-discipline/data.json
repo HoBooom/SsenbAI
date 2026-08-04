@@ -4,10 +4,10 @@
   "_warning": "AUTO-GENERATED — gen-views.py로 재생성. 직접 편집 금지. 소스: phase-*.json",
   "discipline": "data",
   "summary": {
-    "not_started": 16,
+    "not_started": 15,
     "in_progress": 0,
     "blocked": 0,
-    "passing": 11,
+    "passing": 12,
     "total": 27
   },
   "tasks": [
@@ -173,23 +173,27 @@
     },
     {
       "feature_id": "F-DIAG-001",
-      "title": "실력 진단 퍼널 — 문항 뱅크·진단 세션·결과 페이지 (MVP Beta 핵심)",
+      "title": "실력 진단 퍼널 — 과목 풀 랜덤 출제·규칙기반 결과·로그인 열람 게이트",
       "priority": 12,
       "phase": "P1",
-      "feature_status": "not_started",
+      "feature_status": "passing",
       "depends_on": [
         "F-DATA-001",
         "F-AUTH-001"
       ],
       "tags": [],
       "layer": {
-        "status": "not_started",
-        "scope": "assessment.v1(content-schema §10) 적재: diagnostic_items(6유형·concept_tags[]·options·해설)·diagnostic_sessions(익명 토큰→가입 귀속)·diagnostic_responses·user_concept_state·funnel_events. 개념 태그 사전(curriculum key_concepts 승격).",
+        "status": "passing",
+        "scope": "assessment.v1(content-schema §10) 적재: diagnostic_items(6유형·concept_tags[]·options·해설)·diagnostic_sessions(익명 토큰→가입 귀속)·diagnostic_responses·user_concept_state·funnel_events. 개념 태그 사전(curriculum key_concepts 승격). [F-DIAG-002] diagnostic_items.subject(과목 풀), diagnostic_sessions.scope·item_count(모드 기억).",
         "verification": [
-          "[ ] 1. 문항·세션·응답·퍼널 이벤트 테이블 동작(익명→계정 귀속 포함)"
+          "✅ [2026-08-04] 1. 문항·세션·응답·퍼널 이벤트 테이블 동작(익명→계정 귀속 포함)",
+          "✅ [2026-08-04] 2. 과목 풀 적재(subject 산출)·세션 모드 영속"
         ],
         "evidence": [
-          "2026-07-13 뱅크 확충: diag-core-v1.json 30문항(신규 22 — 게이트 17~19 독립 재검증 PASS, 사실 오류 0, 신규 개념 6종 curriculum.json 등재), seed 재실행 diagnostic items=30·roundtrip deep-diff=0"
+          "2026-07-13 뱅크 확충: diag-core-v1.json 30문항(게이트 17~19 재검증 PASS)",
+          "[F-DIAG-002 2026-08-04] 마이그레이션 0023(diagnostic_items.subject·diagnostic_sessions.scope/item_count + 풀·이력 인덱스) — alembic upgrade head → \"Running upgrade 0022 -> 0023\"",
+          "[F-DIAG-002] seed.py 확장(assessments/*/*.json 스캔, subject 산출, 진단 전용 문항의 예약 binds_lesson 허용+적재 시 비움) → \"diagnostic items=921\" · \"진단 과목 풀 — dl=20, llm=20, math=201, ml=660, mlops=20 (예약 바인딩 비움=60)\" · roundtrip deep-diff=0",
+          "[F-DIAG-002] mvp-subjects 3파일 usage=[\"diagnostic\"]·status=published 전환(60문항, usage/status 외 내용 동일함을 스크립트로 대조 확인)"
         ]
       }
     },

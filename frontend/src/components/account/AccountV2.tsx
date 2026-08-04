@@ -31,6 +31,8 @@ import {
   type MeOut,
   type ProfilePatch,
 } from "@/lib/account";
+import { getMyDiagnoses } from "@/lib/api";
+import type { DiagnosisHistoryEntry } from "@/lib/types";
 import { DATA_SOURCE } from "@/lib/config";
 import { GoogleIcon, GitHubIcon, KakaoIcon, NaverIcon } from "@/components/site/BrandIcons";
 
@@ -880,6 +882,80 @@ function LearningSummaryCard({ activity }: { activity: ActivityOut }) {
   );
 }
 
+/* ══════════════════ 진단 이력 (F-DIAG-002 — api-spec §8.7.5) ══════════════════ */
+
+function DiagnosisHistoryCard() {
+  const [rows, setRows] = useState<DiagnosisHistoryEntry[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    getMyDiagnoses()
+      .then((r) => {
+        if (alive) setRows(r);
+      })
+      .catch((err: unknown) => {
+        if (alive) setError(errText(err, "진단 기록을 불러오지 못했습니다."));
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  return (
+    <section className={cardCls}>
+      <h2 className={cardHeadCls}>진단 기록</h2>
+      {error && <p className={`${rowPad} m-0 text-[13.5px] text-[#D64545]`}>{error}</p>}
+      {!error && rows === null && (
+        <p className={`${rowPad} m-0 text-[14px] text-[#9B9A97]`}>불러오는 중…</p>
+      )}
+      {!error && rows !== null && rows.length === 0 && (
+        <div className={`${rowBase} ${rowPad} justify-between`}>
+          <p className="m-0 min-w-0 flex-1 text-[13.5px] leading-[1.6] text-[#787774]">
+            아직 저장된 진단 결과가 없습니다 — 진단을 마치면 여기에 쌓이고, 다음 진단과
+            점수를 비교할 수 있습니다.
+          </p>
+          <Link href="/diagnosis" className={`${primaryBtnCls} !px-4 !py-2.5 !text-[14px]`}>
+            진단 시작하기 →
+          </Link>
+        </div>
+      )}
+      {!error &&
+        rows?.map((h, i) => (
+          <div
+            key={h.session_id}
+            className={`${rowBase} ${rowPad} ${i < rows.length - 1 ? rowBorder : ""}`}
+          >
+            <span className="w-[52px] shrink-0 text-[20px] font-bold leading-none tracking-[-0.4px]">
+              {h.readiness_pct}%
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-[14px] font-medium leading-[1.4]">
+                {h.scope_label} · {h.item_count}문항
+              </div>
+              <div className="mt-0.5 text-[12.5px] text-[#9B9A97]">
+                {fmtDate(h.completed_at) ?? "—"}
+                {h.weakest_subject
+                  ? ` · 가장 약한 과목 ${h.weakest_subject.label} ${h.weakest_subject.pct}%`
+                  : ""}
+              </div>
+            </div>
+          </div>
+        ))}
+      {!error && rows !== null && rows.length > 0 && (
+        <div className={`${rowBase} ${rowPad} justify-between`}>
+          <p className="m-0 min-w-0 flex-1 text-[13px] text-[#787774]">
+            같은 모드로 다시 응시하면 문항이 새로 뽑혀 점수 변화를 볼 수 있습니다.
+          </p>
+          <Link href="/diagnosis" className={`${primaryBtnCls} !px-4 !py-2.5 !text-[14px]`}>
+            다시 진단하기 →
+          </Link>
+        </div>
+      )}
+    </section>
+  );
+}
+
 /* ══════════════════ 활동 탭 ══════════════════ */
 
 function ActivityTab() {
@@ -907,6 +983,7 @@ function ActivityTab() {
     <div className="flex flex-col gap-6">
       <HeatmapCard daily={activity.daily} />
       <LearningSummaryCard activity={activity} />
+      <DiagnosisHistoryCard />
     </div>
   );
 }

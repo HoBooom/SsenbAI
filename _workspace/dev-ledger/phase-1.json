@@ -348,48 +348,79 @@
       "priority": 12,
       "phase": "P1",
       "area": "diagnostics",
-      "title": "실력 진단 퍼널 — 문항 뱅크·진단 세션·결과 페이지 (MVP Beta 핵심)",
-      "user_visible_behavior": "방문자가 비회원으로 무료 실력 진단(20~30문항, 6유형)을 시작·완료하면 결과 페이지에서 부족한 개념·영역별 준비도·추천 시작 챕터를 확인하고, 결과 저장/상세 보기 시점에 가입을 요구받는다(가입 시 익명 세션 귀속).",
-      "status": "not_started",
+      "title": "실력 진단 퍼널 — 과목 풀 랜덤 출제·규칙기반 결과·로그인 열람 게이트",
+      "user_visible_behavior": "방문자가 비회원으로 전체 진단(수학·기계학습·딥러닝·LLM·배포, 15/30문항) 또는 과목별 상세 진단(수학 for 인공지능·기계학습, 15/30문항)을 골라 응시하면, 문항이 과목·장 단위로 골고루 무작위 출제된다. 결과에서 준비도·과목별 점수·잘한 부분/부족한 부분·문항별 정오답을 바로 보고, 틀린 문항의 해설과 추천 학습 로드맵은 모자이크로 가려진 채 로그인하면 열린다. 로그인 계정에는 진단 결과가 이력으로 쌓여 마이페이지 활동 탭에서 모드·점수·최약 과목을 비교할 수 있다.",
+      "status": "passing",
       "depends_on": [
         "F-DATA-001",
         "F-AUTH-001"
       ],
       "layers": {
         "data": {
-          "status": "not_started",
-          "scope": "assessment.v1(content-schema §10) 적재: diagnostic_items(6유형·concept_tags[]·options·해설)·diagnostic_sessions(익명 토큰→가입 귀속)·diagnostic_responses·user_concept_state·funnel_events. 개념 태그 사전(curriculum key_concepts 승격).",
+          "status": "passing",
+          "scope": "assessment.v1(content-schema §10) 적재: diagnostic_items(6유형·concept_tags[]·options·해설)·diagnostic_sessions(익명 토큰→가입 귀속)·diagnostic_responses·user_concept_state·funnel_events. 개념 태그 사전(curriculum key_concepts 승격). [F-DIAG-002] diagnostic_items.subject(과목 풀), diagnostic_sessions.scope·item_count(모드 기억).",
           "verification": [
-            "[ ] 1. 문항·세션·응답·퍼널 이벤트 테이블 동작(익명→계정 귀속 포함)"
+            "✅ [2026-08-04] 1. 문항·세션·응답·퍼널 이벤트 테이블 동작(익명→계정 귀속 포함)",
+            "✅ [2026-08-04] 2. 과목 풀 적재(subject 산출)·세션 모드 영속"
           ],
           "evidence": [
-            "2026-07-13 뱅크 확충: diag-core-v1.json 30문항(신규 22 — 게이트 17~19 독립 재검증 PASS, 사실 오류 0, 신규 개념 6종 curriculum.json 등재), seed 재실행 diagnostic items=30·roundtrip deep-diff=0"
+            "2026-07-13 뱅크 확충: diag-core-v1.json 30문항(게이트 17~19 재검증 PASS)",
+            "[F-DIAG-002 2026-08-04] 마이그레이션 0023(diagnostic_items.subject·diagnostic_sessions.scope/item_count + 풀·이력 인덱스) — alembic upgrade head → \"Running upgrade 0022 -> 0023\"",
+            "[F-DIAG-002] seed.py 확장(assessments/*/*.json 스캔, subject 산출, 진단 전용 문항의 예약 binds_lesson 허용+적재 시 비움) → \"diagnostic items=921\" · \"진단 과목 풀 — dl=20, llm=20, math=201, ml=660, mlops=20 (예약 바인딩 비움=60)\" · roundtrip deep-diff=0",
+            "[F-DIAG-002] mvp-subjects 3파일 usage=[\"diagnostic\"]·status=published 전환(60문항, usage/status 외 내용 동일함을 스크립트로 대조 확인)"
           ]
         },
         "backend": {
-          "status": "not_started",
-          "scope": "POST /diagnostics/sessions(비회원 허용)·/responses(결정론 채점, LLM 0)·GET /result(요약 Free/상세 Pro 게이트)·POST /claim(가입 귀속)·POST /events(퍼널). 결과 = concept_tags 기반 부족 개념→추천 챕터 매핑. 명세서 §2.5·§10 정합.",
+          "status": "passing",
+          "scope": "POST /diagnostics/sessions(scope×length 모드별 층화 랜덤 출제, 무료 1회 제한 폐지)·/responses(결정론 채점, LLM 0)·GET /result(비귀속 세션은 오답 해설·정답·로드맵 서버 리댁션)·POST /claim(가입 귀속=잠금 해제)·GET /diagnostics/subjects(가용성)·GET /me/diagnoses(이력)·POST /events. 결과 = 과목별 점수 + 장 단위 강·약점 + 규칙기반 추천 로드맵. 계약 api-spec §8·§8.7.",
           "verification": [
-            "[ ] 1. 채점 결정론(<100ms)·정답 유일성",
-            "[ ] 2. 비회원 세션 시작→가입 귀속 e2e",
-            "[ ] 3. 결과의 추천 챕터가 concept_tags와 정합",
-            "[ ] 4. 퍼널 이벤트(진단 시작/완료/가입) 적재"
+            "✅ [2026-08-04] 1. 채점 결정론·정답 유일성",
+            "✅ [2026-08-04] 2. 비회원 세션 시작→가입 귀속 e2e",
+            "✅ [2026-08-04] 3. 결과의 추천 챕터·로드맵이 concept_tags·커리큘럼 순서와 정합",
+            "✅ [2026-08-04] 4. 퍼널 이벤트 적재",
+            "✅ [2026-08-04] 5. 모드 가드(scope/length)·과목별 출제 범위",
+            "✅ [2026-08-04] 6. 잠금 리댁션 — 비귀속 세션 응답에 오답 해설·정답·로드맵 부재",
+            "✅ [2026-08-04] 7. 반복 응시·계정 이력 누적",
+            "✅ [2026-08-05] 8. 유형 층화 출제·블록 배치 문항(리댁션·슬롯 채점)"
           ],
-          "evidence": []
+          "evidence": [
+            "backend/app/domains/diagnostics/{subjects,service,scoring,schemas,router}.py, backend/app/main.py(me_router)",
+            "pytest backend/tests/test_diagnostics.py → 21 passed (2026-08-04)",
+            "드라이런(scratchpad/diag_smoke.py, 시드 DB): 전체/15 과목분포 {ml:3, math:3, llm:3, dl:3, mlops:3} · 세션 리댁션 누출 0건 · 익명 locked=True(가려진 해설 7·로드맵 4) · claim 후 locked=False에서 로드맵 4단계·추천시작점 math.generative-ai-math 복원",
+            "가드: scope=dl → DIAG_SCOPE_INVALID, length=20 → DIAG_LENGTH_INVALID",
+            "랜덤·층화: math/15 두 세션 겹침 2/15, 11개 장 전부에 분산(분포 [2,2,2,2,1,1,1,1,1,1,1])",
+            "GET /diagnostics/subjects(curl) → math 201·ml 464(detail_enabled) / dl·llm·mlops 13(detail 미제공) / full 704",
+            "[2026-08-05 유형 층화] service._sample_stratified 2단(유형→장) 라운드로빈. 실측 ml/15 6회: 7유형 각 2.0~2.3문항 · math/15: 가용 5유형에 3.8/3.5/3.5/3.2/1.0 · 형식 분포 single_choice 55·block_placement 26·true_false 9",
+            "[2026-08-05 블록 배치] service._redact_block_placement(마스킹 코드+토큰+섞은 팔레트) · scoring.grade_block_placement(슬롯 전부 일치) · _apply_lock이 오답 문항의 answer·note·solution 제거",
+            "실측: 마스킹 코드에 정답 문자열 노출 0건 · 슬롯 payload 키 {id,token,note}(answer 없음) · 익명 오답 solution=None / 로그인 오답 solution 있음",
+            "pytest tests/test_diagnostics.py → 21 passed + 신규 3건(test_block_placement_is_served_redacted_and_graded · test_block_placement_requires_every_slot · test_sampling_spreads_across_item_types) 통과"
+          ]
         },
         "frontend": {
-          "status": "not_started",
-          "scope": "진단 시작(로드맵/홈 CTA 연결)·문항 풀이 화면(진행률·영역 구분·예상 소요시간)·결과 페이지(영역별 준비도 시각화·몰랐던 개념 카드·추천 시작 챕터 딥링크 CTA·가입 유도). Paper & Ink 정합.",
+          "status": "passing",
+          "scope": "진단 인트로(전체/과목별 모드 카드 × 15·30문항 선택, MVP 학습 가능 교과목 명시)·문항 풀이(A~D/OX)·결과 페이지(과목별 점수·잘한 부분/부족한 부분·문항별 리뷰·추천 학습 로드맵)·잠금 모자이크와 로그인 유도·마이페이지 활동 탭 진단 이력. mock 모드는 저작 파일 풀로 동일 규칙 재현.",
           "verification": [
-            "[ ] 1. 비회원 진단 완주 e2e",
-            "[ ] 2. 결과 페이지 → 추천 챕터 딥링크 진입",
-            "[ ] 3. 결과 저장 시점 가입 요구(진단 시작 전 ✗)"
+            "✅ [2026-08-04] 1. 비회원 진단 완주 e2e",
+            "✅ [2026-08-04] 2. 결과 페이지 → 추천 챕터 딥링크 진입",
+            "✅ [2026-08-04] 3. 오답 해설·로드맵 모자이크 → 로그인 시 열람",
+            "✅ [2026-08-04] 4. 계정별 진단 이력 노출",
+            "✅ [2026-08-04] 5. mock/api 동형(같은 풀·같은 규칙)",
+            "✅ [2026-08-05] 6. 진단 화면 블록 배치 캔버스 배치·제출, 결과에 빈칸별 채점"
           ],
-          "evidence": []
+          "evidence": [
+            "frontend/src/components/diagnosis/{DiagnosisFlow,DiagnosisResultView}.tsx, src/components/account/AccountV2.tsx, src/lib/{api,types}.ts, src/content/assessments/diag-core-mock.ts",
+            "tsc --noEmit 통과",
+            "api 모드 실측(3130): 인트로 전체 진단 + 과목별 카드(수학 201·기계학습 464), 전체/15 응시 → 결과 \"전체 진단 · 15문항\", 과목별 점수 5과목 각 3문항, 오답 13건 전부 \"🔒 로그인하면 열립니다\" + 로드맵 5단계 모자이크",
+            "api 모드 로그인(learner@ssenbai.dev) → 자동 claim → locked 해제: 로드맵 5단계(1 배포·운영/2 딥러닝/3 LLM 에이전트는 \"학습 콘텐츠 준비 중\", 4 함수와 미분/5 확률과 통계는 \"학습 시작 →\"), 오답 문항에 \"왜 틀렸나/정답/해설\" 복원",
+            "/me 활동 탭 진단 기록 4건(전체 진단 15문항 13%, 기계학습 상세 30문항 50%, 수학 상세 30문항 50%, 전체 15문항 53%) — 모드·문항 수·최약 과목 표기",
+            "mock 모드 실측(3120): 같은 인트로·전체/15 응시 → 과목별 점수 5과목 각 3문항, 잠금 모자이크 10곳 — api와 동형",
+            "[2026-08-05] DiagnosisFlow에 CodeSkeleton+BlockPalette 재사용(마스킹 코드의 token을 expected로 사용) · DiagnosisResultView.BlockReview(내가 놓은 블록 ↔ 정답 블록·정답 코드 접기)",
+            "api 모드 실측(3130): ml/15 Q1 블록 배치 렌더(빈칸 2·팔레트 5·\"오답 블록 포함 (medium)\") → 블록 배치 시 팔레트 5→3·\"1 / 15 응답\" → 제출 후 결과에 \"빈칸별 채점\" 1번 오답(취소선+→정답+슬롯 note)·2번 정답·\"정답 코드 전체 보기\""
+          ]
         }
       },
-      "notes": "전략 v1.1 핵심 차별점 — MVP Beta(2026.08) 최우선. 문항 콘텐츠 저작은 ssenbai-content 하네스(assessment-authoring.md), 이 기능은 시스템 구현. 명세서 v1.1 §2.5 정본.",
-      "note": " | 2026-07-13 뱅크 8→30문항 확충(6유형×5, easy7/medium15/hard8, 병렬 저작 2인+전량 검수+정답 길이 편중 보정 12/30, 전건 in_review) — 시드 30건 적재"
+      "notes": "전략 v1.1 핵심 차별점 — MVP Beta(2026.08) 최우선. 문항 콘텐츠 저작은 ssenbai-content 하네스(assessment-authoring.md), 이 기능은 시스템 구현. 명세서 v1.1 §2.5 정본. | [F-DIAG-002 2026-08-04 사용자 확정] 진단 재설계: 고정 8문항 1회 → 과목 풀(921문항) 모드별 랜덤 출제. 무료 1회 제한 폐지(DIAG_LIMIT_REACHED·DIAG_ALREADY_CLAIMED 폐지) — 전환 지렛대를 응시 횟수에서 열람 게이트로 옮겼다. 계약 정본 api-spec §8.7. ml 문항 660개는 claude/machine-learning-curriculum-review-ca8a25 브랜치를 design-v2에 머지해 확보. 잔여: dl·llm·mlops는 레슨 본문 미저작이라 로드맵이 /curriculum 폴백이고 과목별 상세 진단도 미제공 — 레슨이 저작되면 subjects.py의 detail_enabled만 켜면 된다.",
+      "note": " | 2026-07-13 뱅크 8→30문항 확충(6유형×5, easy7/medium15/hard8, 병렬 저작 2인+전량 검수+정답 길이 편중 보정 12/30, 전건 in_review) — 시드 30건 적재 | [2026-08-05 사용자 지적] 유형 편중 교정. 원인 두 가지 — (1) block_placement를 진단 풀에서 제외해 ml \"코드 읽기\" 189문항 중 188개가 빠져 있었다, (2) 장 단위로만 층화해 풀 구성이 그대로 유형 분포가 됐다. 블록 배치를 진단에도 출제하고(정답은 서버 리댁션·슬롯 채점) 유형→장 2단 층화로 바꿨다. 잔여: 풀에 1문항뿐인 유형(math ai_code_verification)은 매 진단마다 같은 문항이 나온다 — 콘텐츠 확충 소관."
     },
     {
       "id": "F-UX-HOME-001",

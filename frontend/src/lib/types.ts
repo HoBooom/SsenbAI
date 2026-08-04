@@ -814,6 +814,35 @@ export type AnswerFormat =
   | "block_placement"
   | "true_false";           // OX — options는 id "o"/"x" 두 개 고정
 
+/* F-DIAG-002 (api-spec §8.7) — 진단 모드. scope는 "full" 또는 detail_enabled 과목 key. */
+export type DiagnosisScope = string;            // "full" | DiagnosisSubjectKey
+export type DiagnosisLength = 15 | 30;
+export type DiagnosisSubjectKey = "math" | "ml" | "dl" | "llm" | "mlops";
+
+/** GET /diagnostics/subjects 원소 — 인트로 화면의 카드·길이 버튼 가용성 근거(서버 제공). */
+export interface DiagnosisSubjectInfo {
+  subject: DiagnosisSubjectKey;
+  label: string;                                // 한글 과목명(프론트 하드코딩 금지)
+  detail_enabled: boolean;                      // 과목별 상세 진단 제공 여부 = MVP 학습 가능 교과목
+  available: number;                            // 출제 가능 문항 수
+  lengths: DiagnosisLength[];                   // 풀이 감당하는 길이만 — 그 외는 버튼 비활성
+}
+
+export interface DiagnosisSubjectsResponse {    // GET /diagnostics/subjects
+  subjects: DiagnosisSubjectInfo[];
+  full: { available: number; lengths: DiagnosisLength[] };
+}
+
+/** 정답을 지운 블록 배치(§8.7.7) — 세션 문항에 실려도 답이 새지 않는다.
+    `masked_solution`은 정답 자리가 `token`으로 치환된 코드이고, `blocks`는 정답·오답
+    블록을 서버가 섞어 합친 팔레트다(배열 순서로 정답을 유추할 수 없다). */
+export interface RedactedBlockPlacement {
+  masked_solution: string;
+  slots: { id: string; token: string; note?: string | null }[];
+  blocks: string[];
+  has_distractors: boolean;
+}
+
 export interface DiagnosisItem {                // 세션 시작 응답 문항(리댁션됨)
   id: string;                                   // diagnostic_items.id(UUID) — DiagnosisAnswer.item_id로 회신
   item_key: string;                             // assessment.v1 items[].id
@@ -821,18 +850,26 @@ export interface DiagnosisItem {                // 세션 시작 응답 문항(�
   difficulty: Difficulty;                       // "easy" | "medium" | "hard" (기존 타입 재사용)
   stem_md: string;                              // markdown+KaTeX $..$
   stimulus: { code: string; language: string; intentional_error?: boolean } | null;
+  answer_format: AnswerFormat;
   options: { id: string; body_md: string }[];   // correct·explanation_md 미포함(리댁션)
+  block_placement?: RedactedBlockPlacement | null;  // answer_format=block_placement일 때만
 }
 
 export interface DiagnosisSession {             // POST /diagnostics/sessions → 201
   session_id: string;
   anon_token: string | null;                    // 비로그인만 1회 발급 — localStorage 보관, 이후 X-Diagnostic-Token 헤더
+  scope: DiagnosisScope;                        // 요청한 모드(서버 확정값)
+  scope_label: string;                          // "전체 진단" | "수학 for 인공지능 상세 진단"
+  item_count: number;                           // 실제 출제 수(풀 부족 시 요청 length보다 작을 수 있다)
   items: DiagnosisItem[];                       // 출제 순서 고정(sessions.item_ids)
 }
 
 export interface DiagnosisAnswer {              // POST …/responses 요청 원소(전 문항 일괄)
   item_id: string;
-  option_id: string;
+  /** 선택형(single_choice·true_false) */
+  option_id?: string;
+  /** 블록 배치 — 슬롯 id → 배치한 블록 문자열(§8.7.7) */
+  slot_values?: Record<string, string>;
 }
 
 export interface DiagnosisAreaScore {           // 6영역 고정(뱅크에 없는 유형은 total:0, pct:0)
@@ -843,16 +880,65 @@ export interface DiagnosisAreaScore {           // 6영역 고정(뱅크에 없�
   pct: number;                                  // round(100*correct/total)
 }
 
+/** 블록 배치 문항의 리뷰 — 슬롯별 배치·정오. 잠금 시 answer·note·solution이 빠진다. */
+export interface DiagnosisBlockReview {
+  slots: {
+    slot_id: string;
+    placed: string | null;
+    correct: boolean;
+    answer?: string;
+    note?: string;
+  }[];
+  solution: string | null;                      // 완성 코드(= 정답) — 잠금 시 null
+  static_output: string | null;
+}
+
 export interface DiagnosisReviewItem {          // 문항별 리뷰 — 해설 최초 노출 지점
   item_id: string;
   item_type: DiagnosticItemType;
+  answer_format: AnswerFormat;
   stem_md: string;
   correct: boolean;
-  chosen_option: { id: string; body_md: string; explanation_md: string };  // 오답이면 "왜 아닌지"
-  correct_option: { id: string; body_md: string };
-  explanation_md: string;                       // 종합 해설
+  block_review: DiagnosisBlockReview | null;    // 블록 배치 문항일 때만
+  /** 오답이면 "왜 아닌지". 잠금(locked) 시 오답 문항은 explanation_md가 없다(서버 리댁션). */
+  chosen_option: { id: string; body_md: string; explanation_md?: string };
+  /** 잠금 시 오답 문항에서는 통째로 없다(서버 리댁션 — api-spec §8.7.4). */
+  correct_option?: { id: string; body_md: string };
+  explanation_md?: string;                      // 종합 해설(잠금 시 오답 문항은 부재)
   gap_tag: string | null;                       // 오답 문항의 뱅크 gap_tag 문안(부재 시 concept_tags[0] 폴백), 정답이면 null
   recommended_lesson: { lesson_id: string; title: string } | null;  // 학습 가능한 레슨만(draft 스텁 제외 — 없으면 null)
+}
+
+/** 과목별 점수(F-DIAG-002) — 출제된 과목만, 레지스트리 순서. */
+export interface DiagnosisSubjectScore {
+  subject: DiagnosisSubjectKey;
+  label: string;
+  correct: number;
+  total: number;
+  pct: number;
+}
+
+/** 강점·약점 그룹(F-DIAG-002) — 레슨(장) 단위 묶음, 라벨은 서버 제공. */
+export interface DiagnosisGroupScore {
+  key: string;                                  // 레슨 id 또는 개념 그룹 키
+  label: string;
+  subject: DiagnosisSubjectKey;
+  correct: number;
+  total: number;
+  pct: number;
+}
+
+/** 추천 학습 로드맵 단계(F-DIAG-002) — 규칙 기반 산출(LLM 호출 없음). */
+export interface DiagnosisRoadmapStep {
+  step: number;                                 // 1부터
+  lesson_id: string | null;                     // null = 학습 콘텐츠 미저작(프론트 /curriculum 폴백)
+  title: string;
+  track: string | null;
+  subject: DiagnosisSubjectKey;
+  level: string | null;
+  wrong_count: number;
+  gap_tags: string[];
+  reason: string;                               // "오답 2개가 이 장의 개념에서 나왔습니다 — …"
 }
 
 export interface DiagnosisResult {              // GET …/result = POST …/responses 응답 = claim 응답
@@ -860,10 +946,30 @@ export interface DiagnosisResult {              // GET …/result = POST …/res
   areas: DiagnosisAreaScore[];                  // 항상 6원소
   review: DiagnosisReviewItem[];
   recommended_start: { lesson_id: string; title: string; track: string; level: string } | null;
-                                                // 오답 binds_lesson(폴백 concept_tags→key_concepts) 중 커리큘럼 순서 최선두.
-                                                // 후보는 학습 가능한 레슨만(draft 스텁 제외).
-                                                // 전부 정답이면 null — 프론트는 커리큘럼 첫 레슨 폴백
+                                                // 로드맵 1단계의 레슨. 잠금 시 null(리댁션).
   claimed: boolean;                             // user 귀속 여부(가입 유도 UI 분기)
+  completed_at: string;
+  /* ---- F-DIAG-002 확장(api-spec §8.7.3) ---- */
+  scope: DiagnosisScope;
+  scope_label: string;
+  item_count: number;
+  subjects: DiagnosisSubjectScore[];
+  strengths: DiagnosisGroupScore[];             // pct ≥ 70 & total ≥ 2, 내림차순 최대 4
+  weaknesses: DiagnosisGroupScore[];            // pct < 70, 오름차순 최대 5
+  roadmap: DiagnosisRoadmapStep[];              // 잠금 시 [] (리댁션)
+  locked: boolean;                              // 비귀속 세션 = true → 오답 해설·로드맵 모자이크
+  locked_fields: string[];
+  locked_counts: { explanations: number; roadmap_steps: number };  // 모자이크 자리 수
+}
+
+/** GET /me/diagnoses 원소 — 계정별 진단 이력(F-DIAG-002). */
+export interface DiagnosisHistoryEntry {
+  session_id: string;
+  scope: DiagnosisScope;
+  scope_label: string;
+  item_count: number;
+  readiness_pct: number;
+  weakest_subject: { subject: DiagnosisSubjectKey; label: string; pct: number } | null;
   completed_at: string;
 }
 
