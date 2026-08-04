@@ -33,8 +33,10 @@ import type {
   DiagnosisResult,
   DiagnosisSession,
   DiagnosticItemType,
+  Difficulty,
   FunnelEventType,
   Lesson,
+  LessonQuiz,
   NewsDocV2,
   NewsItemV2,
   Notebook,
@@ -48,6 +50,7 @@ import type {
   PaperTrendResponse,
   ProgressDoc,
   ProgressUpdate,
+  QuizItem,
   SectionProgressUpdate,
   VerifyRequest,
   VizBundle,
@@ -58,6 +61,7 @@ import { resolveVariant } from "./cell";
 import { API_BASE_URL, DATA_SOURCE } from "./config";
 import { authFetch, getAccessToken } from "./auth";
 
+import { LESSON_QUIZZES } from "@/content/lesson-quizzes";
 import curriculumJson from "@/content/curriculum.json";
 import newsJson from "@/content/news.json";
 import papersJson from "@/content/papers.json";
@@ -1138,6 +1142,58 @@ export async function getViz(lessonId: string): Promise<VizBundle | null> {
   return { ...bundle, assetBaseUrl: vizAssetBaseUrl(lessonId) };
 }
 
+/* ------------------------------------------------- 섹션 점검 문제(F-QUIZ-001) */
+
+/**
+ * GET /lessons/{id}/quiz — 섹션별 발행 문항.
+ *
+ * mock은 생성 모듈(`content/lesson-quizzes.ts`)을 읽고 **백엔드와 같은 규칙**으로
+ * 거른다: `status === "published"` + `usage`에 `lesson_quiz` + `bound_section` 존재.
+ * 이 세 조건이 백엔드 `service.lesson_quiz`와 어긋나면 mock이 api를 속이게 된다 —
+ * 한쪽을 고치면 반드시 다른 쪽도 고친다(계약 §5).
+ */
+export async function getLessonQuiz(lessonId: string): Promise<LessonQuiz | null> {
+  if (IS_API) {
+    return await getDoc<LessonQuiz>(
+      `/lessons/${encodeURIComponent(lessonId)}/quiz`,
+      "lesson-quiz.v1",
+      (d) => isObj(d) && isObj(d.sections)
+    );
+  }
+
+  const raw = LESSON_QUIZZES[lessonId] ?? [];
+  const sections: Record<string, QuizItem[]> = {};
+  // 저작 파일의 키는 `id`이고 DB 컬럼명이 `item_key`다(seed가 id → item_key로 적재).
+  // mock은 저작 파일을 직접 읽으므로 여기서 같은 사상을 해 준다.
+  for (const item of raw as unknown as (Omit<QuizItem, "item_key"> & {
+    id: string;
+    status?: string;
+    usage?: string[];
+    bound_section?: string | null;
+  })[]) {
+    if (item.status !== "published") continue;
+    if (!item.usage?.includes("lesson_quiz")) continue;
+    if (!item.bound_section) continue;
+    (sections[item.bound_section] ??= []).push({
+      item_key: item.id,
+      item_type: item.item_type,
+      difficulty: item.difficulty,
+      answer_format: item.answer_format,
+      concept_tags: item.concept_tags ?? [],
+      stem_md: item.stem_md,
+      stimulus: item.stimulus ?? null,
+      options: item.options ?? [],
+      explanation_md: item.explanation_md ?? null,
+      hint_md: item.hint_md ?? null,
+      viz_ref: item.viz_ref ?? null,
+    });
+  }
+  for (const list of Object.values(sections)) {
+    list.sort((a, b) => a.item_key.localeCompare(b.item_key));
+  }
+  return { schema_version: "lesson-quiz.v1", lesson_id: lessonId, sections };
+}
+
 /* -------------------------------------------------------------- verify */
 
 function isVerifyResponse(d: unknown): d is BlockVerifyResponse {
@@ -1597,6 +1653,9 @@ export interface AdminDiagItemFilters {
   status?: ContentStatus;
   item_type?: DiagnosticItemType;
   q?: string; // stem 부분 일치
+  /** 진단 뱅크와 레슨 퀴즈가 한 큐를 공유한다(F-QUIZ-001 계약 §5) — usage로 가른다. */
+  usage?: "diagnostic" | "lesson_quiz";
+  binds_lesson?: string;
 }
 
 function isAdminDiagItem(d: unknown): d is AdminDiagnosticItem {
@@ -1630,6 +1689,7 @@ function mockAdminDiagItems(): AdminDiagnosticItem[] {
     concept_tags: [],
     gap_tag: it.gap_tag,
     binds_lesson: it.recommended_lesson?.lesson_id ?? null,
+    bound_section: null,
     stem_md: it.stem_md,
     stimulus: it.stimulus,
     answer_format: "single_choice" as const,
@@ -1640,9 +1700,64 @@ function mockAdminDiagItems(): AdminDiagnosticItem[] {
       explanation_md: o.explanation_md,
     })),
     explanation_md: it.explanation_md,
+    hint_md: null,
+    viz_ref: null,
     content_version: 1,
     updated_at: "2026-07-12T00:00:00Z",
   }));
+}
+
+/**
+ * 레슨 퀴즈(assessment.json) → 관리 항목 사상 — mock 검수 콘솔용.
+ *
+ * 학습자 화면과 달리 **status 무관 전체**를 넘긴다: 검수 큐는 draft를 봐야 존재
+ * 이유가 있다(발행분만 보이면 검수할 게 없다). 전이 버튼은 mock에서 비활성이다.
+ */
+function mockLessonQuizAdminItems(): AdminDiagnosticItem[] {
+  const out: AdminDiagnosticItem[] = [];
+  for (const [lessonId, items] of Object.entries(LESSON_QUIZZES)) {
+    for (const raw of items as unknown as Record<string, never>[]) {
+      const it = raw as unknown as {
+        id: string;
+        item_type: DiagnosticItemType;
+        difficulty: Difficulty;
+        status?: ContentStatus;
+        usage?: string[];
+        concept_tags?: string[];
+        bound_section?: string | null;
+        stem_md: string;
+        stimulus?: AdminDiagnosticItem["stimulus"];
+        answer_format: AdminDiagnosticItem["answer_format"];
+        options?: AdminDiagnosticItem["options"];
+        explanation_md?: string;
+        hint_md?: string | null;
+        viz_ref?: string | null;
+        content_version?: number;
+      };
+      out.push({
+        id: it.id,
+        item_key: it.id,
+        item_type: it.item_type,
+        difficulty: it.difficulty,
+        status: it.status ?? "draft",
+        usage: it.usage ?? ["lesson_quiz"],
+        concept_tags: it.concept_tags ?? [],
+        gap_tag: null,
+        binds_lesson: lessonId,
+        bound_section: it.bound_section ?? null,
+        stem_md: it.stem_md,
+        stimulus: it.stimulus ?? null,
+        answer_format: it.answer_format,
+        options: it.options ?? [],
+        explanation_md: it.explanation_md ?? "",
+        hint_md: it.hint_md ?? null,
+        viz_ref: it.viz_ref ?? null,
+        content_version: it.content_version ?? 1,
+        updated_at: "2026-08-03T00:00:00Z",
+      });
+    }
+  }
+  return out;
 }
 
 /**
@@ -1657,6 +1772,8 @@ export async function getAdminDiagItems(
     if (filters.status) params.set("status", filters.status);
     if (filters.item_type) params.set("item_type", filters.item_type);
     if (filters.q) params.set("q", filters.q);
+    if (filters.usage) params.set("usage", filters.usage);
+    if (filters.binds_lesson) params.set("binds_lesson", filters.binds_lesson);
     const qs = params.toString();
     const path = `/admin/diagnostics/items${qs ? `?${qs}` : ""}`;
     const res = await authFetch(`${API_BASE_URL}${path}`, { cache: "no-store" });
@@ -1668,12 +1785,50 @@ export async function getAdminDiagItems(
     return data.items as AdminDiagnosticItem[];
   }
   const q = filters.q?.trim().toLowerCase();
-  return mockAdminDiagItems().filter(
-    (it) =>
-      (!filters.status || it.status === filters.status) &&
-      (!filters.item_type || it.item_type === filters.item_type) &&
-      (!q || it.stem_md.toLowerCase().includes(q))
+  return [...mockAdminDiagItems(), ...mockLessonQuizAdminItems()]
+    .filter(
+      (it) =>
+        (!filters.status || it.status === filters.status) &&
+        (!filters.item_type || it.item_type === filters.item_type) &&
+        (!filters.usage || it.usage.includes(filters.usage)) &&
+        (!filters.binds_lesson || it.binds_lesson === filters.binds_lesson) &&
+        (!q || it.stem_md.toLowerCase().includes(q))
+    )
+    .sort((a, b) => a.item_key.localeCompare(b.item_key));
+}
+
+/**
+ * 검수 콘솔 전용 viz 조회 🔒 — 문항의 `viz_ref`를 화면에 띄우기 위해 쓴다.
+ *
+ * `getViz()`를 그대로 쓸 수 없다: 그쪽은 인증 없는 `getDoc`이라 **미발행(in_review) 레슨에서
+ * 404**가 난다. 수학 트랙 문항은 전부 미발행 레슨에 붙어 있어 검수 화면에서 그림이 통째로
+ * 사라진다(2026-08-04). 그래서 여기서는 authFetch로 같은 엔드포인트를 부른다.
+ * mock은 정적 번들이라 가시성 개념이 없어 getViz를 그대로 재사용한다.
+ */
+export async function getAdminLessonViz(lessonId: string): Promise<VizBundle | null> {
+  if (!IS_API) return getViz(lessonId);
+
+  const base = `${API_BASE_URL}/lessons/${encodeURIComponent(lessonId)}`;
+  const res = await authFetch(`${base}/visualizations`, { cache: "no-store" });
+  if (res.status === 404) return null;
+  if (!res.ok) throw await readApiError(res);
+  const index: unknown = await res.json();
+  if (!isObj(index) || !Array.isArray(index.items)) {
+    throw new Error(`API 응답 shape 불일치: viz.v1 (GET ${base}/visualizations)`);
+  }
+  const doc = index as unknown as VizIndexDoc;
+
+  const assets: Record<string, string> = {};
+  await Promise.all(
+    doc.items.map(async (item) => {
+      if (item.type === "frames") return; // 이미지 프레임 — HTML 자산이 아니다
+      const r = await authFetch(`${base}/visualizations/${encodeURIComponent(item.id)}`, {
+        cache: "no-store",
+      });
+      if (r.ok) assets[item.id] = await r.text();
+    })
   );
+  return { index: doc, assets, assetBaseUrl: vizAssetBaseUrl(lessonId) };
 }
 
 /**

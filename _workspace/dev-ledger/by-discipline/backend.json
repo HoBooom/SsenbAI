@@ -4,10 +4,10 @@
   "_warning": "AUTO-GENERATED — gen-views.py로 재생성. 직접 편집 금지. 소스: phase-*.json",
   "discipline": "backend",
   "summary": {
-    "not_started": 22,
+    "not_started": 21,
     "in_progress": 1,
     "blocked": 0,
-    "passing": 12,
+    "passing": 13,
     "total": 35
   },
   "tasks": [
@@ -378,22 +378,29 @@
     },
     {
       "feature_id": "F-QUIZ-001",
-      "title": "레슨 퀴즈(섹션 말미 판단 문제) 렌더 + North Star 이벤트",
+      "title": "섹션 점검 문제 — 팝업 퀴즈 렌더 + 검수 콘솔 노출",
       "priority": 15,
       "phase": "P1",
-      "feature_status": "not_started",
+      "feature_status": "passing",
       "depends_on": [
         "F-DIAG-001"
       ],
       "tags": [],
       "layer": {
-        "status": "not_started",
-        "scope": "레슨 assessment.json 서빙(GET /lessons/{id} 응답 편입 또는 별도 엔드포인트)·풀이 기록·판단 문제 완료 이벤트(North Star 집계용).",
+        "status": "passing",
+        "scope": "레슨별 assessment.json 스캔·적재(게이트 G20~G22), GET /lessons/{id}/quiz(발행분만 섹션별), GET /admin/diagnostics/items에 usage·binds_lesson 필터 + bound_section 노출, 상태 전이 dual-write를 레슨 퀴즈 파일까지 확장.",
         "verification": [
-          "[ ] 1. bound_section 정합 서빙",
-          "[ ] 2. 완료 이벤트 적재(주간 판단 학습 완료자 집계 가능)"
+          "✅ [2026-08-03] 1. bound_section 정합 서빙",
+          "✅ [2026-08-03] 2. 발행분만 학습자에게 노출(draft 차단)",
+          "✅ [2026-08-03] 3. 저작 게이트 negative test"
         ],
-        "evidence": []
+        "evidence": [
+          "backend/scripts/seed.py(discover_assessment_banks·lesson_binding_index·validate_assessment_items), backend/app/domains/diagnostics/{models,schemas,service}.py, backend/app/domains/curriculum/router.py",
+          "seed.py → 'seed: 레슨 퀴즈 파일 1건 발견' · 'diagnostic items=33 (banks=2, pruned=0)' · roundtrip deep-diff=0",
+          "service.lesson_quiz 직접 호출: draft → sections {} / published(임시) → low-rank-approximation 3문항, 이후 rollback으로 draft 복원",
+          "게이트 negative test 7/7 차단(G17 item_type, G18 정답 유일·오답 해설, G20 섹션 미실존·bound_section 누락, G21 true_false id, G22 viz_ref 미실존)",
+          "pytest tests -k 'diagnos or curriculum or seed' → 55 passed"
+        ]
       }
     },
     {

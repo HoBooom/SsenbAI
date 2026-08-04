@@ -8,6 +8,7 @@ import type {
   ConceptFlowBlock,
   Difficulty,
   Lesson,
+  LessonQuiz,
   MarkdownCell,
   Notebook,
   NotebookCell,
@@ -47,6 +48,7 @@ import {
 } from "@/components/lesson/edit/notebookPaths";
 import type { NotebookEditOps } from "@/components/notebook/NotebookEditContext";
 import { SectionPractice } from "@/components/notebook/SectionPractice";
+import { SectionQuizModal } from "@/components/lesson/SectionQuizModal";
 import {
   fetchRelatedConcept,
   RelatedConceptsButton,
@@ -78,6 +80,7 @@ export function SectionView({
   concept: initialConcept,
   viz = null,
   notebook = null,
+  quiz = null,
   sectionNo,
   previewBadge = false,
 }: {
@@ -87,6 +90,8 @@ export function SectionView({
   viz?: VizBundle | null;
   /** 레슨 노트북 전체. 현재 절의 binds_cells로 걸러 우측 실습 pane을 만든다. */
   notebook?: Notebook | null;
+  /** 섹션 점검 문제(F-QUIZ-001) — 발행 문항만. 현재 절에 문항이 없으면 버튼을 숨긴다. */
+  quiz?: LessonQuiz | null;
   /** 1-based — concept.sections 순서(=커리큘럼 sub_topics 순서) */
   sectionNo: number;
   previewBadge?: boolean;
@@ -144,6 +149,12 @@ export function SectionView({
   const section = sections[idx];
   const prev = idx > 0 ? sections[idx - 1] : null;
   const next = idx < sections.length - 1 ? sections[idx + 1] : null;
+
+  // ---- 섹션 점검 문제(F-QUIZ-001) ----
+  // 발행 문항이 있는 절에서만 버튼이 뜬다 — 저작 전 절에 빈 버튼을 두면
+  // 학습자가 "눌렀는데 아무것도 없다"를 겪는다.
+  const quizItems = (section && quiz?.sections[section.id]) || [];
+  const [quizOpen, setQuizOpen] = useState(false);
 
   // ---- 보기 모드(2026-07-27) — 개념+실습 절에서 한쪽만 보기 지원 ----
   // 기본은 같이보기. 선택은 localStorage에 남겨 절·챕터를 넘어가도 유지한다.
@@ -912,6 +923,35 @@ export function SectionView({
             {peekBody}
           </RelatedPeekOverlay>
         )}
+
+        {/* 섹션 점검 문제(F-QUIZ-001) — 발행 문항이 있을 때만. 하단 내비 바로 위에
+            둬서 "읽었으면 확인하고 넘어간다"는 순서가 되게 한다. */}
+        {quizItems.length > 0 && !editing ? (
+          <div className="mt-10 flex items-center gap-4 rounded-[6px] border border-hairline bg-surface-muted px-5 py-4">
+            <div className="min-w-0">
+              <p className="text-[14px] font-bold text-ink">이 절을 소화하셨는지 확인해 보세요</p>
+              <p className="mt-0.5 text-[13px] text-body-muted">
+                {quizItems.length}문항 · 풀면 바로 정답과 해설을 봅니다
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setQuizOpen(true)}
+              className="ml-auto shrink-0 rounded-[3px] bg-primary px-5 py-2.5 text-[14px] font-medium leading-none text-on-dark transition-colors hover:bg-primary-active"
+            >
+              문제 풀기
+            </button>
+          </div>
+        ) : null}
+
+        {quizOpen && section ? (
+          <SectionQuizModal
+            items={quizItems}
+            sectionTitle={section.title}
+            viz={viz}
+            onClose={() => setQuizOpen(false)}
+          />
+        ) : null}
 
         {/* 하단 내비 (시안): ← 이전/커리큘럼 · 목차 n/N · 완료하고 다음(앱블루) */}
         <nav className="mt-11 flex items-center gap-3 border-t border-hairline pt-5">

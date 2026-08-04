@@ -18,6 +18,9 @@ DiagnosticItemType = Literal[
     "ai_code_verification",
     "next_prompt_choice",
     "pipeline_judgment",
+    # 개념 이해 확인 — 기존 6종은 전부 엔지니어링 판단형이라 담을 그릇이 없었다
+    # (F-QUIZ-001 계약 §2-1).
+    "concept_check",
 ]
 
 FunnelEventType = Literal[
@@ -35,7 +38,11 @@ Difficulty = Literal["easy", "medium", "hard"]
 
 ItemStatus = Literal["draft", "in_review", "approved", "published"]
 
-AnswerFormat = Literal["single_choice", "multi_choice", "block_placement"]
+AnswerFormat = Literal[
+    "single_choice", "multi_choice", "block_placement", "true_false"
+]
+
+AssessmentUsage = Literal["diagnostic", "lesson_quiz"]
 
 
 # ---- 세션 시작 ----
@@ -177,17 +184,52 @@ class AdminDiagnosticItemOut(BaseModel):
     concept_tags: list[str]
     gap_tag: str | None
     binds_lesson: str | None
+    bound_section: str | None  # lesson_quiz — concept.json sections[].id
     stem_md: str
     stimulus: dict[str, Any] | None  # 원본 JSONB 그대로(무손실 관리자 뷰)
     answer_format: AnswerFormat
     options: list[AdminOptionOut]
     explanation_md: str | None  # 종합 해설
+    hint_md: str | None
+    viz_ref: str | None
     content_version: int
     updated_at: str  # ISO …Z
 
 
 class AdminItemListOut(BaseModel):
     items: list[AdminDiagnosticItemOut]
+
+
+# ---- 레슨 퀴즈 (F-QUIZ-001 — 계약 _workspace/contracts/decision-section-quiz.md §5) ----
+# 채점이 결정론이고 "문항마다 즉시 정답 공개"가 확정 사양이라 클라이언트가 그대로
+# 판정한다 → 진단과 달리 리댁션하지 않는다. 시험이 아니라 학습 점검이므로 정답 노출은
+# 위협 모델 밖이다. 성적 반영이 생기면 서버 채점 엔드포인트로 되돌린다(계약 §7).
+
+class QuizOptionOut(BaseModel):
+    id: str
+    body_md: str
+    correct: bool
+    explanation_md: str | None = None
+
+
+class QuizItemOut(BaseModel):
+    item_key: str
+    item_type: DiagnosticItemType
+    difficulty: Difficulty
+    answer_format: AnswerFormat
+    concept_tags: list[str]
+    stem_md: str
+    stimulus: dict[str, Any] | None
+    options: list[QuizOptionOut]
+    explanation_md: str | None
+    hint_md: str | None
+    viz_ref: str | None
+
+
+class LessonQuizOut(BaseModel):
+    schema_version: Literal["lesson-quiz.v1"] = "lesson-quiz.v1"
+    lesson_id: str
+    sections: dict[str, list[QuizItemOut]]  # section_id → 문항(item_key 오름차순)
 
 
 class AdminStatusUpdateIn(BaseModel):

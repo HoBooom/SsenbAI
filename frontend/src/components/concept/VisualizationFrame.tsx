@@ -235,6 +235,12 @@ function createFrameChannel(): string {
  */
 export function VisualizationFrame({ item, html }: { item: VizItem; html: string }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
+  // 채널은 **컴포넌트 인스턴스마다 하나**로 고정한다. 이펙트가 다시 실행될 때마다 새
+  // 채널을 뽑으면, 이미 이전 채널로 로드된 문서가 보내는 높이를 새 listener가 남의
+  // 것으로 보고 버린다 — iframe이 폴백 높이에 멈춘 채 안쪽만 스크롤되는 증상이 된다
+  // (2026-08-04 실측: 열자마자 화면에 보이는 모달 안 iframe에서 재현).
+  const channelRef = useRef<string | null>(null);
+  if (channelRef.current === null) channelRef.current = createFrameChannel();
   // 첫 보고 전/브리지 실패 시 폴백이자, 자산이 페이지를 장악하지 못하게 하는 안전 상한이다.
   const maxH = normalizedFrameHeight(item.sandbox?.max_height_px);
 
@@ -242,7 +248,7 @@ export function VisualizationFrame({ item, html }: { item: VizItem; html: string
     const el = frameRef.current;
     if (!el) return;
 
-    const channel = createFrameChannel();
+    const channel = channelRef.current!;
     // 새 문서가 첫 높이를 보고하기 전에는 폴백을 쓴다. 상한(maxH)을 그대로 쓰면 안 된다 —
     // `max_height_px`는 **모바일 세로 스택까지 담는 천장**(최대 1360px)이라, 데스크톱에서
     // 실제 600px대인 자산이 잠깐 화면 하나만큼 빈 상자로 떴다가 줄어든다. 늘어나는 편이
@@ -278,7 +284,8 @@ export function VisualizationFrame({ item, html }: { item: VizItem; html: string
       el.style.height = `${nextHeight}px`;
     };
 
-    // 이전 srcDoc의 지연 메시지를 받지 않도록 listener와 channel을 먼저 준비한다.
+    // 이전 srcDoc의 지연 메시지를 받지 않도록 listener를 먼저 붙인다. 채널이 인스턴스
+    // 고정이므로 같은 문서를 다시 넣을 필요는 없다(에셋이 바뀌면 문자열이 달라진다).
     window.addEventListener("message", onMessage);
     const next = injectIntoHead(html, injectedHead(channel, maxH));
     if (el.srcdoc !== next) el.srcdoc = next;

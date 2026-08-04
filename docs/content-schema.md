@@ -810,7 +810,7 @@ DB 컬럼: `lessons.curriculum_tags/key_concepts/ai_links`(0004) + `lessons.sub_
 
 > 전략 v1.1 확정: 진단은 SsenbAI의 차별화 핵심(MVP Beta 문항 20~30개). **하나의 스키마가 두 용도를 담당한다** — (a) **진단/실력 점검 문항 뱅크**(레슨 독립), (b) **레슨 퀴즈**(섹션 말미 판단 문제 — North Star "판단 문제 1개 완료"의 데이터 그릇). `usage`로 구분하며 한 문항이 겸용 가능하다.
 
-**저장 위치:** 진단 뱅크 = `_workspace/content/assessments/{bank_slug}.json`(레슨 독립) · 레슨 퀴즈 = 레슨 디렉토리 `assessment.json`(manifest `assessment` 참조, 선택).
+**저장 위치:** 진단 뱅크 = `_workspace/content/assessments/{bank_slug}.json`(레슨 독립) · 레슨 퀴즈 = 레슨 디렉토리 `assessment.json`(manifest `assessment` 참조, 선택). 시드(`backend/scripts/seed.py`)가 **두 경로를 모두** 스캔해 `diagnostic_items`에 적재한다. 레슨 퀴즈 `id` 관례는 `quiz-{track}-{chapter-slug}-{section-no}-{nnn}`.
 
 ```jsonc
 {
@@ -846,7 +846,9 @@ DB 컬럼: `lessons.curriculum_tags/key_concepts/ai_links`(0004) + `lessons.sub_
 }
 ```
 
-**문항 유형 6종(`item_type`):** `math_model_link`(수학-모델 연결) · `code_reading`(코드 읽기) · `data_eval_judgment`(데이터/평가 판단) · `ai_code_verification`(AI 생성 코드 검증) · `next_prompt_choice`(다음 프롬프트 선택) · `pipeline_judgment`(실무 파이프라인 판단).
+**문항 유형 7종(`item_type`):** `math_model_link`(수학-모델 연결) · `code_reading`(코드 읽기) · `data_eval_judgment`(데이터/평가 판단) · `ai_code_verification`(AI 생성 코드 검증) · `next_prompt_choice`(다음 프롬프트 선택) · `pipeline_judgment`(실무 파이프라인 판단) · `concept_check`(개념 이해 확인).
+
+> **[개정 2026-08-03 — F-QUIZ-001 섹션 점검 문제]** 기존 6종은 전부 AI 엔지니어링 **판단형**이라 "이 개념을 이해했는가"를 담을 그릇이 없었다. 수학 트랙 섹션 점검 문제의 절반이 여기 해당하므로 `concept_check`를 추가한다(AI 연결 문항은 기존 `math_model_link`가 그대로 담당). 함께 `answer_format`에 **`true_false`**(OX)를 추가한다 — 2선택지 `single_choice`로 위장하면 UI가 O/X 2버튼 렌더를 판단할 계약상 근거가 없다. `true_false`의 `options`는 **id `"o"`(참)·`"x"`(거짓) 두 개로 고정**하며 검증은 `single_choice`와 동일하다. 선택 필드 **`hint_md`**(있을 때만 모달에 힌트 버튼)와 **`viz_ref`**(섹션 시각자료 재사용 — 해당 레슨 `visualizations/index.json`의 `items[].id`)도 추가한다. 계약 정본: `_workspace/contracts/decision-section-quiz.md`.
 
 규칙:
 - **채점 = 결정론**(선택지 매칭 또는 notebook.v1 슬롯 매칭 재사용 — LLM 0·골든 불요). 콘텐츠 정본 원칙(사람 저작·정적 해설) 동일.
@@ -859,3 +861,7 @@ DB 컬럼: `lessons.curriculum_tags/key_concepts/ai_links`(0004) + `lessons.sub_
 17. **문항 형식**: `id` 전역 유일 · `usage`/`item_type`/`answer_format`/`difficulty`가 enum에 실재 · `concept_tags` 1개 이상이고 각 태그가 커리큘럼 개념 사전에 실재 · `stem_md` 비어있지 않음 · 산문 ~습니다체·`$...$` 래핑.
 18. **정답 유일성·해설 완결성**: single_choice는 `correct:true`가 정확히 1개(multi는 1개 이상) · **모든 오답 option에 `explanation_md` 존재** · 종합 `explanation_md` 존재 · block_placement면 notebook.v1 변형 단언(5~10) 재사용.
 19. **바인딩·커버리지 정합**: `binds_lesson`/`bound_section`이 있으면 커리큘럼/레슨에 실재 · `usage`에 `lesson_quiz`가 있으면 `bound_section` 필수 · `stimulus.code`는 AST 파싱 가능(intentional_error 예외) · **[커버리지 제약 2026-07-12] `usage`에 `diagnostic`이 있으면 `concept_tags`·`binds_lesson`이 발행(published) 콘텐츠 범위 내여야 함** — 추천 시작 챕터가 미발행 과목을 가리키면 진단 결과 페이지(전환 핵심)가 깨진다(MVP Beta = 수학+①③④ 범위).
+
+20. **레슨 퀴즈 바인딩**: `usage`에 `lesson_quiz`가 있으면 `binds_lesson`·`bound_section` 필수이고, `bound_section`이 해당 레슨 `concept.json`의 `sections[].id`에 실재해야 한다.
+21. **OX 형식**: `answer_format`이 `true_false`면 `options`가 정확히 2개이고 id가 `o`·`x`여야 한다.
+22. **시각자료 참조**: `viz_ref`가 있으면 해당 레슨 `visualizations/index.json`의 `items[].id`에 실재해야 한다.

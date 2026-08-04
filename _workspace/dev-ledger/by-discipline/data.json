@@ -7,8 +7,8 @@
     "not_started": 16,
     "in_progress": 0,
     "blocked": 0,
-    "passing": 10,
-    "total": 26
+    "passing": 11,
+    "total": 27
   },
   "tasks": [
     {
@@ -297,6 +297,30 @@
           "[ ] 2. 난이도 졸업 깊이 분포 집계"
         ],
         "evidence": []
+      }
+    },
+    {
+      "feature_id": "F-QUIZ-001",
+      "title": "섹션 점검 문제 — 팝업 퀴즈 렌더 + 검수 콘솔 노출",
+      "priority": 15,
+      "phase": "P1",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-DIAG-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "passing",
+        "scope": "diagnostic_items에 bound_section·hint_md·viz_ref 추가, item_type에 concept_check·answer_format에 true_false 확장, lesson_quiz 바인딩 check 제약 + (binds_lesson, bound_section) 인덱스.",
+        "verification": [
+          "✅ [2026-08-03] 1. 마이그레이션 0022 적용 및 스키마 실측",
+          "✅ [2026-08-03] 2. lesson_quiz 바인딩 제약이 DB에 실재"
+        ],
+        "evidence": [
+          "backend/alembic/versions/0022_lesson_quiz_binding.py",
+          "alembic upgrade head → 'Running upgrade 0021 -> 0022' · alembic current = 0022 (head)",
+          "psql 실측: col bound_section/hint_md/viz_ref 존재, ck_diagnostic_items_lesson_quiz_binding = CHECK ((NOT (usage @> '[\"lesson_quiz\"]'::jsonb)) OR (bound_section IS NOT NULL))"
+        ]
       }
     },
     {

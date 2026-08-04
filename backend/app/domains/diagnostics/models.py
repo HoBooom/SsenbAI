@@ -51,21 +51,29 @@ class DiagnosticItem(PKMixin, TimestampMixin, Base):
     __table_args__ = (
         CheckConstraint(
             "item_type IN ('math_model_link','code_reading','data_eval_judgment',"
-            "'ai_code_verification','next_prompt_choice','pipeline_judgment')",
+            "'ai_code_verification','next_prompt_choice','pipeline_judgment',"
+            "'concept_check')",
             name="ck_diagnostic_items_item_type",
         ),
         CheckConstraint(
             "difficulty IN ('easy','medium','hard')", name="ck_diagnostic_items_difficulty"
         ),
         CheckConstraint(
-            "answer_format IN ('single_choice','multi_choice','block_placement')",
+            "answer_format IN ('single_choice','multi_choice','block_placement','true_false')",
             name="ck_diagnostic_items_answer_format",
         ),
         CheckConstraint(
             "status IN ('draft','in_review','approved','published')",
             name="ck_diagnostic_items_status",
         ),
+        # 레슨 퀴즈는 섹션 말미에 붙는 것이 존재 이유다 — 바인딩 없는 lesson_quiz는
+        # 어느 화면에도 나갈 수 없으므로 저장 자체를 막는다(계약 §4 · seed 게이트 G20).
+        CheckConstraint(
+            "NOT (usage @> '[\"lesson_quiz\"]'::jsonb) OR bound_section IS NOT NULL",
+            name="ck_diagnostic_items_lesson_quiz_binding",
+        ),
         Index("ix_diagnostic_items_status_type", "status", "item_type"),
+        Index("ix_diagnostic_items_lesson_section", "binds_lesson", "bound_section"),
     )
 
     item_key: Mapped[str] = mapped_column(String(120), unique=True)  # assessment.v1 items[].id
@@ -75,12 +83,16 @@ class DiagnosticItem(PKMixin, TimestampMixin, Base):
     concept_tags: Mapped[Any] = mapped_column(JSONB)  # ["{track}.{concept-slug}", ...] 1개+
     gap_tag: Mapped[str | None] = mapped_column(String(80))  # 뱅크 gap_tag 문안("행렬곱 shape" 등)
     binds_lesson: Mapped[str | None] = mapped_column(String(120))
+    # lesson_quiz 전용 — concept.json sections[].id. seed가 실존을 검증한다(G20).
+    bound_section: Mapped[str | None] = mapped_column(String(120))
     stem_md: Mapped[str] = mapped_column(Text)
     stimulus: Mapped[Any | None] = mapped_column(JSONB)  # {code, language, intentional_error?}
     answer_format: Mapped[str] = mapped_column(String(20))
     options: Mapped[Any | None] = mapped_column(JSONB)  # [{id, body_md, correct, explanation_md}]
     block_placement: Mapped[Any | None] = mapped_column(JSONB)  # MVP 뱅크 미사용
     explanation_md: Mapped[str | None] = mapped_column(Text)  # 종합 해설(결과에서만 노출)
+    hint_md: Mapped[str | None] = mapped_column(Text)  # 선택 — 있을 때만 모달에 힌트 버튼
+    viz_ref: Mapped[str | None] = mapped_column(String(120))  # 선택 — 섹션 시각자료 재사용
     status: Mapped[str] = mapped_column(String(20), server_default=text("'draft'"))
     content_version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
 
