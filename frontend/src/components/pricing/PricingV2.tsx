@@ -91,9 +91,8 @@ export function PricingV2() {
           </p>
           <p className="mb-1.5 text-[32px] font-bold tracking-[-0.6px]">₩0</p>
           <p className="mb-[18px] text-[13px] text-muted">카드 등록 없이</p>
-          <Link href="/diagnosis" className={BORDERED_CTA}>
-            무료로 시작하기
-          </Link>
+          {/* MVP: [무료로 시작하기] 숨김(사용자 확정 2026-08-05) — 결제·구독(F-BILL-001)이
+              아직 없어 플랜 선택이라는 행동이 성립하지 않는다. 플랜 표는 안내로만 남긴다. */}
           <div className="mt-5 flex flex-col gap-2.5 border-t border-hairline pt-4">
             <Benefit>AI 엔지니어 로드맵 전체 보기</Benefit>
             <Benefit>무료 실력 진단 1회 + 결과 요약</Benefit>

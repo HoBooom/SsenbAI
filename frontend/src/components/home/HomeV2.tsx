@@ -8,6 +8,7 @@
  */
 import Link from "next/link";
 import type { NewsItemV2 } from "@/lib/types";
+import { DiagnosisCard } from "@/components/home/DiagnosisCard";
 
 function SecEyebrow({ children }: { children: React.ReactNode }) {
   return (
@@ -55,137 +56,6 @@ function Hero() {
 }
 
 /* ═══════════ 5:5 — 좌: 진단 결과 미리보기 ═══════════ */
-const AREA_ROWS: { label: string; pct: number; weak: boolean }[] = [
-  { label: "수학-모델 연결", pct: 55, weak: false },
-  { label: "코드 읽기", pct: 60, weak: false },
-  { label: "프롬프트 판단", pct: 40, weak: false },
-  { label: "데이터·평가 판단", pct: 35, weak: true },
-  { label: "실무 파이프라인", pct: 30, weak: true },
-  { label: "AI 코드 검증", pct: 28, weak: true },
-];
-
-const GAP_CHIPS: { label: string; cls: string }[] = [
-  { label: "data leakage", cls: "bg-tag-red-bg text-tag-red-text" },
-  { label: "softmax dim", cls: "bg-tag-orange-bg text-tag-orange-text" },
-  { label: "불균형 지표", cls: "bg-tag-yellow-bg text-tag-yellow-text" },
-  { label: "model.eval()", cls: "bg-tag-red-bg text-tag-red-text" },
-  { label: "드리프트 모니터링", cls: "bg-tag-green-bg text-tag-green-text" },
-];
-
-const QA_ROWS: { ok: boolean; q: string; note: string }[] = [
-  { ok: false, q: "Q3 · GPT 전처리 코드의 위험 찾기", note: "leakage 놓침" },
-  { ok: false, q: "Q7 · 평가 점수가 매번 달라지는 원인", note: "model.eval()" },
-  { ok: true, q: "Q1 · 행렬 X @ W의 출력 shape 계산", note: "통과" },
-];
-
-function DiagnosisCard() {
-  return (
-    <div className="flex flex-col rounded-[8px] border border-hairline bg-canvas px-[26px] py-[30px]">
-      <div className="flex">
-        <span className="inline-block rounded-[3px] bg-tag-blue-bg px-2 py-[3px] text-[12px] font-medium leading-[1.2] text-tag-blue-text">
-          어디서 시작할지 막막하다면?
-        </span>
-      </div>
-      <h2 className="my-3.5 text-[22px] font-bold tracking-[-0.15px] text-ink">
-        내 실력, 무료로 진단하고 빈틈 찾기
-      </h2>
-
-      {/* 결과 목업 (시안 수치·문안 그대로 정적 렌더) */}
-      <div className="rounded-[6px] border border-hairline px-4 py-3.5">
-        <div className="flex items-baseline gap-2.5">
-          <span className="text-[30px] font-bold leading-none tracking-[-0.65px] text-ink">
-            42%
-          </span>
-          <span className="text-[12.5px] font-semibold text-ink">AI 엔지니어 준비도</span>
-          <span className="ml-auto inline-block rounded-[3px] bg-tag-yellow-bg px-[7px] py-0.5 text-[11px] font-medium leading-[1.2] text-tag-yellow-text">
-            기초 연결 단계
-          </span>
-        </div>
-        <span className="mb-3 mt-[9px] block h-[5px] overflow-hidden rounded-[2px] bg-tag-gray-bg">
-          <span className="block h-full w-[42%] bg-chip-green" />
-        </span>
-
-        {/* 6영역 미니 바 */}
-        <div className="flex flex-col gap-[7px] border-t border-hairline pt-[11px]">
-          {AREA_ROWS.map((r) => (
-            <div key={r.label} className="flex items-center gap-2.5">
-              <span className="w-[106px] shrink-0 text-[12px] text-ink">{r.label}</span>
-              <span className="h-1 flex-1 overflow-hidden rounded-[2px] bg-tag-gray-bg">
-                <span
-                  className={`block h-full ${r.weak ? "bg-coral" : "bg-chip-green"}`}
-                  style={{ width: `${r.pct}%` }}
-                />
-              </span>
-              <span
-                className={`w-[50px] shrink-0 text-right text-[11px] font-semibold ${
-                  r.weak ? "text-err" : "text-secondary"
-                }`}
-              >
-                {r.pct}%{r.weak ? " 취약" : ""}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        {/* 빈틈 칩 */}
-        <div className="mt-[11px] flex flex-wrap gap-1 border-t border-hairline pt-[11px]">
-          {GAP_CHIPS.map((c) => (
-            <span
-              key={c.label}
-              className={`inline-block rounded-[3px] px-1.5 py-0.5 text-[11px] font-medium leading-[1.2] ${c.cls}`}
-            >
-              {c.label}
-            </span>
-          ))}
-        </div>
-
-        {/* 오답/정답 행 */}
-        <div className="mt-[11px] flex flex-col gap-[7px] border-t border-hairline pt-[11px]">
-          {QA_ROWS.map((r) => (
-            <div key={r.q} className="flex items-center gap-2">
-              <span
-                className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] text-[10px] font-bold ${
-                  r.ok
-                    ? "bg-tag-green-bg text-tag-green-text"
-                    : "bg-tag-red-bg text-tag-red-text"
-                }`}
-              >
-                {r.ok ? "✓" : "✗"}
-              </span>
-              <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[12px] text-ink">
-                {r.q}
-              </span>
-              <span className="shrink-0 text-[10.5px] text-muted">{r.note}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* 추천 시작점 */}
-        <div className="mt-[11px] flex items-center gap-2.5 rounded-[4px] border border-hairline bg-surface-muted px-3 py-[9px]">
-          <span className="min-w-0 flex-1 text-[11.5px] leading-[1.45] text-ink">
-            <strong>추천 시작점</strong> — 수학 챕터 2 · 행렬곱과 전치
-          </span>
-          <span className="shrink-0 rounded-[3px] bg-coral px-[9px] py-1.5 text-[10.5px] font-medium leading-none text-on-dark">
-            학습 시작
-          </span>
-        </div>
-        <p className="mb-0 mt-2.5 text-[11px] leading-[1.5] text-muted">
-          결과를 저장하면 챕터를 마칠 때마다 준비도가 갱신됩니다.
-        </p>
-      </div>
-
-      <div className="mt-auto pt-6">
-        <Link
-          href="/diagnosis"
-          className="block rounded-[4px] bg-coral py-[13px] text-center text-[15px] font-medium leading-none text-on-dark transition-colors hover:bg-coral-active"
-        >
-          실력 진단해보기 →
-        </Link>
-      </div>
-    </div>
-  );
-}
-
 /* ═══════════ 5:5 — 우: 로드맵 미니맵 ═══════════ */
 type MiniSubject = { no: number; name: string; dot?: "green" | "blue" };
 type MiniStage = {

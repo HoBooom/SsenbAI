@@ -7,19 +7,22 @@ import { Logo } from "@/components/site/Logo";
 import { DATA_SOURCE } from "@/lib/config";
 import { AUTH_EVENT, getStoredUser, logout, type StoredUser } from "@/lib/auth";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-
-const MODEL_LESSON = "/lessons/cv.image-classifier-cnn";
+import { getProgress } from "@/lib/api";
+import { LEARN_FALLBACK_HREF, resumeHrefFrom } from "@/lib/resume";
 
 type NavItem = { label: string; href: string; match: (p: string) => boolean };
 
-const ITEMS: NavItem[] = [
+/** 비로그인에도 보이는 항목 — [학습하기]는 로그인 후에만 끼워 넣는다. */
+const PUBLIC_ITEMS: NavItem[] = [
   { label: "홈", href: "/", match: (p) => p === "/" },
   { label: "커리큘럼", href: "/curriculum", match: (p) => p.startsWith("/curriculum") },
-  { label: "학습하기", href: MODEL_LESSON, match: (p) => p.startsWith("/lessons") },
   { label: "가격", href: "/pricing", match: (p) => p.startsWith("/pricing") },
   { label: "Tech 뉴스", href: "/news", match: (p) => p.startsWith("/news") },
   { label: "Paper 경향", href: "/papers", match: (p) => p.startsWith("/papers") },
 ];
+
+/** [학습하기]가 들어갈 자리 — 커리큘럼 바로 뒤(학습 흐름 순서). */
+const LEARN_AT = 2;
 
 const ADMIN_ROLES = new Set(["instructor", "org_admin", "super_admin"]);
 const IS_API = DATA_SOURCE === "api";
@@ -203,6 +206,39 @@ export function GlobalNav() {
     return () => window.removeEventListener(AUTH_EVENT, sync);
   }, []);
 
+  // 마지막에 학습하던 곳 — [학습하기]·[이어서 학습]의 목적지(사용자 확정 2026-08-05).
+  // 진도를 아직 못 읽었거나 이력이 없으면 커리큘럼으로 보낸다. 로그아웃 시 비운다.
+  const [resumeHref, setResumeHref] = useState<string | null>(null);
+  useEffect(() => {
+    if (!user) {
+      setResumeHref(null);
+      return;
+    }
+    let alive = true;
+    void getProgress().then((p) => {
+      if (alive) setResumeHref(resumeHrefFrom(p));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [user]);
+
+  const learnHref = resumeHref ?? LEARN_FALLBACK_HREF;
+
+  // [학습하기]는 로그인 상태에서만 노출한다 — 비로그인에게는 진단이 먼저다.
+  const items: NavItem[] =
+    IS_API && user
+      ? [
+          ...PUBLIC_ITEMS.slice(0, LEARN_AT),
+          {
+            label: "학습하기",
+            href: learnHref,
+            match: (p: string) => p.startsWith("/lessons"),
+          },
+          ...PUBLIC_ITEMS.slice(LEARN_AT),
+        ]
+      : PUBLIC_ITEMS;
+
   function handleLogout() {
     close();
     setConfirmOpen(true);
@@ -212,7 +248,7 @@ export function GlobalNav() {
   // 로그인(api 모드): 기존 "이어서 학습"(→학습) 유지.
   const cta =
     IS_API && user
-      ? { label: "이어서 학습", href: MODEL_LESSON }
+      ? { label: "이어서 학습", href: learnHref }
       : { label: "무료 실력 진단", href: "/diagnosis" };
 
   const linkCls = (active: boolean) =>
@@ -235,7 +271,7 @@ export function GlobalNav() {
 
         {/* 시안: 링크는 로고 옆 좌측 정렬, 현재 페이지 = muted */}
         <div className="hidden min-w-0 items-center gap-6 md:flex">
-          {ITEMS.map((it) => (
+          {items.map((it) => (
             <Link key={it.label} href={it.href} className={linkCls(it.match(pathname))}>
               {it.label}
             </Link>
@@ -290,7 +326,7 @@ export function GlobalNav() {
       {open && (
         <div className="absolute inset-x-0 top-full border-b border-hairline bg-canvas md:hidden">
           <div className="mx-auto flex max-w-[1200px] flex-col px-4 py-3 sm:px-6">
-            {ITEMS.map((it) => {
+            {items.map((it) => {
               const active = it.match(pathname);
               return (
                 <Link

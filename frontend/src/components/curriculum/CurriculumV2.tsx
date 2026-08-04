@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CURRICULUM, ALL_SUBJECTS, type CSubject, type CStage } from "@/content/curriculum-data";
+import { MVP_LOCK_BADGE, MVP_LOCK_NOTE, isMvpSubject } from "@/lib/mvp-scope";
 
 const FIELD: Record<string, { bg: string; tx: string }> = {
   "AI필수": { bg: "#EBECED", tx: "#64645F" },
@@ -36,15 +37,24 @@ function SubjectCard({
   active: boolean;
   onPick: () => void;
 }) {
+  // MVP 미제공 과목 — 회색 오버레이 + 클릭 불가(사용자 확정 2026-08-05).
+  // disabled를 함께 걸어 키보드 포커스·엔터로도 열리지 않게 한다(마우스만 막으면
+  // 탭 이동으로 잠긴 과목이 열려 잠금이 뚫린다).
+  const locked = !isMvpSubject(sj.id);
   return (
     <button
       type="button"
-      onClick={onPick}
-      className="block w-full cursor-pointer rounded-[6px] text-left"
+      onClick={locked ? undefined : onPick}
+      disabled={locked}
+      aria-disabled={locked}
+      title={locked ? MVP_LOCK_NOTE : undefined}
+      className={`block w-full rounded-[6px] text-left ${
+        locked ? "cursor-not-allowed opacity-55 grayscale" : "cursor-pointer"
+      }`}
       style={{
-        background: active ? "#F7F6F3" : "#FFFFFF",
-        border: active ? "1.5px solid #EB5757" : "1px solid #E9E9E7",
-        padding: active ? "13.5px" : "14px",
+        background: locked ? "#F4F4F2" : active ? "#F7F6F3" : "#FFFFFF",
+        border: active && !locked ? "1.5px solid #EB5757" : "1px solid #E9E9E7",
+        padding: active && !locked ? "13.5px" : "14px",
       }}
     >
       <div className="flex items-start gap-2.5">
@@ -60,13 +70,24 @@ function SubjectCard({
         <span className="min-w-0 flex-1 text-left text-[14px] font-bold leading-[1.35] text-ink">
           {sj.title}
         </span>
-        {sj.tag && (
+        {/* 잠긴 과목은 홍보 태그(trend 등) 대신 미제공 사실만 알린다 — 열리지 않는
+            과목에 '인기' 배지가 남으면 클릭을 유도하고 좌절만 만든다. */}
+        {locked ? (
           <span
             className="inline-block shrink-0 rounded-[3px] px-1.5 py-0.5 text-[10px] font-semibold leading-[1.2]"
-            style={{ background: TAG_TONE[sj.tag.tone].bg, color: TAG_TONE[sj.tag.tone].tx }}
+            style={{ background: "#EBECED", color: "#64645F" }}
           >
-            {sj.tag.label}
+            {MVP_LOCK_BADGE}
           </span>
+        ) : (
+          sj.tag && (
+            <span
+              className="inline-block shrink-0 rounded-[3px] px-1.5 py-0.5 text-[10px] font-semibold leading-[1.2]"
+              style={{ background: TAG_TONE[sj.tag.tone].bg, color: TAG_TONE[sj.tag.tone].tx }}
+            >
+              {sj.tag.label}
+            </span>
+          )
         )}
       </div>
       <div className="ml-[30px] mt-2 flex flex-wrap gap-[5px]">
@@ -287,7 +308,9 @@ function ChapterRow({
 /* ---- 우: 과목 상세 ---- */
 function Detail({ subject }: { subject: CSubject }) {
   const stage = findStageOf(subject.id);
-  const available = subject.status === "available";
+  // MVP 미제공 과목은 "준비 중"(콘텐츠 미저작)보다 강한 상태 — 목차조차 열지 않는다.
+  const locked = !isMvpSubject(subject.id);
+  const available = !locked && subject.status === "available";
   // 원본: 공부 중인 챕터(studyingIdx 보유)를 기본 펼침 — 없으면 첫 챕터. (math → 챕터 2)
   const initialOpen = Math.max(
     0,
@@ -356,7 +379,7 @@ function Detail({ subject }: { subject: CSubject }) {
             </span>
           ) : (
             <span className="inline-block rounded-[3px] px-2 py-0.5 text-[12px] font-medium leading-[1.2]" style={{ background: "#EBECED", color: "#64645F" }}>
-              준비 중
+              {locked ? MVP_LOCK_BADGE : "준비 중"}
             </span>
           )}
         </div>
@@ -402,6 +425,10 @@ function Detail({ subject }: { subject: CSubject }) {
               <span className="ml-auto">{toggleAllButton}</span>
             </div>
           </>
+        ) : locked ? (
+          <p className="mt-4 rounded-[4px] border border-hairline px-3.5 py-2.5 text-[13px] leading-[1.5] text-muted" style={{ background: "#F7F6F3" }}>
+            {MVP_LOCK_NOTE}
+          </p>
         ) : (
           <>
             <p className="mt-4 rounded-[4px] border border-hairline px-3.5 py-2.5 text-[13px] leading-[1.5] text-muted" style={{ background: "#F7F6F3" }}>
@@ -419,7 +446,9 @@ function Detail({ subject }: { subject: CSubject }) {
         )}
       </div>
 
-      {/* 챕터 목차 — 준비 중 과목은 진도율 행이 없어 목차 상단 우측에 전체 열기/접기 배치 */}
+      {/* 챕터 목차 — 준비 중 과목은 진도율 행이 없어 목차 상단 우측에 전체 열기/접기 배치.
+          MVP 미제공 과목은 목차 자체를 렌더하지 않는다(사용자 확정 2026-08-05). */}
+      {!locked && (
       <div className="px-8 pb-6 pt-2">
         {!available && (
           <div className="flex items-center justify-end pb-1 pt-2.5">{toggleAllButton}</div>
@@ -436,6 +465,7 @@ function Detail({ subject }: { subject: CSubject }) {
           />
         ))}
       </div>
+      )}
     </div>
   );
 }
@@ -444,10 +474,11 @@ export function CurriculumV2() {
   const [selectedId, setSelectedId] = useState<string>("math");
   const subject = ALL_SUBJECTS.find((s) => s.id === selectedId) ?? ALL_SUBJECTS[0];
 
-  /* 딥링크 — /curriculum?subject=machine-learning (admin 보드 카드 등에서 진입). */
+  /* 딥링크 — /curriculum?subject=machine-learning (admin 보드 카드 등에서 진입).
+     MVP 미제공 과목은 딥링크로도 열지 않는다 — 카드 클릭만 막으면 URL로 우회된다. */
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("subject");
-    if (q && ALL_SUBJECTS.some((s) => s.id === q)) setSelectedId(q);
+    if (q && isMvpSubject(q) && ALL_SUBJECTS.some((s) => s.id === q)) setSelectedId(q);
   }, []);
 
   return (
