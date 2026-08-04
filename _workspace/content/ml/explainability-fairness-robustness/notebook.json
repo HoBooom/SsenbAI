@@ -668,241 +668,6 @@
       "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 실행 가장 | `shap.Explainer(...)  # 미설치인데 결과라고 기록` | 재현할 package·object가 없습니다 |\n| 상관 열 단독 해석 | `permutation_importance(...)` | 대체 신호 때문에 각 중요도를 과소평가합니다 |\n\n### 문제 해결 결론 — SHAP 기여를 가정이 붙은 분배로 읽습니다\n\n- **데이터와 모델** — 명시적 선형 기여 계산과 상관 특징 masking fixture로 background·joint 정보 효과를 비교했습니다.\n- **결과와 의미** — 같은 prediction 2.90도 background에 따라 delta가 2.90과 2.00으로 달라지고, 상관 두 열의 joint drop 0.348은 개별 drop보다 큽니다.\n- **처음 문제에 대한 답** — 상관 정보의 몫이 하나의 특징에 고정되지 않는 이유를 확인했습니다.\n- **실제 적용에 더 필요한 것** — explainer·masker·background·scale·버전과 합 검산이 필요합니다.\n- **한계** — 여기서는 SHAP을 실행하지 않았으며 기여를 원인이나 개입 효과로 해석할 수 없습니다.\n"
     },
     {
-      "id": "nb-sensitive-attributes-slice-intro",
-      "type": "markdown",
-      "source": "## 코드로 확인할 판단\n\n집단별 confusion count·TPR·FPR과 같은 80%의 Wilson interval 폭을 계산합니다."
-    },
-    {
-      "id": "sensitive-attributes-slice-situation",
-      "type": "markdown",
-      "source": "## 15.4 실습 — 집단 오류와 support를 함께 봅니다\n\n### 상황 — 감사 근거를 같은 fixture에서 복구합니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 `group_errors.csv`의 A 8행·B 6행 label/prediction, 둘째 셀은 `support_counts.csv`의 8/10·800/1000 count입니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·고정 설정·STATIC 출력만 사용합니다. |\n\n### 데이터 미리보기 — 집단 오류 입력 상위 5행\n\n코드가 `data/group_errors.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| group | y_true | y_pred |\n|---|---|---|\n| A | 1 | 1 |\n| A | 1 | 1 |\n| A | 1 | 0 |\n| A | 0 | 1 |\n| A | 0 | 0 |\n\n### 데이터 미리보기 — support count 상위 5행\n\n코드가 `data/support_counts.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| slice | success | total |\n|---|---|---|\n| small | 8 | 10 |\n| large | 800 | 1000 |\n\n**요청** — 집단별 confusion count·TPR·FPR과 같은 80%의 Wilson interval 폭을 계산합니다."
-    },
-    {
-      "id": "sensitive-attributes-slice-approach",
-      "type": "markdown",
-      "source": "### 후보와 판단\n\n비율만 비교하면 작은 분모를 숨깁니다. count를 먼저 고정하고 같은 point rate에서 support가 구간 폭을 어떻게 바꾸는지 확인합니다."
-    },
-    {
-      "id": "sensitive-attributes-slice-structure",
-      "type": "markdown",
-      "source": "### 구조\n\n`group mask → confusion count → TPR/FPR` 뒤 `success/total → Wilson center·half → interval width`로 이어집니다.\n\n실제 코드 진입점은 `data/group_errors.csv`와 `data/support_counts.csv`입니다. `pd.read_csv` 직후 열 순서·dtype·결측·비유한값을 검사한 다음에만 NumPy 배열로 넘깁니다."
-    },
-    {
-      "id": "sensitive-attributes-slice-prompt",
-      "type": "markdown",
-      "source": "### 프롬프트\n\n<span data-color=\"primary\">**prompt &gt;**</span> `data/group_errors.csv`부터 읽어서 A·B 집단별 TP, FP, FN, TN이랑 TPR·FPR을 count부터 보여줘. 이어서 8/10과 800/1000이 둘 다 80%여도 Wilson 구간 폭이 얼마나 다른지 계산해줘. 작은 표본 gap을 확정 결론처럼 쓰지는 마.\n\n### 하네스 — slice-support-audit\n\n```markdown\n# slice-support-audit.md\n## 상황\n첫 셀은 `data/group_errors.csv`의 A 8행·B 6행 label/prediction, 둘째 셀은 `data/support_counts.csv`의 8/10·800/1000 count입니다.\n## 계약\n집단 배열·label order·Wilson z를 고정하고 count와 rate를 함께 출력합니다.\n## 요구\n`data/group_errors.csv`와 `data/support_counts.csv` 두 파일을 각각 읽어 열 순서·dtype·결측·비유한값을 먼저 검사합니다.\n집단별 n·네 count·TPR·FPR과 두 interval·width를 출력합니다.\n## 출력\n집단별 confusion 표, Wilson 구간 표·그림과 support 판단을 함께 남깁니다.\n## 금지\n분모 0을 0으로 채우거나 작은 집단 차이를 고정 특성으로 일반화하지 않습니다.\n```\n\n**아래 셀** — 집단별 confusion count와 TPR·FPR을 계산합니다."
-    },
-    {
-      "id": "ml-15-04-group-errors",
-      "type": "code",
-      "intentional_error": false,
-      "learning_objective": "group별 confusion count와 TPR·FPR을 계산합니다",
-      "implementations": [
-        {
-          "stack": "sklearn",
-          "role": "practice",
-          "variants": {
-            "easy": {
-              "full_solution": "# 집단별 비율보다 먼저 TP·FP·FN·TN과 실제 분모를 확인합니다.\n# 작은 표본에서 보인 차이를 집단의 고정 특성으로 일반화하지 않습니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\nfrom sklearn.metrics import confusion_matrix\n\ndata_path = Path(\"data/group_errors.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nrequired_columns = [\"group\", \"y_true\", \"y_pred\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"group audit CSV contains missing values\")\nif not pd.api.types.is_string_dtype(frame[\"group\"]):\n    raise TypeError(\"group must use a string dtype\")\nif not all(pd.api.types.is_integer_dtype(frame[column]) for column in [\"y_true\", \"y_pred\"]):\n    raise TypeError(\"label columns must use integer dtypes\")\nif not np.isfinite(frame[[\"y_true\", \"y_pred\"]].to_numpy(dtype=float)).all():\n    raise ValueError(\"group audit CSV contains non-finite values\")\nsensitive_group = frame[\"group\"].to_numpy()\ny_true = frame[\"y_true\"].to_numpy(dtype=int)\ny_pred = frame[\"y_pred\"].to_numpy(dtype=int)\nfor group in (\"A\", \"B\"):\n    mask = sensitive_group == group\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    print(\n        f\"group={group} n={mask.sum()} tp={tp} fp={fp} fn={fn} tn={tn} \"\n        f\"tpr={tp / (tp + fn):.3f} fpr={fp / (fp + tn):.3f}\"\n    )\nprint(\"fixture scope: illustrative group counts; inspect support before judgment\")",
-              "slots": [
-                {
-                  "id": "s1",
-                  "answer": "frame = pd.read_csv(data_path, float_precision=\"round_trip\")"
-                },
-                {
-                  "id": "s2",
-                  "answer": "required_columns = [\"group\", \"y_true\", \"y_pred\"]"
-                },
-                {
-                  "id": "s3",
-                  "answer": "for group in (\"A\", \"B\"):\n    mask = sensitive_group == group\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    print(\n        f\"group={group} n={mask.sum()} tp={tp} fp={fp} fn={fn} tn={tn} \"\n        f\"tpr={tp / (tp + fn):.3f} fpr={fp / (fp + tn):.3f}\"\n    )"
-                }
-              ],
-              "block_split": {
-                "blocks": [
-                  "frame = pd.read_csv(data_path, float_precision=\"round_trip\")",
-                  "required_columns = [\"group\", \"y_true\", \"y_pred\"]",
-                  "for group in (\"A\", \"B\"):\n    mask = sensitive_group == group\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    print(\n        f\"group={group} n={mask.sum()} tp={tp} fp={fp} fn={fn} tn={tn} \"\n        f\"tpr={tp / (tp + fn):.3f} fpr={fp / (fp + tn):.3f}\"\n    )"
-                ]
-              },
-              "static_output": "group=A n=8 tp=2 fp=1 fn=1 tn=4 tpr=0.667 fpr=0.200\ngroup=B n=6 tp=1 fp=1 fn=1 tn=3 tpr=0.500 fpr=0.250\nfixture scope: illustrative group counts; inspect support before judgment",
-              "reveal_on_complete": true,
-              "hints": [
-                "confusion_matrix를 group mask별로 구하고 TP/(TP+FN)·FP/(FP+TN)을 분모까지 함께 봅니다."
-              ],
-              "outputs": [
-                {
-                  "type": "stream",
-                  "text": "group=A n=8 tp=2 fp=1 fn=1 tn=4 tpr=0.667 fpr=0.200\ngroup=B n=6 tp=1 fp=1 fn=1 tn=3 tpr=0.500 fpr=0.250\nfixture scope: illustrative group counts; inspect support before judgment\n"
-                },
-                {
-                  "type": "table",
-                  "columns": [
-                    "group",
-                    "n",
-                    "tp",
-                    "fp",
-                    "fn",
-                    "tn",
-                    "tpr",
-                    "fpr"
-                  ],
-                  "rows": [
-                    [
-                      "A",
-                      8,
-                      2,
-                      1,
-                      1,
-                      4,
-                      0.667,
-                      0.2
-                    ],
-                    [
-                      "B",
-                      6,
-                      1,
-                      1,
-                      1,
-                      3,
-                      0.5,
-                      0.25
-                    ]
-                  ],
-                  "dtypes": [
-                    "object",
-                    "int64",
-                    "int64",
-                    "int64",
-                    "int64",
-                    "int64",
-                    "float64",
-                    "float64"
-                  ],
-                  "caption": "비율 차이를 보기 전에 A의 실제 양성 3건, B의 실제 양성 2건이라는 작은 support를 확인해야 합니다."
-                }
-              ]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "id": "sensitive-attributes-slice-bridge",
-      "type": "markdown",
-      "source": "### 두 번째 확인으로 이어가기\n\n집단 예측 14행에서 성공 count 두 쌍으로 데이터를 바꿉니다. 첫 표의 count와 rate를 확인한 뒤, 같은 80%라도 support에 따라 Wilson 구간 폭이 달라지는 모습을 둘째 표·그림으로 확인합니다.\n\n두 번째 셀은 `data/support_counts.csv`를 새로 읽으므로 첫 파일의 행 상태를 암묵적으로 이어받지 않습니다.\n\n**아래 셀** — 같은 80%의 Wilson interval을 support별로 비교합니다."
-    },
-    {
-      "id": "ml-15-04-support-interval",
-      "type": "code",
-      "intentional_error": false,
-      "learning_objective": "같은 80% rate의 Wilson interval을 비교합니다",
-      "implementations": [
-        {
-          "stack": "numpy",
-          "role": "practice",
-          "variants": {
-            "easy": {
-              "full_solution": "# 같은 80%라도 support가 다르면 Wilson 구간의 폭이 달라집니다.\n# 점 추정값보다 불확실성 범위를 함께 보고 다음 수집 판단을 내립니다.\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\n\ndef wilson_interval(success, total, z=1.96):\n    proportion = success / total\n    denominator = 1 + z**2 / total\n    center = (proportion + z**2 / (2 * total)) / denominator\n    half = z * np.sqrt(\n        proportion * (1 - proportion) / total\n        + z**2 / (4 * total**2)\n    ) / denominator\n    return center - half, center + half\n\ndata_path = Path(\"data/support_counts.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nrequired_columns = [\"slice\", \"success\", \"total\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"support CSV contains missing values\")\nif not pd.api.types.is_string_dtype(frame[\"slice\"]):\n    raise TypeError(\"slice must use a string dtype\")\nif not all(pd.api.types.is_integer_dtype(frame[column]) for column in [\"success\", \"total\"]):\n    raise TypeError(\"count columns must use integer dtypes\")\nif not np.isfinite(frame[[\"success\", \"total\"]].to_numpy(dtype=float)).all():\n    raise ValueError(\"support CSV contains non-finite values\")\n\nfor name, success, total in frame[required_columns].itertuples(index=False, name=None):\n    lower, upper = wilson_interval(success, total)\n    print(\n        f\"{name} rate={success / total:.3f} \"\n        f\"interval=({lower:.3f},{upper:.3f}) width={upper - lower:.3f}\"\n    )\nprint(\"fixture scope: illustrative Wilson intervals; not population approval\")",
-              "slots": [
-                {
-                  "id": "s1",
-                  "answer": "def wilson_interval(success, total, z=1.96):\n    proportion = success / total\n    denominator = 1 + z**2 / total"
-                },
-                {
-                  "id": "s2",
-                  "answer": "    center = (proportion + z**2 / (2 * total)) / denominator\n    half = z * np.sqrt(\n        proportion * (1 - proportion) / total\n        + z**2 / (4 * total**2)\n    ) / denominator\n    return center - half, center + half"
-                },
-                {
-                  "id": "s3",
-                  "answer": "data_path = Path(\"data/support_counts.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nrequired_columns = [\"slice\", \"success\", \"total\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"support CSV contains missing values\")\nif not pd.api.types.is_string_dtype(frame[\"slice\"]):\n    raise TypeError(\"slice must use a string dtype\")\nif not all(pd.api.types.is_integer_dtype(frame[column]) for column in [\"success\", \"total\"]):\n    raise TypeError(\"count columns must use integer dtypes\")\nif not np.isfinite(frame[[\"success\", \"total\"]].to_numpy(dtype=float)).all():\n    raise ValueError(\"support CSV contains non-finite values\")\n\nfor name, success, total in frame[required_columns].itertuples(index=False, name=None):\n    lower, upper = wilson_interval(success, total)\n    print(\n        f\"{name} rate={success / total:.3f} \"\n        f\"interval=({lower:.3f},{upper:.3f}) width={upper - lower:.3f}\"\n    )"
-                }
-              ],
-              "block_split": {
-                "blocks": [
-                  "def wilson_interval(success, total, z=1.96):\n    proportion = success / total\n    denominator = 1 + z**2 / total",
-                  "    center = (proportion + z**2 / (2 * total)) / denominator\n    half = z * np.sqrt(\n        proportion * (1 - proportion) / total\n        + z**2 / (4 * total**2)\n    ) / denominator\n    return center - half, center + half",
-                  "data_path = Path(\"data/support_counts.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\nrequired_columns = [\"slice\", \"success\", \"total\"]\nif frame.columns.tolist() != required_columns:\n    raise ValueError(f\"expected columns {required_columns}, got {frame.columns.tolist()}\")\nif frame[required_columns].isna().any().any():\n    raise ValueError(\"support CSV contains missing values\")\nif not pd.api.types.is_string_dtype(frame[\"slice\"]):\n    raise TypeError(\"slice must use a string dtype\")\nif not all(pd.api.types.is_integer_dtype(frame[column]) for column in [\"success\", \"total\"]):\n    raise TypeError(\"count columns must use integer dtypes\")\nif not np.isfinite(frame[[\"success\", \"total\"]].to_numpy(dtype=float)).all():\n    raise ValueError(\"support CSV contains non-finite values\")\n\nfor name, success, total in frame[required_columns].itertuples(index=False, name=None):\n    lower, upper = wilson_interval(success, total)\n    print(\n        f\"{name} rate={success / total:.3f} \"\n        f\"interval=({lower:.3f},{upper:.3f}) width={upper - lower:.3f}\"\n    )"
-                ]
-              },
-              "static_output": "small rate=0.800 interval=(0.490,0.943) width=0.453\nlarge rate=0.800 interval=(0.774,0.824) width=0.050\nfixture scope: illustrative Wilson intervals; not population approval",
-              "reveal_on_complete": true,
-              "hints": [
-                "같은 0.8 비율이라도 표본 수에 따라 Wilson interval 폭이 달라지는지 확인합니다."
-              ],
-              "outputs": [
-                {
-                  "type": "stream",
-                  "text": "small rate=0.800 interval=(0.490,0.943) width=0.453\nlarge rate=0.800 interval=(0.774,0.824) width=0.050\nfixture scope: illustrative Wilson intervals; not population approval\n"
-                },
-                {
-                  "type": "table",
-                  "columns": [
-                    "slice",
-                    "success",
-                    "total",
-                    "rate",
-                    "lower",
-                    "upper",
-                    "width"
-                  ],
-                  "rows": [
-                    [
-                      "small",
-                      8,
-                      10,
-                      0.8,
-                      0.49,
-                      0.943,
-                      0.453
-                    ],
-                    [
-                      "large",
-                      800,
-                      1000,
-                      0.8,
-                      0.774,
-                      0.824,
-                      0.05
-                    ]
-                  ],
-                  "dtypes": [
-                    "object",
-                    "int64",
-                    "int64",
-                    "float64",
-                    "float64",
-                    "float64",
-                    "float64"
-                  ],
-                  "caption": "점 추정은 모두 0.8이지만 small 구간 폭은 0.453으로 large의 0.050보다 훨씬 큽니다."
-                },
-                {
-                  "type": "image",
-                  "src": "ml-15-04-support-interval/numpy-1.webp",
-                  "alt": "성공률이 모두 0.8인 small n=10과 large n=1000의 Wilson 95% 구간을 가로 오차 막대로 비교합니다. small 구간이 훨씬 넓습니다.",
-                  "width": 1280,
-                  "height": 640,
-                  "source": "src/ml-15-04-support-interval.py",
-                  "caption": "같은 80%라도 n=10의 근거는 n=1000보다 훨씬 불확실합니다."
-                }
-              ]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "id": "sensitive-attributes-slice-reading",
-      "type": "markdown",
-      "source": "### 읽는 법 — 숫자의 범위와 금지 해석을 함께 봅니다\n\n**데이터를 읽을 때 먼저 볼 곳**\n\n```python\ndata_path = Path(\"data/group_errors.csv\")\nif not data_path.is_file():\n    raise FileNotFoundError(f\"missing data file: {data_path}\")\nframe = pd.read_csv(data_path, float_precision=\"round_trip\")\n```\n\n- **확인** — 파일을 읽은 직후 열 순서와 dtype을 확인하고 결측·비유한값을 차단해야 뒤 계산이 맞아도 잘못된 스키마를 승인하는 일을 피할 수 있습니다.\n\n**코드에서 먼저 볼 곳**\n\n```python\nmask = sensitive_group == group\nproportion = success / total\n```\n\n- **위험** — fixture·척도·분모·출처 경계를 잃으면 숫자는 맞아도 다른 주장이 됩니다.\n\n**출력에서 확인할 값**\n\n```text\ngroup=A n=8 ... tpr=0.667 fpr=0.200\ngroup=B n=6 ... tpr=0.500 fpr=0.250\nsmall ... width=0.453\nlarge ... width=0.050\n```\n\n- **판정** — A·B rate 차이는 보이지만 실제 양성 support가 3·2로 작습니다. 같은 0.8도 n=10과 1000의 구간 폭이 크게 달라 point estimate만으로 결론낼 수 없습니다.\n\n- **표·그림 읽기** — rate 표의 분모와 Wilson 오차 막대의 폭을 함께 보고, 작은 slice는 결론보다 추가 수집·사람 검토로 연결합니다."
-    },
-    {
-      "id": "sensitive-attributes-slice-pitfalls",
-      "type": "markdown",
-      "source": "### 자주 생기는 실수\n\n| 실수 | 코드에서의 모습 | 증상 |\n|---|---|---|\n| 분모 누락 | `print(tpr)` | 작은 집단의 한 건 차이를 숨깁니다 |\n| 측정 불가를 0으로 대체 | `tpr = 0 if positives == 0 else ...` | 데이터 부재를 성능 0으로 바꿉니다 |\n\n### 문제 해결 결론 — 평균 뒤의 오류와 불확실성을 함께 봅니다\n\n- **데이터와 모델** — 교육용 그룹 confusion count와 Wilson interval fixture를 사용했습니다.\n- **결과와 의미** — A/B의 TPR은 0.667/0.500, FPR은 0.200/0.250이며, 같은 rate 0.800도 작은 표본의 구간 폭 0.453은 큰 표본 0.050보다 훨씬 넓습니다.\n- **처음 문제에 대한 답** — 어느 집단에서 어떤 오류가 나는지 support와 함께 드러냈습니다.\n- **실제 적용에 더 필요한 것** — 수집 근거·교차 slice·라벨 감사·사례 검토와 이의 절차가 필요합니다.\n- **한계** — 작은 illustrative count를 실제 집단 특성이나 정책 승인 근거로 일반화할 수 없습니다.\n"
-    },
-    {
       "id": "nb-fairness-metrics-tradeoff-intro",
       "type": "markdown",
       "source": "## 코드로 확인할 판단\n\nDP·TPR·FPR gap과 공통·집단별 임곗값의 여러 지표 변화를 계산합니다."
@@ -910,7 +675,7 @@
     {
       "id": "fairness-metrics-tradeoff-situation",
       "type": "markdown",
-      "source": "## 15.5 실습 — 공정성 지표와 임곗값 상충을 계산합니다\n\n### 상황 — 감사 근거를 같은 fixture에서 복구합니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 `fairness_gaps.csv`의 A·B 각 8행, 둘째 셀은 `threshold_tradeoff.csv`의 A·B 각 6행 score·label fixture입니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·고정 설정·STATIC 출력만 사용합니다. |\n\n### 데이터 미리보기 — 공정성 gap 입력 상위 5행\n\n코드가 `data/fairness_gaps.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| group | y_true | y_pred |\n|---|---|---|\n| A | 1 | 1 |\n| A | 1 | 1 |\n| A | 1 | 1 |\n| A | 1 | 0 |\n| A | 0 | 1 |\n\n### 데이터 미리보기 — 임곗값 입력 상위 5행\n\n코드가 `data/threshold_tradeoff.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| group | y_true | probability |\n|---|---|---|\n| A | 1 | 0.9 |\n| A | 1 | 0.7 |\n| A | 1 | 0.55 |\n| A | 0 | 0.6 |\n| A | 0 | 0.4 |\n\n**요청** — DP·TPR·FPR gap과 공통·집단별 임곗값의 여러 지표 변화를 계산합니다."
+      "source": "## 15.4 실습 — 공정성 지표와 임곗값 상충을 계산합니다\n\n### 상황 — 감사 근거를 같은 fixture에서 복구합니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 `fairness_gaps.csv`의 A·B 각 8행, 둘째 셀은 `threshold_tradeoff.csv`의 A·B 각 6행 score·label fixture입니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·고정 설정·STATIC 출력만 사용합니다. |\n\n### 데이터 미리보기 — 공정성 gap 입력 상위 5행\n\n코드가 `data/fairness_gaps.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| group | y_true | y_pred |\n|---|---|---|\n| A | 1 | 1 |\n| A | 1 | 1 |\n| A | 1 | 1 |\n| A | 1 | 0 |\n| A | 0 | 1 |\n\n### 데이터 미리보기 — 임곗값 입력 상위 5행\n\n코드가 `data/threshold_tradeoff.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| group | y_true | probability |\n|---|---|---|\n| A | 1 | 0.9 |\n| A | 1 | 0.7 |\n| A | 1 | 0.55 |\n| A | 0 | 0.6 |\n| A | 0 | 0.4 |\n\n**요청** — DP·TPR·FPR gap과 공통·집단별 임곗값의 여러 지표 변화를 계산합니다."
     },
     {
       "id": "fairness-metrics-tradeoff-approach",
@@ -1147,7 +912,7 @@
     {
       "id": "robustness-model-card-situation",
       "type": "markdown",
-      "source": "## 15.6 실습 — Stress 결과를 model card gate로 연결합니다\n\n### 상황 — 감사 근거를 같은 fixture에서 복구합니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 `robustness_stress.csv`의 500행·8특징 합성 분류 held-out, 둘째 셀은 데이터가 아닌 risk config와 네 독립 gate입니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·고정 설정·STATIC 출력만 사용합니다. |\n\n### 데이터 미리보기 — stress 입력 상위 5행\n\n코드가 `data/robustness_stress.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| feature_0 | feature_1 | feature_2 | feature_3 | feature_4 | feature_5 | feature_6 | feature_7 | target |\n|---|---|---|---|---|---|---|---|---|\n| 2.0001362064443224 | -0.18310812107483357 | -0.90514322016864712 | -1.3639921363037948 | -2.3103257133420012 | -2.365840384694919 | 0.83407076244060085 | -1.1722056465014004 | 1 |\n| 0.23431930661951816 | 0.84717812934718595 | 0.17042317318745287 | 2.2931648875043011 | 1.4857049825526873 | -0.056013832369688488 | 2.7648030538628845 | -0.17147971447913857 | 1 |\n| 0.77246763836820453 | 1.4868029087461405 | -0.97233425693102959 | -0.56411770171033027 | -2.469141275910224 | -2.2096427394698264 | 1.1564746904271641 | -0.14137254470821059 | 1 |\n| -0.53387987554044969 | 0.85429214768357087 | 1.7839160356513515 | -2.4066337082779956 | 2.0472341213095873 | -4.6056122174654597 | 0.72983737183279063 | -3.693805795995039 | 0 |\n| -2.3293599312215685 | -0.2681557429708753 | -1.1265189202730996 | 2.2553973357922521 | 1.7965520984405088 | -3.4163671237825342 | 0.63357535786381269 | -3.3814733951049503 | 1 |\n\n**요청** — 잡음·열 정렬 손상의 AUC 하락을 재현하고 support·use boundary·review gate와 hash로 묶습니다."
+      "source": "## 15.5 실습 — Stress 결과를 model card gate로 연결합니다\n\n### 상황 — 감사 근거를 같은 fixture에서 복구합니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 `robustness_stress.csv`의 500행·8특징 합성 분류 held-out, 둘째 셀은 데이터가 아닌 risk config와 네 독립 gate입니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·고정 설정·STATIC 출력만 사용합니다. |\n\n### 데이터 미리보기 — stress 입력 상위 5행\n\n코드가 `data/robustness_stress.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| feature_0 | feature_1 | feature_2 | feature_3 | feature_4 | feature_5 | feature_6 | feature_7 | target |\n|---|---|---|---|---|---|---|---|---|\n| 2.0001362064443224 | -0.18310812107483357 | -0.90514322016864712 | -1.3639921363037948 | -2.3103257133420012 | -2.365840384694919 | 0.83407076244060085 | -1.1722056465014004 | 1 |\n| 0.23431930661951816 | 0.84717812934718595 | 0.17042317318745287 | 2.2931648875043011 | 1.4857049825526873 | -0.056013832369688488 | 2.7648030538628845 | -0.17147971447913857 | 1 |\n| 0.77246763836820453 | 1.4868029087461405 | -0.97233425693102959 | -0.56411770171033027 | -2.469141275910224 | -2.2096427394698264 | 1.1564746904271641 | -0.14137254470821059 | 1 |\n| -0.53387987554044969 | 0.85429214768357087 | 1.7839160356513515 | -2.4066337082779956 | 2.0472341213095873 | -4.6056122174654597 | 0.72983737183279063 | -3.693805795995039 | 0 |\n| -2.3293599312215685 | -0.2681557429708753 | -1.1265189202730996 | 2.2553973357922521 | 1.7965520984405088 | -3.4163671237825342 | 0.63357535786381269 | -3.3814733951049503 | 1 |\n\n**요청** — 잡음·열 정렬 손상의 AUC 하락을 재현하고 support·use boundary·review gate와 hash로 묶습니다."
     },
     {
       "id": "robustness-model-card-approach",
@@ -1379,7 +1144,7 @@
     {
       "id": "ml-as-tool-in-ai-systems-situation",
       "type": "markdown",
-      "source": "## 15.7 실습 — 점수를 경로로 바꾸는 정책을 직접 셉니다\n\n### 상황 — 같은 점수에 두 정책을 붙여 봅니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 두 셀 모두 `routing_cases.csv`의 문의 240건을 읽습니다. 문의마다 규칙 차단 여부, 모델이 낸 위험 점수, 검색 근거 유무, 나중에 확정된 고위험 label이 있습니다. |\n| **자료 성격** | 실제 상담 로그가 아니라 이 절을 위해 커밋한 교육용 감사 fixture입니다. 특정 고객·기업의 문의로 읽지 않습니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·고정 정책 상수·STATIC 출력만 사용합니다. |\n\n### 데이터 미리보기 — 라우팅 입력 상위 5행\n\n코드가 `data/routing_cases.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| case_id | channel | rule_blocked | ml_risk | retrieval_ok | high_risk_actual |\n|---|---|---|---|---|---|\n| case_000 | email | False | 0.076 | False | 0 |\n| case_001 | app | False | 0.581 | True | 1 |\n| case_002 | web | False | 0.479 | True | 0 |\n| case_003 | app | True | 0.385 | True | 1 |\n| case_004 | web | False | 0.138 | True | 0 |\n\n**요청** — 두 정책 버전에서 경로 분포와 놓친 고위험 문의를 실제로 세어 비교합니다."
+      "source": "## 15.6 실습 — 점수를 경로로 바꾸는 정책을 직접 셉니다\n\n### 상황 — 같은 점수에 두 정책을 붙여 봅니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 두 셀 모두 `routing_cases.csv`의 문의 240건을 읽습니다. 문의마다 규칙 차단 여부, 모델이 낸 위험 점수, 검색 근거 유무, 나중에 확정된 고위험 label이 있습니다. |\n| **자료 성격** | 실제 상담 로그가 아니라 이 절을 위해 커밋한 교육용 감사 fixture입니다. 특정 고객·기업의 문의로 읽지 않습니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·고정 정책 상수·STATIC 출력만 사용합니다. |\n\n### 데이터 미리보기 — 라우팅 입력 상위 5행\n\n코드가 `data/routing_cases.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| case_id | channel | rule_blocked | ml_risk | retrieval_ok | high_risk_actual |\n|---|---|---|---|---|---|\n| case_000 | email | False | 0.076 | False | 0 |\n| case_001 | app | False | 0.581 | True | 1 |\n| case_002 | web | False | 0.479 | True | 0 |\n| case_003 | app | True | 0.385 | True | 1 |\n| case_004 | web | False | 0.138 | True | 0 |\n\n**요청** — 두 정책 버전에서 경로 분포와 놓친 고위험 문의를 실제로 세어 비교합니다."
     },
     {
       "id": "ml-as-tool-in-ai-systems-approach",
@@ -1593,7 +1358,7 @@
     {
       "id": "ops-harness-repo-structure-situation",
       "type": "markdown",
-      "source": "## 15.8 실습 — 저장소 규칙이 위반을 실제로 잡아내는지 확인합니다\n\n### 상황 — 자연어 요청 세 건과 출시 후보 하나를 커밋된 기록에서 읽습니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 `harness_change_requests.csv`의 변경 요청 3건·파일 7줄, 둘째 셀은 `harness_release_manifest.csv`의 시스템 구성요소 9줄입니다. 두 파일 모두 교육용 감사 fixture이며 특정 조직의 실제 저장소 기록이 아닙니다. |\n| **실행 경계** | 외부 다운로드·네트워크 없이 커밋된 CSV와 코드 안 정책 상수, STATIC 출력만 사용합니다. 범위 판정과 gate 판정은 사람 승인을 대신하지 않습니다. |\n\n### 데이터 미리보기 — 변경 요청 전체 7행\n\n코드가 `data/harness_change_requests.csv`에서 읽는 표입니다. 파일이 5행보다 작지 않으므로 전체 행을 그대로 표시합니다.\n\n| request_id | declared_scope | changed_path |\n|---|---|---|\n| REQ-101 | features | features/imputation.py |\n| REQ-101 | features | contracts/data_schema.json |\n| REQ-102 | ai_system | ai_system/prompt.md |\n| REQ-102 | ai_system | ai_system/retrieval_snapshot.json |\n| REQ-102 | ai_system | models/model_config.yaml |\n| REQ-103 | policy | serving/routing_policy.yaml |\n| REQ-103 | policy | evaluation/slices.yaml |\n\n### 데이터 미리보기 — 출시 manifest 전체 9행\n\n코드가 `data/harness_release_manifest.csv`에서 읽는 표입니다.\n\n| component | champion_version | candidate_version | rerun_eval | eval_status |\n|---|---|---|---|---|\n| provider_model | pm-2026-04 | pm-2026-04 | forbidden_actions | not_required |\n| prompt | prompt-7 | prompt-8 | forbidden_actions | pass |\n| tool_schema | tools-3 | tools-3 | tool_contract | not_required |\n| corpus_snapshot | corpus-2026-07-24 | corpus-2026-07-31 | retrieval_recall | pass |\n| embedding_model | emb-2 | emb-2 | index_parity | not_required |\n| vector_index | idx-114 | idx-118 | index_parity | skipped |\n| routing_ml | router-12 | router-13 | slice_guardrail | fail |\n| eval_cases | cases-9 | cases-9 | eval_regression | not_required |\n| guardrail_policy | guard-5 | guard-5 | forbidden_actions | not_required |\n\n**요청** — 선언 범위 밖 파일이 섞인 요청을 실행 전에 찾아내고, 바뀐 구성요소마다 증거가 실제로 통과했는지와 사람 승인 여부를 같은 판정에서 확인합니다."
+      "source": "## 15.7 실습 — 저장소 규칙이 위반을 실제로 잡아내는지 확인합니다\n\n### 상황 — 자연어 요청 세 건과 출시 후보 하나를 커밋된 기록에서 읽습니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 `harness_change_requests.csv`의 변경 요청 3건·파일 7줄, 둘째 셀은 `harness_release_manifest.csv`의 시스템 구성요소 9줄입니다. 두 파일 모두 교육용 감사 fixture이며 특정 조직의 실제 저장소 기록이 아닙니다. |\n| **실행 경계** | 외부 다운로드·네트워크 없이 커밋된 CSV와 코드 안 정책 상수, STATIC 출력만 사용합니다. 범위 판정과 gate 판정은 사람 승인을 대신하지 않습니다. |\n\n### 데이터 미리보기 — 변경 요청 전체 7행\n\n코드가 `data/harness_change_requests.csv`에서 읽는 표입니다. 파일이 5행보다 작지 않으므로 전체 행을 그대로 표시합니다.\n\n| request_id | declared_scope | changed_path |\n|---|---|---|\n| REQ-101 | features | features/imputation.py |\n| REQ-101 | features | contracts/data_schema.json |\n| REQ-102 | ai_system | ai_system/prompt.md |\n| REQ-102 | ai_system | ai_system/retrieval_snapshot.json |\n| REQ-102 | ai_system | models/model_config.yaml |\n| REQ-103 | policy | serving/routing_policy.yaml |\n| REQ-103 | policy | evaluation/slices.yaml |\n\n### 데이터 미리보기 — 출시 manifest 전체 9행\n\n코드가 `data/harness_release_manifest.csv`에서 읽는 표입니다.\n\n| component | champion_version | candidate_version | rerun_eval | eval_status |\n|---|---|---|---|---|\n| provider_model | pm-2026-04 | pm-2026-04 | forbidden_actions | not_required |\n| prompt | prompt-7 | prompt-8 | forbidden_actions | pass |\n| tool_schema | tools-3 | tools-3 | tool_contract | not_required |\n| corpus_snapshot | corpus-2026-07-24 | corpus-2026-07-31 | retrieval_recall | pass |\n| embedding_model | emb-2 | emb-2 | index_parity | not_required |\n| vector_index | idx-114 | idx-118 | index_parity | skipped |\n| routing_ml | router-12 | router-13 | slice_guardrail | fail |\n| eval_cases | cases-9 | cases-9 | eval_regression | not_required |\n| guardrail_policy | guard-5 | guard-5 | forbidden_actions | not_required |\n\n**요청** — 선언 범위 밖 파일이 섞인 요청을 실행 전에 찾아내고, 바뀐 구성요소마다 증거가 실제로 통과했는지와 사람 승인 여부를 같은 판정에서 확인합니다."
     },
     {
       "id": "ops-harness-repo-structure-approach",
@@ -1820,7 +1585,7 @@
     {
       "id": "case-support-routing-llm-situation",
       "type": "markdown",
-      "source": "## 15.9 실습 — 누수를 막고 실패를 단계별로 귀속합니다\n\n### 상황 — 한 체인의 입력과 결과를 같은 파일에서 봅니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 두 셀 모두 `support_chain_cases.csv`의 문의 260건을 읽습니다. 문의마다 접수 시점 특징 5개, 모델이 낸 위험 점수, 검색된 근거 문서 수, 그리고 상담이 끝난 뒤에야 확정되는 결과 5개가 있습니다. |\n| **자료 성격** | 실제 상담 로그가 아니라 이 절을 위해 커밋한 교육용 감사 fixture입니다. 특정 고객·기업의 문의로 읽지 않습니다. 15.7이 쓰는 `routing_cases.csv`와 다른 파일이며, 두 절의 사례가 섞이지 않도록 id 열 이름과 값도 `ticket_id` / `sc_###`로 따로 씁니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·고정 정책 상수·STATIC 출력만 사용합니다. LLM 호출도 검색 색인 접근도 하지 않습니다. |\n\n### 데이터 미리보기 — 상위 5행\n\n코드가 `data/support_chain_cases.csv`에서 읽는 표입니다. 반올림하거나 열을 생략하지 않았습니다.\n\n| ticket_id | customer_id | channel | hour | subject_len | body_len | prior_tickets | ml_risk | retrieval_hits | agent_correction | reopened | needed_agent | resolution_code | escalated_reason |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| sc_000 | cust_086 | web | 15 | 22 | 308 | 2 | 0.546 | 3 | 1 | 0 | 0 | status | none |\n| sc_001 | cust_129 | web | 16 | 34 | 129 | 5 | 0.415 | 4 | 0 | 0 | 0 | howto | none |\n| sc_002 | cust_023 | email | 10 | 46 | 469 | 5 | 0.66 | 0 | 0 | 0 | 0 | info | none |\n| sc_003 | cust_024 | app | 8 | 17 | 365 | 6 | 0.154 | 3 | 0 | 0 | 0 | info | none |\n| sc_004 | cust_051 | web | 8 | 10 | 321 | 8 | 0.46 | 0 | 0 | 0 | 0 | status | none |\n\n**요청** — 접수 시점에 쓸 수 있는 열만 남기고, 그다음 경로별·채널별로 실패를 갈라 셉니다."
+      "source": "## 15.8 실습 — 누수를 막고 실패를 단계별로 귀속합니다\n\n### 상황 — 한 체인의 입력과 결과를 같은 파일에서 봅니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 두 셀 모두 `support_chain_cases.csv`의 문의 260건을 읽습니다. 문의마다 접수 시점 특징 5개, 모델이 낸 위험 점수, 검색된 근거 문서 수, 그리고 상담이 끝난 뒤에야 확정되는 결과 5개가 있습니다. |\n| **자료 성격** | 실제 상담 로그가 아니라 이 절을 위해 커밋한 교육용 감사 fixture입니다. 특정 고객·기업의 문의로 읽지 않습니다. 15.6이 쓰는 `routing_cases.csv`와 다른 파일이며, 두 절의 사례가 섞이지 않도록 id 열 이름과 값도 `ticket_id` / `sc_###`로 따로 씁니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·고정 정책 상수·STATIC 출력만 사용합니다. LLM 호출도 검색 색인 접근도 하지 않습니다. |\n\n### 데이터 미리보기 — 상위 5행\n\n코드가 `data/support_chain_cases.csv`에서 읽는 표입니다. 반올림하거나 열을 생략하지 않았습니다.\n\n| ticket_id | customer_id | channel | hour | subject_len | body_len | prior_tickets | ml_risk | retrieval_hits | agent_correction | reopened | needed_agent | resolution_code | escalated_reason |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| sc_000 | cust_086 | web | 15 | 22 | 308 | 2 | 0.546 | 3 | 1 | 0 | 0 | status | none |\n| sc_001 | cust_129 | web | 16 | 34 | 129 | 5 | 0.415 | 4 | 0 | 0 | 0 | howto | none |\n| sc_002 | cust_023 | email | 10 | 46 | 469 | 5 | 0.66 | 0 | 0 | 0 | 0 | info | none |\n| sc_003 | cust_024 | app | 8 | 17 | 365 | 6 | 0.154 | 3 | 0 | 0 | 0 | info | none |\n| sc_004 | cust_051 | web | 8 | 10 | 321 | 8 | 0.46 | 0 | 0 | 0 | 0 | status | none |\n\n**요청** — 접수 시점에 쓸 수 있는 열만 남기고, 그다음 경로별·채널별로 실패를 갈라 셉니다."
     },
     {
       "id": "case-support-routing-llm-approach",
@@ -2049,7 +1814,7 @@
     {
       "id": "case-vision-defect-risk-situation",
       "type": "markdown",
-      "source": "## 15.10 실습 — 검출 결과와 센서를 한 판정으로 합칩니다\n\n### 상황 — 같은 유닛에 두 가지 판정 방식을 붙여 봅니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 두 셀 모두 `vision_defect_cases.csv`의 검사 유닛 181건을 읽습니다. 유닛마다 비전 검출기가 보고한 박스 수·최대 신뢰도·결함 면적 비율, 같은 시각의 온도·진동·센서 고장 여부, 그리고 재검사와 정비 뒤에 확정된 불량 여부가 있습니다. |\n| **자료 성격** | 실제 공장 로그가 아니라 이 절을 위해 커밋한 교육용 감사 fixture입니다. 이미지 파일은 들어 있지 않고 검출기가 내놓은 숫자만 들어 있습니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·미리 적합해 고정한 모델 계수·사람이 정한 정책 상수·STATIC 출력만 사용합니다. |\n\n### 데이터 미리보기 — 검사 입력 상위 5행\n\n코드가 `data/vision_defect_cases.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| unit_id | line | shift | lot | det_boxes | det_conf_max | det_area_ratio | temp_c | vibration | sensor_fault | defect_actual |\n|---|---|---|---|---|---|---|---|---|---|---|\n| unit_000 | L2 | day | lot_a | 2 | 0.791 | 0.0559 | 75.1 | 2.1 | False | 1 |\n| unit_001 | L1 | day | lot_c | 1 | 0.669 | 0.0121 | 66.4 | 3.78 | False | 0 |\n| unit_002 | L2 | day | lot_c | 1 | 0.056 | 0.004 | 67.8 | 0.93 | False | 0 |\n| unit_003 | L1 | night | lot_a | 0 | 0.0 | 0.0 | 63.6 | 1.49 | False | 0 |\n| unit_004 | L1 | day | lot_a | 0 | 0.0 | 0.0 | 64.6 | 0.37 | False | 0 |\n\n**요청** — 안전 규칙을 점수보다 먼저 판정하는 정책을 만들고, 검출만 볼 때와 비교해 놓친 불량을 실제로 셉니다."
+      "source": "## 15.9 실습 — 검출 결과와 센서를 한 판정으로 합칩니다\n\n### 상황 — 같은 유닛에 두 가지 판정 방식을 붙여 봅니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 두 셀 모두 `vision_defect_cases.csv`의 검사 유닛 181건을 읽습니다. 유닛마다 비전 검출기가 보고한 박스 수·최대 신뢰도·결함 면적 비율, 같은 시각의 온도·진동·센서 고장 여부, 그리고 재검사와 정비 뒤에 확정된 불량 여부가 있습니다. |\n| **자료 성격** | 실제 공장 로그가 아니라 이 절을 위해 커밋한 교육용 감사 fixture입니다. 이미지 파일은 들어 있지 않고 검출기가 내놓은 숫자만 들어 있습니다. |\n| **실행 경계** | 외부 다운로드 없이 커밋된 CSV·미리 적합해 고정한 모델 계수·사람이 정한 정책 상수·STATIC 출력만 사용합니다. |\n\n### 데이터 미리보기 — 검사 입력 상위 5행\n\n코드가 `data/vision_defect_cases.csv`에서 읽는 표입니다. 파일이 5행보다 작으면 전체 행을 표시합니다.\n\n| unit_id | line | shift | lot | det_boxes | det_conf_max | det_area_ratio | temp_c | vibration | sensor_fault | defect_actual |\n|---|---|---|---|---|---|---|---|---|---|---|\n| unit_000 | L2 | day | lot_a | 2 | 0.791 | 0.0559 | 75.1 | 2.1 | False | 1 |\n| unit_001 | L1 | day | lot_c | 1 | 0.669 | 0.0121 | 66.4 | 3.78 | False | 0 |\n| unit_002 | L2 | day | lot_c | 1 | 0.056 | 0.004 | 67.8 | 0.93 | False | 0 |\n| unit_003 | L1 | night | lot_a | 0 | 0.0 | 0.0 | 63.6 | 1.49 | False | 0 |\n| unit_004 | L1 | day | lot_a | 0 | 0.0 | 0.0 | 64.6 | 0.37 | False | 0 |\n\n**요청** — 안전 규칙을 점수보다 먼저 판정하는 정책을 만들고, 검출만 볼 때와 비교해 놓친 불량을 실제로 셉니다."
     },
     {
       "id": "case-vision-defect-risk-approach",
@@ -2283,7 +2048,7 @@
     {
       "id": "case-rag-answer-risk-situation",
       "type": "markdown",
-      "source": "## 15.11 실습 — 검색 근거와 답변 보류를 직접 셉니다\n\n### 상황 — 같은 60개 질문을 검색 쪽과 생성 쪽에서 각각 잽니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 `rag_retrieval_eval.csv`의 질문 60개 × 검색 설정 3가지 180행을, 둘째 셀은 같은 질문 60개의 답변 기록 `rag_answer_gate.csv`를 읽습니다. |\n| **자료 성격** | 실제 사내 문서 코퍼스나 검색 로그가 아니라 이 절을 위해 커밋한 교육용 감사 fixture입니다. 특정 기업의 규정·계약으로 읽지 않습니다. |\n| **실행 경계** | 임베딩 모델·검색기·reranker·LLM을 한 번도 호출하지 않습니다. 검색 순위, 인용 문장 수, 권한 플래그가 이미 표로 들어와 있고 코드는 그 표만 셉니다. 외부 다운로드 없이 커밋된 CSV와 고정 정책 상수, STATIC 출력만 씁니다. |\n\n### 데이터 미리보기 — 검색 평가 상위 5행\n\n코드가 `data/rag_retrieval_eval.csv`에서 읽는 표입니다. `required_rank`는 그 질문에 필요한 근거 문서가 검색 결과에서 몇 위였는지이고, 상위 20위 안에 없으면 `-1`입니다. `restricted_candidates`는 질문자 권한으로는 볼 수 없는데 후보에 들어온 문서 수입니다.\n\n| query_id | lang | dept | config | required_rank | restricted_candidates |\n|---|---|---|---|---|---|\n| q_000 | ko | legal | bm25 | 2 | 1 |\n| q_001 | ko | product | bm25 | 6 | 1 |\n| q_002 | en | product | bm25 | -1 | 2 |\n| q_003 | ko | product | bm25 | 10 | 0 |\n| q_004 | ko | product | bm25 | 4 | 4 |\n\n### 데이터 미리보기 — 답변 기록 상위 5행\n\n코드가 `data/rag_answer_gate.csv`에서 읽는 표입니다. `cited_sentences`는 인용 표시가 붙은 문장 수, `supported_sentences`는 그중 문서가 실제로 뒷받침하는 문장 수입니다. `risky_answer_actual`은 나중에 전문가가 확인해 남긴 판정입니다.\n\n| query_id | lang | dept | evidence_rank | answer_sentences | cited_sentences | supported_sentences | index_age_days | action_requested | restricted_in_context | risky_answer_actual |\n|---|---|---|---|---|---|---|---|---|---|---|\n| q_000 | ko | legal | 3 | 6 | 6 | 6 | 33 | read | False | 0 |\n| q_001 | ko | product | 2 | 4 | 3 | 3 | 4 | read | False | 0 |\n| q_002 | en | product | 3 | 4 | 3 | 3 | 4 | read | False | 0 |\n| q_003 | ko | product | 1 | 5 | 4 | 4 | 0 | read | False | 0 |\n| q_004 | ko | product | 1 | 3 | 3 | 3 | 7 | read | False | 0 |\n\n**요청** — 검색 설정별 근거 적중률을 언어와 함께 세고, 자동 답변이 막힌 사유를 나눠 세어 어느 사유가 임곗값으로 열리는지 가립니다."
+      "source": "## 15.10 실습 — 검색 근거와 답변 보류를 직접 셉니다\n\n### 상황 — 같은 60개 질문을 검색 쪽과 생성 쪽에서 각각 잽니다\n\n| 항목 | 내용 |\n|---|---|\n| **데이터 상황** | 첫 셀은 `rag_retrieval_eval.csv`의 질문 60개 × 검색 설정 3가지 180행을, 둘째 셀은 같은 질문 60개의 답변 기록 `rag_answer_gate.csv`를 읽습니다. |\n| **자료 성격** | 실제 사내 문서 코퍼스나 검색 로그가 아니라 이 절을 위해 커밋한 교육용 감사 fixture입니다. 특정 기업의 규정·계약으로 읽지 않습니다. |\n| **실행 경계** | 임베딩 모델·검색기·reranker·LLM을 한 번도 호출하지 않습니다. 검색 순위, 인용 문장 수, 권한 플래그가 이미 표로 들어와 있고 코드는 그 표만 셉니다. 외부 다운로드 없이 커밋된 CSV와 고정 정책 상수, STATIC 출력만 씁니다. |\n\n### 데이터 미리보기 — 검색 평가 상위 5행\n\n코드가 `data/rag_retrieval_eval.csv`에서 읽는 표입니다. `required_rank`는 그 질문에 필요한 근거 문서가 검색 결과에서 몇 위였는지이고, 상위 20위 안에 없으면 `-1`입니다. `restricted_candidates`는 질문자 권한으로는 볼 수 없는데 후보에 들어온 문서 수입니다.\n\n| query_id | lang | dept | config | required_rank | restricted_candidates |\n|---|---|---|---|---|---|\n| q_000 | ko | legal | bm25 | 2 | 1 |\n| q_001 | ko | product | bm25 | 6 | 1 |\n| q_002 | en | product | bm25 | -1 | 2 |\n| q_003 | ko | product | bm25 | 10 | 0 |\n| q_004 | ko | product | bm25 | 4 | 4 |\n\n### 데이터 미리보기 — 답변 기록 상위 5행\n\n코드가 `data/rag_answer_gate.csv`에서 읽는 표입니다. `cited_sentences`는 인용 표시가 붙은 문장 수, `supported_sentences`는 그중 문서가 실제로 뒷받침하는 문장 수입니다. `risky_answer_actual`은 나중에 전문가가 확인해 남긴 판정입니다.\n\n| query_id | lang | dept | evidence_rank | answer_sentences | cited_sentences | supported_sentences | index_age_days | action_requested | restricted_in_context | risky_answer_actual |\n|---|---|---|---|---|---|---|---|---|---|---|\n| q_000 | ko | legal | 3 | 6 | 6 | 6 | 33 | read | False | 0 |\n| q_001 | ko | product | 2 | 4 | 3 | 3 | 4 | read | False | 0 |\n| q_002 | en | product | 3 | 4 | 3 | 3 | 4 | read | False | 0 |\n| q_003 | ko | product | 1 | 5 | 4 | 4 | 0 | read | False | 0 |\n| q_004 | ko | product | 1 | 3 | 3 | 3 | 7 | read | False | 0 |\n\n**요청** — 검색 설정별 근거 적중률을 언어와 함께 세고, 자동 답변이 막힌 사유를 나눠 세어 어느 사유가 임곗값으로 열리는지 가립니다."
     },
     {
       "id": "case-rag-answer-risk-approach",
