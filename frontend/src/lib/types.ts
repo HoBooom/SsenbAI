@@ -906,9 +906,23 @@ export interface QuizItem {
   stem_md: string;
   stimulus: { code: string; language: string; intentional_error?: boolean } | null;
   options: QuizOption[];
+  /**
+   * `answer_format === "block_placement"`일 때만 존재(assessment.v1 §10).
+   * 실습 셀의 `full_solution`·`slots`·`block_split`·`distractors`를 그대로 재사용하므로
+   * 배치·채점 경로도 실습(`lib/cell.ts`)과 같은 것을 쓴다 — 두 벌로 만들면 판정이 갈린다.
+   */
+  block_placement: QuizBlockPlacement | null;
   explanation_md: string | null;                // 종합 해설
   hint_md: string | null;
   viz_ref: string | null;
+}
+
+/** 문항용 블록 배치 — notebook.v1 변형의 부분집합(출력·reveal은 문항에 없다). */
+export interface QuizBlockPlacement {
+  full_solution: string;
+  slots: Slot[];
+  block_split: BlockSplit;
+  distractors?: string[];
 }
 
 /** GET /lessons/{id}/quiz — 발행분만. 문항 없는 섹션은 키 자체가 없다. */

@@ -1183,6 +1183,7 @@ export async function getLessonQuiz(lessonId: string): Promise<LessonQuiz | null
       stem_md: item.stem_md,
       stimulus: item.stimulus ?? null,
       options: item.options ?? [],
+      block_placement: item.block_placement ?? null,
       explanation_md: item.explanation_md ?? null,
       hint_md: item.hint_md ?? null,
       viz_ref: item.viz_ref ?? null,
