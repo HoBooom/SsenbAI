@@ -7,8 +7,8 @@
     "not_started": 12,
     "in_progress": 0,
     "blocked": 0,
-    "passing": 13,
-    "total": 25
+    "passing": 14,
+    "total": 26
   },
   "tasks": [
     {
@@ -426,6 +426,36 @@
           "선택지별 해설을 각 선택지 상자 안으로 이동(중복 목록 제거) — 테두리·배경은 wrapper가 갖고 버튼은 투명 클릭 영역. 상자 내부 구분선 없음(border-top 0px 실측)",
           "해설 색: globals.css `.quiz-reason-correct/.quiz-reason-wrong` 자손 선택자 — `.concept-prose`가 자기 color를 갖고 있어 유틸리티로는 덮이지 않음. 실측 정답 rgb(15,123,108)·오답 rgb(224,62,62)",
           "검수 콘솔 문항 시각자료 렌더 + api 모드용 getAdminLessonViz(authFetch) — 미발행 레슨 404 회피"
+        ]
+      }
+    },
+    {
+      "feature_id": "F-MVP-DEPLOY-001",
+      "title": "MVP 배포 준비 — 계정·진도 사용화, 수학·머신러닝 발행, 데모 레슨 폐기",
+      "priority": 15,
+      "phase": "P1",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-AUTH-001",
+        "F-ACCOUNT-001",
+        "F-MVP-SCOPE-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "passing",
+        "scope": "AccountV2 ?tab= 딥링크 + ACTIVITY_TAB_HREF 정본 export. GlobalNav [내 학습 진도] 데스크톱·모바일 목적지를 /me?tab=activity로 교체. 폐기된 cv 레슨 진입점 정리 — SideRail MODEL_LESSON→/curriculum, LessonView ComingSoon의 [데모 레슨 열기] 제거, generateStaticParams 비움. math lesson.json 3건의 cv related_lessons 죽은 링크 제거.",
+        "verification": [
+          "✅ [2026-08-05] 6. api 모드 실로그인 — 계정 관리 탭 전 항목 렌더(에러 없음)",
+          "✅ [2026-08-05] 7. /me?tab=activity 진입 시 활동 탭 aria-selected=true, 히트맵·나의 학습 렌더",
+          "✅ [2026-08-05] 8. 계정 메뉴 [내 학습 진도] href=/me?tab=activity",
+          "✅ [2026-08-05] 9. [학습하기] 진도 없음→/curriculum, 진도 기록 후→/lessons/ml.linear-regression/s/1",
+          "✅ [2026-08-05] 10. /lessons/ml.linear-regression/s/1 본문 렌더(18k자), cv는 '준비 중' + 데모 버튼 부재",
+          "✅ [2026-08-05] 11. tsc --noEmit 무오류 · next build 성공"
+        ],
+        "evidence": [
+          "frontend/src/components/account/AccountV2.tsx(ACTIVITY_TAB_HREF·?tab 딥링크) · components/nav/GlobalNav.tsx",
+          "frontend/src/components/nav/SideRail.tsx · components/lesson/LessonView.tsx · app/lessons/[lessonId]/page.tsx",
+          "브라우저 검증(api, :3130 ↔ backend :8002) — 위 6~10 항목 DOM 실측"
         ]
       }
     },

@@ -638,6 +638,66 @@
         }
       },
       "notes": "사용자 확정 2026-08-05: MVP 공개 과목=수학·머신러닝만(프로그래밍·데이터는 레슨 10개가 저작돼 있으나 함께 잠금), 학습 이력 없는 로그인 유저의 [학습하기]=커리큘럼. '내 최신 진단' 전용 엔드포인트는 만들지 않았다 — 기존 GET /me/diagnoses(최신순) + GET /diagnostics/sessions/{sid}/result 조합으로 충분해 계약 표면을 늘리지 않았다(백엔드 무변경). 미해결: 로그인 상태 UI는 api 모드에서만 노출된다(GlobalNav의 IS_API 게이트 기존 규약) — mock 프리뷰에서는 항상 비로그인으로 보인다. api 모드 E2E는 DB 시드가 필요해 미실시. 가격 페이지는 코드(PricingV2)를 남긴 채 라우트만 막았다 — 결제(F-BILL-001)가 붙으면 MVP_PRICING_ENABLED=true 한 줄로 되돌아온다. 404 대신 홈 리다이렉트를 택한 이유는 '없어진 경로'가 아니라 '아직 열지 않은 경로'이기 때문이다."
+    },
+    {
+      "id": "F-MVP-DEPLOY-001",
+      "priority": 15,
+      "phase": "P1",
+      "area": "learner-web",
+      "title": "MVP 배포 준비 — 계정·진도 사용화, 수학·머신러닝 발행, 데모 레슨 폐기",
+      "user_visible_behavior": "로그인 계정으로 계정 설정(이름·전화·학교·비밀번호·알림·삭제)과 일일 활동 기록(히트맵·완료 레슨·최근 학습일·진단 기록)이 실데이터로 동작한다. 내비 [내 학습 진도]가 커리큘럼이 아니라 계정의 활동 탭을 연다. 수학 11개·머신러닝 15개 레슨이 발행돼 실제로 열리고 진도가 쌓인다. 임시 데모였던 cv 레슨은 폐기돼 열리지 않는다.",
+      "status": "passing",
+      "depends_on": [
+        "F-AUTH-001",
+        "F-ACCOUNT-001",
+        "F-MVP-SCOPE-001"
+      ],
+      "layers": {
+        "data": {
+          "status": "passing",
+          "scope": "미적용 마이그레이션 0023(diagnosis subject pools) 적용. 콘텐츠 재시드로 진단 뱅크 201 → 921문항 현행화. 픽스처 발행 상태 전환 — math 11·ml 15 → published, cv.image-classifier-cnn → draft(폐기). lesson.json metadata.status와 curriculum.json 스텁 status를 함께 갱신(seed 정합 가드가 일치를 요구).",
+          "verification": [
+            "✅ [2026-08-05] 1. alembic upgrade head → 0022→0023 적용, alembic current=0023",
+            "✅ [2026-08-05] 2. 재시드 후 diagnostic items=921, 과목 풀 math=201·ml=660, roundtrip deep-diff=0",
+            "✅ [2026-08-05] 3. lessons 테이블 — math=published(11)·ml=published(15)·cv=draft(5)"
+          ],
+          "evidence": [
+            "backend/alembic/versions/0023_diagnosis_modes.py 적용",
+            "cd backend && .venv/bin/python scripts/seed.py → 'seed OK … roundtrip deep-diff=0'",
+            "psql: select track,status,count(*) from lessons → math|published|11, ml|published|15, cv|draft|5"
+          ]
+        },
+        "backend": {
+          "status": "passing",
+          "scope": "코드 변경 없음 — 기존 계약(/auth/register·/auth/login·/me·/me/activity·/me/progress·/me/diagnoses)이 정상 동작함을 실측으로 확인.",
+          "verification": [
+            "✅ [2026-08-05] 4. 가입→토큰→GET /me→/me/activity→/me/progress 전 구간 200/204",
+            "✅ [2026-08-05] 5. PUT /me/progress — 발행된 ml.linear-regression=204, 폐기된 cv=404 LESSON_NOT_FOUND"
+          ],
+          "evidence": [
+            "curl POST /auth/register(phone 필수 확인) → access_token 발급 → GET /me 200",
+            "PUT /me/progress {ml.linear-regression, mse-least-squares} → 204 / {cv.image-classifier-cnn} → 404"
+          ]
+        },
+        "frontend": {
+          "status": "passing",
+          "scope": "AccountV2 ?tab= 딥링크 + ACTIVITY_TAB_HREF 정본 export. GlobalNav [내 학습 진도] 데스크톱·모바일 목적지를 /me?tab=activity로 교체. 폐기된 cv 레슨 진입점 정리 — SideRail MODEL_LESSON→/curriculum, LessonView ComingSoon의 [데모 레슨 열기] 제거, generateStaticParams 비움. math lesson.json 3건의 cv related_lessons 죽은 링크 제거.",
+          "verification": [
+            "✅ [2026-08-05] 6. api 모드 실로그인 — 계정 관리 탭 전 항목 렌더(에러 없음)",
+            "✅ [2026-08-05] 7. /me?tab=activity 진입 시 활동 탭 aria-selected=true, 히트맵·나의 학습 렌더",
+            "✅ [2026-08-05] 8. 계정 메뉴 [내 학습 진도] href=/me?tab=activity",
+            "✅ [2026-08-05] 9. [학습하기] 진도 없음→/curriculum, 진도 기록 후→/lessons/ml.linear-regression/s/1",
+            "✅ [2026-08-05] 10. /lessons/ml.linear-regression/s/1 본문 렌더(18k자), cv는 '준비 중' + 데모 버튼 부재",
+            "✅ [2026-08-05] 11. tsc --noEmit 무오류 · next build 성공"
+          ],
+          "evidence": [
+            "frontend/src/components/account/AccountV2.tsx(ACTIVITY_TAB_HREF·?tab 딥링크) · components/nav/GlobalNav.tsx",
+            "frontend/src/components/nav/SideRail.tsx · components/lesson/LessonView.tsx · app/lessons/[lessonId]/page.tsx",
+            "브라우저 검증(api, :3130 ↔ backend :8002) — 위 6~10 항목 DOM 실측"
+          ]
+        }
+      },
+      "notes": "사용자 확정 2026-08-05: 수학·머신러닝 발행, cv 데모 레슨 폐기. cv는 status=draft로 내려 학습자 노출을 끊었고 UI 진입점 4곳을 정리했다 — 픽스처 파일과 seed.py의 LESSON_DIR(cv 번들 로더), mock 모드 정적 import는 남아 있다(왕복 검증의 기준 번들이라 같은 변경에서 걷어내면 품질 게이트가 흔들린다). 소스 완전 삭제는 후속 정리 대상. 프로그래밍·데이터 10개는 MVP 범위 밖이라 in_review로 남겼다(F-MVP-SCOPE-001과 정합)."
     }
   ]
 }

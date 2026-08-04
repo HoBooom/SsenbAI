@@ -10,7 +10,10 @@ import { AUTH_EVENT, getStoredUser, logout, type StoredUser } from "@/lib/auth";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MVP_PRICING_ENABLED } from "@/lib/mvp-scope";
 
-const MODEL_LESSON = "/lessons/cv.image-classifier-cnn";
+// 데모용 cv 레슨은 폐기됐다(2026-08-05) — 레일의 [학습하기]는 과목을 고르는
+// 커리큘럼으로 보낸다. 상단 내비처럼 마지막 학습 지점으로 보내지 않는 이유는,
+// 이 레일은 이미 레슨 안에서만 뜨기 때문이다(현재 위치가 곧 마지막 지점).
+const MODEL_LESSON = "/curriculum";
 const IS_API = DATA_SOURCE === "api";
 
 /** 레일 폭 — Chrome의 본문 pr과 짝을 이룬다 (접힘 60px 고정, 펼침은 오버레이). */

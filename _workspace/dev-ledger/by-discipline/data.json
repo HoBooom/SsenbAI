@@ -7,8 +7,8 @@
     "not_started": 15,
     "in_progress": 0,
     "blocked": 0,
-    "passing": 12,
-    "total": 27
+    "passing": 13,
+    "total": 28
   },
   "tasks": [
     {
@@ -324,6 +324,33 @@
           "backend/alembic/versions/0022_lesson_quiz_binding.py",
           "alembic upgrade head → 'Running upgrade 0021 -> 0022' · alembic current = 0022 (head)",
           "psql 실측: col bound_section/hint_md/viz_ref 존재, ck_diagnostic_items_lesson_quiz_binding = CHECK ((NOT (usage @> '[\"lesson_quiz\"]'::jsonb)) OR (bound_section IS NOT NULL))"
+        ]
+      }
+    },
+    {
+      "feature_id": "F-MVP-DEPLOY-001",
+      "title": "MVP 배포 준비 — 계정·진도 사용화, 수학·머신러닝 발행, 데모 레슨 폐기",
+      "priority": 15,
+      "phase": "P1",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-AUTH-001",
+        "F-ACCOUNT-001",
+        "F-MVP-SCOPE-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "passing",
+        "scope": "미적용 마이그레이션 0023(diagnosis subject pools) 적용. 콘텐츠 재시드로 진단 뱅크 201 → 921문항 현행화. 픽스처 발행 상태 전환 — math 11·ml 15 → published, cv.image-classifier-cnn → draft(폐기). lesson.json metadata.status와 curriculum.json 스텁 status를 함께 갱신(seed 정합 가드가 일치를 요구).",
+        "verification": [
+          "✅ [2026-08-05] 1. alembic upgrade head → 0022→0023 적용, alembic current=0023",
+          "✅ [2026-08-05] 2. 재시드 후 diagnostic items=921, 과목 풀 math=201·ml=660, roundtrip deep-diff=0",
+          "✅ [2026-08-05] 3. lessons 테이블 — math=published(11)·ml=published(15)·cv=draft(5)"
+        ],
+        "evidence": [
+          "backend/alembic/versions/0023_diagnosis_modes.py 적용",
+          "cd backend && .venv/bin/python scripts/seed.py → 'seed OK … roundtrip deep-diff=0'",
+          "psql: select track,status,count(*) from lessons → math|published|11, ml|published|15, cv|draft|5"
         ]
       }
     },

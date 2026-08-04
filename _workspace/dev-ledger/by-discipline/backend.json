@@ -7,8 +7,8 @@
     "not_started": 20,
     "in_progress": 1,
     "blocked": 0,
-    "passing": 14,
-    "total": 35
+    "passing": 15,
+    "total": 36
   },
   "tasks": [
     {
@@ -415,6 +415,31 @@
           "service.lesson_quiz 직접 호출: draft → sections {} / published(임시) → low-rank-approximation 3문항, 이후 rollback으로 draft 복원",
           "게이트 negative test 7/7 차단(G17 item_type, G18 정답 유일·오답 해설, G20 섹션 미실존·bound_section 누락, G21 true_false id, G22 viz_ref 미실존)",
           "pytest tests -k 'diagnos or curriculum or seed' → 55 passed"
+        ]
+      }
+    },
+    {
+      "feature_id": "F-MVP-DEPLOY-001",
+      "title": "MVP 배포 준비 — 계정·진도 사용화, 수학·머신러닝 발행, 데모 레슨 폐기",
+      "priority": 15,
+      "phase": "P1",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-AUTH-001",
+        "F-ACCOUNT-001",
+        "F-MVP-SCOPE-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "passing",
+        "scope": "코드 변경 없음 — 기존 계약(/auth/register·/auth/login·/me·/me/activity·/me/progress·/me/diagnoses)이 정상 동작함을 실측으로 확인.",
+        "verification": [
+          "✅ [2026-08-05] 4. 가입→토큰→GET /me→/me/activity→/me/progress 전 구간 200/204",
+          "✅ [2026-08-05] 5. PUT /me/progress — 발행된 ml.linear-regression=204, 폐기된 cv=404 LESSON_NOT_FOUND"
+        ],
+        "evidence": [
+          "curl POST /auth/register(phone 필수 확인) → access_token 발급 → GET /me 200",
+          "PUT /me/progress {ml.linear-regression, mse-least-squares} → 204 / {cv.image-classifier-cnn} → 404"
         ]
       }
     },

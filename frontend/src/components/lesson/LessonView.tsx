@@ -132,10 +132,8 @@ export function ComingSoon({ lessonId }: { lessonId: string }) {
         <code className="font-mono">{lessonId}</code>)
       </p>
       <div className="mt-8 flex justify-center gap-3">
-        <ButtonLink href="/lessons/cv.image-classifier-cnn" variant="primary">
-          데모 레슨 열기
-        </ButtonLink>
-        <ButtonLink href="/curriculum" variant="secondary">
+        {/* 데모 cv 레슨은 폐기됐다(2026-08-05) — 커리큘럼에서 고르게 한다. */}
+        <ButtonLink href="/curriculum" variant="primary">
           커리큘럼으로
         </ButtonLink>
       </div>

@@ -37,6 +37,13 @@ export default async function LessonPage({
   );
 }
 
+/**
+ * 프리렌더 대상 — 데모 cv 레슨을 폐기해(2026-08-05) 비운다.
+ *
+ * 빈 배열이면 모든 레슨이 요청 시 렌더된다(dynamic="force-dynamic"과 같은 결과).
+ * 특정 레슨을 다시 프리렌더하려면 **발행된** lesson_id만 넣어야 한다 — 미발행
+ * 레슨을 넣으면 빌드 시점에 "준비 중" 화면이 정적으로 굳는다.
+ */
 export function generateStaticParams() {
-  return [{ lessonId: "cv.image-classifier-cnn" }];
+  return [];
 }
