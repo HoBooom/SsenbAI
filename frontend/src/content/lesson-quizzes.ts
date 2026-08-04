@@ -13178,6 +13178,2604 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       ]
     }
   ],
+  "ml.data-contract-eda": [
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "entity-grain-schema",
+      "concept_tags": [
+        "ml.data-grain",
+        "ml.primary-key"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "같은 열 이름이라도 유일성 규칙은 그 표의 grain이 정합니다. `한 행 = 무엇`을 먼저 쓰고, 그 문장이 요구하는 키가 겹치는지를 봐야 중복 판정이 성립합니다.",
+      "id": "quiz-ml-data-contract-eda-1-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "판정할 수 없습니다. 그 표가 대상(entity)·사건(event)·상태(snapshot) 중 무엇을 기록하는 표인지에 따라 반복이 정상일 수도 사고일 수도 있습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 주문처럼 사건을 기록하는 표라면 한 고객이 여러 번 나오는 것이 데이터 그 자체입니다. 고객 대장이라면 사고이고, 월말 등급표라면 `CustomerID + 날짜`가 겹치는지를 봐야 합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "반복된 ID는 정의상 중복이므로 `drop_duplicates()`로 정리해야 합니다.",
+          "correct": false,
+          "explanation_md": "`drop_duplicates()`는 모든 열이 같은 행만 지웁니다. 여기서는 지울 것이 없거나, 반대로 지우면 안 될 정상 사건을 지우게 됩니다. 지우기 전에 한 행이 무엇인지부터 적어야 합니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "`CustomerID`를 primary key로 지정하면 반복이 사라지므로 중복 여부를 따질 필요가 없습니다.",
+          "correct": false,
+          "explanation_md": "키 지정은 선언일 뿐 데이터를 바꾸지 않습니다. 사건 표에 고객 키를 강제하면 정상 주문이 제약 위반으로 튕겨 나갑니다. 키는 grain이 정하는 것이지 그 반대가 아닙니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "고유값 비율이 10% 미만이면 중복, 그 이상이면 정상으로 판정합니다.",
+          "correct": false,
+          "explanation_md": "고유값 비율에는 그런 임계선이 없습니다. 같은 비율이라도 고객 대장이면 심각한 사고이고 주문 표면 아무 문제가 아닙니다. 비율이 아니라 표의 성격이 규칙을 정합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "주문 기록 표를 열었더니 `CustomerID` 값 `C1`이 열 번 나타났습니다. 이 사실만으로 중복 적재라고 판정할 수 있습니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "entity-grain-schema",
+      "concept_tags": [
+        "ml.primary-key"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "완벽하게 유일한 키가 곧 올바른 키는 아닙니다. 대체 키로 연결을 안정시키되, 업무상 유일해야 하는 열 조합을 따로 선언하고 검사해야 같은 사건이 두 번 학습되는 일을 막습니다.",
+      "hint_md": "새 UUID를 붙인 뒤, 두 번 적재된 그 주문의 두 행은 서로 같아 보입니까 달라 보입니까?",
+      "id": "quiz-ml-data-contract-eda-1-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "중복은 그대로 남습니다. 두 행의 UUID가 다르므로 시스템은 서로 다른 주문으로 보며, 업무상 유일해야 하는 열 조합을 따로 검사해야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 대체 키는 연결을 안정시키는 장치이지 중복을 막는 장치가 아닙니다. `InvoiceNo + StockCode`처럼 업무가 유일하다고 약속한 조합을 별도로 검사해야 합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "모든 행이 유일해지므로 키 중복이 사라져 문제가 해결됩니다.",
+          "correct": false,
+          "explanation_md": "기술적 유일성은 얻지만 그것이 문제였던 적은 없습니다. 문제는 같은 현실 사건이 두 행으로 들어온 것이고, 새 UUID는 그 두 행을 더 확실하게 다른 사건으로 만들어 버립니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "대체 키는 자연 키보다 항상 안전하므로 추가 검사 없이 이 표를 학습에 쓸 수 있습니다.",
+          "correct": false,
+          "explanation_md": "대체 키가 나은 점은 값이 바뀌지 않아 연결이 끊기지 않는다는 것뿐입니다. 업무 정체성은 설명하지 못하므로 자연 키 조합의 유일성 검사를 대체하지 못합니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "UUID는 조인을 불안정하게 만들므로 자연 키로 되돌려야 합니다.",
+          "correct": false,
+          "explanation_md": "방향이 반대입니다. 이메일이나 상품 코드 같은 자연 키는 값이 바뀌거나 재사용될 수 있어 연결이 끊기고, 대체 키는 그 점에서 오히려 안정적입니다. 문제는 조인이 아니라 중복 검사가 빠졌다는 것입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "같은 주문이 두 번 적재되는 사고가 반복되자, 팀이 모든 행에 새 UUID를 부여해 `row_id`로 삼았습니다. 이 조치는 중복 문제에 어떤 영향을 줍니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "entity-grain-schema",
+      "concept_tags": [
+        "ml.as-of-join",
+        "ml.data-grain"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "값이 시점마다 달라지는 표는 키만으로 붙이지 않습니다. `사건 시각 이하의 가장 최근 기록`이라는 조건을 함께 걸어야 행 수와 시점이 동시에 지켜집니다. 확정 시각과 실제 가용 시각이 다르면 가용 시각을 기준으로 삼습니다.",
+      "hint_md": "8월 3일 그 시점에 그 값을 실제로 조회할 수 있었을까요?",
+      "id": "quiz-ml-data-contract-eda-1-003",
+      "item_type": "pipeline_judgment",
+      "options": [
+        {
+          "body_md": "거래 하나에 그 고객의 모든 달 등급이 붙어 행이 불어나고, 8월 3일에는 아직 존재하지 않던 8월 말 값이 특징으로 들어갑니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 행 폭발과 미래 정보 누수가 함께 일어납니다. 사건 시각과 같거나 그보다 이전인 기록 중 가장 최근 값만 붙이는 as-of join이 필요합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "등급이 범주형이라 숫자 특징과 섞이는 것이 문제이므로 인코딩을 먼저 해야 합니다.",
+          "correct": false,
+          "explanation_md": "인코딩은 이 사고와 무관합니다. 등급을 원-핫으로 바꿔도 8월 3일에 만들 수 없는 값이라는 사실은 그대로이고, 행이 불어난 것도 그대로입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "조인 방향이 잘못되었을 뿐이므로 등급표를 왼쪽에 두고 거래를 붙이면 해결됩니다.",
+          "correct": false,
+          "explanation_md": "왼쪽·오른쪽을 바꿔도 `고객 × 월`과 `거래`라는 두 grain이 다대다로 만나는 사실은 바뀌지 않습니다. 시점 조건이 없으면 어느 방향이든 같은 결과입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "문제 없습니다. 학습 시점에는 8월 등급이 이미 확정되어 있으므로 그 값을 쓰는 것이 정확합니다.",
+          "correct": false,
+          "explanation_md": "학습 시점에 값이 있다는 사실이 예측 시점에 있었다는 뜻은 아닙니다. 이 모델은 학습에서 좋은 점수를 내고 실서비스에서는 그 값을 만들 수 없어 무너집니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "고객 등급표는 한 행이 `고객 × 월`이고 8월 등급은 8월 31일에 확정됩니다. 8월 3일 거래 행에 이 표를 `CustomerID`만으로 조인해 `등급` 특징을 만들었습니다. 무엇이 문제입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.data-contract-eda",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "lines[\"line_value_gbp\"] = lines[\"Quantity\"] * lines[\"UnitPrice\"]\n",
+            "invoices = lines.groupby(\"InvoiceNo\", as_index=False).agg(line_count=(\"StockCode\", \"size\"), revenue_gbp=(\"line_value_gbp\", \"sum\"))\n"
+          ]
+        },
+        "distractors": [
+          "invoices[\"revenue_gbp\"] = invoices[\"Quantity\"] * invoices[\"UnitPrice\"]\n",
+          "invoices = lines.groupby(\"InvoiceNo\").agg(line_count=(\"StockCode\", \"size\"), revenue_gbp=(\"line_value_gbp\", \"sum\"))\n",
+          "invoices = lines.groupby(\"InvoiceNo\", as_index=False).agg(line_count=(\"StockCode\", \"size\"), revenue_gbp=(\"UnitPrice\", \"sum\"))\n"
+        ],
+        "full_solution": "import pandas as pd\n\n# 원본 grain: 한 행 = 한 송장 안의 한 상품 거래선입니다.\nlines = pd.DataFrame({\n    \"InvoiceNo\": [\"1001\", \"1001\", \"1002\"],\n    \"StockCode\": [\"A\", \"B\", \"A\"],\n    \"Quantity\": [2, 1, 3],\n    \"UnitPrice\": [5.0, 12.0, 7.0],\n})\n# 금액은 거래선 grain에서 먼저 만듭니다.\nlines[\"line_value_gbp\"] = lines[\"Quantity\"] * lines[\"UnitPrice\"]\n\n# grain 변경: 거래선 -> 송장. as_index=False로 키를 열에 남깁니다.\ninvoices = lines.groupby(\"InvoiceNo\", as_index=False).agg(line_count=(\"StockCode\", \"size\"), revenue_gbp=(\"line_value_gbp\", \"sum\"))\n\n# 집계 뒤에는 '한 행이 무엇인지'를 반드시 다시 적습니다.\nprint(invoices.to_string(index=False))\nprint(\"grain: one row per InvoiceNo\")\n",
+        "slots": [
+          {
+            "answer": "lines[\"line_value_gbp\"] = lines[\"Quantity\"] * lines[\"UnitPrice\"]\n",
+            "id": "s1"
+          },
+          {
+            "answer": "invoices = lines.groupby(\"InvoiceNo\", as_index=False).agg(line_count=(\"StockCode\", \"size\"), revenue_gbp=(\"line_value_gbp\", \"sum\"))\n",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "entity-grain-schema",
+      "concept_tags": [
+        "ml.data-grain"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "금액은 수량과 단가가 한 행 안에 있는 거래선 grain에서 먼저 만듭니다. 송장 단계에서 곱하면 서로 다른 상품의 수량과 단가가 섞여 이중 계산이 됩니다. `as_index=False`는 키를 인덱스로 숨기지 않아 다음 단계의 조인을 안전하게 합니다.",
+      "hint_md": "`Quantity × UnitPrice`가 뜻을 갖는 grain은 거래선입니까 송장입니까?",
+      "id": "quiz-ml-data-contract-eda-1-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "거래선 표를 송장 grain으로 올리는 코드입니다. 금액을 만드는 자리와 grain을 바꾸는 자리에 알맞은 블록을 배치하세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.data-contract-eda",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "joined = orders.merge(customers, on=\"CustomerID\", validate=\"many_to_one\")\n",
+            "key_duplicates = int(customers.duplicated([\"CustomerID\"]).sum())\nprint(\"customer key duplicates:\", key_duplicates)\nprint(\"rows before/after:\", len(orders), len(joined))\nprint(\"revenue preserved:\", joined[\"revenue_gbp\"].sum() == orders[\"revenue_gbp\"].sum())\n"
+          ]
+        },
+        "distractors": [
+          "joined = orders.merge(customers, on=\"CustomerID\", validate=\"one_to_many\")\n",
+          "joined = orders.merge(customers, on=\"CustomerID\", how=\"outer\")\n",
+          "print(\"rows after:\", len(joined))\n"
+        ],
+        "full_solution": "import pandas as pd\n\n# 왼쪽: 송장 grain(한 행 = 한 송장).\norders = pd.DataFrame({\n    \"InvoiceNo\": [\"1001\", \"1002\", \"1003\"],\n    \"CustomerID\": [\"C1\", \"C1\", \"C2\"],\n    \"revenue_gbp\": [22.0, 21.0, 28.0],\n})\n# 오른쪽: 고객 grain(한 행 = 한 고객). 여기 키가 중복되면 조인이 행을 복제합니다.\ncustomers = pd.DataFrame({\n    \"CustomerID\": [\"C1\", \"C2\"],\n    \"Country\": [\"UK\", \"FR\"],\n})\n\n# 기대 카디널리티를 코드에 선언합니다. 깨지면 여기서 즉시 예외가 납니다.\njoined = orders.merge(customers, on=\"CustomerID\", validate=\"many_to_one\")\n\n# 조인은 오류 없이도 행을 늘립니다. 그래서 불변식을 찍어 봅니다.\nkey_duplicates = int(customers.duplicated([\"CustomerID\"]).sum())\nprint(\"customer key duplicates:\", key_duplicates)\nprint(\"rows before/after:\", len(orders), len(joined))\nprint(\"revenue preserved:\", joined[\"revenue_gbp\"].sum() == orders[\"revenue_gbp\"].sum())\n",
+        "slots": [
+          {
+            "answer": "joined = orders.merge(customers, on=\"CustomerID\", validate=\"many_to_one\")\n",
+            "id": "s1"
+          },
+          {
+            "answer": "key_duplicates = int(customers.duplicated([\"CustomerID\"]).sum())\nprint(\"customer key duplicates:\", key_duplicates)\nprint(\"rows before/after:\", len(orders), len(joined))\nprint(\"revenue preserved:\", joined[\"revenue_gbp\"].sum() == orders[\"revenue_gbp\"].sum())\n",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "entity-grain-schema",
+      "concept_tags": [
+        "ml.join-cardinality"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "왼쪽 여러 송장이 오른쪽 한 고객을 참조하므로 기대 관계는 `many_to_one`이고, 이때 검사 대상은 오른쪽 키의 중복입니다. 행 수 보존과 합계 보존은 서로 다른 사고를 잡으므로 둘 다 찍어야 합니다.",
+      "hint_md": "행이 복제되려면 어느 쪽 표의 키가 겹쳐야 할까요?",
+      "id": "quiz-ml-data-contract-eda-1-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "송장 표에 고객 표를 붙이는 코드입니다. 기대 카디널리티를 선언하는 자리와 조인 뒤 불변식을 찍는 자리에 알맞은 블록을 배치하세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "entity-grain-schema",
+      "concept_tags": [
+        "ml.join-cardinality"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "조인 사고의 진단은 `기대 관계를 선언하고, 그 선언이 어디서 깨지는지 센다`는 순서로 갑니다. 행 수를 억지로 맞추는 요청은 증거를 지우고 원인을 다음 달로 넘깁니다.",
+      "id": "quiz-ml-data-contract-eda-1-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"조인 뒤 행이 3→7로 늘었어. 오른쪽 고객 표의 `CustomerID` 중복 건수를 먼저 세어 보여 주고, 기대 관계를 `many_to_one`으로 선언한 merge로 바꿔서 어디서 실패하는지 알려 줘.\"",
+          "correct": true,
+          "explanation_md": "원인 가설(오른쪽 키 중복)을 세우고, 그것을 확인하는 검사와 실패 지점을 드러내는 선언을 함께 요청합니다. 결과를 고치기 전에 무엇이 깨졌는지를 확정하는 순서입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"조인 결과에 중복 행이 생겼으니 `drop_duplicates()`로 정리해서 3행으로 맞춰 줘.\"",
+          "correct": false,
+          "explanation_md": "진단 없이 증상만 지웁니다. 늘어난 4행이 오른쪽 키 중복 때문인지 의도된 one-to-many인지 모르는 상태에서 지우면 원인은 그대로 남고 다음 달에 같은 사고가 다시 납니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"조인 때문에 매출이 부풀었으니 매출 합계를 원래 값에 맞추는 보정 계수를 계산해서 곱해 줘.\"",
+          "correct": false,
+          "explanation_md": "숫자만 맞추고 원인을 덮습니다. 보정 계수는 이번 파일에서만 성립하며, 어느 고객이 몇 배로 복제되었는지는 여전히 알 수 없습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"pandas의 `merge`가 `join`과 어떻게 다른지 예제와 함께 설명해 줘.\"",
+          "correct": false,
+          "explanation_md": "이미 조인을 실행한 상태이므로 함수 소개는 새 정보를 주지 않습니다. 지금 필요한 것은 이 데이터에서 무엇이 깨졌는지를 세어 보는 일입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "AI가 만들어 준 코드로 송장 표(3행)에 고객 표를 붙였더니 결과가 7행이 되었습니다. 오류 메시지는 없었고 매출 합계도 원래보다 커졌습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "entity-grain-schema",
+      "concept_tags": [
+        "ml.join-cardinality"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "조인 종류를 고르는 일은 성능 설정이 아니라 모집단을 정하는 일입니다. `내가 답하려는 질문의 분모는 누구인가`를 먼저 답하지 않으면 오류 없이 그럴듯한 숫자가 나오고 그대로 보고됩니다.",
+      "id": "quiz-ml-data-contract-eda-1-007",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"전환율 98%는 분모가 잘못 잡힌 것 같아. 조인 종류를 확인하고, 조인 전 고객 수와 조인 뒤 남은 고객 수를 함께 출력해서 구매 이력이 없는 고객이 잘려 나갔는지 보여 줘.\"",
+          "correct": true,
+          "explanation_md": "`분모가 누구인가`라는 가설을 세우고 조인 전후 고객 수로 검증합니다. inner join이면 한 번도 사지 않은 고객이 사라지고 남은 사람은 전부 구매자가 되므로, 이 두 숫자가 원인을 바로 드러냅니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"전환율이 비현실적으로 높으니 상위 이상치 고객을 제거하고 다시 계산해 줘.\"",
+          "correct": false,
+          "explanation_md": "전환율은 비율이라 이상치 제거로 98%가 정상화되지 않습니다. 문제는 값이 튄 것이 아니라 분모 집단이 통째로 바뀐 것입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"전환율이 98%면 캠페인 대상을 상위 2%로 좁히는 게 좋을지 제안해 줘.\"",
+          "correct": false,
+          "explanation_md": "검증되지 않은 숫자를 전제로 다음 결정을 요청합니다. 분모가 잘못된 상태에서 세운 기준은 실제 고객 집단에 적용되지 않습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"전환율의 정의와 업계 평균 수준을 조사해서 알려 줘.\"",
+          "correct": false,
+          "explanation_md": "정의는 이미 알고 있고, 업계 평균은 이 코드가 왜 98%를 냈는지 답해 주지 않습니다. 확인해야 할 것은 우리 데이터의 분모입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "`전체 고객 중 구매 전환율`을 구했더니 98%가 나왔습니다. 고객 표에 거래 표를 붙인 뒤 구매 여부를 세는 코드였고 실행 오류는 없었습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "schema-contract-train-serve",
+      "concept_tags": [
+        "ml.schema-contract"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "schema를 이름과 dtype 목록으로 두면 값이 읽히는지만 보장합니다. 단위·범위·nullable·가용 시점·민감도·버전까지 적어야 다음 사람이 그 열로 무엇을 해도 되는지 판단할 수 있습니다.",
+      "id": "quiz-ml-data-contract-eda-2-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "단위·허용 범위·결측의 뜻·가용 시점·민감도·계약 버전처럼 dtype 칸에 적을 자리가 없는 정보를 함께 적어야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. `float64`는 두 해석을 모두 허용하므로 이름과 자료형만으로는 이 사고를 막을 수 없습니다. schema는 이름 목록이 아니라 의미를 담은 실행 계약입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "`float64` 대신 `decimal` 자료형을 쓰면 단위 혼동이 사라집니다.",
+          "correct": false,
+          "explanation_md": "정밀도 문제는 줄지만 단위는 여전히 적혀 있지 않습니다. `decimal`로 저장한 `1500`도 원인지 센트인지 알 수 없습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "열 이름을 `amount_value`처럼 더 길게 바꾸면 됩니다.",
+          "correct": false,
+          "explanation_md": "이름을 길게 쓰는 것 자체는 규칙이 아닙니다. `amount_krw`처럼 단위를 이름에 넣는 것은 도움이 되지만, 허용 범위·결측 의미·가용 시점은 여전히 빠져 있습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "두 팀이 같은 코드베이스를 쓰면 해석이 자동으로 통일됩니다.",
+          "correct": false,
+          "explanation_md": "코드가 같아도 그 코드가 무엇을 가정했는지는 적혀 있지 않습니다. 계약이 없으면 다음 사람이 같은 코드에 다른 뜻을 붙입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "같은 표를 쓰는 두 팀이 금액 열을 한쪽은 원 단위로, 다른 쪽은 센트 단위로 읽었습니다. schema에는 `amount: float64`라고 적혀 있었습니다. 이 사고를 막으려면 schema에 무엇이 더 있어야 합니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "schema-contract-train-serve",
+      "concept_tags": [
+        "ml.semantic-drift",
+        "ml.train-serve-skew"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "학습과 서빙은 구조·변환·시간·의미·분포의 다섯 층에서 어긋납니다. 위 두 층은 대개 스스로 드러나지만 의미 층은 아무도 신고하지 않으므로, 정의 변경을 알리는 사람의 절차가 자동 검사를 대신합니다.",
+      "hint_md": "이 변화에서 실제로 달라진 것은 값입니까 정의입니까?",
+      "id": "quiz-ml-data-contract-eda-2-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "의미 드리프트이며 구조 검사로는 원리적으로 잡을 수 없으므로, 정의 변경을 사람이 신고하는 절차가 있어야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 이름·타입·shape가 모두 그대로라 스키마 검사와 타입 검사를 전부 통과합니다. 잡히는 것은 성능 하락뿐이고, 그때는 이미 며칠이 지난 뒤입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "데이터 드리프트이므로 분포 모니터링의 임계치를 낮추면 잡힙니다.",
+          "correct": false,
+          "explanation_md": "분포 변화가 함께 나타날 수는 있지만 원인이 다릅니다. 데이터 드리프트는 계약 안에서 값의 분포가 옮겨 간 것이고, 여기서는 계약 자체가 소리 없이 바뀌었습니다. 임계치 조정으로는 정의 변경을 설명할 수 없습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "계약 위반이므로 서빙 입구에서 요청을 차단하면 됩니다.",
+          "correct": false,
+          "explanation_md": "차단할 근거가 없습니다. 값은 여전히 boolean이고 허용 범위 안에 있습니다. 계약 위반은 약속된 범위·코드·단위를 벗어났을 때이고, 여기서는 벗어난 것이 없습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "필드 이름을 유지했으므로 하위 호환 변경이며 소비자는 그대로 두어도 됩니다.",
+          "correct": false,
+          "explanation_md": "하위 호환 변경은 선택 필드 추가처럼 기존 소비자의 동작이 유지되는 경우입니다. 정의가 바뀌면 같은 코드가 다른 현실을 가리키므로 비호환 변경이고, 소비자가 반드시 알아야 합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "`active_user`의 정의가 `최근 30일 로그인`에서 `최근 7일 결제`로 바뀌었습니다. 열 이름도 boolean 타입도 그대로입니다. 이 변화의 성격과 대처로 옳은 것은 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "schema-contract-train-serve",
+      "concept_tags": [
+        "ml.schema-contract"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "이름을 재사용하면 섞인 파일을 사후에 가려낼 수 없습니다. 단위·정의·필드 제거·범주 의미·특징 순서 변경은 소비자가 반드시 알아야 하는 비호환 변경으로 다룹니다.",
+      "id": "quiz-ml-data-contract-eda-2-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "충분합니다.",
+          "correct": false,
+          "explanation_md": "이름을 그대로 두면 과거 파일과 새 파일이 섞였을 때 어느 쪽인지 구별할 방법이 없습니다. patch는 설명이나 제약 오류를 고치는 등급이지 의미가 바뀌는 변경에 쓰는 등급이 아닙니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "충분하지 않습니다.",
+          "correct": true,
+          "explanation_md": "단위 변경은 비호환 변경입니다. `income_krw_thousands` 같은 새 필드를 만들거나 계약의 주 버전을 올리고 모델을 다시 학습해야 합니다. 의미가 바뀌면 같은 이름을 다시 쓰지 않는 것이 규칙입니다.",
+          "id": "x"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "`income` 열의 단위를 원에서 천 원으로 바꾸기로 했습니다. 열 이름과 dtype은 그대로 두고 계약의 patch 버전만 올려 변경 사실을 알리는 것으로 충분합니다.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "dtype-missing-duplicates",
+      "concept_tags": [
+        "ml.dtype-contract"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "dtype은 저장 형식이고 semantic type은 뜻입니다. 계약에 `dtype`·`semantic_type`·`unit`·`nullable`·`allowed_range`를 나눠 적어야 `132와 133의 평균` 같은 사고를 막을 수 있습니다.",
+      "id": "quiz-ml-data-contract-eda-3-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "dtype은 값의 모양이 아니라 그 열에 허용되는 연산을 정하는 규칙이므로, 문자열로 남은 열은 덧셈이 이어붙이기가 되고 날짜 계산도 되지 않습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. `\"10\" + \"20\"`은 오류 없이 `\"1020\"`이 되고, 날짜가 문자열이면 정렬이 사전 순으로 됩니다. 값 몇 개 때문에 열 전체의 허용 연산이 바뀐 상태입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "값이 대부분 숫자이므로 dtype과 무관하게 통계 함수는 정상 동작합니다.",
+          "correct": false,
+          "explanation_md": "동작하더라도 뜻이 달라집니다. 문자열 열의 `max()`는 사전 순 최댓값이고 `sum()`은 이어붙이기입니다. 오류가 나지 않는다는 것이 옳다는 뜻은 아닙니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "`object`는 pandas의 기본값일 뿐이므로 업무 의미와는 관계가 없습니다.",
+          "correct": false,
+          "explanation_md": "`read_csv`는 파일 안의 값만 보고 dtype을 추측하며, 문자 하나가 섞이면 열 전체를 문자열로 정합니다. 기본값이 아니라 데이터가 만든 결과이고 업무 의미와 직접 부딪칩니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "숫자로 보이는 열은 모두 수치형이므로 `PULocationID`처럼 저장된 ID도 평균을 낼 수 있습니다.",
+          "correct": false,
+          "explanation_md": "저장 형식과 업무 타입은 다릅니다. 구역 번호 `132`는 숫자로 저장되어도 더하고 평균 낼 양이 아니라 범주 식별자입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "요금 열이 `object`로 읽혀 평균이 나오지 않습니다. 값을 보니 대부분 숫자인데 `?`와 공백이 몇 건 섞여 있었습니다. 여기서 dtype이 뜻하는 바로 옳은 것은 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "dtype-missing-duplicates",
+      "concept_tags": [
+        "ml.parse-failure",
+        "ml.missing-values"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "안전한 순서는 원본 보존 → 결측 표식 정규화 → dtype 변환 → `원래 결측`·`변환 실패`·`범위 위반`을 따로 세기입니다. 변환 전에 기준선을 세어 두어야 뺄셈으로 실패 건만 남길 수 있습니다.",
+      "hint_md": "변환 뒤의 결측 한 숫자만 보고 원천 팀에 무엇을 요청할 수 있을까요?",
+      "id": "quiz-ml-data-contract-eda-3-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "원래 비어 있던 값과 변환에 실패한 값이 같은 결측으로 합쳐져, 원천 팀에 무엇을 요청해야 하는지 구별할 수 없게 됩니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 두 숫자는 원인도 대처도 다릅니다. 원래 결측은 수집 규칙의 문제이고 변환 실패는 표기나 계약의 문제인데, 합쳐진 뒤에는 되돌릴 수 없습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "변환 실패 건이 예외로 남아 로그가 지나치게 커집니다.",
+          "correct": false,
+          "explanation_md": "`coerce`는 예외를 내지 않고 조용히 결측으로 바꿉니다. 로그가 커지는 것이 아니라 오히려 아무 기록도 남지 않는 것이 문제입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "정수 열이 실수로 바뀌어 소수점 오차가 생깁니다.",
+          "correct": false,
+          "explanation_md": "결측이 섞이면 정수가 실수로 승격되는 일은 있지만 이 조치의 핵심 손실은 아닙니다. nullable 정수를 쓰면 해결되는 별개의 문제입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "잃는 것은 없습니다. 결측은 어차피 나중에 대치할 예정이므로 원인 구분은 필요하지 않습니다.",
+          "correct": false,
+          "explanation_md": "대치 방법 자체가 원인에 따라 달라집니다. 구조적 결측을 채우면 없던 사실을 만들고, 지연 결측은 운영에서 훨씬 늘어납니다. 원인을 지우면 대치의 근거도 사라집니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "숫자 변환이 실패해 파이프라인이 멈추자 `pd.to_numeric(errors=\"coerce\")`를 붙여 끝까지 돌게 했습니다. 이 조치로 무엇을 잃습니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "dtype-missing-duplicates",
+      "concept_tags": [
+        "ml.missing-values"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "결측률 하나만 보지 않고 시간·원천·지역·타깃별로 나눠 봅니다. 원인이 구조적·수집 실패·지연·선택적 중 무엇인지에 따라 모델에 남기는 위험과 대치의 정당성이 달라집니다.",
+      "id": "quiz-ml-data-contract-eda-3-003",
+      "item_type": "data_eval_judgment",
+      "options": [
+        {
+          "body_md": "운영 시점에는 학습 때보다 결측이 훨씬 많아지므로, 학습에서 정한 대치 규칙과 성능이 배포 후 그대로 유지되지 않습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 지연 결측은 시간이 지나면 값이 채워지므로 과거 데이터에서는 적게 보이고 예측 시점에서는 크게 보입니다. 학습 분포와 서빙 분포가 구조적으로 어긋납니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "지연 결측은 무작위 결측과 통계적으로 같으므로 중앙값 대치로 동일하게 처리하면 됩니다.",
+          "correct": false,
+          "explanation_md": "결측이 시점에 따라 몰려 있으므로 무작위가 아닙니다. 같은 규칙으로 채우면 최근 행만 대치값으로 가득 차고 모델은 그 대치값을 신호로 배웁니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "결측률이 같으므로 두 열의 위험도 같고, 둘 다 결측 indicator 하나로 충분합니다.",
+          "correct": false,
+          "explanation_md": "indicator는 유용하지만 원인 차이를 없애 주지는 않습니다. 같은 5%라도 시간·원천·집단별로 나눠 보면 전혀 다른 이야기가 됩니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "지연 결측은 구조적 결측이므로 해당 행을 삭제하는 것이 표준 처리입니다.",
+          "correct": false,
+          "explanation_md": "구조적 결측은 그 필드가 애초에 적용되지 않는 경우이고, 지연 결측은 값이 존재하는데 아직 도착하지 않은 경우입니다. 최근 행을 삭제하면 예측하려는 구간이 통째로 사라집니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "결측률이 5%로 같은 두 열이 있습니다. 하나는 센서가 무작위로 값을 놓친 열이고, 다른 하나는 값이 생기긴 하지만 아직 적재되지 않아 비는 열입니다. 두 번째 열의 위험은 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.data-contract-eda",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "normalized = raw.replace(r\"^\\s*(\\?|NA|N/A)?\\s*$\", pd.NA, regex=True)\noriginal_missing = normalized.isna().sum()\n"
+          ]
+        },
+        "distractors": [
+          "original_missing = raw.isna().sum()\nnormalized = raw.replace(r\"^\\s*(\\?|NA|N/A)?\\s*$\", pd.NA, regex=True)\n",
+          "normalized = raw.fillna(0)\noriginal_missing = normalized.isna().sum()\n",
+          "normalized = pd.to_numeric(raw.stack(), errors=\"coerce\").unstack()\noriginal_missing = normalized.isna().sum()\n"
+        ],
+        "full_solution": "import pandas as pd\n\n# 원본은 문자열 그대로 읽습니다. 읽는 순간 숫자로 바꾸면 무엇이 실패했는지 셀 수 없습니다.\nraw = pd.DataFrame({\n    \"passenger_count\": [\"1\", \"?\", \" 2 \", \"\"],\n    \"fare_amount\": [\"12.50\", \"18.00\", \"bad\", \"9.75\"],\n})\n\n# 계약이 정한 결측 표식(공백·?·NA)을 pd.NA 하나로 정규화하고,\n# 변환 '전에' 원래 결측을 세어 둡니다. 이 기준선이 있어야 뒤의 뺄셈이 성립합니다.\nnormalized = raw.replace(r\"^\\s*(\\?|NA|N/A)?\\s*$\", pd.NA, regex=True)\noriginal_missing = normalized.isna().sum()\n\nprint(original_missing.to_string())\n",
+        "slots": [
+          {
+            "answer": "normalized = raw.replace(r\"^\\s*(\\?|NA|N/A)?\\s*$\", pd.NA, regex=True)\noriginal_missing = normalized.isna().sum()\n",
+            "id": "s1"
+          }
+        ]
+      },
+      "bound_section": "dtype-missing-duplicates",
+      "concept_tags": [
+        "ml.missing-values"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "표식이 여럿이면 `isna()`는 빈칸만 세어 결측률이 실제보다 낮게 나옵니다. 그래서 공백·`?`·`NA`를 `pd.NA` 하나로 먼저 통일하고, 그 상태에서 원래 결측을 세어 기준선으로 남깁니다. 이 기준선 없이 변환하면 실패 건과 원래 결측이 한 덩어리가 됩니다.",
+      "hint_md": "`?`가 아직 문자열로 남아 있는 상태에서 `isna()`를 부르면 그 값이 세어질까요?",
+      "id": "quiz-ml-data-contract-eda-3-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "결측 표식을 정규화하고 변환 전 기준선을 세는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.data-contract-eda",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "report = pd.DataFrame({\n    \"original_missing\": original_missing,\n    \"parse_failed\": parsed.isna().sum() - original_missing,\n    \"valid\": parsed.notna().sum(),\n})\n"
+          ]
+        },
+        "distractors": [
+          "report = pd.DataFrame({\n    \"missing\": parsed.isna().sum(),\n    \"valid\": parsed.notna().sum(),\n})\n",
+          "report = pd.DataFrame({\n    \"original_missing\": original_missing,\n    \"parse_failed\": parsed.isna().sum(),\n    \"valid\": parsed.notna().sum(),\n})\n",
+          "report = pd.DataFrame({\n    \"original_missing\": original_missing,\n    \"parse_failed\": original_missing - parsed.isna().sum(),\n    \"valid\": parsed.notna().sum(),\n})\n"
+        ],
+        "full_solution": "import pandas as pd\n\n# 앞 단계에서 결측 표식을 정규화하고 기준선을 세어 둔 상태입니다.\nnormalized = pd.DataFrame({\n    \"passenger_count\": [\"1\", pd.NA, \"2\", pd.NA],\n    \"fare_amount\": [\"12.50\", \"18.00\", \"bad\", \"9.75\"],\n})\noriginal_missing = normalized.isna().sum()\n\n# 계약 dtype으로 변환합니다. 정수 열은 결측을 담을 수 있는 Int64를 씁니다.\nparsed = pd.DataFrame({\n    \"passenger_count\": pd.to_numeric(normalized[\"passenger_count\"], errors=\"coerce\").astype(\"Int64\"),\n    \"fare_amount\": pd.to_numeric(normalized[\"fare_amount\"], errors=\"coerce\"),\n})\n\n# 변환 후 결측에서 원래 결측을 빼면 '파싱 실패'만 남습니다.\nreport = pd.DataFrame({\n    \"original_missing\": original_missing,\n    \"parse_failed\": parsed.isna().sum() - original_missing,\n    \"valid\": parsed.notna().sum(),\n})\nreport.index.name = \"column\"\nprint(report.to_string())\n",
+        "slots": [
+          {
+            "answer": "report = pd.DataFrame({\n    \"original_missing\": original_missing,\n    \"parse_failed\": parsed.isna().sum() - original_missing,\n    \"valid\": parsed.notna().sum(),\n})\n",
+            "id": "s1"
+          }
+        ]
+      },
+      "bound_section": "dtype-missing-duplicates",
+      "concept_tags": [
+        "ml.parse-failure"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "변환 후 결측에는 원래 결측이 그대로 포함되어 있으므로, 빼지 않으면 원래 비어 있던 값을 파싱 실패로 두 번 셉니다. 세 숫자를 나눠 두어야 원천 팀에는 표기 규칙을, 수집 쪽에는 누락을 각각 요청할 수 있습니다.",
+      "hint_md": "`parsed.isna()`에는 원래 비어 있던 값도 포함되어 있습니다.",
+      "id": "quiz-ml-data-contract-eda-3-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "변환 후 결측에서 원래 결측을 빼 파싱 실패만 남기는 보고표입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "dtype-missing-duplicates",
+      "concept_tags": [
+        "ml.parse-failure",
+        "ml.missing-values"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "결측률의 급변은 그 자체가 결론이 아니라 질문입니다. 변환 전후를 나눠 원인별로 세고 실패한 원본 값을 제한된 수만 확인하면, 표기 변경·단위 변경·수집 누락 중 무엇인지 그 자리에서 갈립니다.",
+      "id": "quiz-ml-data-contract-eda-3-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"결측률이 0%에서 24%로 뛰었어. `coerce` 이전 원본 문자열을 기준으로 `원래 결측`·`파싱 실패`·`범위 위반`을 따로 세어 주고, 실패한 원본 값을 개인정보 가린 표본 10건만 보여 줘.\"",
+          "correct": true,
+          "explanation_md": "24%가 어디에서 왔는지를 원인별로 나눠 세게 하고, 판단에 필요한 만큼의 실패 표본을 함께 요청합니다. 실제 값 몇 건을 보면 표기 규칙이 바뀐 것인지 값이 오지 않은 것인지 바로 갈립니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"결측이 24%나 되니 `fare_amount` 열을 중앙값으로 채우고 학습을 진행해 줘.\"",
+          "correct": false,
+          "explanation_md": "원인을 모른 채 채웁니다. 원천이 단위나 표기 규칙을 바꾼 것이라면 24%의 행 전체가 잘못된 중앙값을 갖게 되고, 그 값은 이후 모든 통계에 섞입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"결측이 많은 행은 버리고 남은 행으로 다시 계산해 줘.\"",
+          "correct": false,
+          "explanation_md": "문제가 `결측이 없는 사례에 대한 문제`로 조용히 바뀝니다. 남은 데이터는 원래 모집단이 아니며, 결측이 특정 기간이나 집단에 몰려 있으면 그 집단이 통째로 사라집니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"pandas에서 결측을 다루는 방법들을 정리해서 알려 줘.\"",
+          "correct": false,
+          "explanation_md": "일반론은 이 파일에서 무엇이 달라졌는지 알려 주지 않습니다. 지금 필요한 것은 방법 목록이 아니라 24%의 출처입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "이번 달 파일을 읽었더니 오류는 없었는데 `fare_amount`의 결측률이 지난달 0%에서 24%로 뛰었습니다. 코드에는 `errors=\"coerce\"`가 붙어 있습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "duplicates-schema-drift",
+      "concept_tags": [
+        "ml.duplicates"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "정확 중복은 생각보다 잘 잡히지 않습니다. 적재 메타데이터가 붙는 순간 `모든 열이 같은 행`은 사라지므로, 무엇을 같다고 볼지 열 목록으로 선언해야 합니다.",
+      "id": "quiz-ml-data-contract-eda-4-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "적재할 때마다 값이 달라지는 메타데이터 열 때문에 두 행의 모든 열이 같지 않아, 비교 대상 열을 명시적으로 골라 넘겨야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. `drop_duplicates()`는 기본적으로 모든 열을 비교하므로 `loaded_at`이 하나만 달라도 두 행을 서로 다른 행으로 봅니다. 조용히 통과하는 것이 이 함수의 가장 위험한 동작입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "정확 중복은 원래 pandas가 자동으로 제거하므로 이미 처리된 상태입니다.",
+          "correct": false,
+          "explanation_md": "자동 제거는 일어나지 않습니다. 행 수를 세어 보면 두 배로 남아 있고, 매출 합계도 두 배가 되어 있습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "행 수가 많아 기본 비교가 표본만 검사하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "표본 검사를 하는 동작은 없습니다. 모든 행을 비교하되 비교 대상 열이 잘못 잡혀 있는 것입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "인덱스가 서로 달라 같은 행으로 인식되지 않기 때문입니다.",
+          "correct": false,
+          "explanation_md": "`drop_duplicates()`는 인덱스를 비교하지 않고 열 값만 비교합니다. 인덱스를 초기화해도 결과는 같습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "같은 파일을 두 번 적재한 것이 확실한데 `drop_duplicates()`가 한 행도 지우지 않았습니다. 표에는 `loaded_at`과 `source_file` 열이 있습니다. 원인으로 옳은 것은 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "duplicates-schema-drift",
+      "concept_tags": [
+        "ml.duplicates",
+        "ml.idempotency-key"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "정본화 규칙은 `마지막 행`이 아니라 네 가지 정보로 씁니다. 원본은 보존하고 정본 테이블에 선택 근거를 남겨야 판단이 바뀌었을 때 처음부터 다시 만들지 않고 다시 계산할 수 있습니다.",
+      "hint_md": "파일 안의 첫 줄이 실제로 먼저 일어난 사건이라는 보장이 있습니까?",
+      "id": "quiz-ml-data-contract-eda-4-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "파일 안의 줄 순서를 사건 순서로 믿은 것이며, 나중에 도착한 수정본이나 취소를 잃을 수 있습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 첫 행을 남기는 것은 규칙이 아니라 우연입니다. 업무 이벤트 시각·도착 시각·원천 우선순위·수정 상태 가운데 무엇을 근거로 정본을 고를지 먼저 정해야 합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "`subset`을 쓰면 정확 중복까지 함께 지워지므로 두 종류가 섞입니다.",
+          "correct": false,
+          "explanation_md": "정확 중복이 함께 지워지는 것은 문제가 아니라 의도된 동작에 가깝습니다. 문제는 값이 서로 다른 두 행 중 어느 쪽을 남길지 근거가 없다는 것입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "키 중복은 항상 적재 사고이므로 두 행을 모두 지워야 합니다.",
+          "correct": false,
+          "explanation_md": "키 중복은 수정 이벤트·원천 충돌·늦게 도착한 갱신일 수 있습니다. 모두 지우면 그 사건 자체가 데이터에서 사라집니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "요금이 다르면 서로 다른 운행이므로 키를 `trip_id + 요금`으로 바꿔야 합니다.",
+          "correct": false,
+          "explanation_md": "값을 키에 넣으면 값이 수정될 때마다 새 사건이 만들어집니다. 수정본과 원본이 각각 별개 운행으로 남아 매출이 두 번 잡힙니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "같은 운행 ID가 두 번 들어왔고 두 행의 요금이 다릅니다. `drop_duplicates(subset=[\"trip_id\"])`로 첫 행만 남겼습니다. 이 처리의 문제는 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "duplicates-schema-drift",
+      "concept_tags": [
+        "ml.schema-drift"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "schema drift는 일곱 층에서 일어나고 아래 네 층은 아무것도 멈추지 않습니다. 그래서 보고서에는 개수보다 변화를 담습니다 — 중복률의 변화, 새로 나타난 범주, 단위 변경처럼 급격한 범위 이동을 함께 봅니다.",
+      "id": "quiz-ml-data-contract-eda-4-003",
+      "item_type": "data_eval_judgment",
+      "options": [
+        {
+          "body_md": "단위가 원에서 천 원으로 바뀐 schema drift일 수 있으며, 이런 층은 dtype이 그대로라 구조 검사를 통과하므로 범위·단위·시간대까지 계약과 대조해야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 단위·허용 값·의미·필수성 층의 변화는 파이프라인을 멈추지 않습니다. 그래서 스키마 검사를 열 목록과 dtype 비교로 끝내면 안 됩니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "값이 여전히 숫자이고 결측도 없으므로 데이터 품질에는 문제가 없습니다.",
+          "correct": false,
+          "explanation_md": "품질 검사를 통과했다는 사실이 의미가 보존됐다는 뜻은 아닙니다. 이대로 학습하면 과거 행과 새 행이 서로 다른 단위로 섞입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "중앙값이 낮아졌으므로 실제 거래 규모가 줄어든 개념 드리프트입니다.",
+          "correct": false,
+          "explanation_md": "개념 드리프트는 입력과 정답 사이의 관계가 달라지는 것입니다. 하루 만에 1,000분의 1이 되는 변화는 사업 변화보다 단위 변경을 먼저 의심할 규모입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "중앙값 대신 평균으로 모니터링 지표를 바꾸면 이런 오탐을 줄일 수 있습니다.",
+          "correct": false,
+          "explanation_md": "지표를 바꿔도 단위가 바뀐 사실은 그대로입니다. 오탐이 아니라 실제 변화이며, 잡아야 할 신호를 놓치는 방향의 대처입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "새 월 파일에서 `amount`의 중앙값이 하루 만에 약 1,000분의 1이 되었습니다. dtype 검사와 열 목록 비교는 모두 통과했습니다. 이 상황에 대한 판단으로 옳은 것은 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.data-contract-eda",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "exact_duplicate_rows = int(events.duplicated().sum())\ndeduplicated = events.drop_duplicates()\n"
+          ]
+        },
+        "distractors": [
+          "exact_duplicate_rows = int(events[\"event_id\"].duplicated().sum())\ndeduplicated = events.drop_duplicates()\n",
+          "exact_duplicate_rows = int(events.duplicated().sum())\ndeduplicated = events.drop_duplicates(subset=[\"event_id\"])\n",
+          "deduplicated = events.drop_duplicates()\nexact_duplicate_rows = int(deduplicated.duplicated().sum())\n"
+        ],
+        "full_solution": "import pandas as pd\n\n# E1은 모든 열이 같은 정확 중복, E2는 키만 같고 status가 다른 키 충돌입니다.\n# 둘은 다른 사건이므로 같은 함수로 처리하면 안 됩니다.\nevents = pd.DataFrame([\n    {\"event_id\": \"E1\", \"amount\": 10, \"status\": \"paid\"},\n    {\"event_id\": \"E1\", \"amount\": 10, \"status\": \"paid\"},\n    {\"event_id\": \"E2\", \"amount\": 20, \"status\": \"pending\"},\n    {\"event_id\": \"E2\", \"amount\": 20, \"status\": \"paid\"},\n    {\"event_id\": \"E3\", \"amount\": 15, \"status\": \"paid\"},\n])\n\n# 정확 중복만 자동으로 제거합니다. 지운 건수를 먼저 세어야 보고서가 참이 됩니다.\nexact_duplicate_rows = int(events.duplicated().sum())\ndeduplicated = events.drop_duplicates()\n\nprint(\"exact duplicate rows:\", exact_duplicate_rows)\nprint(\"rows after exact dedup:\", len(deduplicated))\n",
+        "slots": [
+          {
+            "answer": "exact_duplicate_rows = int(events.duplicated().sum())\ndeduplicated = events.drop_duplicates()\n",
+            "id": "s1"
+          }
+        ]
+      },
+      "bound_section": "duplicates-schema-drift",
+      "concept_tags": [
+        "ml.duplicates"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "정확 중복은 모든 열이 같은 행이므로 `duplicated()`를 열 지정 없이 부릅니다. `event_id` 기준으로 세면 키 충돌인 E2까지 정확 중복으로 잡히고, `subset`으로 지우면 값이 다른 행을 근거 없이 버리게 됩니다. 지운 뒤에 세면 항상 0이 나옵니다.",
+      "hint_md": "정확 중복과 키 중복은 비교하는 열의 범위가 다릅니다.",
+      "id": "quiz-ml-data-contract-eda-4-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "정확 중복만 자동으로 제거하되 지운 건수를 먼저 세는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.data-contract-eda",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "variation = deduplicated.groupby(\"event_id\").nunique(dropna=False)\nconflicting_keys = sorted(variation.index[variation.max(axis=1) > 1].tolist())\n"
+          ]
+        },
+        "distractors": [
+          "variation = deduplicated.groupby(\"event_id\").nunique()\nconflicting_keys = sorted(variation.index[variation.max(axis=1) > 1].tolist())\n",
+          "conflicting_keys = sorted(deduplicated[deduplicated.duplicated([\"event_id\"], keep=False)][\"event_id\"].unique().tolist())\n",
+          "deduplicated = deduplicated.drop_duplicates(subset=[\"event_id\"], keep=\"last\")\nconflicting_keys = []\n"
+        ],
+        "full_solution": "import pandas as pd\n\n# 정확 중복을 이미 제거한 상태입니다. E2만 키는 같고 status가 다릅니다.\ndeduplicated = pd.DataFrame([\n    {\"event_id\": \"E1\", \"amount\": 10, \"status\": \"paid\"},\n    {\"event_id\": \"E2\", \"amount\": 20, \"status\": \"pending\"},\n    {\"event_id\": \"E2\", \"amount\": 20, \"status\": \"paid\"},\n    {\"event_id\": \"E3\", \"amount\": 15, \"status\": \"paid\"},\n])\n\n# 키 충돌 탐지 — 같은 event_id 안에서 값이 두 가지 이상인 열이 있는지 봅니다.\n# dropna=False가 중요합니다. 빼면 결측이 무시되어 값이 다른데도 충돌로 잡히지 않습니다.\nvariation = deduplicated.groupby(\"event_id\").nunique(dropna=False)\nconflicting_keys = sorted(variation.index[variation.max(axis=1) > 1].tolist())\n\n# 키 충돌은 지우지 않고 목록으로 남깁니다. 정본 선택 규칙이 없는 상태에서 지우면\n# 파일의 줄 순서를 진실로 믿는 셈이 됩니다.\nprint(\"conflicting keys:\", conflicting_keys)\n",
+        "slots": [
+          {
+            "answer": "variation = deduplicated.groupby(\"event_id\").nunique(dropna=False)\nconflicting_keys = sorted(variation.index[variation.max(axis=1) > 1].tolist())\n",
+            "id": "s1"
+          }
+        ]
+      },
+      "bound_section": "duplicates-schema-drift",
+      "concept_tags": [
+        "ml.duplicates"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "충돌은 `키가 겹쳤는가`가 아니라 `그 키 안에서 값이 갈렸는가`입니다. 그래서 열별 고유값 수를 세고 하나라도 2 이상인 키를 찾습니다. `dropna=False`를 빼면 결측이 세어지지 않아 값이 다른데도 충돌이 숨습니다.",
+      "hint_md": "키가 겹친 것과 그 안의 값이 갈린 것은 서로 다른 사건입니다.",
+      "id": "quiz-ml-data-contract-eda-4-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "같은 키 안에서 값이 갈리는 키 충돌을 찾아 목록으로 남기는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "duplicates-schema-drift",
+      "concept_tags": [
+        "ml.duplicates",
+        "ml.schema-drift"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "drift와 중복이 함께 오면 판정 기준 자체가 흔들립니다. 버전을 먼저 인식해 표준 형태로 정규화하고, 그다음에 안정적인 업무 키로 중복을 판정합니다. 순서를 뒤집으면 원본을 통째로 해시해 중복을 놓치고 매출이 두 번 잡힙니다.",
+      "id": "quiz-ml-data-contract-eda-4-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"중복률이 0.2%→18%로 뛰었고 같은 시점에 `order_id` dtype이 바뀌었어. 스키마 버전을 먼저 인식해 표준 형태로 정규화한 다음, 배치·원천별로 정확 중복과 키 중복을 나눠 세어 두 사건이 같은 원인인지 보여 줘.\"",
+          "correct": true,
+          "explanation_md": "정규화를 먼저 하고 중복을 판정하는 순서를 지정합니다. 표기가 갈린 상태에서 센 중복률은 원본 형태의 차이일 뿐이므로, 순서를 뒤집으면 어느 쪽도 답이 나오지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"중복이 18%나 되니 `drop_duplicates()`를 돌려서 정리하고 결과 행 수만 알려 줘.\"",
+          "correct": false,
+          "explanation_md": "18%가 진짜 중복인지, 표기가 바뀌어 같은 사건이 다르게 보이는 것인지 모르는 상태입니다. 지우고 나면 그 판단을 할 증거가 사라집니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"`order_id`를 다시 정수로 캐스팅해서 예전 파이프라인이 그대로 돌게 고쳐 줘.\"",
+          "correct": false,
+          "explanation_md": "원천의 변경을 지역적으로 되돌리는 임시 조치입니다. 금액이 두 필드로 쪼개졌거나 시간대 표기가 바뀌었을 가능성은 검사되지 않은 채 남습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"중복 제거 성능을 높이도록 코드를 최적화해 줘.\"",
+          "correct": false,
+          "explanation_md": "속도는 지금 문제가 아닙니다. 무엇을 같은 사건으로 볼지가 흔들린 상황에서 최적화는 잘못된 판정을 더 빨리 반복하게 만듭니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "평소 0.2%이던 정확 중복률이 어제 배치부터 18%로 뛰었습니다. 같은 기간 `order_id`의 dtype이 정수에서 문자열로 바뀐 것도 확인했습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "distribution-outliers-categories",
+      "concept_tags": [
+        "ml.distribution-summary"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "분포를 본다는 것은 그림을 하나 더 그리는 일이 아니라 한 숫자가 삼켜 버린 것들을 되찾는 일입니다. min·중앙값·p90·max를 함께 내고 `max/중앙값` 같은 비율로 꼬리의 거리를 요약하면 달마다 비교할 수 있습니다.",
+      "id": "quiz-ml-data-contract-eda-5-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "평균 계산은 정확하지만 어느 시간대도 대표하지 못하므로, 중앙값·분위수·최솟값·최댓값을 사다리로 함께 봐야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 요약값은 저마다 다른 질문에 답합니다. 하나만 골라 보고하면 나머지 질문의 답을 버리는 셈이고, 자전거를 몇 대 배치할지 같은 결정은 그 숫자로 답할 수 없습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "평균이 잘못 계산된 것이므로 결측을 제외하고 다시 계산해야 합니다.",
+          "correct": false,
+          "explanation_md": "계산은 정확합니다. 문제는 값이 틀린 것이 아니라 한 숫자가 출근 시간의 몰림과 새벽의 한산함을 함께 삼켰다는 것입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "평균 대신 중앙값 하나로 바꾸면 이 질문에 답할 수 있습니다.",
+          "correct": false,
+          "explanation_md": "중앙값도 여전히 중심 하나입니다. 꼬리의 크기를 놓치고, 시간대별 차이도 그대로 사라집니다. 중심을 바꾸는 것이 아니라 사다리로 늘리는 것이 답입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "표본이 부족해서 생긴 문제이므로 데이터를 더 모으면 해결됩니다.",
+          "correct": false,
+          "explanation_md": "데이터를 아무리 모아도 한 숫자로 요약하면 같은 질문이 다시 돌아옵니다. 문제는 표본 크기가 아니라 요약 방식입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "시간당 대여 수를 평균 한 숫자로 보고했더니 \"새벽 3시에도 그만큼 빌려 갑니까\"라는 질문이 돌아왔습니다. 이 상황에 대한 설명으로 옳은 것은 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "distribution-outliers-categories",
+      "concept_tags": [
+        "ml.outliers"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "극단값은 삭제 명령이 아니라 조사 티켓입니다. 측정 오류·처리 오류·유효한 희귀 사례·다른 생성 과정의 신호·조건부 극단값 중 무엇인지에 따라 고칠지, 막을지, 남길지, 별도 slice로 볼지가 갈립니다.",
+      "hint_md": "같은 큰 값이라도 원인이 다르면 처리가 정반대가 됩니다.",
+      "id": "quiz-ml-data-contract-eda-5-002",
+      "item_type": "data_eval_judgment",
+      "options": [
+        {
+          "body_md": "IQR은 조사 후보를 찾는 규칙이지 현실 여부를 판정하는 권위가 아니므로, 계약 범위·원시 사건·주변 시간대·외부 행사를 확인한 뒤 처리 방법을 정합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 같은 큰 값이라도 단위 오류이면 고치고, 중복 집계이면 정본화하고, 실제 행사이면 보존한 채 꼬리 성능을 따로 검증합니다. 처리가 정반대이므로 원인 확인이 먼저입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "통계적 규칙이 표시한 값이므로 삭제하는 것이 표준 처리입니다.",
+          "correct": false,
+          "explanation_md": "삭제하면 사기 거래나 기록적 수요처럼 예측 대상 그 자체를 지울 수 있습니다. 규칙은 어디를 볼지 알려 줄 뿐 무엇이 현실인지 알려 주지 않습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "윈저라이징으로 상·하위 분위수에서 잘라 두면 원인 확인 없이 안전하게 처리됩니다.",
+          "correct": false,
+          "explanation_md": "편리하지만 사업적으로 의미 있는 차이를 지웁니다. 쓰더라도 임계값과 근거를 기록해야 하고, 그 결정은 원인을 확인한 뒤에 내리는 것입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "트리 기반 모델을 쓰면 극단값에 둔감하므로 확인 없이 그대로 학습하면 됩니다.",
+          "correct": false,
+          "explanation_md": "값의 크기에 덜 민감할 뿐 안전한 것은 아닙니다. 희귀한 한 건을 분리하려는 불필요한 분기가 생기고, 그 값이 오류라면 모델이 오류를 규칙으로 배웁니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "IQR 규칙으로 대여 수 상위 몇 건이 극단값으로 표시되었습니다. 이 결과를 어떻게 다뤄야 합니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "distribution-outliers-categories",
+      "concept_tags": [
+        "ml.distribution-summary"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "0은 한 가지 사건이 아닙니다. 진짜 0·운영 불가·미기록을 나누려면 외부 운영 상태나 열 사이 불변식 같은 별도 단서가 필요하며, 나누기 전에 합치면 모델은 서로 다른 현실을 하나로 배웁니다.",
+      "id": "quiz-ml-data-contract-eda-5-003",
+      "item_type": "pipeline_judgment",
+      "options": [
+        {
+          "body_md": "모델이 서비스 중단을 `낮은 수요`로 학습하고, 다음 중단 때 수요가 낮을 것이라고 예측합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 0은 관측했고 결과가 영이라는 뜻이고 결측은 모른다는 뜻인데, 합치면 그 구분이 되돌릴 수 없이 사라집니다. `cnt == casual + registered` 같은 불변식이 0의 진위를 확인하는 단서가 됩니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "0이 많아져 분포가 왼쪽으로 치우칠 뿐 학습 자체에는 영향이 없습니다.",
+          "correct": false,
+          "explanation_md": "치우침은 증상일 뿐입니다. 문제는 서로 다른 사건이 같은 값으로 기록되어 모델이 잘못된 규칙을 안정적으로 배운다는 것입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "0을 결측으로 바꿔 모두 제거하면 안전하게 해결됩니다.",
+          "correct": false,
+          "explanation_md": "실제 수요가 없던 시간까지 함께 사라집니다. 그 시간대는 예측해야 할 정상 상태인데 학습에서 통째로 빠집니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "0은 관측값이므로 결측과 합쳐도 정보 손실이 없습니다.",
+          "correct": false,
+          "explanation_md": "정확히 반대입니다. 0으로 확정하는 순간 `모른다`는 사실이 사라지고, 그 정보는 이후 어떤 단계에서도 복구되지 않습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "대여 수가 0인 시간대에는 실제 수요가 없던 시간, 서비스가 중단된 시간, 센서가 기록하지 않은 시간이 섞여 있습니다. 이 셋을 모두 숫자 0으로 두고 학습하면 무엇이 일어납니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.data-contract-eda",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "minimum = int(counts.min())\nmedian = float(np.median(counts))\np90 = float(np.quantile(counts, 0.90))\nmaximum = int(counts.max())\n",
+            "print(f\"min={minimum} median={median:.1f} p90={p90:.1f} max={maximum}\")\nprint(f\"mean={counts.mean():.1f} max/median={maximum / median:.1f}\")\n"
+          ]
+        },
+        "distractors": [
+          "minimum = int(counts.min())\nmedian = float(counts.mean())\np90 = float(np.quantile(counts, 0.90))\nmaximum = int(counts.max())\n",
+          "print(f\"mean={counts.mean():.1f} std={counts.std():.1f}\")\n",
+          "counts = counts[counts < np.quantile(counts, 0.95)]\nprint(f\"mean={counts.mean():.1f}\")\n"
+        ],
+        "full_solution": "import numpy as np\n\n# 시간당 대여 수 표본 10건. 10건 중 7건이 5 이하이고 한 건만 144입니다.\ncounts = np.array([0, 1, 2, 3, 4, 5, 8, 13, 21, 144])\n\n# 중심 하나가 아니라 사다리로 봅니다. p90은 '전체의 90%가 이 값 이하'라는 뜻입니다.\nminimum = int(counts.min())\nmedian = float(np.median(counts))\np90 = float(np.quantile(counts, 0.90))\nmaximum = int(counts.max())\n\n# max/median을 함께 냅니다. 꼬리가 얼마나 먼지를 한 숫자로 요약해 달마다 비교할 수 있습니다.\nprint(f\"min={minimum} median={median:.1f} p90={p90:.1f} max={maximum}\")\nprint(f\"mean={counts.mean():.1f} max/median={maximum / median:.1f}\")\n",
+        "slots": [
+          {
+            "answer": "minimum = int(counts.min())\nmedian = float(np.median(counts))\np90 = float(np.quantile(counts, 0.90))\nmaximum = int(counts.max())\n",
+            "id": "s1"
+          },
+          {
+            "answer": "print(f\"min={minimum} median={median:.1f} p90={p90:.1f} max={maximum}\")\nprint(f\"mean={counts.mean():.1f} max/median={maximum / median:.1f}\")\n",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "distribution-outliers-categories",
+      "concept_tags": [
+        "ml.distribution-summary"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "평균은 큰 값에 끌리므로 이 표본에서는 관측값 대부분보다 오른쪽에 섭니다. 중앙값 자리에 평균을 넣으면 사다리 전체가 꼬리에 끌리고, 평균과 표준편차만 찍으면 꼬리가 얼마나 먼지를 알 수 없습니다. `max/중앙값`은 그 거리를 한 숫자로 남깁니다.",
+      "hint_md": "이 표본에서 평균과 중앙값 중 어느 쪽이 144 한 건에 끌립니까?",
+      "id": "quiz-ml-data-contract-eda-5-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "값 대부분이 5 이하이고 한 건만 144인 표본을 요약하는 코드입니다. 중심 하나가 아니라 사다리로 보도록 빈칸을 채우세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.data-contract-eda",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "counts = weather.value_counts().sort_index()\n",
+            "rare_categories = sorted(counts[counts < 2].index.tolist())\n"
+          ]
+        },
+        "distractors": [
+          "counts = weather.value_counts()\n",
+          "rare_categories = sorted(counts[counts / counts.sum() < 0.15].index.tolist())\n",
+          "counts = weather.value_counts().head(3)\n"
+        ],
+        "full_solution": "import pandas as pd\n\n# 같은 구간의 날씨 상태 10건. 악천후가 얼마나 드문지가 이 셀의 질문입니다.\nweather = pd.Series([\n    \"clear\", \"clear\", \"clear\", \"clear\", \"clear\", \"clear\",\n    \"mist\", \"mist\", \"rain\", \"storm\",\n], name=\"weather\")\n\n# 빈도순이 아니라 이름순으로 정렬합니다. 달마다 순서가 흔들리면 월별 비교가 어긋납니다.\ncounts = weather.value_counts().sort_index()\n\n# 희귀 임계선을 코드에 적어 둡니다. 적어 두지 않으면 '드물다'의 기준이 사람마다 달라집니다.\nrare_categories = sorted(counts[counts < 2].index.tolist())\n\n# 비율이 아니라 건수를 그대로 봅니다. rain 10%는 커 보이지만 분모가 10이라 실제로는 1건입니다.\nprint(counts.to_string())\nprint(\"rare(<2):\", rare_categories)\n",
+        "slots": [
+          {
+            "answer": "counts = weather.value_counts().sort_index()\n",
+            "id": "s1"
+          },
+          {
+            "answer": "rare_categories = sorted(counts[counts < 2].index.tolist())\n",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "distribution-outliers-categories",
+      "concept_tags": [
+        "ml.categorical-support"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "정렬을 이름순으로 고정해야 달마다 순서가 흔들리지 않아 월별 비교가 성립합니다. 희귀 판정은 비율이 아니라 건수로 합니다 — 분모가 작으면 10%도 실제로는 1건이라 그 비율만으로는 아무것도 확정할 수 없습니다. 상위 몇 개만 보면 희귀 범주가 화면에서 사라집니다.",
+      "hint_md": "달마다 순서가 바뀌면 무엇이 어긋납니까?",
+      "id": "quiz-ml-data-contract-eda-5-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "범주 빈도를 세고 희귀 범주를 이름과 건수로 찾는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "distribution-outliers-categories",
+      "concept_tags": [
+        "ml.outliers"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "극단값 처리의 첫 단계는 방법 선택이 아니라 원인 확인입니다. 계약 범위·원시 사건·주변 기록·외부 사건을 대조해야 고칠지, 막을지, 남기고 별도 slice로 검증할지가 갈립니다.",
+      "id": "quiz-ml-data-contract-eda-5-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"지우기 전에 그 144가 어디서 왔는지 보고 싶어. 해당 시각의 원시 이벤트, 앞뒤 시간대의 값, 같은 날 날씨와 행사 기록을 나란히 뽑아서 기록 오류인지 실제 수요인지 판정할 수 있게 해 줘.\"",
+          "correct": true,
+          "explanation_md": "원인 가설을 세우고 그것을 가릴 수 있는 대조 자료를 요청합니다. 원시 사건에는 없고 집계 후에만 크다면 중복 집계이고, 앞뒤가 조용한데 한 시간만 튀면 기록 오류 쪽입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"IQR 기준으로 이상치를 모두 찾아서 제거한 뒤 평균을 다시 계산해 줘.\"",
+          "correct": false,
+          "explanation_md": "규칙이 표시한 값을 그대로 판정으로 받아들입니다. 실제 행사나 출퇴근 수요였다면 모델이 배워야 할 꼬리를 통째로 지우게 됩니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"144가 있으면 평균이 왜곡되니 로그 변환을 적용하고 학습을 진행해 줘.\"",
+          "correct": false,
+          "explanation_md": "로그 변환은 꼬리에 덜 끌리게 하는 방법이지 그 값이 무엇인지 답해 주지 않습니다. 오류라면 변환한 오류를 배우게 됩니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"이상치 탐지 기법에는 어떤 것들이 있는지 비교해서 정리해 줘.\"",
+          "correct": false,
+          "explanation_md": "기법 목록은 이 한 건이 현실인지 오류인지 가려 주지 않습니다. 지금 필요한 것은 그 시각의 실제 근거입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "시간당 대여 수 표본에서 한 건만 144이고 나머지는 21 이하입니다. AI가 \"이상치이므로 제거하겠습니다\"라며 코드를 제안했습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "distribution-outliers-categories",
+      "concept_tags": [
+        "ml.unseen-category"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "학습 때 없던 범주가 운영에서 나타나는 것은 예외가 아니라 기정사실입니다. `unknown` 처리 정책, `기타`로 묶는 기준, 사전 갱신 절차를 미리 정하고 미등록 비율을 지표로 남겨야 조용한 실패나 조용한 병합을 피할 수 있습니다.",
+      "id": "quiz-ml-data-contract-eda-5-007",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"학습에 없던 `hail`이 서빙에 들어와. 최근 로그에서 미등록 범주가 전체의 몇 %인지 먼저 세어 주고, `OTHER`로 매핑하되 그 비율을 기록하고 임계치를 넘으면 경보하는 정책을 코드와 계약 문구로 같이 제안해 줘.\"",
+          "correct": true,
+          "explanation_md": "지금 규모를 먼저 재고, 그 위에 처리 정책과 감시 장치를 함께 요청합니다. 미등록 범주는 반드시 나타나므로 `unknown` 처리 정책·`기타` 기준·사전 갱신 절차를 미리 정해 두는 것이 이 절의 결론입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"`hail`이 들어오면 오류가 나니까 예외를 잡아서 그 행을 건너뛰도록 고쳐 줘.\"",
+          "correct": false,
+          "explanation_md": "실패는 사라지지만 그 요청이 조용히 사라집니다. 미등록 범주가 늘어나도 아무도 모르고, 특정 날씨의 예측이 통째로 빠진 사실도 남지 않습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"`hail`을 `storm`에 합쳐서 인코더를 다시 학습시켜 줘.\"",
+          "correct": false,
+          "explanation_md": "진단 없이 의미를 병합합니다. 두 범주가 실제로 같은 조건인지 확인하지 않았고, 다음에 나타날 새 범주에 대해서는 여전히 대비가 없습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"원-핫 인코딩 대신 임베딩을 쓰면 새 범주를 처리할 수 있는지 설명해 줘.\"",
+          "correct": false,
+          "explanation_md": "인코딩 방식을 바꿔도 학습 때 없던 값을 무엇으로 볼지 정하는 문제는 남습니다. 지금 필요한 것은 방법 비교가 아니라 미등록 값 처리 정책입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "학습 데이터의 날씨 범주는 `clear`·`mist`·`rain`·`storm` 네 개였는데 운영 로그에 `hail`이 나타나기 시작했습니다. 인코더가 이 값을 만나면 예측이 그 자리에서 실패합니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "label-annotation-quality",
+      "concept_tags": [
+        "ml.label-definition"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "정답은 발견하는 값이 아니라 정의하는 값입니다. 판단 단위와 시점, 포함·제외 기준, label끼리의 관계, 보류 상태, 경계 예시를 먼저 써야 같은 항목에 같은 label이 다시 붙습니다.",
+      "id": "quiz-ml-data-contract-eda-6-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "label은 발견되는 진실이 아니라 사람이 정의한 판정 규칙의 결과이므로, 기준이 흔들리면 어떤 모델도 그 흔들림을 학습하게 됩니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 모델 성능에는 천장이 있고 그 천장은 알고리즘이 아니라 우리가 준 정답의 품질입니다. guideline이 없으면 annotator마다 사실상 다른 문제를 풀게 됩니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "두 사람의 답이 갈린 항목만 제거하면 정답 품질이 올라갑니다.",
+          "correct": false,
+          "explanation_md": "갈린 항목은 대개 가장 어려운 경계 사례입니다. 제거하면 숫자는 깔끔해지지만 모델은 실제로 어려운 구간을 한 번도 보지 못한 채 배포됩니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "더 큰 모델과 더 많은 특징을 쓰면 label 잡음은 상쇄됩니다.",
+          "correct": false,
+          "explanation_md": "이미 세 번 바꿔 봤고 움직이지 않았습니다. 배워야 할 정답 자체가 흔들리는 상황에서는 모델 용량을 늘려도 그 흔들림을 더 정교하게 배울 뿐입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "공개 데이터셋의 label을 그대로 쓰면 사람 간 편차 문제가 없습니다.",
+          "correct": false,
+          "explanation_md": "공개 데이터도 여러 출처의 자료를 결합한 경우가 많아 시기·언어·수집 방식·라벨 근거가 다를 수 있습니다. 현재 서비스의 정책과 같은지 별도로 확인해야 합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "모델을 세 번 바꿔도 성능이 거의 움직이지 않아 정답을 열어 보니, 같은 메시지 묶음을 두 사람에게 따로 라벨링시켰을 때 답이 갈렸습니다. 이 상황의 해석으로 옳은 것은 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "label-annotation-quality",
+      "concept_tags": [
+        "ml.annotation-guideline"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "좋은 guideline은 포함·제외 정의, 최소 증거, 우선순위 규칙, 보류 조건, 경계 예시와 반례를 채웁니다. 예시집에서 가장 중요한 칸은 정답이 아니라 `이유`입니다 — 이유가 없으면 새 표현이 나오는 순간 쓸모가 없어집니다.",
+      "hint_md": "그 기준을 두 사람이 같은 화면을 보고 적용했을 때 같은 답이 나옵니까?",
+      "id": "quiz-ml-data-contract-eda-6-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "`돈을 돌려 달라는 명시적 요청이나 확인 질문이 있다` — 화면에서 확인할 수 있는 관찰 가능한 기준이라 사람 간 편차가 줄어듭니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 검수자가 배워야 할 것은 표면적인 단어가 아니라 판단 원칙이며, 그 원칙은 화면에서 확인 가능한 증거로 적어야 재현됩니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "`화가 난 고객이면 환불일 가능성이 높다` — 실제 데이터의 경향을 반영하므로 정확도가 높습니다.",
+          "correct": false,
+          "explanation_md": "검수자의 추측을 요구합니다. 추측이 들어가는 자리마다 사람마다 다른 답이 나오고, 그 편차가 그대로 정답의 잡음이 됩니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "`상담원이 보기에 환불로 처리해야 할 것 같은 문의` — 현장 감각을 살릴 수 있습니다.",
+          "correct": false,
+          "explanation_md": "이름만 다르게 쓴 같은 문장입니다. 무엇을 보고 그렇게 판단하는지가 없으므로 사람마다 경계를 다르게 긋습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "`환불이라는 단어가 포함된 문의` — 기계적으로 적용할 수 있어 일관성이 가장 높습니다.",
+          "correct": false,
+          "explanation_md": "일관성은 높지만 정의가 아니라 문자열 규칙입니다. `돈 돌려주세요`는 놓치고 `환불은 안 해도 되니 교환해 주세요`는 잘못 잡습니다. 검수자가 원칙 대신 단어를 외우게 되는 자리이기도 합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "`환불` label의 판정 기준을 쓰는 중입니다. 두 문장 가운데 어느 쪽이 guideline에 적합하며 그 이유는 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "label-annotation-quality",
+      "concept_tags": [
+        "ml.annotation-leakage"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "사람이 본 화면과 모델이 볼 입력을 맞춰야 합니다. 어긋나는 방향은 둘이고 둘 다 사고입니다 — 사람이 더 많이 보면 재현 불가능한 정답이 되고, 미래를 보면 누수가 생깁니다.",
+      "id": "quiz-ml-data-contract-eda-6-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "예측 시점에는 없는 사후 정보가 정답에 섞이는 누수이며, 모델은 그 정보를 볼 수 없으므로 실제 성능은 오르지 않습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. annotation unit은 모델 입력과 함께 정해야 합니다. 사람이 더 많이 봤거나 미래를 봤다면 재현할 수 없는 정답이 만들어집니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "합의율이 오른 것은 좋은 신호이므로 문제가 없고, 오히려 다른 label에도 같은 힌트를 넣어야 합니다.",
+          "correct": false,
+          "explanation_md": "합의했다는 것과 맞혔다는 것은 다릅니다. 여기서는 모두가 같은 사후 정보를 봤기 때문에 답이 같아진 것이고, 그 정답은 모델이 재현할 수 없습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "개인정보 노출만 주의하면 되므로 신고 여부를 익명 코드로 바꿔 표시하면 됩니다.",
+          "correct": false,
+          "explanation_md": "표시 형식의 문제가 아닙니다. 코드로 바꿔도 예측 시점에 존재하지 않던 정보라는 사실은 그대로입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "작업자 교육이 부족했던 것이므로 힌트를 유지한 채 교육을 강화하면 됩니다.",
+          "correct": false,
+          "explanation_md": "교육으로는 시점 문제를 해결할 수 없습니다. 화면에 있는 정보는 사람이 쓰게 되어 있고, 그 정보가 모델 입력에 없다면 정답과 입력이 어긋납니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "라벨링 화면에 편의를 위해 `이 사용자가 나중에 신고당했는지` 여부를 함께 표시했더니 작업자 간 합의율이 크게 올랐습니다. 이 조치의 문제는 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "label-agreement-audit",
+      "concept_tags": [
+        "ml.annotator-agreement"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "합의율 한 숫자는 우연한 일치와 어떤 사례에서 갈렸는지를 숨깁니다. 보정 지표, 클래스별 disagreement, annotator 쌍별 혼동, slice별 불일치, 보류율과 재심 결과를 함께 봐야 어디를 고쳐야 할지 나옵니다.",
+      "id": "quiz-ml-data-contract-eda-7-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "내용을 보지 않고 전부 `정상`이라고 찍어도 90%가 나오므로, 우연 일치를 보정한 값과 클래스별 불일치를 함께 봐야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 단순 합의율은 우연히 같아진 경우를 빼지 않습니다. Cohen's kappa처럼 우연의 몫을 빼고 남은 여지로 나눈 값이 이 문제를 보완합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "92%는 90%보다 높으므로 우연 수준을 넘어선 좋은 품질입니다.",
+          "correct": false,
+          "explanation_md": "두 숫자를 그대로 비교할 수는 없습니다. 우연 합의 기대치를 계산해 빼야 남은 2%p가 실제 일치의 몫인지 판단할 수 있고, 이 경우 보정하면 값이 크게 떨어질 수 있습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "합의율이 높으므로 label이 정확하다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "합의했다는 것과 맞혔다는 것은 다른 질문입니다. 모두가 같은 잘못된 guideline을 성실히 따랐다면 합의율은 높고 정확도는 낮습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "클래스 불균형이 심하므로 소수 클래스를 오버샘플링해 다시 재면 됩니다.",
+          "correct": false,
+          "explanation_md": "합의율은 label 품질을 재는 지표이지 학습 데이터 구성이 아닙니다. 표본을 늘려도 우연 일치의 몫이 사라지지는 않습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "두 작업자의 합의율이 92%라는 보고를 받았습니다. 이 데이터는 `정상` 클래스가 90%를 차지합니다. 이 숫자를 어떻게 읽어야 합니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "label-agreement-audit",
+      "concept_tags": [
+        "ml.annotator-agreement"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "작업자 간 합의, 기준 정답 대비 정확도, 클래스별 정밀도·재현율을 각각 재야 원인이 드러납니다. 세 숫자를 나란히 놓으면 개인의 문제인지 문서의 문제인지 바로 갈립니다.",
+      "hint_md": "두 사람이 서로 다르게 틀렸습니까, 같은 방식으로 틀렸습니까?",
+      "id": "quiz-ml-data-contract-eda-7-002",
+      "item_type": "data_eval_judgment",
+      "options": [
+        {
+          "body_md": "공통 guideline이나 교육 자료가 틀린 것이므로 문서를 고쳐야 하며, 사람을 다시 교육해도 같은 결과가 나옵니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 두 사람이 서로 다르게 판단한 것이 아니라 같은 기준을 따라 함께 틀렸습니다. 개인의 부주의라면 합의율이 먼저 떨어졌을 것입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "작업자 두 명 모두 숙련도가 낮으므로 교체하면 해결됩니다.",
+          "correct": false,
+          "explanation_md": "새 작업자도 같은 guideline을 받으면 같은 답을 냅니다. 원인은 사람이 아니라 문서에 있습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "기준 데이터가 틀렸을 가능성이 가장 크므로 gold standard를 폐기해야 합니다.",
+          "correct": false,
+          "explanation_md": "기준 정답도 절대적이지는 않으므로 버전·근거·판정 절차를 남기고 주기적으로 다시 봐야 합니다. 다만 두 값이 나란히 어긋난 이 패턴은 guideline 쪽을 먼저 가리킵니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "합의율이 95%로 높으므로 label 품질은 충분하고 정확도 차이는 무시해도 됩니다.",
+          "correct": false,
+          "explanation_md": "합의율은 판단이 일관적인지를 재고 정확도는 판단이 올바른지를 잽니다. 일관되게 틀린 정답은 모델에 그대로 전달됩니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "두 작업자의 합의율이 95%인데, 전문가가 만든 기준 데이터(gold standard) 대비 정확도는 두 사람 모두 70%였습니다. 무엇을 고쳐야 합니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "label-agreement-audit",
+      "concept_tags": [
+        "ml.label-versioning"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "오류율이 같아도 위험은 같지 않습니다. 무작위·체계적·경계·지연 오류를 나누고, 전체 숫자 아래에서 어느 slice에 몰려 있는지를 봐야 배포 판단이 성립합니다.",
+      "id": "quiz-ml-data-contract-eda-7-003",
+      "item_type": "data_eval_judgment",
+      "options": [
+        {
+          "body_md": "체계적 오류는 모델이 그 규칙을 안정적으로 학습할 수 있으며, 해당 slice의 사용자에게 피해가 집중됩니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 무작위 오류는 신호를 약하게 만드는 데 그치지만, 체계적 오류는 반복되므로 모델이 그것을 규칙으로 배웁니다. 전체 오류율이 낮아도 특정 언어나 출처에서 몰리면 그 집단의 피해가 커집니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "오류가 몰려 있으면 전체 오류율이 실제보다 낮게 계산되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "전체 오류율 계산은 같습니다. 문제는 숫자가 틀린 것이 아니라 같은 3%가 전혀 다른 결과를 낳는다는 점입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "특정 출처의 데이터는 표본이 작아 통계적으로 불안정하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "표본 크기와는 별개 문제입니다. 해당 출처의 표본이 충분히 커도 오류가 한 방향으로 반복되면 모델은 그 방향을 학습합니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "체계적 오류는 재라벨링 비용이 더 크기 때문입니다.",
+          "correct": false,
+          "explanation_md": "오히려 원인이 특정되어 있으면 수정 범위를 좁힐 수 있습니다. 위험의 근거는 비용이 아니라 모델이 그 오류를 규칙으로 배운다는 데 있습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "전체 label 오류율이 두 데이터셋 모두 3%입니다. 한쪽은 오류가 여러 클래스에 흩어져 있고, 다른 쪽은 특정 출처의 메시지에서만 반복됩니다. 두 번째가 더 위험한 이유는 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.data-contract-eda",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "annotations[\"majority\"] = annotations[label_cols].mode(axis=1)[0]\n",
+            "annotations[\"unanimous\"] = annotations[label_cols].nunique(axis=1).eq(1)\n"
+          ]
+        },
+        "distractors": [
+          "annotations[\"majority\"] = annotations[\"ann_a\"]\n",
+          "annotations = annotations[annotations[label_cols].nunique(axis=1).eq(1)]\n",
+          "annotations[\"unanimous\"] = annotations[label_cols].nunique(axis=1).eq(len(label_cols))\n"
+        ],
+        "full_solution": "import pandas as pd\n\n# 검수자 3명이 서로 보지 않고 붙인 label 6건. 원본은 이 형태로 보존하고 덮어쓰지 않습니다.\nannotations = pd.DataFrame({\n    \"message_id\": [\"M1\", \"M2\", \"M3\", \"M4\", \"M5\", \"M6\"],\n    \"ann_a\": [\"spam\", \"ham\", \"ham\", \"spam\", \"ham\", \"spam\"],\n    \"ann_b\": [\"spam\", \"ham\", \"ham\", \"ham\", \"ham\", \"spam\"],\n    \"ann_c\": [\"spam\", \"spam\", \"ham\", \"spam\", \"ham\", \"ham\"],\n})\nlabel_cols = [\"ann_a\", \"ann_b\", \"ann_c\"]\n\n# 학습에 넣을 label은 다수결로 정합니다. 검수자가 3명이라 여기서는 동수가 생기지 않습니다.\nannotations[\"majority\"] = annotations[label_cols].mode(axis=1)[0]\n\n# 다수결과 '함께' 만장일치 여부를 남깁니다. 이 플래그가 없으면 갈린 자리를 다시 찾을 수 없습니다.\nannotations[\"unanimous\"] = annotations[label_cols].nunique(axis=1).eq(1)\n\n# 갈린 항목은 버리지 않고 재심 큐로 보냅니다.\nprint(annotations[[\"message_id\", \"majority\", \"unanimous\"]].to_string(index=False))\nprint(\"needs adjudication:\", int((~annotations[\"unanimous\"]).sum()))\n",
+        "slots": [
+          {
+            "answer": "annotations[\"majority\"] = annotations[label_cols].mode(axis=1)[0]\n",
+            "id": "s1"
+          },
+          {
+            "answer": "annotations[\"unanimous\"] = annotations[label_cols].nunique(axis=1).eq(1)\n",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "label-agreement-audit",
+      "concept_tags": [
+        "ml.annotator-agreement",
+        "ml.adjudication"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "다수결만 남기면 어디가 갈렸는지 사라지므로 만장일치 여부를 같은 행에 함께 남깁니다. 첫 검수자의 답을 정답으로 삼으면 다수결이 아니라 한 사람의 기준을 학습하게 되고, 갈린 행을 걸러 버리면 guideline의 빈틈이 통째로 사라집니다.",
+      "hint_md": "만장일치는 세 열의 고유값 수가 몇 개일 때입니까?",
+      "id": "quiz-ml-data-contract-eda-7-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "검수자 3명의 label에서 학습용 다수 label과 재심 대상을 함께 남기는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.data-contract-eda",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "changed = labels[labels[\"label_v1\"] != labels[\"label_v2\"]].copy()\n",
+            "transitions = changed.groupby([\"label_v1\", \"label_v2\"]).size().sort_index()\n"
+          ]
+        },
+        "distractors": [
+          "changed = labels[labels[\"reason_v2\"] != \"unchanged\"].copy()\n",
+          "transitions = changed[\"label_v2\"].value_counts()\n",
+          "labels[\"label_v1\"] = labels[\"label_v2\"]\nchanged = labels\n"
+        ],
+        "full_solution": "import pandas as pd\n\n# guideline이 바뀌어 재심이 한 번 돈 뒤의 두 버전입니다.\n# reason_v2를 함께 저장하는 것이 핵심입니다 — 무엇이 바뀌었는지보다 왜 바뀌었는지가 남아야 합니다.\nlabels = pd.DataFrame({\n    \"item_id\": [\"M1\", \"M2\", \"M3\", \"M4\"],\n    \"label_v1\": [\"spam\", \"ham\", \"ham\", \"spam\"],\n    \"label_v2\": [\"spam\", \"spam\", \"ham\", \"ham\"],\n    \"reason_v2\": [\"unchanged\", \"policy_expanded\", \"unchanged\", \"adjudicated\"],\n})\n\n# 바뀐 행만 추립니다. 덮어쓰기 전에 이 목록을 남겨야 변경 이력이 성립합니다.\nchanged = labels[labels[\"label_v1\"] != labels[\"label_v2\"]].copy()\n\n# 변경률 한 숫자로 끝내지 않고 전이표를 냅니다.\n# 양방향이 1건씩이면 변경률은 50%여도 클래스 분포는 그대로입니다.\ntransitions = changed.groupby([\"label_v1\", \"label_v2\"]).size().sort_index()\n\nprint(\"changed ids:\", changed[\"item_id\"].tolist())\nprint(\"change rate:\", f\"{len(changed) / len(labels):.2f}\")\nprint(\"transitions:\", {f\"{a}->{b}\": int(n) for (a, b), n in transitions.items()})\n",
+        "slots": [
+          {
+            "answer": "changed = labels[labels[\"label_v1\"] != labels[\"label_v2\"]].copy()\n",
+            "id": "s1"
+          },
+          {
+            "answer": "transitions = changed.groupby([\"label_v1\", \"label_v2\"]).size().sort_index()\n",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "label-agreement-audit",
+      "concept_tags": [
+        "ml.label-versioning"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "변경 판정은 사유 열이 아니라 두 label 값의 비교로 합니다 — 사유는 사람이 적는 메타데이터라 누락될 수 있습니다. 도착 클래스만 세면 방향을 잃어 `ham→spam`과 `spam→ham`이 구별되지 않고, 덮어쓰면 비교 대상 자체가 사라집니다.",
+      "hint_md": "변경률 50%라는 한 숫자로 클래스 분포가 바뀌었는지 알 수 있습니까?",
+      "id": "quiz-ml-data-contract-eda-7-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "label 버전 사이의 변경 행과 클래스 전이를 추적하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "label-agreement-audit",
+      "concept_tags": [
+        "ml.label-versioning"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "label 버전 변경은 모델 입력 변경입니다. 변경률 한 숫자로 끝내지 말고 클래스 전이표와 slice별 변경을 함께 보아, 평가 데이터의 의미가 달라졌음을 먼저 밝힌 뒤에 지표를 비교합니다.",
+      "id": "quiz-ml-data-contract-eda-7-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"평가 세트의 label도 v2로 바뀌었어. 두 모델을 비교하기 전에 v1→v2 클래스 전이표와 slice별 변경률을 먼저 내고, 두 지표가 같은 의미의 평가 데이터에서 나온 것인지 판단할 수 있게 정리해 줘.\"",
+          "correct": true,
+          "explanation_md": "성능이 올랐다는 결론을 유보하고 평가 기준이 달라졌는지를 먼저 확인합니다. 한 클래스에서 다른 클래스로 대량 이동했다면 두 지표는 애초에 비교 가능한 숫자가 아닙니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"F1이 0.71에서 0.78로 올랐으니 새 모델을 배포하는 릴리스 노트를 작성해 줘.\"",
+          "correct": false,
+          "explanation_md": "평가 데이터의 의미가 달라졌을 가능성을 확인하지 않고 결론으로 넘어갑니다. 모델이 좋아진 것인지 기준이 바뀐 것인지 구별할 수 없는 상태입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"label이 바뀌었으니 예전 v1 평가 세트로 새 모델을 다시 평가해서 공정하게 비교해 줘.\"",
+          "correct": false,
+          "explanation_md": "겉보기에는 공정해 보이지만, 개정된 guideline이 옳다면 v1 평가 세트는 이미 틀린 기준입니다. 두 기준 중 무엇으로 볼지는 전이 내용을 확인한 뒤에 정할 문제입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"F1 말고 어떤 지표를 더 보면 좋을지 추천해 줘.\"",
+          "correct": false,
+          "explanation_md": "지표를 늘려도 두 숫자가 서로 다른 정답 기준에서 나왔다는 사실은 바뀌지 않습니다. 먼저 확인할 것은 지표 종류가 아니라 평가 데이터의 동일성입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "guideline 개정 후 재심으로 label을 v2로 갱신했습니다. 같은 코드로 학습한 모델의 F1이 0.71에서 0.78로 올랐습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "sensitive-attributes-pii",
+      "concept_tags": [
+        "ml.purpose-limitation"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "데이터셋 라이선스와 사람에게 미치는 의사결정의 정당성은 따로 있는 두 질문입니다. 앞의 답이 예라도 뒤의 답은 예가 아닐 수 있습니다.",
+      "id": "quiz-ml-data-contract-eda-8-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "받을 수 있다는 사실과 이 목적에 써도 된다는 판단은 다른 질문이므로, 이 모델이 누구의 어떤 결정을 내리는지와 가능한 피해를 먼저 검토해야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 다운로드 가능·공개·익명화라는 말만으로는 현재 목적의 학습과 배포가 정당해지지 않습니다. 수집 시기, 당시의 범주 체계, 임의로 그은 기준선이 지금의 결정에 그대로 옮겨질 수 있습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "이름 열이 없으므로 개인정보 문제가 없고, 라이선스가 있으므로 사용해도 됩니다.",
+          "correct": false,
+          "explanation_md": "이름 삭제는 익명화가 아닙니다. 우편번호·생년월일·희귀 직업 같은 준식별자를 결합하면 개인을 좁힐 수 있고, 라이선스는 권리 문제일 뿐 의사결정의 정당성을 답하지 않습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "논문에서 많이 쓰인 데이터이므로 선례가 곧 사용 근거가 됩니다.",
+          "correct": false,
+          "explanation_md": "교육용 분류 연구에 널리 쓰였다는 사실이 사람에게 영향을 주는 결정에 써도 된다는 뜻은 아닙니다. 선례는 목적이 같을 때만 근거가 됩니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "우선 시범 모델을 만들어 성능을 본 뒤, 좋으면 그때 심의를 받으면 됩니다.",
+          "correct": false,
+          "explanation_md": "성능은 목적 밖 사용을 정당화하지 않습니다. 심의를 뒤로 미루면 이미 만들어진 결과가 판단을 밀어붙이게 됩니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "1994년 인구조사에서 추출한 공개 데이터셋이 있습니다. 라이선스가 붙어 있고 이름 열도 없으며 교육용으로 널리 쓰였습니다. 이 데이터로 사내 대출 심사 시범 모델을 만들자는 제안이 나왔습니다. 어떻게 판단해야 합니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "sensitive-attributes-pii",
+      "concept_tags": [
+        "ml.pii"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "이름 열을 삭제한 것은 익명화가 아닙니다. 가명처리는 재연결이 가능한 처리이고 익명화는 합리적 수단으로 재식별이 매우 어렵게 만드는 것을 목표로 하므로, 둘은 접근 권한·보존 기간·공유 조건이 달라야 합니다.",
+      "hint_md": "그 ID를 원래 이름과 다시 이을 방법이 조직 어딘가에 남아 있습니까?",
+      "id": "quiz-ml-data-contract-eda-8-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "별도 정보와 결합하면 다시 연결할 수 있는 가명처리이므로 여전히 개인정보이며, 익명화는 재식별이 매우 어렵도록 희소성과 외부 결합 가능성까지 검토해야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 가명처리는 위험을 줄이지만 개인정보가 아니게 되는 것은 아닙니다. 두 낱말을 섞어 쓰면 접근 권한과 보존 규칙이 실제보다 느슨해집니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "식별자를 지웠으므로 익명화가 맞고, 기록 문구만 더 정확히 쓰면 됩니다.",
+          "correct": false,
+          "explanation_md": "문구의 문제가 아닙니다. 재연결 키가 어딘가에 남아 있고 준식별자도 그대로이므로 위험의 성격 자체가 다릅니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "해시 함수를 쓰면 되돌릴 수 없으므로 해시로 바꾸면 익명화가 완성됩니다.",
+          "correct": false,
+          "explanation_md": "값의 범위가 좁으면 해시는 대조로 되돌릴 수 있고, 같은 값이 같은 해시가 되므로 연결도 그대로 유지됩니다. 준식별자에 의한 재식별도 남습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "익명화 여부는 데이터 담당자의 판단이므로 기록만 남아 있으면 충분합니다.",
+          "correct": false,
+          "explanation_md": "기록은 판단을 대체하지 않습니다. 데이터의 희소성과 외부 자료 결합 가능성을 실제로 검토해야 하고, 그 근거가 기록의 내용이어야 합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "고객 표에서 이름과 이메일을 임의의 ID로 바꾸고 `익명화 완료`라고 기록했습니다. 이 기록의 문제는 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "sensitive-attributes-pii",
+      "concept_tags": [
+        "ml.proxy-features"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "민감 열을 지워도 proxy는 남습니다. 목적과 필요성 검토, 포함·제외 모델의 비교 감사, proxy 후보와 집단별 오류 분석, 입력 제한과 결과 사용 제한, 중단 조건을 함께 두어야 실제 대응이 됩니다.",
+      "id": "quiz-ml-data-contract-eda-8-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "지역·직업·교육 같은 proxy가 이미 그 정보를 대신하고 있다는 뜻이므로, 열 삭제로 편향이 사라졌다고 결론지을 수 없습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 민감 속성 포함·제외 모델의 비교 감사는 바로 이 사실을 확인하려고 합니다. 빼도 결과가 같다면 다른 열이 그 일을 하고 있다는 신호입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "결과가 같으므로 그 두 열은 애초에 아무 정보도 담고 있지 않았습니다.",
+          "correct": false,
+          "explanation_md": "정보가 없다는 뜻이 아니라 같은 정보가 다른 경로로도 들어온다는 뜻입니다. 두 해석은 전혀 다른 대응으로 이어집니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "성능이 유지되었으므로 상관된 필드를 전부 함께 제거해도 안전합니다.",
+          "correct": false,
+          "explanation_md": "상관된 필드를 모두 지우면 유용한 정보와 특정 집단의 접근성까지 훼손될 수 있습니다. 양쪽이 다 막히므로 해결은 삭제 한 줄이 아닙니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "민감 속성을 모두 지웠으므로 공정성 감사는 더 이상 필요하지 않습니다.",
+          "correct": false,
+          "explanation_md": "정반대입니다. 성별이나 인종 정보가 아예 없으면 집단별 거절률과 오류율을 잴 방법 자체가 사라집니다. 그래서 감사용으로는 분리 보관하는 설계가 필요합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "`race`와 `sex` 열을 제거하고 모델을 다시 학습했더니 성능과 집단별 거절률이 거의 그대로였습니다. 이 결과를 어떻게 읽어야 합니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.data-contract-eda",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "zone_of = {\n    \"direct_identifier\": \"restricted\",\n    \"quasi_identifier\": \"restricted\",\n    \"protected_attribute\": \"audit_only\",\n    \"candidate_feature\": \"candidate_review\",\n    \"target\": \"target\",\n}\nregistry[\"zone\"] = registry[\"class\"].map(zone_of)\n"
+          ]
+        },
+        "distractors": [
+          "zone_of = {\n    \"direct_identifier\": \"restricted\",\n    \"quasi_identifier\": \"restricted\",\n    \"protected_attribute\": \"dropped\",\n    \"candidate_feature\": \"candidate_review\",\n    \"target\": \"target\",\n}\nregistry[\"zone\"] = registry[\"class\"].map(zone_of)\n",
+          "zone_of = {\n    \"direct_identifier\": \"restricted\",\n    \"quasi_identifier\": \"candidate_review\",\n    \"protected_attribute\": \"candidate_review\",\n    \"candidate_feature\": \"candidate_review\",\n    \"target\": \"target\",\n}\nregistry[\"zone\"] = registry[\"class\"].map(zone_of)\n",
+          "registry[\"zone\"] = registry[\"class\"]\n"
+        ],
+        "full_solution": "import pandas as pd\n\n# 열 대장(column registry). class는 '사실'입니다 — 이 열이 어떤 성격인가.\nregistry = pd.DataFrame([\n    {\"column\": \"email\", \"class\": \"direct_identifier\"},\n    {\"column\": \"zip_code\", \"class\": \"quasi_identifier\"},\n    {\"column\": \"race\", \"class\": \"protected_attribute\"},\n    {\"column\": \"sex\", \"class\": \"protected_attribute\"},\n    {\"column\": \"education\", \"class\": \"candidate_feature\"},\n    {\"column\": \"hours_per_week\", \"class\": \"candidate_feature\"},\n    {\"column\": \"income_label\", \"class\": \"target\"},\n])\n\n# zone은 '정책'입니다 — 그 성격의 열을 어디에 둘 것인가.\n# 사실과 정책을 나눠 두면 정책이 바뀔 때 이 매핑 한 곳만 고치면 됩니다.\n# race·sex는 삭제가 아니라 audit_only입니다. 공정성 감사에는 그 열이 필요합니다.\nzone_of = {\n    \"direct_identifier\": \"restricted\",\n    \"quasi_identifier\": \"restricted\",\n    \"protected_attribute\": \"audit_only\",\n    \"candidate_feature\": \"candidate_review\",\n    \"target\": \"target\",\n}\nregistry[\"zone\"] = registry[\"class\"].map(zone_of)\n\nprint(registry.to_string(index=False))\n",
+        "slots": [
+          {
+            "answer": "zone_of = {\n    \"direct_identifier\": \"restricted\",\n    \"quasi_identifier\": \"restricted\",\n    \"protected_attribute\": \"audit_only\",\n    \"candidate_feature\": \"candidate_review\",\n    \"target\": \"target\",\n}\nregistry[\"zone\"] = registry[\"class\"].map(zone_of)\n",
+            "id": "s1"
+          }
+        ]
+      },
+      "bound_section": "sensitive-attributes-pii",
+      "concept_tags": [
+        "ml.sensitive-attributes"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "보호 속성을 삭제 구역에 넣으면 집단별 오류를 잴 방법이 사라집니다. 그래서 모델 입력에서는 빼되 감사 전용 구역에 두고 권한과 보존 기간을 따로 겁니다. 준식별자를 특징 후보로 올리면 결합에 의한 재식별 경로가 열립니다. 성격과 정책을 한 열로 합치면 정책이 바뀔 때 고칠 자리가 흩어집니다.",
+      "hint_md": "`race`를 지워 버리면 나중에 집단별 오류율을 어떻게 잴 수 있을까요?",
+      "id": "quiz-ml-data-contract-eda-8-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "열 대장에 성격(class)을 적어 두고 정책(zone)을 매핑하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.data-contract-eda",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "candidate_review = sorted(registry.loc[registry[\"zone\"] == \"candidate_review\", \"column\"])\n"
+          ]
+        },
+        "distractors": [
+          "candidate_review = sorted(registry.loc[registry[\"zone\"] != \"restricted\", \"column\"])\n",
+          "candidate_review = sorted(registry[\"column\"])\n",
+          "candidate_review = sorted(registry.loc[registry[\"class\"] != \"protected_attribute\", \"column\"])\n"
+        ],
+        "full_solution": "import pandas as pd\n\n# 앞 단계에서 class를 zone으로 매핑해 둔 상태입니다.\nregistry = pd.DataFrame([\n    {\"column\": \"email\", \"class\": \"direct_identifier\", \"zone\": \"restricted\"},\n    {\"column\": \"zip_code\", \"class\": \"quasi_identifier\", \"zone\": \"restricted\"},\n    {\"column\": \"race\", \"class\": \"protected_attribute\", \"zone\": \"audit_only\"},\n    {\"column\": \"sex\", \"class\": \"protected_attribute\", \"zone\": \"audit_only\"},\n    {\"column\": \"education\", \"class\": \"candidate_feature\", \"zone\": \"candidate_review\"},\n    {\"column\": \"hours_per_week\", \"class\": \"candidate_feature\", \"zone\": \"candidate_review\"},\n    {\"column\": \"income_label\", \"class\": \"target\", \"zone\": \"target\"},\n])\n\n# 특징 후보로 넘길 수 있는 열만 따로 뽑습니다. 나머지는 기본이 '금지'입니다.\ncandidate_review = sorted(registry.loc[registry[\"zone\"] == \"candidate_review\", \"column\"])\n\nprint(\"candidate_review:\", candidate_review)\n",
+        "slots": [
+          {
+            "answer": "candidate_review = sorted(registry.loc[registry[\"zone\"] == \"candidate_review\", \"column\"])\n",
+            "id": "s1"
+          }
+        ]
+      },
+      "bound_section": "sensitive-attributes-pii",
+      "concept_tags": [
+        "ml.sensitive-attributes"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "허용 목록으로 뽑아야 기본값이 금지가 됩니다. `restricted가 아닌 것`으로 뒤집어 뽑으면 감사 전용 열과 타깃까지 특징 후보에 딸려 들어오고, 새 zone이 생길 때마다 조용히 허용 범위가 넓어집니다.",
+      "hint_md": "새 zone이 하나 추가되었을 때 어느 쪽 조건이 안전한 방향으로 실패합니까?",
+      "id": "quiz-ml-data-contract-eda-8-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "특징 후보로 넘길 수 있는 열만 따로 뽑는 코드입니다. 나머지는 기본이 `금지`라는 점을 지켜 빈칸을 채우세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "sensitive-attributes-pii",
+      "concept_tags": [
+        "ml.purpose-limitation"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "목적 제한은 수집 시 정한 구체적이고 정당한 목적의 범위 안에서만 쓴다는 원칙입니다. 위험이 크게 그려지면 집계값·넓은 지역·필요한 특징만 계산처럼 덜 침해적인 방법을 먼저 검토하고, 허용하기로 했다면 권한·보존·재사용 금지 조건을 문서에 남깁니다.",
+      "id": "quiz-ml-data-contract-eda-8-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"이 사용이 당초 수집 목적과 양립하는지부터 판단하고 싶어. 대상자·결과가 쓰이는 결정·공유 상대·보관 기간이 원래 고지와 어떻게 달라지는지 표로 정리하고, 동의의 유효성 요건과 예상 피해를 함께 적어 줘.\"",
+          "correct": true,
+          "explanation_md": "질문의 형태를 `데이터가 있으니 활용한다`에서 `이 사용이 당초 목적과 양립하는가`로 되돌립니다. 목적·대상자·결정·보관 기간·공유 상대가 달라지면 허용 여부도 달라지므로, 그 차이를 먼저 드러내는 것이 판단의 입력입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"위치 이력으로 병원 방문을 추정하는 모델의 정확도를 최대한 높이는 방법을 알려 줘.\"",
+          "correct": false,
+          "explanation_md": "정당성 판단을 건너뛰고 성능부터 올립니다. 모델 점수 향상은 목적 밖 사용을 정당화하지 않으며, 원본에 없던 민감 정보를 새로 만들어 내는 사용입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"이용약관에 `서비스 개선을 포함한 모든 목적으로 사용`이라는 문구를 추가하는 안을 작성해 줘.\"",
+          "correct": false,
+          "explanation_md": "넓고 모호한 문구는 사용자가 실제 결과를 예상할 수 없게 만들어 근거로서 약합니다. 형식적 동의를 만들어 심의를 우회하는 방향입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"위치 데이터를 익명화해서 보내면 되는지 익명화 코드부터 짜 줘.\"",
+          "correct": false,
+          "explanation_md": "추론 결과 자체가 민감 정보이므로 식별자를 가려도 목적 문제는 남습니다. 게다가 이동 경로는 희소해서 결합으로 개인이 좁혀질 수 있습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "운동 앱은 `운동 거리 계산과 경로 시각화`를 목적으로 위치를 수집한다고 알렸습니다. 사업팀이 그 위치 이력으로 사용자의 병원 방문을 추정해 제휴 보험사에 제공하는 기능을 검토하자고 합니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "bias-and-group-metrics",
+      "concept_tags": [
+        "ml.group-metrics"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "집단 지표는 차별의 원인을 자동으로 설명하지 않습니다. 다만 어느 집단에서 놓침이나 거짓 경고가 몰리는지를 드러내야, 주지표 개선이 피해를 숨기지 않았는지 확인할 수 있습니다.",
+      "id": "quiz-ml-data-contract-eda-9-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "전체 지표 하나는 한 집단에 몰린 실패를 삼키므로, 집단별로 표본 수·양성 수·선택률·TPR·FPR을 같은 표에 펼쳐 봐야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 평균은 유지되면서 특정 집단에서만 무너지는 것이 이 사고의 전형입니다. 그래서 출시 승인 전에 사전에 정한 집단별 지표를 같은 테스트 셋에서 계산합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "정확도 91%는 충분히 높으므로 문의는 개별 사례의 우연입니다.",
+          "correct": false,
+          "explanation_md": "전체 정확도가 높아도 오류가 한 집단에 집중되면 그 집단의 피해는 그대로입니다. 전체 숫자는 그 집중을 보여 주지 않습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "정확도 대신 F1을 쓰면 이런 문제가 드러납니다.",
+          "correct": false,
+          "explanation_md": "지표 종류를 바꿔도 전체 하나로 요약하는 한 같은 문제가 남습니다. 필요한 것은 다른 지표가 아니라 집단별로 나눠 보는 것입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "지역 정보를 모델 입력에서 제거하면 반려 편중이 해소됩니다.",
+          "correct": false,
+          "explanation_md": "지역을 빼도 다른 열이 proxy로 그 정보를 대신할 수 있습니다. 게다가 지역을 아예 삭제하면 편중이 있는지 측정할 방법 자체가 사라집니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "전체 정확도 91%인 모델을 배포한 뒤 특정 지역 신청자에게 반려가 몰린다는 문의가 들어왔습니다. 지표를 다시 열어도 전체 숫자는 그대로 91%입니다. 이 상황의 설명으로 옳은 것은 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "bias-and-group-metrics",
+      "concept_tags": [
+        "ml.group-metrics"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "분류에서는 정확도 하나보다 오류의 종류를 나누는 것이 먼저입니다. TPR의 분모는 실제 양성이고 FPR의 분모는 실제 음성이며, 업무에 따라 선택률·정밀도·교정·운영 지표까지 집단별로 함께 봅니다.",
+      "hint_md": "각 모델에서 잘못된 판정을 받는 사람에게 무슨 일이 생깁니까?",
+      "id": "quiz-ml-data-contract-eda-9-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "어느 오류가 중요한지는 그 오류가 누구에게 어떤 피해를 주는지가 정하기 때문입니다. 앞은 놓침이 피해이므로 재현율을, 뒤는 양성 판정 자체가 불이익이므로 위양성률을 봅니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 지원이 필요한 학생을 놓치면 도움을 받지 못하고, 부정행위로 잘못 지목되면 그 자체가 불이익입니다. 지표 선택은 통계적 기호가 아니라 피해의 방향을 따릅니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "학생 데이터는 표본이 작고 부정행위 데이터는 크기 때문에 지표가 달라집니다.",
+          "correct": false,
+          "explanation_md": "표본 크기는 불확실성 표시에 영향을 주지만 어떤 오류를 우선 볼지를 정하지는 않습니다. 표본이 같아도 두 모델의 선택은 달라집니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "재현율과 위양성률은 수학적으로 같은 값이므로 어느 쪽을 봐도 무방합니다.",
+          "correct": false,
+          "explanation_md": "두 지표는 분모가 다릅니다. 재현율은 실제 양성이 분모이고 위양성률은 실제 음성이 분모라, 한쪽이 좋아도 다른 쪽이 나쁠 수 있습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "분류 문제에서는 정확도 하나로 두 상황을 모두 판단할 수 있습니다.",
+          "correct": false,
+          "explanation_md": "정확도는 두 종류의 오류를 한 숫자로 합쳐 버립니다. 어느 쪽 오류가 얼마나 났는지 보이지 않으므로 피해의 방향을 판단할 수 없습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "`추가 학습 지원이 필요한 학생`을 찾는 모델과 `부정행위 의심 사례`를 찾는 모델이 있습니다. 두 모델에서 집단별로 우선 볼 지표가 다른 이유는 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "bias-and-group-metrics",
+      "concept_tags": [
+        "ml.support-and-uncertainty"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "작은 셀의 비율은 불안정할 뿐 아니라 개인이 드러날 수도 있으므로 보고 기준을 미리 정합니다. 통계적으로 확실하지 않다는 이유로 잠재적 피해를 무시하지도 않고, 작은 차이를 확정적 차별로 단정하지도 않는 것이 이 표기의 목적입니다.",
+      "id": "quiz-ml-data-contract-eda-9-003",
+      "item_type": "data_eval_judgment",
+      "options": [
+        {
+          "body_md": "`문제 없음`이 아니라 `판단할 증거 부족`으로 표시하고, 분모·기간·불확실성을 함께 적습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 두 문장은 전혀 다른 뜻입니다. 작은 셀의 비율은 쉽게 흔들리므로 0%가 안전을 증명하지 않으며, 최소 보고 인원과 집계 억제 규칙도 함께 필요합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "오류율이 0%이므로 해당 집단에는 편향이 없다고 보고합니다.",
+          "correct": false,
+          "explanation_md": "분모가 4인 비율은 한 건만 달라져도 25%p가 움직입니다. 관측된 0%는 그 집단이 안전하다는 증거가 되지 못합니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "표본이 작으므로 그 셀을 표에서 빼고 나머지만 보고합니다.",
+          "correct": false,
+          "explanation_md": "빼 버리면 데이터가 없는 집단이 문제 없는 집단으로 착각됩니다. 수집 범위의 한계는 지우는 것이 아니라 기록하는 것입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "인접한 집단과 합쳐 분모를 키운 뒤 하나의 값으로 보고합니다.",
+          "correct": false,
+          "explanation_md": "합치면 분모는 커지지만 서로 다른 집단의 차이가 사라집니다. 합칠지 여부는 미리 정한 규칙에 따라야 하고, 합쳤다면 그 사실을 표시해야 합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "교차 집단으로 나눈 감사표에서 어떤 셀의 인원이 4명이고 오류율이 0%로 나왔습니다. 이 셀을 보고서에 어떻게 적어야 합니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.data-contract-eda",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "    positives = group_rows[group_rows[\"actual\"] == 1]\n"
+          ]
+        },
+        "distractors": [
+          "    positives = group_rows[group_rows[\"selected\"] == 1]\n",
+          "    positives = audit[audit[\"actual\"] == 1]\n",
+          "    positives = group_rows[group_rows[\"actual\"] == group_rows[\"selected\"]]\n"
+        ],
+        "full_solution": "import pandas as pd\n\n# 감사 저장소에서 뽑은 8건. group 열은 audit_only 구역이라 모델 입력에는 넣지 않습니다.\naudit = pd.DataFrame({\n    \"group\": [\"Group-A\"] * 4 + [\"Group-B\"] * 4,\n    \"actual\": [1, 0, 1, 0, 1, 1, 0, 0],\n    \"selected\": [1, 1, 0, 0, 1, 0, 0, 0],\n})\n\nrows = []\nfor group_name, group_rows in audit.groupby(\"group\", sort=True):\n    # TPR의 분모는 전체가 아니라 '실제 양성'입니다. 분모를 틀리면 지표가 조용히 뒤집힙니다.\n    positives = group_rows[group_rows[\"actual\"] == 1]\n    rows.append({\n        \"group\": group_name,\n        \"n\": len(group_rows),\n        \"n_positive\": len(positives),\n        \"selection_rate\": round(group_rows[\"selected\"].mean(), 2),\n        \"tpr\": round(positives[\"selected\"].mean(), 2),\n    })\n\nprint(pd.DataFrame(rows).to_string(index=False))\n",
+        "slots": [
+          {
+            "answer": "    positives = group_rows[group_rows[\"actual\"] == 1]\n",
+            "id": "s1"
+          }
+        ]
+      },
+      "bound_section": "bias-and-group-metrics",
+      "concept_tags": [
+        "ml.group-metrics"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "TPR은 실제 양성 중 모델이 찾아낸 비율이므로 분모가 `actual == 1`입니다. 예측 양성을 분모로 두면 정밀도가 되어 버리고, 집단 구분 없이 전체에서 뽑으면 두 집단의 값이 같아져 차이가 사라집니다.",
+      "hint_md": "재현율의 분모는 예측한 양성입니까 실제 양성입니까?",
+      "id": "quiz-ml-data-contract-eda-9-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "집단별 선택률과 TPR을 계산하는 코드입니다. TPR의 분모가 무엇인지 지켜 빈칸을 채우세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.data-contract-eda",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "    rows.append({\n        \"group\": group_name,\n        \"n\": len(group_rows),\n        \"n_positive\": len(positives),\n        \"selection_rate\": round(group_rows[\"selected\"].mean(), 2),\n        \"tpr\": round(positives[\"selected\"].mean(), 2),\n    })\n"
+          ]
+        },
+        "distractors": [
+          "    rows.append({\n        \"group\": group_name,\n        \"selection_rate\": round(group_rows[\"selected\"].mean(), 2),\n        \"tpr\": round(positives[\"selected\"].mean(), 2),\n    })\n",
+          "    rows.append({\n        \"group\": group_name,\n        \"n\": len(group_rows),\n        \"n_positive\": len(positives),\n        \"selection_rate\": round(group_rows[\"selected\"].mean(), 2),\n        \"tpr\": round(group_rows[\"selected\"].mean(), 2),\n    })\n",
+          "    rows.append({\n        \"group\": group_name,\n        \"accuracy\": round((group_rows[\"actual\"] == group_rows[\"selected\"]).mean(), 2),\n    })\n"
+        ],
+        "full_solution": "import pandas as pd\n\naudit = pd.DataFrame({\n    \"group\": [\"Group-A\"] * 4 + [\"Group-B\"] * 4,\n    \"actual\": [1, 0, 1, 0, 1, 1, 0, 0],\n    \"selected\": [1, 1, 0, 0, 1, 0, 0, 0],\n})\n\nrows = []\nfor group_name, group_rows in audit.groupby(\"group\", sort=True):\n    positives = group_rows[group_rows[\"actual\"] == 1]\n    # 비율만 담지 않고 n과 n_positive를 같은 행에 담습니다.\n    # 표에서 분리되는 순간 읽는 사람은 분모를 보지 않습니다.\n    rows.append({\n        \"group\": group_name,\n        \"n\": len(group_rows),\n        \"n_positive\": len(positives),\n        \"selection_rate\": round(group_rows[\"selected\"].mean(), 2),\n        \"tpr\": round(positives[\"selected\"].mean(), 2),\n    })\n\nprint(pd.DataFrame(rows).to_string(index=False))\nprint(\"주의: 각 셀의 분모가 4입니다 — 차이를 확정 짓기에는 너무 작습니다.\")\n",
+        "slots": [
+          {
+            "answer": "    rows.append({\n        \"group\": group_name,\n        \"n\": len(group_rows),\n        \"n_positive\": len(positives),\n        \"selection_rate\": round(group_rows[\"selected\"].mean(), 2),\n        \"tpr\": round(positives[\"selected\"].mean(), 2),\n    })\n",
+            "id": "s1"
+          }
+        ]
+      },
+      "bound_section": "bias-and-group-metrics",
+      "concept_tags": [
+        "ml.support-and-uncertainty"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "비율과 분모가 같은 행에 있어야 읽는 사람이 분모를 봅니다. `n`과 `n_positive`를 빼면 0.50과 0.25의 차이가 확정된 격차처럼 보이고, TPR의 분모를 집단 전체로 바꾸면 선택률과 같은 값이 되어 지표가 조용히 하나로 합쳐집니다.",
+      "hint_md": "표에서 분모가 빠지면 읽는 사람이 무엇을 확인하지 못합니까?",
+      "id": "quiz-ml-data-contract-eda-9-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "집단별 지표를 표로 담는 코드입니다. 비율만 담지 않고 분모를 같은 행에 두도록 빈칸을 채우세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "bias-and-group-metrics",
+      "concept_tags": [
+        "ml.group-metrics",
+        "ml.support-and-uncertainty"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "집단별 숫자는 분자·분모·기간·오류 종류를 함께 적어야 흔들림과 차이를 구별할 수 있습니다. 작은 셀에서는 `판단할 증거 부족`으로 표시하고, 확정하려면 support를 키우거나 정성 신호를 함께 봅니다.",
+      "id": "quiz-ml-data-contract-eda-9-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"각 셀의 분모가 4라 이 차이를 확정할 수 없어. 같은 정의로 감사 기간을 늘려 support를 키운 뒤 선택률·TPR·FPR을 신뢰구간과 함께 다시 내고, 최소 보고 인원 기준도 같이 제안해 줘.\"",
+          "correct": true,
+          "explanation_md": "차이를 결론으로 받지 않고 그것을 확정할 수 있는 조건부터 만듭니다. 선택률은 두 배 차이인데 TPR은 같다는 사실도 분모가 커진 뒤에야 해석할 수 있습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"Group-B의 선택률이 낮으니 그 집단만 임곗값을 낮춰서 0.50에 맞춰 줘.\"",
+          "correct": false,
+          "explanation_md": "진단 없이 숫자를 맞춥니다. 분모가 4인 차이를 실제 격차로 단정한 데다, 집단별로 다른 임곗값을 쓰는 결정은 영향받는 사람과 업무 책임자가 함께 검토할 문제입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"두 집단의 선택률 차이가 통계적으로 유의한지 검정해서 유의하지 않으면 편향 없음으로 보고해 줘.\"",
+          "correct": false,
+          "explanation_md": "유의하지 않다는 결과를 `편향 없음`으로 옮겨 적는 것이 문제입니다. 증거가 부족한 상태는 문제가 없는 상태와 다르며, 피해 규모가 크면 추가 수집이나 제한적 배포를 먼저 택합니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"공정성 지표 종류를 전부 계산해서 가장 좋아 보이는 지표를 골라 줘.\"",
+          "correct": false,
+          "explanation_md": "보기 좋은 지표를 고르는 것은 감사가 아니라 결과 선택입니다. 어느 기준을 쓸지는 사전에 피해를 검토해 정해 두어야 합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "감사표에서 Group-A의 선택률 0.50, Group-B의 선택률 0.25가 나왔습니다. 두 집단의 TPR은 모두 0.50이고 각 집단의 인원은 4명(실제 양성 2명)입니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "dataset-card-license-lineage",
+      "concept_tags": [
+        "ml.data-license"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "`받을 수 있음 × 사용 불가 또는 불명확`이 실무에서 가장 자주 밟는 칸입니다. 학습·상업 사용·파생물 생성·재배포·귀속 의무·콘텐츠 자체의 권리·개인정보 규제를 각각 따로 확인합니다.",
+      "id": "quiz-ml-data-contract-eda-10-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "기술적으로 접근할 수 있다는 사실은 사용 허가가 아니며, 파일은 열리는데 목적이 금지되어 있거나 라이선스 자체가 없는 경우가 가장 흔한 함정입니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 접근 가능성과 사용 권리는 서로 다른 축입니다. 기술적 가능성·법적 허용·윤리적 적절성 세 층 중 하나라도 답이 비어 있으면 `사용 가능`으로 확정하지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "공개된 URL에서 받은 데이터는 공공 도메인이므로 사용에 제한이 없습니다.",
+          "correct": false,
+          "explanation_md": "공개 접근과 공공 도메인은 다릅니다. 대부분의 공개 데이터에는 귀속·비상업·재배포 금지 같은 조건이 붙어 있습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "라이선스가 명시되지 않은 데이터는 금지 조항이 없으므로 상업 사용이 가능합니다.",
+          "correct": false,
+          "explanation_md": "근거를 찾지 못한 라이선스는 `unknown`이며 상업 사용 가능으로 추정하지 않습니다. 침묵은 허가가 아닙니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "학습에만 쓰고 원본을 배포하지 않으면 어떤 조건도 적용되지 않습니다.",
+          "correct": false,
+          "explanation_md": "학습 사용 자체를 제한하는 조건이 있고, 정제본·임베딩·특징 벡터가 파생물로 취급될 수도 있습니다. 배포하지 않았다는 사실만으로 조건이 사라지지 않습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "검색으로 찾은 데이터를 크롤링해 내려받았고 API도 정상 응답했습니다. 팀에서 \"막히는 게 없으니 써도 된다\"는 결론이 나왔습니다. 이 결론의 문제는 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "dataset-card-license-lineage",
+      "concept_tags": [
+        "ml.data-license"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "혼합 데이터의 권리는 원천별로 따로 계산되지 않습니다. 여러 원천을 합칠 때는 각 행의 provenance를 보존하고, 상업 사용·재배포·파생물 생성 가능 여부를 합친 결과 기준으로 다시 판정합니다.",
+      "id": "quiz-ml-data-contract-eda-10-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "쓸 수 있습니다.",
+          "correct": false,
+          "explanation_md": "합친 데이터 전체가 더 엄격한 쪽의 제약을 물려받습니다. B의 비상업 조건이 남아 있으므로 이 학습표를 상업 서비스에 쓰면 위반입니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "쓸 수 없습니다.",
+          "correct": true,
+          "explanation_md": "여러 데이터셋을 합치면 조건은 가장 엄격한 쪽으로 수렴한다고 보는 편이 안전합니다. 그래서 합치기 전에 조건끼리 충돌하는지 확인하고, 각 행의 provenance를 남겨 어느 원천에서 왔는지 되짚을 수 있게 합니다.",
+          "id": "x"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "상업 이용이 허용된 데이터셋 A와 비상업 전용 데이터셋 B를 합쳐 하나의 학습표를 만들었습니다. 이 학습표는 A의 조건을 따르므로 상업 서비스에 쓸 수 있습니다.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "dataset-card-license-lineage",
+      "concept_tags": [
+        "ml.dataset-card",
+        "ml.data-license"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "판단을 기술적 가능성·법적 계약적 허용·윤리적 제품적 적절성 세 층으로 나눠 적고, 셋 중 하나라도 답이 비어 있으면 `사용 가능`으로 확정하지 않습니다. 근거를 찾지 못한 항목은 허용이 아니라 `unknown`으로 남깁니다.",
+      "hint_md": "라이선스가 답해 주는 질문과 dataset card가 답해 주는 질문은 같습니까?",
+      "id": "quiz-ml-data-contract-eda-10-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "법적 허용과 제품적 적절성은 다른 층이므로, 법적으로 가능해도 편향·개인정보·피해 가능성을 고려하면 부적절할 수 있습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. card는 `이 데이터가 무엇이고 어떻게 책임 있게 써야 하는가`를 설명하고 라이선스는 `권리자가 무엇을 허용하는가`를 정합니다. 두 문서는 같은 문서가 아닙니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "라이선스가 상위 문서이므로 card의 경고는 참고 사항일 뿐입니다.",
+          "correct": false,
+          "explanation_md": "라이선스는 권리 문제만 답합니다. 편향 경고는 그 데이터로 내린 결정이 사람에게 어떤 피해를 주는지에 관한 것이라 권리로 상쇄되지 않습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "card에 `권장하지 않습니다`라고만 적혀 있으면 법적 금지가 아니므로 무시해도 됩니다.",
+          "correct": false,
+          "explanation_md": "법적 금지인지 품질에 대한 권고인지는 구분해야 하지만, 권고라고 해서 무시하는 것이 결론은 아닙니다. 무엇에 대한 경고인지 확인하고 제품 판단에 반영해야 합니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "편향은 모델 단계에서 보정할 수 있으므로 데이터 선택 단계에서는 고려하지 않아도 됩니다.",
+          "correct": false,
+          "explanation_md": "보정으로 지울 수 없는 편향이 많고, 애초에 이 결정을 모델로 내려도 되는지가 먼저 검토할 질문입니다. 데이터 선택은 그 검토의 일부입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "라이선스는 상업 사용을 허용하는데, dataset card에는 특정 집단에서 심각한 편향이 관찰되었다는 경고가 적혀 있습니다. 이 데이터를 상업 서비스에 쓸지 어떻게 판단해야 합니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "snapshot-lineage-versioning",
+      "concept_tags": [
+        "ml.snapshot-checksum"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "같은 URL 대신 같은 바이트를 재현합니다. checksum이 다르면 단순 파일명 변경인지 내용 변경인지 diff와 release note로 확인하고, 원본은 수정 불가능한 경로에 그대로 둡니다.",
+      "id": "quiz-ml-data-contract-eda-11-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "취득 시각·byte 수·SHA-256 checksum을 기록한 snapshot이 필요했습니다. URL과 파일 이름은 같은 내용을 보장하지 않습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 원천이 과거 데이터를 조용히 정정할 수 있으므로, 학습에 실제로 사용한 바이트를 고정해 두어야 그때 그 파일인지 확인할 수 있습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "파일 크기를 함께 기록해 두었다면 같은 파일인지 확인할 수 있었습니다.",
+          "correct": false,
+          "explanation_md": "크기는 약한 증거입니다. 값 몇 개가 정정되면 크기는 그대로인 채 내용만 달라질 수 있습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "checksum이 같으면 데이터가 올바르다는 뜻이므로 checksum만 있으면 충분했습니다.",
+          "correct": false,
+          "explanation_md": "checksum은 바이트가 같다는 강한 증거일 뿐 데이터 의미가 올바르다는 뜻은 아닙니다. 원본에 있던 오류는 그대로 보존됩니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "다운로드 시각만 기록해 두면 어느 버전인지 특정할 수 있었습니다.",
+          "correct": false,
+          "explanation_md": "취득 시각은 원본이 교체된 시점의 앞뒤를 짚는 데 도움이 되지만, 그 자체로 같은 바이트를 증명하지는 못합니다. checksum과 함께 있어야 의미가 생깁니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "6개월 전과 같은 URL로 파일을 다시 받았습니다. 이름도 크기도 비슷한데 학습 결과가 달라졌습니다. 무엇이 필요했습니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "snapshot-lineage-versioning",
+      "concept_tags": [
+        "ml.dataset-versioning"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "checksum은 동일 bytes를 확인하고 dataset version은 의미 변경을 전달합니다. 키·grain·타깃 정의 변경은 major, 호환 추가는 minor, 기간 연장은 새 snapshot version이며 승격은 lineage로 영향 범위를 계산한 뒤 승인합니다.",
+      "hint_md": "이름과 해시는 각각 누구에게 무엇을 알려 줍니까?",
+      "id": "quiz-ml-data-contract-eda-11-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "같은 날 다시 만들면 충돌하고 내용이 왜 다른지도 알 수 없으므로, 날짜는 검색용 메타데이터로 두고 불변 버전 ID와 콘텐츠 해시를 따로 둡니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 이름 버전은 사람에게 변화의 의미를 전달하고 콘텐츠 해시는 기계에게 동일성을 증명합니다. 둘 다 필요하며 날짜는 어느 쪽도 하지 못합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "날짜가 들어 있으므로 순서가 명확해 버전 전략으로 충분합니다.",
+          "correct": false,
+          "explanation_md": "순서만 알 수 있고 무엇이 왜 바뀌었는지는 알 수 없습니다. 스키마가 바뀐 것인지 기간이 늘어난 것인지 label이 수정된 것인지 이름에서 읽히지 않습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "파일명 대신 타임스탬프를 초 단위까지 넣으면 해결됩니다.",
+          "correct": false,
+          "explanation_md": "충돌은 줄지만 의미 전달과 동일성 증명은 여전히 없습니다. 더 긴 날짜는 더 정확한 날짜일 뿐입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "semantic version만 붙이면 해시는 필요 없습니다.",
+          "correct": false,
+          "explanation_md": "이름만으로는 내용이 같은지 보장할 수 없습니다. 같은 `v3.2.0`으로 두 번 만든 파일이 서로 다를 수 있으므로 해시가 함께 있어야 합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "데이터셋 파일을 `dataset_2026-08-03.csv`처럼 날짜로 이름 붙여 관리하고 있습니다. 이 방식의 문제는 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "snapshot-lineage-versioning",
+      "concept_tags": [
+        "ml.reproducibility"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "재현성은 데이터 해시만으로 끝나지 않습니다. 코드·라이브러리·locale·정렬·seed·분할까지 같은 사슬에 묶여야 하고, 특히 분할 결과는 파일로 고정해 두어야 점수 차이의 원인을 판정할 수 있습니다.",
+      "hint_md": "커밋과 데이터 해시에 담기지 않은 상태가 무엇인지 찾아보세요.",
+      "id": "quiz-ml-data-contract-eda-11-003",
+      "item_type": "pipeline_judgment",
+      "options": [
+        {
+          "body_md": "분할이 고정되지 않은 것입니다. 무작위 분할은 라이브러리 버전이나 행 순서 변화에 흔들리므로 각 표본의 분할 소속을 파일로 저장하거나 안정적인 ID 해시로 결정론적으로 나눠야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 데이터 해시가 같아도 분할이 달라지면 평가 점수가 달라지고, 그러면 모델이 좋아진 것인지 운이 좋았던 것인지 판정할 수 없습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "데이터 해시가 같으므로 데이터에는 문제가 없고 모델이 실제로 좋아진 것입니다.",
+          "correct": false,
+          "explanation_md": "판정할 근거가 없습니다. 분할이 흔들렸다면 같은 모델도 다른 점수를 내므로, 좋아졌다는 결론 자체를 세울 수 없습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "seed를 기록했으므로 분할은 재현되며, 원인은 부동소수점 연산 순서입니다.",
+          "correct": false,
+          "explanation_md": "seed 고정은 같은 구현의 재실행을 돕는 것이지 라이브러리가 올라가도 같은 분할을 보장하지는 않습니다. 연산 순서 차이는 모델 학습 단계에서 별도로 고려할 문제입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "평가 지표의 계산 방식이 바뀐 것이므로 지표 코드를 먼저 확인해야 합니다.",
+          "correct": false,
+          "explanation_md": "코드 커밋이 같다고 했으므로 지표 계산은 바뀌지 않았습니다. 커밋에 담기지 않는 것이 무엇인지 먼저 봐야 합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "원본 데이터의 해시가 지난달과 같고 코드 커밋도 같은데, 재학습한 모델의 평가 점수가 달라졌습니다. 무작위 분할은 seed만 기록되어 있었습니다. 가장 먼저 의심할 것은 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.data-contract-eda",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "payload = fixture_csv.encode(\"utf-8\")\nsha256 = hashlib.sha256(payload).hexdigest()\n",
+            "manifest = {\"artifact_id\": \"retail_fixture_v1\", \"bytes\": len(payload), \"sha256\": sha256, \"encoding\": \"utf-8\"}\n"
+          ]
+        },
+        "distractors": [
+          "payload = fixture_csv.encode()\nsha256 = hashlib.sha256(payload).hexdigest()\n",
+          "manifest = {\"artifact_id\": \"retail_fixture_v1\", \"path\": \"data/raw/retail.csv\", \"downloaded\": True}\n",
+          "manifest = {\"artifact_id\": \"retail_fixture_v1\", \"bytes\": len(fixture_csv), \"sha256\": \"unknown\"}\n"
+        ],
+        "full_solution": "import hashlib\n\n# 실제로는 내려받은 파일을 바이너리로 읽습니다. 여기서는 결과를 고정하려고 문자열로 둡니다.\nfixture_csv = \"InvoiceNo,Quantity,UnitPrice\\n1001,2,5.00\\n1002,3,7.00\\n\"\n\n# 인코딩을 반드시 명시합니다. 생략하면 환경에 따라 같은 내용이 다른 hash가 됩니다.\n# checksum은 '이 파일이 그때 그 파일인가'만 답합니다 — 내용이 올바른지는 답하지 않습니다.\npayload = fixture_csv.encode(\"utf-8\")\nsha256 = hashlib.sha256(payload).hexdigest()\n\n# manifest에 함께 적습니다. 운영에서는 source_url·fetched_at·tool_version도 같이 남깁니다.\nmanifest = {\"artifact_id\": \"retail_fixture_v1\", \"bytes\": len(payload), \"sha256\": sha256, \"encoding\": \"utf-8\"}\n\nprint(\"bytes:\", manifest[\"bytes\"])\nprint(\"sha256:\", manifest[\"sha256\"])\n",
+        "slots": [
+          {
+            "answer": "payload = fixture_csv.encode(\"utf-8\")\nsha256 = hashlib.sha256(payload).hexdigest()\n",
+            "id": "s1"
+          },
+          {
+            "answer": "manifest = {\"artifact_id\": \"retail_fixture_v1\", \"bytes\": len(payload), \"sha256\": sha256, \"encoding\": \"utf-8\"}\n",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "snapshot-lineage-versioning",
+      "concept_tags": [
+        "ml.snapshot-checksum"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "인코딩을 명시하지 않으면 환경에 따라 같은 내용이 다른 hash가 되어 checksum이 증거로서 무너집니다. manifest에 경로나 다운로드 여부만 적으면 나중에 받은 파일이 그때 그 파일인지 확인할 수 없고, checksum을 사람이 `unknown`으로 채우면 그 항목은 검증된 것이 아닙니다.",
+      "hint_md": "`bytes`는 문자 수입니까 인코딩된 바이트 수입니까?",
+      "id": "quiz-ml-data-contract-eda-11-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "반입한 파일의 바이트를 고정하고 manifest에 기록하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.data-contract-eda",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "affected = {\"raw_v1\"}\nfor node in order:\n    if any(parent in affected for parent in parents[node]):\n        affected.add(node)\n"
+          ]
+        },
+        "distractors": [
+          "affected = {\"raw_v1\"}\nfor node in parents:\n    if any(parent in affected for parent in parents[node]):\n        affected.add(node)\n",
+          "affected = {node for node, ps in parents.items() if \"raw_v1\" in ps}\n",
+          "affected = set(parents) - {\"raw_v1\"}\n"
+        ],
+        "full_solution": "# lineage/edges.yaml에 적히는 내용입니다 — 자식마다 부모 목록을 둡니다.\nparents = {\n    \"raw_v1\": [],\n    \"clean_v1\": [\"raw_v1\"],\n    \"features_v1\": [\"clean_v1\"],\n    \"labels_v2\": [\"raw_v1\"],\n    \"dataset_v3\": [\"features_v1\", \"labels_v2\"],\n}\n\n# 위상 정렬 — 부모가 모두 처리된 노드만 순서에 넣습니다.\n# 정렬(sorted)을 넣은 이유는 결정론입니다. 넣을 수 있는 노드가 없으면 순환이므로 즉시 멈춥니다.\norder = []\nremaining = set(parents)\nwhile remaining:\n    ready = sorted(node for node in remaining if set(parents[node]).issubset(order))\n    if not ready:\n        raise ValueError(\"lineage cycle detected\")\n    order.extend(ready)\n    remaining.difference_update(ready)\n\n# 원본 raw_v1이 바뀌었다고 가정하고 하류를 따라 내려갑니다.\n# 부모 중 하나라도 영향을 받았으면 자식도 다시 만들어야 합니다.\naffected = {\"raw_v1\"}\nfor node in order:\n    if any(parent in affected for parent in parents[node]):\n        affected.add(node)\n\nprint(\"topological order:\", \" -> \".join(order))\nprint(\"affected by raw_v1:\", sorted(affected - {\"raw_v1\"}))\n",
+        "slots": [
+          {
+            "answer": "affected = {\"raw_v1\"}\nfor node in order:\n    if any(parent in affected for parent in parents[node]):\n        affected.add(node)\n",
+            "id": "s1"
+          }
+        ]
+      },
+      "bound_section": "snapshot-lineage-versioning",
+      "concept_tags": [
+        "ml.lineage"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "영향은 부모에서 자식으로 전파되므로 부모가 먼저 처리되는 위상 순서로 순회해야 합니다. dict 순서로 돌면 `dataset_v3`을 부모보다 먼저 만나 손자 세대를 놓치고, 직계 자식만 모으면 `features_v1`과 `dataset_v3`이 빠지며, 전부를 영향 범위로 두면 재실행 범위를 계산할 이유가 사라집니다.",
+      "hint_md": "`dataset_v3`은 `raw_v1`의 직계 자식이 아닙니다. 어떻게 영향 범위에 들어옵니까?",
+      "id": "quiz-ml-data-contract-eda-11-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "원본이 바뀌었을 때 다시 만들어야 할 하류 artifact를 계산하는 코드입니다. 위상 순서를 활용하도록 빈칸을 채우세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "snapshot-lineage-versioning",
+      "concept_tags": [
+        "ml.reproducibility",
+        "ml.lineage"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "재현의 목표는 같은 숫자가 나오는 것이 아니라 차이의 원인을 판정할 수 있는 상태입니다. `run_id` 하나로 데이터·계약·분할·코드·환경을 각각 대조할 수 있으면, 하나가 다를 때 그것이 원인이라고 말할 수 있습니다.",
+      "id": "quiz-ml-data-contract-eda-11-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"두 `run_id`의 raw snapshot 해시, 계약 버전, split 파일, 코드 커밋을 각각 대조해서 무엇이 달라졌는지 표로 보여 줘. 네 가지가 모두 같다면 환경 차이로 좁혀서 라이브러리 버전과 컨테이너 digest도 비교해 줘.\"",
+          "correct": true,
+          "explanation_md": "달라진 축을 하나씩 분리해 원인을 특정합니다. 하나가 다르면 그것이 원인이고, 넷이 모두 같은데 결과가 다르면 그때 환경 문제로 좁힙니다. 이 판정 가능성이 lineage와 run_id를 남긴 이유입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"명단이 달라졌으니 두 결과를 평균 내서 안정적인 명단을 만들어 줘.\"",
+          "correct": false,
+          "explanation_md": "원인을 모른 채 결과를 섞습니다. 한쪽이 잘못된 데이터로 만들어졌다면 평균은 그 오류를 절반 섞은 명단이 됩니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"모델이 불안정한 것 같으니 하이퍼파라미터를 다시 튜닝해서 성능을 올려 줘.\"",
+          "correct": false,
+          "explanation_md": "데이터·계약·분할·코드 중 무엇이 달라졌는지 모르는 상태에서 모델만 건드립니다. 원인이 raw 정정이었다면 튜닝으로는 아무것도 설명되지 않습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"최신 데이터로 다시 받아서 처음부터 다시 만들어 줘.\"",
+          "correct": false,
+          "explanation_md": "비교 대상 자체를 없앱니다. 반년 전 실행과 지금 실행의 차이를 보려는 것인데, 새로 받으면 그 차이를 확인할 기준이 사라집니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "반년 전과 같은 코드로 재구매 예측을 다시 돌렸더니 상위 고객 명단이 크게 달라졌습니다. 실행 기록에는 `run_id`와 그것이 가리키는 raw snapshot 해시·계약 버전·split 파일·코드 커밋이 남아 있습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "snapshot-lineage-versioning",
+      "concept_tags": [
+        "ml.dataset-card",
+        "ml.snapshot-checksum"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "AI가 만든 초안은 문서의 시작점이지 근거가 아닙니다. 필드마다 verified·proposed·unknown 상태와 근거 위치를 붙이고, checksum처럼 실제 계산으로만 확정되는 값은 그 단계까지 비워 둡니다.",
+      "id": "quiz-ml-data-contract-eda-11-007",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"근거 URL과 확인 날짜를 댈 수 있는 항목만 verified로 두고, 나머지는 추측하지 말고 unknown으로 되돌려 줘. checksum 칸은 비워 두고 내가 실제 bytes로 계산할 자리로 남겨 줘. 응답 끝에 사용한 모델 버전과 내 프롬프트 원문도 붙여 줘.\"",
+          "correct": true,
+          "explanation_md": "추측으로 채워진 칸을 `unknown`으로 되돌리고, checksum은 실제 바이트를 계산하는 단계에서만 verified가 되도록 자리를 남깁니다. 사용한 모델 버전과 프롬프트 원문을 함께 보존해야 이 초안의 출처가 lineage에 남습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"추정된 항목들을 좀 더 자신 있게 단정형으로 다시 써 줘.\"",
+          "correct": false,
+          "explanation_md": "근거 없는 값을 더 확정적으로 만들 뿐입니다. 나중에 어느 칸이 검증된 것인지 구별할 수 없게 되어 카드 전체의 신뢰가 사라집니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"checksum 예시 값이 형식에 맞는지 검사하고 맞으면 그대로 확정해 줘.\"",
+          "correct": false,
+          "explanation_md": "형식 검사는 그 해시가 우리 파일의 해시인지 답해 주지 않습니다. checksum은 사람이나 AI가 대필할 수 있는 값이 아닙니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"빈 칸이 많으면 보기 안 좋으니 비슷한 데이터셋의 카드를 참고해 채워 줘.\"",
+          "correct": false,
+          "explanation_md": "다른 데이터셋의 값을 옮겨 적는 것은 가장 위험한 채우기입니다. 근거를 찾지 못한 항목은 빈칸이 아니라 `unknown`으로 남기는 것이 규칙입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "AI에게 공식 문서를 첨부해 dataset card 초안을 만들게 했더니, `license: CC BY 4.0 (추정)`과 `sha256: (일반적인 값 예시)`가 채워진 초안이 돌아왔습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    }
+  ],
   "ml.decision-trees": [
     {
       "answer_format": "single_choice",
@@ -16374,6 +18972,5502 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       ],
       "status": "draft",
       "stem_md": "검색 품질이 갑자기 나빠졌습니다. 오류 로그는 비어 있고 응답도 정상입니다. 확인해 보니 전처리 코드만 새 버전으로 배포됐고 PCA artifact와 벡터 인덱스는 이전 버전 그대로입니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    }
+  ],
+  "ml.evaluation-tuning-uncertainty": [
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "metrics-and-business-cost",
+      "concept_tags": [
+        "ml.classification-metrics",
+        "ml.accuracy-imbalance"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "정확도는 다수 클래스 비율에 끌려가므로, 유병률·혼동행렬·클래스별 지표를 함께 놓지 않으면 아무 판단도 하지 않은 규칙과 구분되지 않습니다.",
+      "hint_md": "그 95%의 분모가 무엇인지 되물어 보세요.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-1-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "정확도의 분모가 평가 대상 전체이므로, 다수 클래스만 맞혀도 값이 높아진다는 뜻입니다.",
+          "correct": true,
+          "explanation_md": "정확도는 100명 전체를 분모로 삼습니다. 음성이 95명이면 음성만 맞혀도 이미 95점이고, 정작 찾아야 할 5명은 점수에 5%만 반영됩니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "정확도 산식이 잘못 구현되었다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "산식은 정상입니다. 문제는 계산이 틀린 것이 아니라 그 값이 무엇을 세고 있는지에 있습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "양성이 5%뿐이라 모델 학습이 실패했다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "이 규칙은 학습을 한 적이 없습니다. 학습 여부와 무관하게 같은 점수가 나온다는 것이 이 예시의 요점입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "이 데이터에서는 어떤 모델도 재현율을 높일 수 없다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "이것은 규칙 하나에 대한 관찰일 뿐입니다. 다른 모델이 도달할 수 있는 재현율의 상한을 말해 주지 않습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "이탈 고객이 전체의 5%인 데이터에서, 아무 계산도 하지 않고 **모든 고객을 '이탈하지 않음'으로만** 답하는 규칙의 정확도가 95%로 나왔습니다. 이 결과가 알려 주는 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "metrics-and-business-cost",
+      "concept_tags": [
+        "ml.precision-recall"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "정밀도와 재현율의 맞바꿈은 모델의 결함이 아니라 분모의 차이에서 나옵니다. 무엇을 우선할지는 지표가 아니라 처리 용량과 놓침 비용이 정합니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-1-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "두 지표의 분모가 다르기 때문에 명단을 늘리면 정의상 따라오는 성질입니다.",
+          "correct": true,
+          "explanation_md": "정밀도의 분모는 내가 만든 명단이고 재현율의 분모는 실제로 존재하는 정답 전체입니다. 명단을 늘리면 앞쪽 분모만 커지고 뒤쪽은 그대로이므로 두 값이 반대로 움직입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "모델이 과적합되어 일반화 성능이 무너진 것입니다.",
+          "correct": false,
+          "explanation_md": "모델을 건드리지 않았고 순위도 그대로입니다. 과적합이라면 순위 자체가 흔들렸어야 합니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "명단을 만드는 과정에 데이터 누수가 섞여 들어간 것입니다.",
+          "correct": false,
+          "explanation_md": "누수는 점수를 부풀리는 방향으로 작동합니다. 여기서는 명단 크기만 바꿨는데 두 지표가 서로 반대로 움직였습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "정밀도와 재현율 중 한쪽이 잘못 계산된 것입니다.",
+          "correct": false,
+          "explanation_md": "둘 다 정상입니다. 한쪽이 오르면 다른 쪽이 내려가는 맞바꿈은 오류가 아니라 두 정의에서 자동으로 따라 나오는 성질입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "연락 명단을 30명에서 100명으로 늘렸더니 재현율은 올라가고 정밀도는 내려갔습니다. 모델은 다시 학습하지 않았고 score 순위도 그대로입니다. 이 현상을 가장 정확히 설명한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "metrics-and-business-cost",
+      "concept_tags": [
+        "ml.metric-contract"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "지표 선택은 이름 고르기가 아니라 업무 번역입니다. 1번부터 3번을 건너뛰고 4번에서 시작하면 모델이 잘하는 값이 자동으로 primary가 됩니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-1-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "양성 정의 → 오류 이후의 행동 → 제약 → 순서를 매길 값 → 계산 계약 순으로 적고, 지표 이름은 마지막에 고릅니다.",
+          "correct": true,
+          "explanation_md": "지표는 업무 질문을 숫자로 옮긴 값입니다. 무엇을 찾고, 틀리면 무슨 일이 벌어지고, 무엇이 제약인지가 적혀야 그 표를 요약할 이름을 고를 수 있습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "정확도·정밀도·재현율·F1을 모두 계산해 보고 가장 높게 나온 값을 primary로 고릅니다.",
+          "correct": false,
+          "explanation_md": "그러면 지표를 고르는 것이 아니라 모델이 이미 잘하는 것을 고르게 됩니다. 계약이 결과에 맞춰지는 순간입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "업계에서 가장 널리 쓰는 지표를 먼저 정하고 업무를 거기에 맞춥니다.",
+          "correct": false,
+          "explanation_md": "같은 이름의 지표도 오류 비용과 용량이 다르면 다른 결정을 만듭니다. 관행은 우리 업무의 손실 구조를 대신 말해 주지 못합니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "정밀도와 재현율의 조화평균인 F1을 기본값으로 두면 업무 논의를 생략할 수 있습니다.",
+          "correct": false,
+          "explanation_md": "F1은 FP와 FN의 업무 비용이 같다고 가정합니다. 그 가정을 확인하지 않은 채 쓰면 논의를 생략한 것이 아니라 답을 몰래 정해 둔 것입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "회의에서 \"이번 이탈 모델은 어떤 지표로 평가할까요\"라는 질문이 나왔습니다. 이 절이 제안하는 진행 순서로 가장 알맞은 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()",
+            "print(f\"accuracy={(tp + tn) / len(y_true):.3f}\")"
+          ]
+        },
+        "distractors": [
+          "tp, fp, fn, tn = confusion_matrix(y_true, y_pred).ravel()",
+          "print(f\"accuracy={(tp + tn) / (tp + fp):.3f}\")"
+        ],
+        "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\ny_true = np.repeat([1, 0, 1, 0], [12, 18, 8, 62])\ny_pred = np.repeat([1, 1, 0, 0], [12, 18, 8, 62])\n\n# labels=[0, 1]을 고정합니다. 생략하면 한쪽 클래스가 비었을 때\n# 표 모양이 바뀌어 ravel() 결과의 순서가 조용히 달라집니다.\ntn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()\nprint(f\"tn={tn} fp={fp} fn={fn} tp={tp}\")\n\n# 정확도의 분모는 평가 대상 100명 전체입니다.\nprint(f\"accuracy={(tp + tn) / len(y_true):.3f}\")",
+        "slots": [
+          {
+            "answer": "tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()",
+            "id": "s1"
+          },
+          {
+            "answer": "print(f\"accuracy={(tp + tn) / len(y_true):.3f}\")",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "metrics-and-business-cost",
+      "concept_tags": [
+        "ml.classification-metrics"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "`ravel()`은 `tn, fp, fn, tp` 순서로 풀립니다. 그리고 정확도의 분모는 명단이 아니라 평가 대상 전체이므로 `len(y_true)`입니다. 분모를 `tp + fp`로 두면 그것은 정밀도입니다.",
+      "hint_md": "네 칸의 합은 언제나 평가 대상 전체와 같아야 합니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-1-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "평가 cohort 100명(TP 12 · FP 18 · FN 8 · TN 62)의 혼동행렬을 풀어 정확도를 계산하는 코드입니다. 빈칸에 알맞은 블록을 놓아 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "y_true = np.repeat([1, 0, 1, 0], [12, 18, 8, 62])",
+            "y_pred = np.repeat([1, 1, 0, 0], [12, 18, 8, 62])"
+          ]
+        },
+        "distractors": [
+          "y_true = np.repeat([1, 1, 0, 0], [12, 18, 8, 62])",
+          "y_pred = np.repeat([1, 0, 1, 0], [12, 18, 8, 62])"
+        ],
+        "full_solution": "import numpy as np\nfrom sklearn.metrics import precision_score, recall_score\n\n# 앞에서부터 TP 12건 · FP 18건 · FN 8건 · TN 62건입니다.\ny_true = np.repeat([1, 0, 1, 0], [12, 18, 8, 62])\ny_pred = np.repeat([1, 1, 0, 0], [12, 18, 8, 62])\n\n# 정밀도의 분모는 '내가 고른 명단 30명', 재현율의 분모는 '실제 이탈 20명'입니다.\nprint(f\"precision={precision_score(y_true, y_pred):.3f}\")\nprint(f\"recall={recall_score(y_true, y_pred):.3f}\")",
+        "slots": [
+          {
+            "answer": "y_true = np.repeat([1, 0, 1, 0], [12, 18, 8, 62])",
+            "id": "s1"
+          },
+          {
+            "answer": "y_pred = np.repeat([1, 1, 0, 0], [12, 18, 8, 62])",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "metrics-and-business-cost",
+      "concept_tags": [
+        "ml.classification-metrics",
+        "ml.precision-recall"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "FP는 실제 0인데 1이라고 말한 칸이고 FN은 실제 1인데 0이라고 말한 칸입니다. 그래서 실제 label은 `[1, 0, 1, 0]`, 예측 label은 `[1, 1, 0, 0]` 순서가 됩니다. 두 줄을 바꿔 놓으면 정밀도와 재현율의 값이 서로 뒤바뀝니다.",
+      "hint_md": "앞 글자 T/F는 맞혔는지, 뒤 글자 P/N은 모델이 무엇이라 말했는지입니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-1-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "같은 cohort를 앞에서부터 TP 12건 · FP 18건 · FN 8건 · TN 62건 **순서로** 재구성해 정밀도와 재현율을 계산합니다. 네 묶음이 각각 실제 label과 예측 label을 어떻게 갖는지 생각하며 빈칸을 채워 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "metrics-and-business-cost",
+      "concept_tags": [
+        "ml.accuracy-imbalance",
+        "ml.metric-contract"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "좋은 다음 요청은 증상에서 원인 가설을 세우고, 그 가설을 가를 수 있는 계산을 지정합니다. 숫자 목표만 제시하거나 도구를 먼저 바꾸면 무엇이 문제였는지 끝내 알 수 없습니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-1-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"양성으로 3건만 고른 것이 threshold 때문인지 판별력 자체가 없어서인지 가르고 싶습니다. validation에서 score 분포와 threshold별 혼동행렬을 계산해 주고, 이 문제의 조치와 용량을 고려해 primary로 삼을 지표 후보를 근거와 함께 제시해 주세요.\"",
+          "correct": true,
+          "explanation_md": "증상(양성 3건)에서 두 가지 원인 가설을 세우고, 그것을 가를 수 있는 계산을 요청했습니다. 그리고 정확도가 이 문제에 맞지 않는다는 판단까지 이어집니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"정확도 0.95면 충분히 좋은 성능입니다. 이대로 배포해도 되는지 확인해 주세요.\"",
+          "correct": false,
+          "explanation_md": "이미 재현율 0.06이라는 반대 증거가 나와 있습니다. 그 증거를 무시하고 결론만 확인받는 요청입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"재현율이 0.8이 되도록 모델을 개선해 주세요.\"",
+          "correct": false,
+          "explanation_md": "원인을 가르지 않은 채 목표 숫자만 제시했습니다. threshold 문제라면 재학습이 필요 없고, 판별력 문제라면 threshold로는 해결되지 않습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"더 큰 딥러닝 모델로 바꿔서 처음부터 다시 학습해 주세요.\"",
+          "correct": false,
+          "explanation_md": "진단 전에 도구부터 교체하는 요청입니다. 양성 3건이라는 증상은 모델 계열이 아니라 결정 경계나 지표 선택 문제일 가능성이 큽니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "이탈 예측 모델의 test 정확도가 0.95, 재현율이 0.06으로 나왔습니다. 양성 비율은 5%이고, 혼동행렬을 확인하니 양성으로 예측한 건수가 전체 3건이었습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "error-cost-and-metric-contract",
+      "concept_tags": [
+        "ml.error-cost"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "오류 단가는 눈에 보이는 손실 전액이 아니라 **조치 이후에 실제로 달라지는 값**입니다. 성공 확률을 모르면 단일 숫자 대신 범위와 시나리오로 적습니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-2-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "연락했더라도 붙잡지 못했을 몫은 모델이 놓쳐서 생긴 손실이 아니기 때문입니다.",
+          "correct": true,
+          "explanation_md": "나머지 9만 원은 명단에 넣었어도 어차피 잃었을 값입니다. 모델의 계산서에 올리면 과대 계상이 되고, FN이 비싸 보이는 만큼 threshold가 필요 이상으로 내려갑니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "미래에 받을 돈이므로 현재 가치로 할인해야 하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "할인율 이야기가 아닙니다. 0.25는 시간 가치가 아니라 개입이 실제로 먹히는 비율입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "12만 원은 추정값이라 안전하게 낮춰 잡는 관행 때문입니다.",
+          "correct": false,
+          "explanation_md": "임의로 보수적으로 잡는 것이 아니라, 조치 이후에 실제로 달라지는 값만 세는 것입니다. 근거 없이 낮추면 그것도 틀린 단가입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "FP 단가와 자릿수를 맞춰야 비용식이 성립하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "두 단가의 자릿수를 맞출 이유는 없습니다. 오히려 비대칭이 그대로 드러나야 최적 경계가 제대로 계산됩니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "이탈 고객 한 명을 놓치면 남은 계약 기간 동안 12만 원을 잃습니다. 그런데 FN 단가를 12만 원이 아니라 여기에 **개입 성공 확률 0.25를 곱한 3만 원**으로 잡았습니다. 이렇게 하는 이유는 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "error-cost-and-metric-contract",
+      "concept_tags": [
+        "ml.guardrail",
+        "ml.metric-contract"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "primary는 순서를 매기고 guardrail은 통과 여부를 판정합니다. 역할이 다른 둘을 하나의 총점으로 합치면 안전 조건이 조용히 거래됩니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-2-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "총점은 상쇄를 허용하므로, 비용이 아주 낮으면 재현율이 무너진 후보도 1등이 될 수 있습니다.",
+          "correct": true,
+          "explanation_md": "guardrail은 점수가 아니라 조건입니다. 조건을 점수로 바꾸는 순간 치명적 실패가 평균 뒤에 숨고, 누가 그 절충을 승인했는지도 남지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "가중치를 소수로 두면 부동소수점 오차가 누적되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "계산 정밀도의 문제가 아닙니다. 값이 정확히 계산되어도 상쇄 구조는 그대로 남습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "지표마다 단위가 달라 가중치를 정할 수 없기 때문입니다.",
+          "correct": false,
+          "explanation_md": "정규화하면 단위는 맞출 수 있습니다. 단위를 맞춰도 '넘으면 안 되는 선'이 '조금 손해 보면 되는 감점'으로 바뀌는 문제는 남습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "가중합을 쓰면 후보의 순서를 매길 수 없기 때문입니다.",
+          "correct": false,
+          "explanation_md": "순서는 오히려 잘 매겨집니다. 문제는 그 순서가 채택 불가 조건을 삼켜 버린다는 데 있습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "\"비용 0.6 + 재현율 0.3 + 연락량 0.1\"처럼 지표를 가중합 하나로 묶어 총점 1등을 배포하기로 했습니다. 이 방식의 가장 큰 문제는 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "error-cost-and-metric-contract",
+      "concept_tags": [
+        "ml.metric-contract"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "지표·threshold·특징 중 무엇이든 test 결과를 보고 정하면 그 test는 더 이상 처음 보는 데이터가 아닙니다. 그래서 계약을 test를 열기 전에 잠급니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-2-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "코드가 test를 학습에 쓰지 않았다는 사실만으로는 독립성이 지켜지지 않습니다. 사람의 손을 거쳐 test에 맞춰졌다면 그 값은 이미 선택에 사용된 점수입니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "맞습니다. test 결과를 보고 지표를 고르는 순간 test는 조용히 validation이 됩니다. 보고서에는 여전히 '독립 test 성능'이라고 적히기 때문에 더 위험합니다.",
+          "id": "x"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "여러 지표를 계산해 둔 뒤 **test 점수가 가장 좋게 나온 지표**를 primary로 골라 보고했습니다. 코드가 test로 학습한 것은 아니므로 이 값은 여전히 독립 test 성능이라고 부를 수 있습니다.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "cost_fn = int(value_lost * save_rate)",
+            "cost = fp * cost_fp + fn * cost_fn"
+          ]
+        },
+        "distractors": [
+          "cost_fn = int(value_lost)",
+          "cost = fp * cost_fn + fn * cost_fp"
+        ],
+        "full_solution": "from sklearn.metrics import confusion_matrix\n\n# FN 단가는 잃는 값 전액이 아닙니다. '연락했다면 붙잡았을 확률'까지 곱한 값입니다.\nvalue_lost, save_rate = 120_000, 0.25\ncost_fn = int(value_lost * save_rate)\ncost_fp = 3_000\n\nprediction = (probability >= threshold).astype(int)\ntn, fp, fn, tp = confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()\ncost = fp * cost_fp + fn * cost_fn\nprint(f\"t={threshold:.2f} contacts={prediction.sum():3d} cost={cost:>9,}\")",
+        "slots": [
+          {
+            "answer": "cost_fn = int(value_lost * save_rate)",
+            "id": "s1"
+          },
+          {
+            "answer": "cost = fp * cost_fp + fn * cost_fn",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "error-cost-and-metric-contract",
+      "concept_tags": [
+        "ml.error-cost"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "FN 단가에는 개입 성공 확률이 곱해져야 하고, 비용식에서는 FP 건수에 FP 단가가, FN 건수에 FN 단가가 붙어야 합니다. 두 단가를 바꿔 곱하면 비대칭이 반대로 뒤집혀 최적 경계가 정반대 방향으로 이동합니다.",
+      "hint_md": "곱해지는 건수와 단가의 짝이 맞는지 확인해 보세요.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-2-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "validation 예측에서 threshold 후보 하나의 총비용을 계산하는 코드입니다. FN 단가와 비용식 자리에 알맞은 블록을 놓아 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "prediction = (probability >= threshold).astype(int)",
+            "for name, ok in ((\"recall\", recall >= 0.75), (\"capacity\", prediction.sum() <= 100))"
+          ]
+        },
+        "distractors": [
+          "prediction = probability.astype(int)",
+          "for name, ok in ((\"score\", 0.7 * recall + 0.3 * (1 - prediction.sum() / 100) >= 0.8),)"
+        ],
+        "full_solution": "from sklearn.metrics import recall_score\n\nprediction = (probability >= threshold).astype(int)\nrecall = recall_score(y_true, prediction)\n\n# primary는 비용 하나, guardrail은 재현율과 연락량입니다.\n# 셋을 한 점수로 더하지 않아야 '무엇이 막았는지'가 기록에 남습니다.\nblocked = [\n    name\n    for name, ok in ((\"recall\", recall >= 0.75), (\"capacity\", prediction.sum() <= 100))\n    if not ok\n]\nprint(f\"t={threshold:.2f} contacts={prediction.sum():3d} recall={recall:.3f} blocked={blocked}\")",
+        "slots": [
+          {
+            "answer": "prediction = (probability >= threshold).astype(int)",
+            "id": "s1"
+          },
+          {
+            "answer": "for name, ok in ((\"recall\", recall >= 0.75), (\"capacity\", prediction.sum() <= 100))",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "error-cost-and-metric-contract",
+      "concept_tags": [
+        "ml.guardrail"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "확률을 그대로 정수로 바꾸면 1 미만이 전부 0이 되어 아무도 양성이 되지 않습니다. 그리고 두 guardrail을 하나의 가중 점수로 묶으면 재현율 미달을 연락량 여유가 상쇄해, 어떤 조건이 실패했는지 기록에 남지 않습니다.",
+      "hint_md": "guardrail은 점수가 아니라 조건입니다. 조건은 각각 따로 판정합니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-2-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "primary(비용)와 guardrail(재현율 0.75 이상, 연락량 100명 이하)을 **한 점수로 합치지 않고** 따로 판정해, 무엇이 막았는지 기록에 남기는 코드입니다. 빈칸을 채워 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "error-cost-and-metric-contract",
+      "concept_tags": [
+        "ml.error-cost",
+        "ml.metric-contract"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "단가를 모를 때의 정직한 대응은 단일 숫자를 지어내는 것이 아니라 범위와 시나리오를 적고, **어느 가정에서 결론이 뒤집히는지**를 함께 보여 주는 것입니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-2-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"개입 성공 확률을 0.1·0.25·0.4 세 시나리오로 두고 각각의 FN 단가와 최적 threshold를 계산해 주세요. 그리고 이 범위 안에서 후보 순위나 배포 결정이 뒤집히는 지점이 있는지 함께 표시해 주세요.\"",
+          "correct": true,
+          "explanation_md": "모르는 값을 단일 숫자로 밀어 넣지 않고 범위로 두었고, 결론이 가정에 얼마나 민감한지까지 확인하도록 요청했습니다. 범위 안 어디서도 결론이 같다면 그 결정은 튼튼합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"12만 원을 FN 단가로 넣고 최적 threshold를 계산해 주세요.\"",
+          "correct": false,
+          "explanation_md": "전액을 단가로 쓰면 FN이 실제보다 훨씬 비싸 보입니다. threshold가 필요 이상으로 내려가 연락팀이 감당하지 못할 명단이 나옵니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"통신업계 평균 이탈 방어 성공률을 검색해서 그 값으로 채워 주세요.\"",
+          "correct": false,
+          "explanation_md": "다른 회사의 채널·상품·고객 구성에서 나온 값입니다. 우리 개입이 먹히는 비율은 결국 실험으로 확인해야 하고, 그전까지는 가정임을 드러내야 합니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"단가를 모르니 비용 대신 F1을 최대화하는 threshold를 찾아 주세요.\"",
+          "correct": false,
+          "explanation_md": "F1은 FP와 FN의 비용이 같다는 가정을 담고 있습니다. 모르는 비용비를 1:1로 못박아 버리는 선택이고, 그 사실이 보고서에 드러나지도 않습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "담당자에게 FN 단가를 물었더니 \"놓친 고객 한 명이 얼마인지 모르겠습니다\"라는 답이 돌아왔습니다. 잃는 매출이 1인당 12만 원이라는 것은 알지만, 연락해서 붙잡을 확률은 아무도 측정한 적이 없습니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "threshold-cost-curves",
+      "concept_tags": [
+        "ml.threshold"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "\"threshold를 조정해 성능을 개선했다\"는 표현은 정확하지 않습니다. 정확한 표현은 \"재현율과 업무량의 교환 비율을 다시 골랐다\"입니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-3-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "재현율이 오르고 FP와 업무량도 함께 늘며, score의 순위 자체는 바뀌지 않습니다.",
+          "correct": true,
+          "explanation_md": "threshold는 이미 정해진 순위 위에서 어디까지 자를지만 정합니다. 더 많이 담으니 놓침은 줄고 헛걸음은 늘어나며, 누가 더 위험한지의 순서는 그대로입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "재현율이 오르고 모델의 판별 능력도 함께 좋아집니다.",
+          "correct": false,
+          "explanation_md": "판별 능력은 조금도 변하지 않습니다. 다시 학습하지 않았으므로 순위는 그대로이고, 바뀐 것은 교환 비율뿐입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "정밀도와 재현율이 함께 오릅니다.",
+          "correct": false,
+          "explanation_md": "명단이 커지면 재현율의 분모는 그대로인데 정밀도의 분모만 커집니다. 둘이 같이 오르지 않습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "업무량은 그대로이고 재현율만 오릅니다.",
+          "correct": false,
+          "explanation_md": "경계를 내리면 양성으로 넘어오는 건수 자체가 늘어납니다. 재현율을 얻는 대가가 바로 그 업무량입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "학습이 끝난 모델의 threshold를 0.60에서 0.45로 내렸습니다. 이때 함께 일어나는 일을 바르게 묶은 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "threshold-cost-curves",
+      "concept_tags": [
+        "ml.cost-curve",
+        "ml.threshold"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "비용 곡선은 threshold를 돈으로 읽는 방법이지만, 우리가 배포하는 것은 전역 최소점이 아니라 **용량 제약 안의 최소점**입니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-3-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "연락 대상 100명 이하를 만족하는 threshold만 남긴 뒤, 그 안에서 비용이 가장 낮은 값을 고릅니다.",
+          "correct": true,
+          "explanation_md": "실행할 수 없는 계획의 예상 비용은 아무 의미가 없습니다. 전역 최소점과 실행 가능한 최소점은 다른 자리에 있고, 배포하는 것은 뒤쪽입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "계산상 최적이므로 0.20을 적용하고, 처리하지 못한 건은 다음 날로 넘깁니다.",
+          "correct": false,
+          "explanation_md": "밀린 건은 늦게 처리될수록 가치가 떨어지고, 비용식에는 그 지연 손실이 들어 있지 않습니다. 계산이 전제한 상황이 실제로 벌어지지 않습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "비용 단가를 조정해 최저점이 100명 안으로 오도록 맞춥니다.",
+          "correct": false,
+          "explanation_md": "단가는 업무에서 나온 값입니다. 원하는 답이 나오도록 단가를 고치면 비용식은 더 이상 아무것도 재지 않습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "용량 제약은 운영팀의 문제이므로 모델 평가에서는 고려하지 않습니다.",
+          "correct": false,
+          "explanation_md": "용량은 2절에서 계약에 적어 둔 guardrail입니다. 평가에서 빼면 배포 단계에서 되돌아오게 됩니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "비용 곡선의 최저점은 threshold 0.20이고 이때 연락 대상은 하루 340명입니다. 연락팀은 세 명이고 하루 100건이 한계입니다. 이 상황에서 옳은 판단은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "threshold-cost-curves",
+      "concept_tags": [
+        "ml.threshold",
+        "ml.calibration"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "비용이 비대칭이면 최적 경계는 결코 0.5가 아닙니다. 다만 단가 비율만으로 경계를 계산하려면 확률이 그 이름값을 해야 하고, 그 검사는 8절의 주제입니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-3-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "모델의 출력이 잘 보정된 확률인지, 즉 0.3이라고 말한 건들에서 실제 양성이 30% 나오는지입니다.",
+          "correct": true,
+          "explanation_md": "이 식은 확률 $p$에 기대 비용을 곱해 유도한 것입니다. 0.3이라 말한 건들의 실제 비율이 12%라면 계산된 경계는 틀린 자리를 가리킵니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "두 단가의 합이 정확히 32,000원인지입니다.",
+          "correct": false,
+          "explanation_md": "합을 확인하는 것은 산술 검산일 뿐입니다. 식이 성립하기 위한 전제는 단가가 아니라 출력의 성질에 있습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "양성 비율이 정확히 50%인지입니다.",
+          "correct": false,
+          "explanation_md": "이 식에는 유병률이 들어 있지 않습니다. 대신 확률이 실제 빈도와 맞아야 한다는 조건이 붙습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "ROC-AUC가 0.8 이상인지입니다.",
+          "correct": false,
+          "explanation_md": "AUC는 순서만 봅니다. 순위가 아무리 좋아도 확률 값의 크기가 실제 빈도와 어긋나 있으면 이 식은 잘못된 경계를 냅니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "헛걸음 한 건이 2,000원, 놓침 한 건이 30,000원일 때 $t^{*} = c_{FP}/(c_{FP}+c_{FN})$ 식으로 최적 경계를 곧바로 계산하려고 합니다. 이 식을 쓰기 전에 반드시 확인해야 할 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "prediction = (score >= 0.55).astype(int)",
+            "tied = int((score == 0.55).sum())"
+          ]
+        },
+        "distractors": [
+          "prediction = (score > 0.55).astype(int)",
+          "tied = int((score >= 0.55).sum())"
+        ],
+        "full_solution": "import numpy as np\nfrom sklearn.metrics import confusion_matrix\n\n# 소수 둘째 자리에서 끊어 같은 점수를 가진 행을 여럿 만듭니다.\nscore = np.round(probability, 2)\n\n# 계약에 동률 포함(>=)으로 못박아 두었습니다.\nprediction = (score >= 0.55).astype(int)\ntn, fp, fn, tp = confusion_matrix(y_true, prediction, labels=[0, 1]).ravel()\nprint(f\"sum={tn + fp + fn + tp} contacts={int(prediction.sum())}\")\n\n# 경계에 정확히 걸린 행이 몇 건인지 세어 둡니다.\ntied = int((score == 0.55).sum())\nprint(f\"tie at 0.55: {tied} rows\")\nprint(f\">= rule: {int((score >= 0.55).sum())} | > rule: {int((score > 0.55).sum())}\")",
+        "slots": [
+          {
+            "answer": "prediction = (score >= 0.55).astype(int)",
+            "id": "s1"
+          },
+          {
+            "answer": "tied = int((score == 0.55).sum())",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "threshold-cost-curves",
+      "concept_tags": [
+        "ml.threshold"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "계약이 `>=`이면 구현도 `>=`여야 합니다. 그리고 '경계에 걸린 행'은 `==`로 세야 합니다. `>=`로 세면 경계 위쪽 전체가 함께 잡혀 동률 건수가 아니라 명단 크기가 나옵니다.",
+      "hint_md": "오프라인 평가와 서빙이 서로 다른 부등호를 쓰면 보고서와 실제 명단이 조용히 어긋납니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-3-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "트리 계열 모델처럼 같은 점수가 여러 행에 그대로 붙는 상황을 만들어 두고, threshold 판정과 동률 건수를 함께 세는 코드입니다. 평가 계약에는 **동률을 포함(`>=`)한다**고 적어 두었습니다. 빈칸을 채워 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "feasible = contacts <= capacity",
+            "feasible_best = int(np.flatnonzero(feasible)[np.argmin(costs[feasible])])"
+          ]
+        },
+        "distractors": [
+          "feasible = costs <= costs.min()",
+          "feasible_best = int(np.argmin(costs))"
+        ],
+        "full_solution": "import numpy as np\n\ncapacity = 100\nthresholds = np.array([row[0] for row in rows])\ncontacts = np.array([row[1] for row in rows])\ncosts = np.array([row[2] for row in rows])\n\n# 실행 가능한 후보를 먼저 남기고, 그 안에서만 비용을 비교합니다.\nfeasible = contacts <= capacity\nglobal_best = int(np.argmin(costs))\nfeasible_best = int(np.flatnonzero(feasible)[np.argmin(costs[feasible])])\nprint(f\"global min : t={thresholds[global_best]:.2f} contacts={contacts[global_best]}\")\nprint(f\"feasible   : t={thresholds[feasible_best]:.2f} contacts={contacts[feasible_best]}\")",
+        "slots": [
+          {
+            "answer": "feasible = contacts <= capacity",
+            "id": "s1"
+          },
+          {
+            "answer": "feasible_best = int(np.flatnonzero(feasible)[np.argmin(costs[feasible])])",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "threshold-cost-curves",
+      "concept_tags": [
+        "ml.cost-curve"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "실행 가능 여부를 판정하는 것은 비용이 아니라 연락 건수입니다. 그리고 실행 가능한 최소는 `feasible`로 걸러낸 부분집합 안에서 찾아야 하며, 전체에서 `argmin`을 하면 그것은 전역 최소입니다.",
+      "hint_md": "두 값이 같은 자리에 있으면 제약이 걸리지 않은 것입니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-3-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "threshold 후보 격자를 훑어 비용 곡선을 만든 뒤, **전역 최소**와 **용량을 만족하는 최소**를 갈라 놓는 코드입니다. 빈칸을 채워 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "threshold-cost-curves",
+      "concept_tags": [
+        "ml.cost-curve",
+        "ml.threshold"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "제약이 있는 문제에서 좋은 다음 요청은 **먼저 실행 가능한 후보로 좁힌 뒤** 그 안에서 최적을 묻습니다. 실행 불가능한 최적점의 예상 비용은 판단 근거가 되지 못합니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-3-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"연락 대상 100명 이하인 threshold 후보만 남기고 그 안에서 비용 최소 지점을 찾아 주세요. 같은 결과를 '상위 100명 선택' 정책으로 바꿔 적었을 때 월별 명단 구성과 위험 수준이 어떻게 달라지는지도 비교해 주세요.\"",
+          "correct": true,
+          "explanation_md": "제약을 먼저 걸어 실행 가능한 후보를 만들고, 같은 정책을 다르게 표현했을 때의 운영 차이까지 확인하도록 요청했습니다. 두 방식의 대가가 무엇인지 답이 나옵니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"총비용이 가장 낮은 threshold 0.20으로 운영 설정을 변경해 주세요.\"",
+          "correct": false,
+          "explanation_md": "실행할 수 없는 답입니다. 340명을 만들어 놓고 100건만 처리하면 나머지는 비용식에 없는 방식으로 사라집니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"연락팀 인원을 몇 명 더 뽑아야 340명을 처리할 수 있는지 계산해 주세요.\"",
+          "correct": false,
+          "explanation_md": "용량은 지금 주어진 제약입니다. 제약을 바꾸는 것은 별개의 의사결정이고, 그전에 현재 용량 안의 최선을 먼저 찾아야 합니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"비용이 더 낮게 나오도록 FP 단가를 다시 추정해 주세요.\"",
+          "correct": false,
+          "explanation_md": "원하는 결론이 나오도록 단가를 고치는 요청입니다. 단가는 업무에서 나온 값이고, 그것을 흔들면 비용식이 아무것도 재지 않게 됩니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "비용 곡선을 그렸더니 threshold 0.20에서 총비용이 가장 낮았고, 그때 연락 대상은 하루 340명입니다. 연락팀의 하루 처리 한도는 100건입니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "threshold-cost-curves",
+      "concept_tags": [
+        "ml.threshold"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "\"모델은 같은데 숫자가 다르다\"는 상황에서는 모델이 아니라 **score를 행동으로 바꾸는 규칙**을 의심합니다. 동률 처리와 부등호는 한 글자 차이로 명단을 수백 건 움직입니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-3-007",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"오프라인 평가 스크립트와 서빙 코드가 threshold를 비교할 때 쓰는 부등호와 반올림 규칙을 각각 뽑아 대조해 주세요. 경계값에 정확히 걸린 행이 몇 건인지도 함께 세어 두 경로의 명단 차이를 설명해 주세요.\"",
+          "correct": true,
+          "explanation_md": "score 분포가 같은데 결과만 다르다는 사실에서 '판정 규칙 불일치'라는 가설이 나옵니다. 동률 건수는 그 가설을 직접 검증할 수 있는 수치입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"운영 재현율이 0.80이 되도록 threshold를 낮춰 주세요.\"",
+          "correct": false,
+          "explanation_md": "원인을 모른 채 숫자만 맞추는 요청입니다. 규칙 불일치가 원인이라면 두 경로의 차이는 그대로 남고, 다음 달에 같은 문제가 다시 나타납니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"모델을 최근 데이터로 재학습해 운영 성능을 회복해 주세요.\"",
+          "correct": false,
+          "explanation_md": "score 분포가 동일하다는 것은 모델이 같은 판단을 하고 있다는 뜻입니다. 재학습은 확인된 증상과 연결되지 않습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"운영 로그에서 재현율을 다시 계산해 보고서 수치가 맞는지 확인해 주세요.\"",
+          "correct": false,
+          "explanation_md": "이미 두 값을 확보한 상태입니다. 같은 계산을 반복하는 것은 새로운 정보를 만들지 못합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "보고서에는 재현율 0.80으로 적혀 있는데 실제 운영에서는 0.74가 나옵니다. 모델 버전과 입력 스키마가 같다는 것은 이미 확인했고, score 분포도 두 환경에서 동일합니다. 예측 점수는 소수 둘째 자리까지만 나오는 트리 모델입니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "threshold-operations-policy",
+      "concept_tags": [
+        "ml.threshold-operations"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "score가 이상해졌을 때의 첫 대응은 threshold 이동이 아니라 수집·전처리·판별력 점검입니다. 경계선을 옮기는 일은 순위가 여전히 쓸 만할 때만 의미가 있습니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-4-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "데이터 수집과 특징 계산 파이프라인이 정상인지, 모델의 판별력이 유지되는지를 먼저 확인합니다.",
+          "correct": true,
+          "explanation_md": "체온계가 고장 났는데 열의 기준을 올리는 격이 되지 않으려면 이 순서가 필요합니다. 판별력이 무너졌다면 경계선을 어디로 옮겨도 해결되지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "연락량이 예전 수준으로 돌아오도록 threshold를 즉시 올립니다.",
+          "correct": false,
+          "explanation_md": "숫자는 잠깐 맞아 보이지만 원인은 그대로 남습니다. 전처리 변경이나 로그 누락이 원인이라면 잘못된 값으로 정책을 고정하게 됩니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "모델을 최근 데이터로 재학습합니다.",
+          "correct": false,
+          "explanation_md": "재학습은 3단계에서 판별력이 실제로 무너졌다고 확인된 다음의 선택지입니다. 원인이 스키마 변경이라면 재학습해도 같은 문제가 반복됩니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "guardrail을 완화해 현재 상태가 통과하도록 조정합니다.",
+          "correct": false,
+          "explanation_md": "조건을 결과에 맞추는 일입니다. guardrail은 이런 순간에 작동하라고 미리 적어 둔 것입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "운영 중 score 분포가 통째로 이동하고 연락량이 두 배가 되었습니다. 변경 trigger가 울렸습니다. 이때 가장 먼저 할 일은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "threshold-operations-policy",
+      "concept_tags": [
+        "ml.threshold-operations",
+        "ml.label-maturity"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "정답이 늦게 도착하는 문제에서는 평가 cutoff에서 **horizon이 완전히 지난 cohort만** 채점합니다. 최근 데이터를 못 쓰는 답답함이, 답이 나오지 않은 시험지를 0점 처리하는 것보다 낫습니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-4-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "유병률이 실제보다 낮아 보이고, 옳게 경고한 건이 FP로 기록되어 정밀도가 낮게 나옵니다.",
+          "correct": true,
+          "explanation_md": "아직 떠나지 않은 사람이 전부 음성으로 세어지므로 양성 비율이 작아지고, 나중에 실제로 떠날 사람에 대한 경고가 오답으로 적힙니다. 그리고 그 낮은 정밀도를 근거로 threshold를 잘못 올리게 됩니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "유병률이 실제보다 높아 보이고 재현율이 부풀려집니다.",
+          "correct": false,
+          "explanation_md": "0으로 채우면 양성이 줄어듭니다. 유병률은 높아지는 것이 아니라 낮아집니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "정밀도와 재현율이 같은 비율로 낮아져 순위 비교에는 영향이 없습니다.",
+          "correct": false,
+          "explanation_md": "두 지표가 같은 방향으로 같은 폭만큼 움직이지 않습니다. 게다가 이 왜곡은 최근 cohort에 몰려 있어 시점별 비교도 깨집니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "label이 비어 있으므로 그 행들이 자동으로 평가에서 제외됩니다.",
+          "correct": false,
+          "explanation_md": "제외되지 않기 때문에 문제가 됩니다. 0으로 채워진 행은 다른 음성과 구분되지 않은 채 그대로 채점에 들어갑니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "'향후 30일 이탈'을 맞히는 모델을 오늘 채점했습니다. 최근 일주일 전에 예측한 건들은 아직 결과가 확정되지 않았는데, 평가 스크립트가 빈 label을 0(이탈하지 않음)으로 채웠습니다. 이때 함께 일어나는 왜곡은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "threshold-operations-policy",
+      "concept_tags": [
+        "ml.threshold-operations"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "threshold는 모델·기준일·비용표·용량과 묶여야 의미가 생깁니다. 넷 중 하나만 바뀌어도 같은 0.55가 전혀 다른 명단을 만듭니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-4-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "모델이 그대로라는 사실은 순위가 그대로라는 뜻일 뿐입니다. 최적 threshold는 순위가 아니라 비용의 모양에서 나오고, 그 모양은 건수에 따라 달라집니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "맞습니다. 조건부 분포와 threshold가 그대로여도 양성·음성의 절대 건수가 달라지므로 FP·FN 건수가 함께 바뀌고, 총비용이 가장 낮은 자리도 옮겨 갑니다.",
+          "id": "x"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "모델을 다시 학습하지 않았다면, 모집단의 이탈률이 5%에서 15%로 올라도 최적 threshold는 그대로 유지됩니다.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "roc-pr-lift",
+      "concept_tags": [
+        "ml.roc-curve",
+        "ml.pr-curve"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "곡선은 threshold 후보마다 찍힌 점을 이은 목록입니다. 곡선으로 후보를 견주고, threshold는 비용과 용량이 있는 validation에서 따로 고릅니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-5-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "곡선은 모든 threshold의 결과를 함께 그려 두므로, 한 지점을 고르지 않고도 후보의 순위 능력을 견줄 수 있기 때문입니다.",
+          "correct": true,
+          "explanation_md": "어느 한 threshold를 골라 비교하면 그 선택 자체가 이미 한쪽에 유리합니다. 곡선은 그 문제를 우회해 '이 모델로 만들 수 있는 정책 목록 전체'를 견줍니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "곡선이 각 모델에 맞는 최적 threshold를 자동으로 정해 주기 때문입니다.",
+          "correct": false,
+          "explanation_md": "곡선은 threshold를 대신 정해 주지 않습니다. 실제 비용과 용량이 있는 validation에서 따로 골라야 합니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "곡선을 그리면 세 후보의 threshold를 하나로 통일할 수 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "통일이 목적이 아닙니다. 후보마다 다른 경계를 쓰더라도 순위 능력만은 공정하게 견줄 수 있게 하는 것이 곡선의 역할입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "곡선의 면적이 모델의 확률 값이 정확한지 알려 주기 때문입니다.",
+          "correct": false,
+          "explanation_md": "면적은 순서만 봅니다. 확률 값의 크기가 실제 빈도와 맞는지는 8절의 보정 검사가 답합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "후보 모델이 셋 있는데 각각의 최적 threshold가 0.30·0.45·0.60으로 다릅니다. 이 상황에서 ROC·PR 곡선이 필요해지는 이유는 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "roc-pr-lift",
+      "concept_tags": [
+        "ml.pr-curve"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "ROC의 기준선은 유병률과 무관하게 늘 대각선이지만, PR의 기준선은 유병률과 함께 오르내립니다. 그래서 PR 계열 값은 cohort를 밝히지 않으면 읽히지 않습니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-5-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "평가 cohort의 양성 비율입니다. PR의 무정보 기준선이 곧 유병률이라 같은 0.35도 유병률에 따라 무작위 수준일 수도 열 배일 수도 있습니다.",
+          "correct": true,
+          "explanation_md": "양성이 35%인 데이터에서 0.35는 아무것도 안 한 것과 같고, 양성이 3.5%인 데이터에서 0.35는 무작위의 열 배입니다. 기준선 없이는 읽을 수 없는 숫자입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "ROC-AUC입니다. 두 면적의 평균이 진짜 성능이기 때문입니다.",
+          "correct": false,
+          "explanation_md": "두 값은 서로 다른 것을 재므로 평균 내지 않습니다. ROC-AUC를 함께 적는 것은 유용하지만 PR-AUC를 읽는 기준선이 되지는 않습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "학습에 쓴 행 수입니다. 학습 데이터가 많을수록 면적이 커지기 때문입니다.",
+          "correct": false,
+          "explanation_md": "학습 규모는 성능에 영향을 주지만 PR-AUC를 해석하는 기준선은 아닙니다. 기준선은 평가 cohort의 양성 비율에서 나옵니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "threshold 값입니다. 면적은 특정 threshold에서 계산되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "면적은 모든 threshold를 훑어 만든 곡선 전체에서 나옵니다. 특정 지점의 값이 아닙니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "\"이 모델의 PR-AUC는 0.35입니다\"라는 문장만으로는 모델의 성능을 판단할 수 없습니다. 함께 적혀야 할 것과 그 이유로 알맞은 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "roc-pr-lift",
+      "concept_tags": [
+        "ml.roc-curve",
+        "ml.lift"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "해법은 면적을 버리는 것이 아니라 **운영 구간을 따로 잘라 함께 보는 것**입니다. 부분 면적, 재현율 제약 정밀도, top-k 정밀도와 lift가 그 방법입니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-5-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "면적은 곡선 전체를 평균 낸 값이라, 실제로 쓰는 좁은 운영 구간의 품질이 나머지 구간에 가려질 수 있기 때문입니다.",
+          "correct": true,
+          "explanation_md": "연락 용량이 상위 5%라면 나머지 95% 구간의 순위 품질은 한 번도 쓰이지 않습니다. 그런데 면적은 그 95%까지 포함해 계산됩니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "ROC-AUC가 잘못 계산되었기 때문입니다.",
+          "correct": false,
+          "explanation_md": "두 값 모두 정상입니다. 서로 다른 질문에 답하고 있을 뿐입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "정밀도는 threshold에 의존하지만 AUC는 의존하지 않아 둘을 비교할 수 없기 때문입니다.",
+          "correct": false,
+          "explanation_md": "비교 자체가 불가능한 것은 아닙니다. 실제로는 운영 구간을 지정해 그 지점의 정밀도를 곡선에서 읽어 낼 수 있습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "상위 5% 구간에는 표본이 적어 어떤 모델도 정밀도가 낮게 나오기 때문입니다.",
+          "correct": false,
+          "explanation_md": "표본이 적으면 값이 흔들리지만 체계적으로 낮아지지는 않습니다. 여기서의 원인은 표본 수가 아니라 평균이 좁은 구간을 가린 것입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "ROC-AUC가 0.88로 높은 후보인데, 실제로 연락할 수 있는 상위 5% 구간의 정밀도는 업무 기준에 못 미쳤습니다. 이런 일이 생기는 이유는 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "print(f\"average_precision={average_precision_score(y_test, probability):.3f} (baseline={prevalence:.3f})\")",
+            "print(f\"at fpr={fpr[index]:.3f}: false_positives={round(fpr[index] * (1 - y_test).sum())}\")"
+          ]
+        },
+        "distractors": [
+          "print(f\"average_precision={average_precision_score(y_test, probability):.3f}\")",
+          "print(f\"at fpr={fpr[index]:.3f}: false_positives={round(fpr[index] * len(y_test))}\")"
+        ],
+        "full_solution": "import numpy as np\nfrom sklearn.metrics import average_precision_score, roc_auc_score, roc_curve\n\nfpr, tpr, _ = roc_curve(y_test, probability)\nprevalence = y_test.mean()\nprint(f\"roc_auc={roc_auc_score(y_test, probability):.3f}\")\n\n# PR의 무정보 기준선은 유병률입니다. 함께 적지 않으면 AP는 읽을 수 없습니다.\nprint(f\"average_precision={average_precision_score(y_test, probability):.3f} (baseline={prevalence:.3f})\")\n\n# 비율만 보면 안 되는 이유 — FPR 1%도 음성 모집단이 크면 큰 절대 건수가 됩니다.\nindex = int(np.searchsorted(fpr, 0.01, side=\"right\") - 1)\nprint(f\"at fpr={fpr[index]:.3f}: false_positives={round(fpr[index] * (1 - y_test).sum())}\")",
+        "slots": [
+          {
+            "answer": "print(f\"average_precision={average_precision_score(y_test, probability):.3f} (baseline={prevalence:.3f})\")",
+            "id": "s1"
+          },
+          {
+            "answer": "print(f\"at fpr={fpr[index]:.3f}: false_positives={round(fpr[index] * (1 - y_test).sum())}\")",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "roc-pr-lift",
+      "concept_tags": [
+        "ml.roc-curve",
+        "ml.pr-curve"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "average precision은 기준선(유병률)과 짝으로 적어야 읽힙니다. 그리고 FPR의 분모는 전체가 아니라 **실제 음성**이므로, 절대 건수로 바꿀 때 곱해야 할 값은 `(1 - y_test).sum()`입니다.",
+      "hint_md": "FPR의 분모가 무엇이었는지 떠올려 보세요.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-5-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "양성 5.5%인 test cohort에서 ROC와 PR을 함께 읽는 코드입니다. average precision을 기준선과 함께 적고, FPR을 절대 건수로 바꿔 보는 자리를 채워 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "    gain = captured / y_true.sum()",
+            "    lift = precision_at_k / baseline"
+          ]
+        },
+        "distractors": [
+          "    gain = captured / k",
+          "    lift = captured / baseline"
+        ],
+        "full_solution": "baseline = y_true.mean()\n\nfor k in (5, 10, 20):\n    captured = int(y_sorted[:k].sum())\n    # 분모 = 내가 고른 k명\n    precision_at_k = captured / k\n    # 분모 = 실제 양성 전체\n    gain = captured / y_true.sum()\n    # 분모 = 전체 유병률\n    lift = precision_at_k / baseline\n    print(f\"top={k:2d} precision={precision_at_k:.2f} gain={gain:.2f} lift={lift:.2f}\")",
+        "slots": [
+          {
+            "answer": "    gain = captured / y_true.sum()",
+            "id": "s1"
+          },
+          {
+            "answer": "    lift = precision_at_k / baseline",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "roc-pr-lift",
+      "concept_tags": [
+        "ml.lift"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "gain의 분모는 실제 양성 전체이고, lift는 **상위 구간의 양성 밀도를 전체 유병률로 나눈 배수**입니다. gain의 분모를 k로 두면 그것은 정밀도이고, lift의 분자를 건수로 두면 배수가 아니라 정체 불명의 값이 됩니다.",
+      "hint_md": "같은 2명, 같은 5명에서 0.4·0.1·2가 나오는 이유는 분모뿐입니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-5-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "고객 100명 중 실제 이탈 20명인 데이터에서, 같은 상위 k명을 놓고 정밀도·gain·lift를 각각 계산합니다. 세 값의 **분모가 서로 다르다**는 점에 유의해 빈칸을 채워 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "roc-pr-lift",
+      "concept_tags": [
+        "ml.roc-curve",
+        "ml.model-comparison"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "곡선이 지배 관계이면 판단이 간단하지만 교차하면 **운영 구간에서** 비교해야 하며, 작은 차이는 paired 비교와 구간으로 확인합니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-5-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"곡선이 교차하므로 전체 면적 비교는 보류하고, 상위 5% 구간의 정밀도와 포착 건수를 같은 행에서 paired로 계산해 주세요. 그 차이에 group 단위 bootstrap 구간을 붙여 표본을 다시 뽑아도 남을 차이인지 보여 주세요.\"",
+          "correct": true,
+          "explanation_md": "교차하는 곡선에서는 '누가 더 낫다'가 성립하지 않으므로 실제로 서 있는 구간에서 비교해야 하고, 0.005 수준의 차이는 불확실성과 함께 봐야 합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"AUC가 더 높은 B를 배포 후보로 확정해 주세요.\"",
+          "correct": false,
+          "explanation_md": "곡선이 교차한다는 것은 구간에 따라 우열이 뒤바뀐다는 뜻입니다. 우리가 쓰는 구간에서는 A가 나을 수도 있습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"두 곡선을 매끄럽게 보간해서 어느 쪽이 위인지 보기 좋게 그려 주세요.\"",
+          "correct": false,
+          "explanation_md": "보간은 없는 확신을 만들어 냅니다. 특히 PR 곡선은 계단이 크므로 원래 threshold 점과 support를 그대로 표시해야 합니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"A와 B를 앙상블해서 AUC를 더 높여 주세요.\"",
+          "correct": false,
+          "explanation_md": "아직 어느 쪽이 우리 운영 구간에서 나은지도 확인하지 않았습니다. 진단 없이 복잡도를 먼저 올리는 요청입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "후보 A의 ROC-AUC가 0.842, 후보 B가 0.847입니다. 두 곡선을 겹쳐 그렸더니 낮은 FPR 구간에서는 A가 위에 있고 높은 구간에서는 B가 위에 있어 서로 교차합니다. 실제 연락 용량은 상위 5%입니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "roc-pr-lift",
+      "concept_tags": [
+        "ml.roc-curve"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "ROC의 두 축은 비율이라 모집단 크기를 감춥니다. 그래서 ROC를 볼 때는 음성 모집단의 크기와 그 FPR에서 나오는 FP 건수를 항상 옆에 적습니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-5-007",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"이 지점의 FP 절대 건수를 계산해 주세요. 그리고 하루 300건을 넘지 않는 FPR 구간을 찾아 그 구간에서의 TPR과 포착 양성 건수를 표로 만들어 주세요.\"",
+          "correct": true,
+          "explanation_md": "비율을 절대 업무량으로 바꿔 제약과 맞대어 보는 요청입니다. 처리할 수 없는 오경보량은 모델 성능이 아니라 운영 실패로 나타납니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"FPR 1%면 충분히 낮으니 이 설정으로 배포해 주세요.\"",
+          "correct": false,
+          "explanation_md": "음성 100만 명에서 FPR 1%는 1만 건입니다. 하루 300건 처리 용량과 30배 넘게 어긋납니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"ROC-AUC를 더 높이는 모델을 찾아 주세요.\"",
+          "correct": false,
+          "explanation_md": "지금 문제는 순위 능력이 아니라 이 지점의 절대 건수가 용량을 넘는다는 것입니다. AUC를 올려도 용량 제약은 그대로 남습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"ROC 대신 PR 곡선으로 다시 그려 주세요.\"",
+          "correct": false,
+          "explanation_md": "그림을 바꾸는 것 자체는 진단이 아닙니다. PR이 더 정직한 것은 맞지만, 먼저 필요한 것은 현재 지점의 건수를 세어 제약과 맞대는 일입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "ROC에서 FPR 1%일 때 TPR이 0.57로 나왔습니다. 평가 cohort의 음성은 100만 명이고, 경보를 검토할 팀은 하루 300건을 처리할 수 있습니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "cross-validation-distribution",
+      "concept_tags": [
+        "ml.cross-validation"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "K-fold는 모든 행이 한 번씩 평가를 맡게 해 점수를 K개 만듭니다. 다만 fold들은 train을 크게 겹쳐 쓰므로 서로 독립인 실험이 아닙니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-6-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "하나의 분할에서 나온 점수는 그 분할이 얼마나 운이 좋았는지를 함께 담고 있어, 점수 하나만으로는 그 운을 걷어낼 수 없기 때문입니다.",
+          "correct": true,
+          "explanation_md": "0.81도 0.74도 거짓말이 아닙니다. 여러 번 다르게 갈라 점수를 여러 개 얻어야 평균과 흩어짐으로 말할 수 있습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "시드를 고정하지 않은 것이 잘못이며, 고정하면 이 문제가 사라지기 때문입니다.",
+          "correct": false,
+          "explanation_md": "시드를 고정하면 값이 재현될 뿐입니다. 그 하나의 값이 얼마나 운에 기댔는지는 여전히 알 수 없습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "교차검증을 쓰면 점수가 올라가 더 좋은 모델을 만들 수 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "제대로 하면 오히려 점수가 내려갑니다. CV는 점수를 올리는 기법이 아니라 배포 조건을 평가 쪽에 재현하는 장치입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "재현율이 흔들리는 것은 모델이 불안정하다는 뜻이므로 다른 모델 계열로 바꿔야 하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "분할이 달라져 생긴 변동을 모델 탓으로 돌린 것입니다. 그 판단을 하려면 먼저 여러 분할에서의 분포를 봐야 합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "시드만 바꿔 train/validation을 다시 갈랐더니 재현율이 0.81에서 0.74로 떨어졌습니다. 이 경험이 교차검증을 필요하게 만든 이유로 가장 알맞은 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "cross-validation-distribution",
+      "concept_tags": [
+        "ml.cross-validation",
+        "ml.data-leakage"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "클래스 비율은 `StratifiedKFold`가, 개체 경계는 `GroupKFold`가 담당합니다. 층화 그래프가 예쁘게 나온 것은 누수가 없다는 증거가 아닙니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-6-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "층화는 fold 간 클래스 비율만 맞출 뿐, 같은 고객의 여러 달이 서로 다른 fold로 흩어지는 것을 전혀 막지 못하기 때문입니다.",
+          "correct": true,
+          "explanation_md": "클래스 균형과 개체 경계는 별개의 계약입니다. 성비 규칙을 지켜 반을 나눠도 쌍둥이는 다른 반으로 갈립니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "층화는 회귀 문제에만 적용할 수 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "층화는 분류의 클래스 비율을 맞추는 장치입니다. 적용 대상의 문제가 아니라 무엇을 지켜 주는지의 문제입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "층화를 하면 fold 수를 5개 이상으로 둘 수 없기 때문입니다.",
+          "correct": false,
+          "explanation_md": "fold 수 제약은 희귀 양성이 적을 때 생기는 별개의 한계입니다. 여기서의 쟁점은 개체 누수입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "층화된 fold는 평균 점수만 낼 수 있고 최악 fold를 볼 수 없기 때문입니다.",
+          "correct": false,
+          "explanation_md": "fold별 점수는 그대로 확인할 수 있습니다. 문제는 그 점수 자체가 이미 부풀려져 있다는 데 있습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "고객 한 명당 12개월치 행이 있는 데이터에서 `StratifiedKFold`로 나눴더니 fold별 클래스 비율이 아주 고르게 맞았습니다. \"층화했으니 분할은 안전합니다\"라는 말이 왜 틀렸을까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "cross-validation-distribution",
+      "concept_tags": [
+        "ml.group-cv",
+        "ml.data-leakage"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "splitter 선택은 취향이 아니라 배포 시나리오의 재현입니다. 신규 개체를 예측한다면 group, 미래를 예측한다면 time, 행이 진짜 독립이면 층화 K-fold입니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-6-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "성능이 나빠진 것이 아니라, 신규 고객을 예측하는 실제 성능이 처음으로 드러난 것입니다.",
+          "correct": true,
+          "explanation_md": "행 CV의 0.88에는 같은 고객을 이미 열한 번 본 이득이 섞여 있었습니다. splitter는 배포 시나리오를 데이터 위에 재현하는 장치입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "GroupKFold가 fold를 불균등하게 나눠 생긴 계산 오류입니다.",
+          "correct": false,
+          "explanation_md": "fold 크기가 조금 달라질 수는 있지만 0.17의 격차를 만들지는 않습니다. 격차의 원인은 개체 경계입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "점수가 높은 쪽이 더 정확한 추정이므로 행 단위 CV 결과를 보고합니다.",
+          "correct": false,
+          "explanation_md": "split을 점수가 높아지는 방향으로 고르는 순간 평가가 아니라 홍보가 됩니다. 불편하게 낮은 점수도 현실적 증거입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "두 값의 평균인 0.795를 보고하는 것이 균형 잡힌 판단입니다.",
+          "correct": false,
+          "explanation_md": "두 값은 서로 다른 질문의 답입니다. 평균을 내면 어느 질문에도 답하지 않는 숫자가 됩니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "행 단위 CV에서 0.88이던 점수가, 고객 단위 `GroupKFold`로 바꾸자 0.71로 떨어졌습니다. 배포 후 이 모델이 만나는 대상은 대부분 신규 고객입니다. 이 결과를 어떻게 읽어야 할까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=3)",
+            "print(f\"mean={scores.mean():.3f} std={scores.std(ddof=1):.3f} min={scores.min():.3f}\")"
+          ]
+        },
+        "distractors": [
+          "cv = KFold(n_splits=5, shuffle=True, random_state=3)",
+          "print(f\"mean={scores.mean():.3f}\")"
+        ],
+        "full_solution": "from sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import KFold, StratifiedKFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# 스케일러를 Pipeline에 묶어야 fold마다 그 fold의 train에서만 fit됩니다.\nmodel = make_pipeline(StandardScaler(), LogisticRegression(max_iter=500, random_state=0))\n\n# 양성이 20%뿐이라 fold마다 클래스 비율을 맞춰 둡니다.\ncv = StratifiedKFold(n_splits=5, shuffle=True, random_state=3)\nscores = cross_val_score(model, X, y, cv=cv, scoring=\"average_precision\", n_jobs=1)\n\n# 평균 하나만 보고하면 배포를 막아야 할 정보가 사라집니다.\nprint(f\"mean={scores.mean():.3f} std={scores.std(ddof=1):.3f} min={scores.min():.3f}\")",
+        "slots": [
+          {
+            "answer": "cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=3)",
+            "id": "s1"
+          },
+          {
+            "answer": "print(f\"mean={scores.mean():.3f} std={scores.std(ddof=1):.3f} min={scores.min():.3f}\")",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "cross-validation-distribution",
+      "concept_tags": [
+        "ml.cross-validation"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "양성이 20%인 문제에서 그냥 `KFold`를 쓰면 어떤 fold에 양성이 거의 없을 수 있습니다. 그리고 평균만 적으면 최악 fold가 사라지는데, 배포를 막아야 할 정보는 대개 그쪽에 있습니다.",
+      "hint_md": "평균이 0.85여도 한 fold가 0.62라면 그 조건이 한 달 이어질 때 서비스가 무너집니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-6-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "행이 서로 독립인 불균형 데이터에서 fold 점수를 **분포로** 읽는 코드입니다. splitter와 보고 항목 자리를 채워 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "groups = np.repeat(np.arange(n_customers), months)",
+            "group_scores = cross_val_score(model, X, y, cv=group_cv, groups=groups, scoring=\"accuracy\", n_jobs=1)"
+          ]
+        },
+        "distractors": [
+          "groups = np.arange(n_customers * months)",
+          "group_scores = cross_val_score(model, X, y, cv=group_cv, scoring=\"accuracy\", n_jobs=1)"
+        ],
+        "full_solution": "import numpy as np\nfrom sklearn.model_selection import GroupKFold, StratifiedKFold, cross_val_score\n\nn_customers, months = 200, 5\n\n# 같은 고객의 다섯 달이 하나의 group입니다.\ngroups = np.repeat(np.arange(n_customers), months)\n\nrow_cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)\ngroup_cv = GroupKFold(n_splits=5)\n\nrow_scores = cross_val_score(model, X, y, cv=row_cv, scoring=\"accuracy\", n_jobs=1)\ngroup_scores = cross_val_score(model, X, y, cv=group_cv, groups=groups, scoring=\"accuracy\", n_jobs=1)\nprint(f\"gap={row_scores.mean() - group_scores.mean():.3f} (true signal: none)\")",
+        "slots": [
+          {
+            "answer": "groups = np.repeat(np.arange(n_customers), months)",
+            "id": "s1"
+          },
+          {
+            "answer": "group_scores = cross_val_score(model, X, y, cv=group_cv, groups=groups, scoring=\"accuracy\", n_jobs=1)",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "cross-validation-distribution",
+      "concept_tags": [
+        "ml.group-cv",
+        "ml.data-leakage"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "group은 고객 단위여야 하므로 한 고객의 다섯 달이 같은 번호를 가져야 합니다. 행마다 다른 번호를 주면 group 경계가 사실상 사라집니다. 그리고 `groups` 인자를 넘기지 않으면 `GroupKFold`는 무엇을 묶어야 할지 알 수 없습니다.",
+      "hint_md": "신호가 없는 데이터에서 0.5보다 크게 나온 점수는 '기억해 낸 실력'입니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-6-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "고객 200명 × 5개월 = 1,000행 데이터에서 splitter만 바꿔 개체 누수의 크기를 재는 코드입니다. 이 데이터에는 예측할 수 있는 진짜 신호가 없습니다. 빈칸을 채워 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "cross-validation-distribution",
+      "concept_tags": [
+        "ml.group-cv",
+        "ml.data-leakage"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "\"개발에서는 좋았는데 배포하니 떨어진다\"의 흔한 뿌리는 **평가의 독립 단위가 배포의 독립 단위와 다른 것**입니다. splitter를 바꿔 그 격차를 직접 재는 것이 가장 빠른 진단입니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-6-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"고객 ID를 group으로 두고 GroupKFold로 다시 평가해 행 단위 CV와의 격차를 재 주세요. 그리고 특징 중 고객을 사실상 식별하는 열이나 고객 단위로 거의 변하지 않는 열이 있는지 함께 표시해 주세요.\"",
+          "correct": true,
+          "explanation_md": "'개발과 운영의 대상이 다르다'는 가설을 세우고, splitter 교체와 특징 점검으로 그 가설을 검증하도록 요청했습니다. 격차의 크기 자체가 누수의 크기입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"운영 데이터로 모델을 재학습해 성능을 0.88로 되돌려 주세요.\"",
+          "correct": false,
+          "explanation_md": "원인이 개체 누수라면 재학습해도 개발 점수만 다시 높아지고 운영 성능은 그대로입니다. 같은 착시가 반복됩니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"fold 수를 10으로 늘려 평가를 더 정밀하게 해 주세요.\"",
+          "correct": false,
+          "explanation_md": "나누는 횟수를 늘려도 선이 잘못된 자리에 그어져 있으면 같은 착시가 유지됩니다. 중요한 것은 어디에 선을 긋는지입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"운영에서 나온 0.71이 계산 오류인지 확인해 주세요.\"",
+          "correct": false,
+          "explanation_md": "두 값의 차이는 이미 관측된 사실입니다. 검산은 새로운 정보를 만들지 못하고, 배포 조건과 평가 조건의 차이를 설명해 주지도 않습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "개발 때 0.88이던 성능이 운영에서 0.71로 떨어졌습니다. 코드 버전과 입력 스키마가 같고 데이터 기간도 같다는 것은 확인했습니다. 데이터는 고객 한 명당 여러 달의 행을 가지고 있고, 평가는 행 단위 `StratifiedKFold`로 했습니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "cross-validation-distribution",
+      "concept_tags": [
+        "ml.cross-validation"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "fold 점수는 평균·변동·최악값·support를 함께 보고해야 합니다. 최악 fold는 제거 대상이 아니라 오류 분석의 출발점입니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-6-007",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"fold 3에 어떤 기간·group·클래스 구성이 몰려 있는지와 그 fold의 양성 support를 뽑아 주세요. 그리고 그 조건이 실제 운영에서 얼마나 오래 이어질 수 있는지 판단할 수 있게 월별 분포를 함께 보여 주세요.\"",
+          "correct": true,
+          "explanation_md": "낮은 fold는 지워야 할 잡음이 아니라 오류 분석으로 넘길 단서입니다. 그 조건이 운영에서 한 달쯤 이어지면 서비스가 무너집니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"fold 3을 제외하고 나머지 네 fold의 평균을 다시 계산해 주세요.\"",
+          "correct": false,
+          "explanation_md": "가장 중요한 정보를 지우는 요청입니다. 평균은 원래 그 fold를 감추는 방향으로 작동하는데, 아예 빼면 흔적조차 남지 않습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"fold 점수가 고르게 나오는 시드를 찾아 그 분할로 보고해 주세요.\"",
+          "correct": false,
+          "explanation_md": "점수가 좋아 보이는 쪽으로 split을 고르는 일입니다. 평가가 아니라 결과 맞추기가 됩니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"표준편차가 작아지도록 fold 수를 10으로 늘려 주세요.\"",
+          "correct": false,
+          "explanation_md": "fold를 늘리면 각 fold가 작아져 점수가 오히려 더 흔들립니다. 그리고 무엇이 fold 3을 무너뜨렸는지는 여전히 모릅니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "5-fold 평균 average precision이 0.85인데 fold 3만 0.62입니다. 나머지 네 fold는 0.83에서 0.88 사이에 모여 있습니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "nested-tuning-automl",
+      "concept_tags": [
+        "ml.nested-cv",
+        "ml.hyperparameter-search"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "그래서 후보 수는 실험 기록에 반드시 남깁니다. 같은 0.87이라도 후보 5개 중 최고인지 500개 중 최고인지에 따라 신뢰도가 전혀 다릅니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-7-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "후보의 진짜 실력이 모두 같아도, 많이 뽑을수록 그 표본에 우연히 잘 맞은 후보를 만날 기회가 늘어나기 때문입니다.",
+          "correct": true,
+          "explanation_md": "공정한 동전을 나눠 주고 앞면이 많이 나온 사람을 우승시키는 대회와 같습니다. 참가자를 늘리면 실력이 그대로여도 우승 기록이 좋아집니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "후보가 많으면 계산량이 늘어 수치 오차가 누적되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "계산 정밀도의 문제가 아닙니다. 오차가 전혀 없어도 '최고점을 고른다'는 행위 자체가 낙관 편향을 만듭니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "후보가 많으면 그중 진짜로 더 좋은 모델이 섞여 있을 확률이 높아 최고점이 신뢰할 만해지기 때문입니다.",
+          "correct": false,
+          "explanation_md": "실제로 더 좋은 후보가 섞일 수도 있지만, 관측된 최고점 안에는 실력과 운이 섞여 있고 운은 새 데이터에서 반복되지 않습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "후보가 많으면 validation 표본이 작아져 분산이 커지기 때문입니다.",
+          "correct": false,
+          "explanation_md": "후보 수를 늘려도 validation 표본 크기는 그대로입니다. 달라지는 것은 그 표본을 몇 번 훑었는가입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "후보 5개를 시험했을 때의 validation 최고점과 후보 500개를 시험했을 때의 최고점은 성격이 다릅니다. 그 이유로 가장 알맞은 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "nested-tuning-automl",
+      "concept_tags": [
+        "ml.nested-cv"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "nested CV는 고르는 자리와 채점하는 자리를 갈라 놓습니다. inner가 고른 파라미터와 outer 점수 분포는 서로 다른 산출물이며 섞어 읽지 않습니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-7-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "outer 점수는 특정 파라미터의 성능이 아니라 '이 방식으로 파라미터를 고르는 절차'의 기대 성능이기 때문입니다.",
+          "correct": true,
+          "explanation_md": "outer fold마다 inner가 서로 다른 설정을 고를 수 있습니다. 우리가 채점한 것은 그 선택 과정 전체이고, 배포 모델은 같은 절차를 전체 개발 데이터에 다시 적용해 만듭니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "outer 점수는 inner 점수보다 항상 낮으므로 보고에 쓸 수 없기 때문입니다.",
+          "correct": false,
+          "explanation_md": "높낮이가 문제가 아닙니다. 값의 크기와 무관하게 그 값이 무엇을 가리키는지가 다릅니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "outer fold의 수가 적어 통계적으로 무의미하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "fold 수가 적으면 구간이 넓어지지만, 그 사실이 '무엇을 잰 값인가'라는 질문의 답을 바꾸지는 않습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "nested CV에서는 파라미터를 고르지 않고 모델 계열만 비교하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "inner에서 파라미터를 고릅니다. 다만 그 결과는 '배포할 설정'을 알려 주는 산출물이고, outer 점수와는 다른 물건입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "nested CV를 돌린 뒤 \"outer 점수 0.78은 최종 선택된 파라미터 조합의 성능입니다\"라고 보고했습니다. 이 문장이 정확하지 않은 이유는 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "nested-tuning-automl",
+      "concept_tags": [
+        "ml.hyperparameter-search"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "탐색 전략보다 예산이 비교 공정성을 결정합니다. 후보 수·fold 수·seed 수·시간 상한을 모델군마다 같게 못박고 시작합니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-7-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "알고리즘의 우열이 아니라 탐색 예산의 차이입니다.",
+          "correct": true,
+          "explanation_md": "실력이 같아도 참가자를 20배 늘리면 우승 기록은 저절로 좋아집니다. 예산이 다르면 최고점 비교는 성립하지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "부스팅이 로지스틱보다 표현력이 크다는 사실입니다.",
+          "correct": false,
+          "explanation_md": "표현력 차이는 있을 수 있지만 이 비교로는 확인되지 않습니다. 예산 차이가 결과를 이미 오염시켰습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "두 모델 계열의 학습 속도 차이입니다.",
+          "correct": false,
+          "explanation_md": "속도는 비교되지 않았습니다. 비교된 것은 각자 다른 크기의 대회에서 나온 우승 기록입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "부스팅의 하이퍼파라미터가 더 중요하다는 사실입니다.",
+          "correct": false,
+          "explanation_md": "중요도를 판단하려면 같은 예산에서 비교해야 합니다. 지금 결과로는 어느 파라미터가 중요한지 말할 수 없습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "어제 로지스틱 회귀를 후보 20개로 탐색하고, 오늘 부스팅을 후보 400개로 탐색한 뒤 두 최고점을 나란히 비교했습니다. 이 비교가 실제로 잰 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "    search.fit(X[train_index], y[train_index])",
+            "    outer_scores.append(search.score(X[valid_index], y[valid_index]))"
+          ]
+        },
+        "distractors": [
+          "    search.fit(X, y)",
+          "    outer_scores.append(search.best_score_)"
+        ],
+        "full_solution": "from sklearn.model_selection import GridSearchCV, StratifiedKFold\n\nouter = StratifiedKFold(n_splits=4, shuffle=True, random_state=10)\nouter_scores, chosen = [], []\n\nfor train_index, valid_index in outer.split(X, y):\n    search = GridSearchCV(\n        pipeline, grid,\n        cv=StratifiedKFold(n_splits=3, shuffle=True, random_state=20),\n        scoring=\"roc_auc\", n_jobs=1,\n    )\n    # 고르는 자리 — outer train 안에서만 후보를 비교합니다.\n    search.fit(X[train_index], y[train_index])\n    # 채점하는 자리 — 치워 둔 outer fold에 고른 파이프라인을 한 번 적용합니다.\n    outer_scores.append(search.score(X[valid_index], y[valid_index]))\n    chosen.append(search.best_params_)",
+        "slots": [
+          {
+            "answer": "    search.fit(X[train_index], y[train_index])",
+            "id": "s1"
+          },
+          {
+            "answer": "    outer_scores.append(search.score(X[valid_index], y[valid_index]))",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "nested-tuning-automl",
+      "concept_tags": [
+        "ml.nested-cv"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "`search.fit(X, y)`는 outer validation까지 선택에 써 버려 nested 구조를 무너뜨립니다. 그리고 `best_score_`는 inner에서 고를 때 쓴 최고점이라, 그것을 outer 점수로 기록하면 걷어내려던 낙관성을 그대로 다시 담게 됩니다.",
+      "hint_md": "outer validation 행은 파라미터 선택에 한 번도 쓰이지 않아야 합니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-7-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "선택기와 파라미터를 모두 inner에 넣고, 채점은 치워 둔 outer fold에서 하는 nested CV 코드입니다. 두 빈칸이 각각 '고르는 자리'와 '채점하는 자리'입니다.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "search.fit(X_development, y_development)",
+            "test_probability = search.predict_proba(X_test)[:, 1]"
+          ]
+        },
+        "distractors": [
+          "search.fit(X, y)",
+          "test_probability = search.predict_proba(X_development)[:, 1]"
+        ],
+        "full_solution": "from sklearn.metrics import roc_auc_score\nfrom sklearn.model_selection import GridSearchCV, train_test_split\n\n# test는 탐색이 시작되기 전에 먼저 떼어 잠급니다.\nX_development, X_test, y_development, y_test = train_test_split(\n    X, y, test_size=0.25, stratify=y, random_state=5\n)\nsearch = GridSearchCV(model, parameter_grid, cv=inner, scoring=\"roc_auc\", n_jobs=1, refit=True)\nsearch.fit(X_development, y_development)\nprint(f\"inner roc_auc={search.best_score_:.3f}\")\n\n# 아래 한 줄이 이 스크립트의 유일한 test 접근입니다.\ntest_probability = search.predict_proba(X_test)[:, 1]\nprint(f\"final test roc_auc={roc_auc_score(y_test, test_probability):.3f}  (test_open_count=1)\")",
+        "slots": [
+          {
+            "answer": "search.fit(X_development, y_development)",
+            "id": "s1"
+          },
+          {
+            "answer": "test_probability = search.predict_proba(X_test)[:, 1]",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "nested-tuning-automl",
+      "concept_tags": [
+        "ml.nested-cv",
+        "ml.hyperparameter-search"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "탐색은 development에서만 일어나야 하고, test는 모델과 파라미터가 잠긴 뒤 마지막에 한 번만 열립니다. development로 최종 점수를 내면 그것은 선택에 이미 쓴 데이터의 점수입니다.",
+      "hint_md": "test를 한 번 보고 무언가를 고치면 그 test는 조용히 validation이 됩니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-7-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "development에서 탐색을 끝내고 잠긴 test를 **한 번만** 여는 코드입니다. 빈칸을 채워 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "nested-tuning-automl",
+      "concept_tags": [
+        "ml.automl"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "AutoML의 강점이 그대로 위험이 됩니다. 사람이 \"이 열을 넣으면 0.99가 되는데 이상하다\"고 알아챌 여유 없이, 점수가 높아지는 방향으로만 수천 번 움직이기 때문입니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-7-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"승자 파이프라인이 실제로 사용한 특징 목록과 fold 설계, 탐색 공간과 예산, 실패한 실행까지 포함한 전체 로그, 재현 패키지를 제출해 주세요. 특히 각 특징이 예측 시점에 존재했는지 한 줄씩 대조해 주세요.\"",
+          "correct": true,
+          "explanation_md": "0.16이라는 격차는 성능 향상보다 누수 신호에 가깝습니다. AutoML 심의는 점수를 보는 일이 아니라 증거를 확인하는 일입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"리더보드 1위 파이프라인을 그대로 배포용으로 내보내 주세요.\"",
+          "correct": false,
+          "explanation_md": "AutoML은 split이 잘못되어 있으면 누수에도 더 빠르게 맞춥니다. 화면에는 아름다운 결과만 남기 때문에 증거 없이는 승인할 수 없습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"사람이 만든 모델도 같은 수준이 되도록 하이퍼파라미터를 더 넓게 탐색해 주세요.\"",
+          "correct": false,
+          "explanation_md": "0.94가 진짜인지 확인하기 전에 그 값을 목표로 삼는 요청입니다. 만약 누수라면 따라가야 할 목표 자체가 허구입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"AutoML이 고른 상위 10개 파이프라인을 앙상블해 점수를 더 올려 주세요.\"",
+          "correct": false,
+          "explanation_md": "의심스러운 결과 위에 복잡도를 얹는 요청입니다. 누수가 있다면 앙상블도 같은 누수를 공유합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "AutoML 리더보드 1위 파이프라인의 ROC-AUC가 0.94로 나왔습니다. 같은 문제를 사람이 손으로 만든 모델은 0.78입니다. 데이터는 고객별 여러 스냅샷으로 구성되어 있고, 특징 목록에는 예측 시점 이후에 채워지는 열이 있는지 아직 확인하지 않았습니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "nested-tuning-automl",
+      "concept_tags": [
+        "ml.nested-cv"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "\"한 번 봤으면 그 test는 은퇴한다\"고 기억해 두면 헷갈리지 않습니다. 고치고 싶다면 새 개발 주기를 시작하고 새 검증 데이터를 준비합니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-7-007",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"0.79를 그대로 기록하고, nested 평균과 벌어진 원인 후보를 진단해 주세요. test cohort의 기간·group 구성·유병률을 개발 데이터와 비교해 어느 축이 이동했는지 보여 주세요.\"",
+          "correct": true,
+          "explanation_md": "test 점수를 본 뒤 모델을 고치면 그 test는 더 이상 독립이 아닙니다. 정직한 처리는 값을 기록하고 격차의 원인을 조사하는 것입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"파라미터를 조정해 test 점수를 0.82까지 올려 주세요.\"",
+          "correct": false,
+          "explanation_md": "답을 보고 고치는 일입니다. 보고서에는 여전히 '독립 test 0.82'라고 적히지만 실제 배포에서는 0.79 근처가 나옵니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"test를 다시 무작위로 뽑아 평가해 주세요.\"",
+          "correct": false,
+          "explanation_md": "이미 본 데이터를 다시 섞는 것으로는 독립성이 회복되지 않습니다. 새 주기에는 새 test 스냅샷이나 미래 시점 검증이 필요합니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"후보 수를 400개로 늘려 다시 탐색해 주세요.\"",
+          "correct": false,
+          "explanation_md": "탐색을 넓히면 개발 쪽 최고점만 더 낙관적이 됩니다. test와의 격차 원인은 그대로 남습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "nested CV 평균이 0.84였는데 잠긴 test에서 0.79가 나왔습니다. 파라미터를 조금 손보면 0.82는 나올 것 같습니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "calibration-conformal-uncertainty",
+      "concept_tags": [
+        "ml.calibration"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "판단 기준은 **그 숫자를 어디에 쓰는가**입니다. 순위 지표는 값의 크기에 대해 아무것도 보장하지 않습니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-8-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "\"이탈 확률 × 고객 가치\"처럼 그 숫자를 곱셈에 넣어 기대 손실이나 예산을 계산할 때입니다.",
+          "correct": true,
+          "explanation_md": "순위만 쓰는 용도(상위 100명 명단)에서는 크기가 필요 없습니다. 숫자를 곱셈에 넣는 순간 그 크기가 진짜여야 결과도 진짜가 됩니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "두 후보의 ROC-AUC 순위를 매길 때입니다.",
+          "correct": false,
+          "explanation_md": "AUC는 순서만 봅니다. 확률의 크기가 얼마나 어긋났든 순위가 같으면 같은 값이 나옵니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "상위 100명 명단을 만들 때입니다.",
+          "correct": false,
+          "explanation_md": "명단 만들기에는 점수의 크기가 필요 없습니다. 누가 더 위인지만 알면 됩니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "모델의 학습 손실을 계산할 때입니다.",
+          "correct": false,
+          "explanation_md": "학습 손실은 이미 계산이 끝난 값입니다. 여기서의 쟁점은 배포된 점수를 어떤 결정에 쓰느냐입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "두 후보의 ROC-AUC가 똑같이 0.88입니다. 그런데 한 후보가 \"0.7\"이라고 말한 건들의 실제 이탈률은 0.7 근처이고, 다른 후보는 0.3 근처였습니다. 이 차이가 문제가 되는 시점은 언제일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "calibration-conformal-uncertainty",
+      "concept_tags": [
+        "ml.calibration"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "샘플링을 만진 모델의 확률은 거의 확실히 보정이 필요합니다. 보정은 순위를 건드리지 않고 척도만 다시 배우는 작업이라 AUC는 그대로 남습니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-8-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "모델이 배운 양성 비율이 실제와 달라, 출력 확률의 척도가 통째로 이동했기 때문입니다.",
+          "correct": true,
+          "explanation_md": "샘플링이나 클래스 가중치로 비율을 조작하면 모델의 '기본 확률'이 0.5 쪽으로 옮겨 갑니다. 순위는 좋아졌을지 몰라도 크기는 이미 실제 비율에서 떨어져 나왔습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "1:1 학습은 순위 성능도 함께 망가뜨리기 때문입니다.",
+          "correct": false,
+          "explanation_md": "순위는 오히려 좋아질 수 있습니다. 문제는 순위가 아니라 크기입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "표본이 줄어 과적합이 생겼기 때문입니다.",
+          "correct": false,
+          "explanation_md": "과적합도 보정을 어긋나게 하는 원인 중 하나지만, 여기서 확률 평균이 체계적으로 높아진 직접 원인은 학습 시 클래스 비율의 조작입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "확률 계산에 쓰이는 소프트맥스가 불균형 데이터에서 정의되지 않기 때문입니다.",
+          "correct": false,
+          "explanation_md": "계산은 정상적으로 이루어집니다. 값이 나오지 않는 것이 아니라 나온 값의 척도가 실제 빈도와 어긋난 것입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "불균형이 부담스러워 양성:음성을 1:1로 맞춰 학습했더니 순위 성능은 좋아졌지만 예측 확률의 평균이 실제 유병률보다 훨씬 높게 나왔습니다. 이 현상의 원인은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "calibration-conformal-uncertainty",
+      "concept_tags": [
+        "ml.calibration",
+        "ml.data-leakage"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "보정기에게는 기본 모델이 학습에 쓰지 않은 행이 필요합니다. 별도 calibration set을 떼어 두거나 out-of-fold 예측을 씁니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-8-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "보정기가 \"이 모델은 0.97이라 말할 때 거의 다 맞더라\"를 배워, 왜곡을 교정하는 대신 정당화합니다.",
+          "correct": true,
+          "explanation_md": "train 행에 대한 예측은 이미 정답을 보고 학습한 결과라 과도하게 확신합니다. 그 예측으로 매핑을 배우면 과신이 사실로 인정됩니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "보정기가 학습에 실패해 오류가 발생합니다.",
+          "correct": false,
+          "explanation_md": "코드는 정상적으로 돌아갑니다. 조용히 잘못된 매핑이 만들어지는 것이 이 문제의 위험한 점입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "보정 후 ROC-AUC가 크게 떨어집니다.",
+          "correct": false,
+          "explanation_md": "보정은 순위를 유지하므로 AUC는 대체로 그대로입니다. 망가지는 것은 확률의 크기입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "보정 매핑이 항등 함수가 되어 아무 변화도 일어나지 않습니다.",
+          "correct": false,
+          "explanation_md": "변화는 일어납니다. 다만 잘못된 방향으로, 과신을 그대로 유지하거나 강화하는 쪽으로 학습됩니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "기본 모델이 학습에 쓴 바로 그 행들의 예측으로 보정 매핑을 학습했습니다. 이때 벌어지는 일은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "calibrated = CalibratedClassifierCV(FrozenEstimator(base), method=\"sigmoid\")",
+            "calibrated.fit(X_calibration, y_calibration)"
+          ]
+        },
+        "distractors": [
+          "calibrated = CalibratedClassifierCV(base, method=\"sigmoid\")",
+          "calibrated.fit(X_fit, y_fit)"
+        ],
+        "full_solution": "from sklearn.calibration import CalibratedClassifierCV\nfrom sklearn.frozen import FrozenEstimator\nfrom sklearn.model_selection import train_test_split\n\n# 기본 모델 학습 / 보정 학습 / 평가가 서로 다른 행을 씁니다.\nX_fit, X_rest, y_fit, y_rest = train_test_split(X, y, test_size=0.5, stratify=y, random_state=9)\nX_calibration, X_test, y_calibration, y_test = train_test_split(\n    X_rest, y_rest, test_size=0.5, stratify=y_rest, random_state=3\n)\nbase.fit(X_fit, y_fit)\n\n# FrozenEstimator로 감싸면 기본 모델을 다시 학습하지 않고 score→확률 매핑만 배웁니다.\ncalibrated = CalibratedClassifierCV(FrozenEstimator(base), method=\"sigmoid\")\ncalibrated.fit(X_calibration, y_calibration)\nadjusted = calibrated.predict_proba(X_test)[:, 1]",
+        "slots": [
+          {
+            "answer": "calibrated = CalibratedClassifierCV(FrozenEstimator(base), method=\"sigmoid\")",
+            "id": "s1"
+          },
+          {
+            "answer": "calibrated.fit(X_calibration, y_calibration)",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "calibration-conformal-uncertainty",
+      "concept_tags": [
+        "ml.calibration"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "`FrozenEstimator`를 벗기면 기본 모델까지 다시 학습되어 지금 잠가 둔 모델이 아닌 다른 모델을 보정하게 됩니다. 그리고 보정을 `X_fit`에서 하면 기본 모델이 이미 정답을 본 행으로 매핑을 배우는 것이라 과신이 그대로 남습니다.",
+      "hint_md": "적응 단계는 셋입니다 — 파라미터 튜닝, 확률 보정, threshold 선택. 셋 다 자기 몫의 데이터가 필요합니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-8-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "학습·보정·평가에 서로 다른 행을 쓰고, 기본 모델은 다시 학습하지 않은 채 확률 매핑만 배우는 코드입니다. 빈칸을 채워 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "raw_observed, raw_predicted = calibration_curve(y_test, raw, n_bins=6, strategy=\"quantile\")",
+            "print(f\"calibrated: brier={brier_score_loss(y_test, adjusted):.3f} auc={roc_auc_score(y_test, adjusted):.3f}\")"
+          ]
+        },
+        "distractors": [
+          "raw_observed, raw_predicted = calibration_curve(y_calibration, raw, n_bins=6, strategy=\"quantile\")",
+          "print(f\"calibrated: brier={brier_score_loss(y_test, raw):.3f} auc={roc_auc_score(y_test, adjusted):.3f}\")"
+        ],
+        "full_solution": "from sklearn.calibration import calibration_curve\nfrom sklearn.metrics import brier_score_loss, roc_auc_score\n\n# reliability의 점 하나 = (그 bin의 평균 예측, 그 bin의 실제 양성률)입니다.\nraw_observed, raw_predicted = calibration_curve(y_test, raw, n_bins=6, strategy=\"quantile\")\nfor predicted, observed in zip(raw_predicted, raw_observed):\n    print(f\"raw bin: predicted={predicted:.2f} observed={observed:.2f}\")\n\n# 보정은 확률 '크기'만 옮깁니다 — AUC는 그대로, Brier만 내려갑니다.\nprint(f\"raw       : brier={brier_score_loss(y_test, raw):.3f} auc={roc_auc_score(y_test, raw):.3f}\")\nprint(f\"calibrated: brier={brier_score_loss(y_test, adjusted):.3f} auc={roc_auc_score(y_test, adjusted):.3f}\")",
+        "slots": [
+          {
+            "answer": "raw_observed, raw_predicted = calibration_curve(y_test, raw, n_bins=6, strategy=\"quantile\")",
+            "id": "s1"
+          },
+          {
+            "answer": "print(f\"calibrated: brier={brier_score_loss(y_test, adjusted):.3f} auc={roc_auc_score(y_test, adjusted):.3f}\")",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "calibration-conformal-uncertainty",
+      "concept_tags": [
+        "ml.calibration"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "보정 매핑을 배운 데이터에서 보정 품질을 검사하면 결과가 낙관적으로 나옵니다. 그리고 보정 후 Brier를 원래 확률로 계산하면 두 줄이 같은 값을 내며 개선 여부를 확인할 수 없습니다.",
+      "hint_md": "AUC가 두 줄에서 같게 나오는지 확인하면 순위가 보존되었는지 알 수 있습니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-8-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "보정 전후를 나란히 읽는 코드입니다. reliability 곡선의 점은 **평가용 데이터**에서 만들어야 하고, 보정이 순위를 건드리지 않았다는 것도 함께 확인합니다.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "calibration-conformal-uncertainty",
+      "concept_tags": [
+        "ml.calibration"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "보정은 순위를 유지한 채 확률 척도만 다시 배우는 학습입니다. 그래서 자기 몫의 데이터가 필요하고, 검사는 보정에 쓰지 않은 데이터에서 합니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-8-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"기본 모델은 그대로 두고, 튜닝에 쓰지 않은 별도 calibration 데이터에서 Platt과 isotonic 매핑을 각각 학습해 붙여 주세요. 보정 전후의 Brier·ECE·ROC-AUC를 함께 표로 내어 순위가 보존되었는지 확인할 수 있게 해 주세요.\"",
+          "correct": true,
+          "explanation_md": "Brier가 나쁘다는 것은 탈락 사유가 아니라 보정을 붙여야 한다는 신호입니다. 별도 데이터 사용과 순위 보존 확인까지 요청에 담겨 있습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"Brier가 나쁘니 부스팅을 후보에서 제외하고 로지스틱으로 가 주세요.\"",
+          "correct": false,
+          "explanation_md": "순위가 좋은 후보의 확률은 나중에 보정으로 고칠 수 있습니다. 확률층이 나쁘다는 이유만으로 후보를 미리 버리지 않습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"예산이 세 배 부풀려졌으니 예측 확률에 3분의 1을 곱해 주세요.\"",
+          "correct": false,
+          "explanation_md": "상수 하나로 나누면 어떤 구간에서는 맞고 다른 구간에서는 더 어긋납니다. 어긋남의 모양을 데이터에서 배우는 것이 보정입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"ROC-AUC가 가장 높으니 그대로 배포하고 예산은 사람이 조정하게 해 주세요.\"",
+          "correct": false,
+          "explanation_md": "곱셈에 들어가는 숫자가 틀렸다는 문제를 사람의 감으로 덮는 것입니다. 다음 분기에도 같은 왜곡이 반복됩니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "부스팅 후보의 ROC-AUC는 0.86으로 가장 좋지만 Brier가 0.171로 세 후보 중 가장 나쁩니다. \"이탈 확률 × 고객 가치\"로 짠 다음 분기 예산이 실제보다 세 배 부풀려졌습니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "conformal-intervals-abstention",
+      "concept_tags": [
+        "ml.conformal-prediction"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "8절에서 보정에 자기 몫의 데이터가 필요했던 것과 정확히 같은 이유입니다. conformal의 폭은 모델의 자신감이 아니라 별도 데이터에서 관측된 잔차의 분위수에서 옵니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-9-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "학습에 쓴 행의 잔차는 실제보다 작아서, 그 값으로 정한 폭은 좁게 나오고 목표 coverage를 지키지 못하기 때문입니다.",
+          "correct": true,
+          "explanation_md": "그 행들의 정답을 이미 보고 맞춘 결과라 빗나간 정도가 작게 나옵니다. conformal은 '과거에 실제로 얼마나 빗나갔는지의 기록'에서 폭을 가져오는 절차이므로 그 기록이 정직해야 합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "학습에 쓴 행은 개수가 많아 분위수 계산이 불안정해지기 때문입니다.",
+          "correct": false,
+          "explanation_md": "표본이 많으면 분위수는 오히려 안정적입니다. 문제는 개수가 아니라 그 잔차가 낙관적이라는 데 있습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "conformal 절차가 회귀 모델의 학습 데이터를 읽을 수 없기 때문입니다.",
+          "correct": false,
+          "explanation_md": "기술적으로는 읽을 수 있습니다. 읽을 수 있는데도 쓰지 않는 것이 규율입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "학습 데이터의 잔차는 부호가 있어 절대값으로 바꿀 수 없기 때문입니다.",
+          "correct": false,
+          "explanation_md": "어느 데이터의 잔차든 절대값으로 바꿀 수 있습니다. 쟁점은 계산 방법이 아니라 그 값이 새 예측의 오차를 대표하는가입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "split conformal에서 구간의 폭을 정할 때, **모델이 학습에 쓴 행의 잔차**를 쓰면 안 되는 이유는 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "conformal-intervals-abstention",
+      "concept_tags": [
+        "ml.conformal-prediction"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "conformal 구간은 안전 보증서가 아니라 \"이 폭은 과거 잔차 분포에서 나온 값입니다\"라는 정직한 요약입니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-9-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "이 절차로 만든 구간을 많이 모아 보면 그중 약 90%가 참값을 담는다는 평균적 보장이며, 교환 가능성 가정이 필요합니다.",
+          "correct": true,
+          "explanation_md": "배달 앱의 \"도착 예정 20~30분\"과 같습니다. 전체 주문의 90%가 그 안에 오더라도 폭우 속 산 위 아파트 한 건이 90%인 것은 아닙니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "개별 예측 하나하나가 90% 확률로 참값을 담는다는 조건부 보장입니다.",
+          "correct": false,
+          "explanation_md": "조건부 보장은 아닙니다. 쉬운 입력에서는 90%보다 높고 어려운 입력에서는 낮을 수 있습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "모델이 참 함수를 90%만큼 알고 있다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "구간은 모델이 무엇을 아는지에 대한 진술이 아닙니다. 과거 잔차 분포에서 나온 폭일 뿐입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "새로운 재료 lot이나 다른 실험실에서도 90%가 유지된다는 보장입니다.",
+          "correct": false,
+          "explanation_md": "교환 가능성이 깨지면 coverage도 함께 떨어집니다. 그래서 입력이 학습 범위 밖인지 따로 확인해야 합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "\"90% coverage\"를 가진 conformal 구간을 만들었습니다. 이 문장이 실제로 보장하는 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "conformal-intervals-abstention",
+      "concept_tags": [
+        "ml.conformal-prediction"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "전체 coverage가 지켜져도 slice별로는 무너질 수 있습니다. 쉬운 영역 98%, 어려운 영역 74%여도 평균은 90%가 됩니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-9-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "구간을 넓히면 coverage가 저절로 올라가므로, 폭을 함께 보지 않으면 아무 쓸모 없는 구간이 최고 점수를 받습니다.",
+          "correct": true,
+          "explanation_md": "\"강도는 0에서 100 MPa 사이입니다\"라고 하면 coverage 100%입니다. 좋은 구간은 목표 coverage를 지키면서 폭이 좁은 구간입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "coverage는 계산 비용이 커서 매번 재기 어렵기 때문입니다.",
+          "correct": false,
+          "explanation_md": "계산은 간단합니다. 문제는 비용이 아니라 이 지표 하나가 쉽게 속아 넘어간다는 데 있습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "coverage는 회귀에서만 정의되어 분류에는 쓸 수 없기 때문입니다.",
+          "correct": false,
+          "explanation_md": "분류에서도 예측 집합의 coverage를 정의할 수 있습니다. 여기서의 쟁점은 적용 범위가 아닙니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "coverage는 목표치를 넘으면 자동으로 경고가 울리기 때문입니다.",
+          "correct": false,
+          "explanation_md": "넘는 것 자체는 경고 사유가 아닙니다. 목표를 넘겼는데 폭이 지나치게 넓다면 그것이 문제이고, 그 판단은 폭을 봐야 가능합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "구간 품질을 coverage 하나로만 관리하기로 했습니다. 이 방식의 문제는 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "calibration_residual = np.abs(y_calibration - model.predict(X_calibration))",
+            "k = int(np.ceil((len(calibration_residual) + 1) * (1 - alpha)))"
+          ]
+        },
+        "distractors": [
+          "calibration_residual = np.abs(y_fit - model.predict(X_fit))",
+          "k = int(np.ceil(len(calibration_residual) * (1 - alpha)))"
+        ],
+        "full_solution": "import numpy as np\n\n# conformity score는 calibration에서 잰 '절대 잔차'입니다. 모델의 자신감이 아니라 실패 기록입니다.\ncalibration_residual = np.abs(y_calibration - model.predict(X_calibration))\nalpha = 0.10\n\n# n이 아니라 n+1을 곱합니다 — 아직 보지 못한 새 예측 하나를 셈에 넣기 위해서입니다.\nk = int(np.ceil((len(calibration_residual) + 1) * (1 - alpha)))\nq = float(np.sort(calibration_residual)[k - 1])\nprint(f\"alpha={alpha:.2f} k={k} q={q:.2f}\")",
+        "slots": [
+          {
+            "answer": "calibration_residual = np.abs(y_calibration - model.predict(X_calibration))",
+            "id": "s1"
+          },
+          {
+            "answer": "k = int(np.ceil((len(calibration_residual) + 1) * (1 - alpha)))",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "conformal-intervals-abstention",
+      "concept_tags": [
+        "ml.conformal-prediction"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "잔차는 모델이 학습에 쓰지 않은 calibration 행에서 재야 합니다. 그리고 새로 들어올 예측 하나를 아직 보지 못한 참가자로 셈에 넣어야 하므로 $n$이 아니라 $n+1$을 곱합니다. $n$으로 계산하면 구간이 한 칸 좁아져 목표 coverage에 미치지 못합니다.",
+      "hint_md": "$\\alpha$를 줄이면 $k$가 커지고 더 큰 잔차를 고르게 됩니다 — coverage의 대가는 폭입니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-9-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "절대 잔차의 유한표본 분위수로 구간 폭 $q$를 정하는 split conformal 코드입니다. 어느 데이터에서 잔차를 재는지, 그리고 순위 $k$를 어떻게 세는지에 유의해 빈칸을 채워 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "covered = (y_test >= lower) & (y_test <= upper)",
+            "print(f\"empirical coverage={covered.mean():.3f} mean width={np.mean(upper - lower):.2f}\")"
+          ]
+        },
+        "distractors": [
+          "covered = (prediction >= lower) & (prediction <= upper)",
+          "print(f\"empirical coverage={covered.mean():.3f}\")"
+        ],
+        "full_solution": "import numpy as np\n\nprediction = model.predict(X_test)\nlower, upper = prediction - q, prediction + q\n\n# 실제값이 구간 안에 들어왔는지 셉니다.\ncovered = (y_test >= lower) & (y_test <= upper)\nprint(f\"empirical coverage={covered.mean():.3f} mean width={np.mean(upper - lower):.2f}\")\n\n# 평균 coverage 90%가 모든 구간에서 90%라는 뜻은 아닙니다.\nlow_cement = X_test[:, 0] < 300\nprint(f\"cement<300 : coverage={covered[low_cement].mean():.3f} n={int(low_cement.sum())}\")\nprint(f\"cement>=300: coverage={covered[~low_cement].mean():.3f} n={int((~low_cement).sum())}\")",
+        "slots": [
+          {
+            "answer": "covered = (y_test >= lower) & (y_test <= upper)",
+            "id": "s1"
+          },
+          {
+            "answer": "print(f\"empirical coverage={covered.mean():.3f} mean width={np.mean(upper - lower):.2f}\")",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "conformal-intervals-abstention",
+      "concept_tags": [
+        "ml.conformal-prediction"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "구간 안에 들어왔는지 확인해야 할 값은 예측값이 아니라 **실제값**입니다. 예측값으로 재면 구간이 예측을 중심으로 만들어졌으므로 언제나 100%가 나옵니다. 그리고 coverage는 폭과 짝으로 보고해야 넓혀서 얻은 값인지 알 수 있습니다.",
+      "hint_md": "coverage만 목표로 삼으면 구간을 넓히는 것으로 얼마든지 속일 수 있습니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-9-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "만든 구간을 채점하는 코드입니다. coverage는 **폭과 함께**, 그리고 slice에서 다시 재야 합니다. 빈칸을 채워 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "conformal-intervals-abstention",
+      "concept_tags": [
+        "ml.conformal-prediction",
+        "ml.abstention"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "구간 폭이 어디서나 같다는 것은 기본형 split conformal의 구조적 한계입니다. 폭을 입력마다 달리하려면 학습할 것이 하나 늘고 calibration 표본도 더 필요합니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-9-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"고정 폭 대신 정규화된 잔차나 CQR로 입력마다 폭이 달라지게 만들고, 두 방식의 slice별 coverage와 평균 폭을 비교해 주세요. 그리고 calibration 표본 수가 그 방법을 감당할 만한지, 폭이 큰 요청을 보류로 넘기면 보류율이 얼마가 되는지도 함께 계산해 주세요.\"",
+          "correct": true,
+          "explanation_md": "고정 폭 하나를 모두에게 더하는 구조가 원인이라는 가설을 세우고, 확장 방식과 그 대가(표본 요구·보류율)까지 함께 확인하도록 요청했습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"구간 폭을 두 배로 넓혀 전체 coverage가 90%를 넘게 맞춰 주세요.\"",
+          "correct": false,
+          "explanation_md": "coverage는 넓히면 저절로 올라갑니다. 쉬운 구간은 더 쓸모없어지고 어려운 구간의 문제는 그대로 남습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"test 데이터에서 $q$를 다시 골라 coverage가 정확히 0.90이 되도록 맞춰 주세요.\"",
+          "correct": false,
+          "explanation_md": "평가에 쓸 데이터로 폭을 고르는 것입니다. 그 순간 coverage 수치는 더 이상 검증이 아니라 맞춤이 됩니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"랜덤 포레스트를 더 큰 모델로 바꿔 재학습해 주세요.\"",
+          "correct": false,
+          "explanation_md": "모델을 키워도 모두에게 같은 폭을 더하는 구조는 그대로입니다. slice별 편차의 원인과 연결되지 않습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "목표 90%로 만든 conformal 구간의 전체 coverage가 0.876으로 나왔습니다. slice별로 보니 시멘트 300 미만 구간은 0.969, 300 이상 구간은 0.781입니다. 폭은 어느 구간에서나 ±17.3 MPa로 같습니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "model-comparison-harness",
+      "concept_tags": [
+        "ml.model-comparison"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "비교의 첫 작업은 모델 학습이 아니라 스냅샷·split·전처리 범위·지표·예산을 못박는 계약 작성입니다. 계약이 다른 실행은 같은 표에 올리지 않습니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-10-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "모델의 실력이 아니라 서로 다른 실험 조건의 차이입니다.",
+          "correct": true,
+          "explanation_md": "순풍에서 98m를 뛴 기록과 맞바람에서 100m를 뛴 기록을 나란히 놓은 것과 같습니다. 표는 정밀해 보이지만 아무것도 재지 않았습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "A가 B보다 일반화 성능이 좋다는 사실입니다.",
+          "correct": false,
+          "explanation_md": "A의 점수에는 고객을 기억한 이득, 누수의 도움, 더 큰 탐색 예산이 모두 섞여 있습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "두 모델 계열의 표현력 차이입니다.",
+          "correct": false,
+          "explanation_md": "표현력을 비교하려면 조건이 같아야 합니다. 지금 표에서는 어떤 차이가 어디서 왔는지 분리할 수 없습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "전처리 방식이 성능에 미치는 영향입니다.",
+          "correct": false,
+          "explanation_md": "전처리만 다른 것이 아니라 split과 예산도 함께 달라졌습니다. 요인이 셋 섞여 있어 어느 것의 영향도 읽어 낼 수 없습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "후보 A는 무작위 5-fold에 전체 데이터로 fit한 스케일러를 쓰고 후보 400개를 탐색했으며, 후보 B는 group 5-fold에 fold 안 전처리로 후보 20개를 탐색했습니다. 두 최고점을 소수점 셋째 자리까지 나란히 적은 리더보드가 실제로 잰 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "model-comparison-harness",
+      "concept_tags": [
+        "ml.oof-predictions",
+        "ml.model-comparison"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "이 장부에는 실제 정답과 식별 가능한 정보가 함께 들어 있으므로 접근 권한과 보존 기간을 함께 둡니다. 그리고 각 예측은 그 행을 학습하지 않은 모델에서 나와야 합니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-10-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "threshold·slice·보정·paired 비교를 나중에 재학습 없이 표 계산만으로 다시 할 수 있기 때문입니다.",
+          "correct": true,
+          "explanation_md": "합계만 적은 가계부와 영수증을 남긴 가계부의 차이입니다. \"threshold 0.4면 연락량은?\", \"수도권만 보면?\"에 다시 살아 보지 않고 답할 수 있습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "장부가 fold 점수보다 저장 공간을 덜 차지하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "행 단위 장부가 훨씬 큽니다. 그 비용을 치르고 얻는 것이 재계산 가능성입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "장부를 남기면 out-of-fold 예측이 자동으로 보정되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "보정은 별도 데이터에서 따로 학습해야 합니다. 장부는 그 계산을 가능하게 할 뿐 대신해 주지 않습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "행 단위 장부가 있으면 fold 점수의 표준편차를 신뢰구간으로 쓸 수 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "fold들이 train을 겹쳐 쓰는 사정은 장부를 남겨도 그대로입니다. 구간을 말하려면 표본 구조에 맞춘 bootstrap이 필요합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "비교 결과를 fold 점수 다섯 개가 아니라 **행 단위 out-of-fold 예측 장부**(행 ID·fold ID·실제값·score·모델 ID)로 남기는 이유는 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "model-comparison-harness",
+      "concept_tags": [
+        "ml.release-gate",
+        "ml.guardrail"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "리더보드는 순서를 알려 주고 게이트는 통과 여부를 알려 줍니다. 통과한 후보 안에서만 primary metric으로 순서를 정합니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-10-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "가장 높은 후보를 자동 승격하지 않고, 차단 사유와 후보 manifest·실패한 실행을 기록한 뒤 데이터·모델·제품 요구를 다시 검토합니다.",
+          "correct": true,
+          "explanation_md": "\"그래도 뭔가는 배포해야 한다\"는 압력이 가장 위험한 순간입니다. 게이트는 다른 후보와 무관하게 각자 판정되는 최소 조건입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "통과 기준을 조금 낮춰 최고점 후보가 통과하도록 조정합니다.",
+          "correct": false,
+          "explanation_md": "결과를 보고 조건을 고치는 일입니다. 게이트를 미리 적어 둔 이유가 바로 이 순간을 막기 위해서입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "가중합 총점을 만들어 종합 1위를 배포합니다.",
+          "correct": false,
+          "explanation_md": "총점은 상쇄를 허용합니다. 특정 집단에서 무너진 후보가 '종합 1위'라는 이름으로 나가게 됩니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "게이트를 통과한 항목 수가 가장 많은 후보를 고릅니다.",
+          "correct": false,
+          "explanation_md": "게이트는 개수를 세는 장치가 아닙니다. 하나라도 어기면 채택 불가라는 것이 조건의 의미입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "사전 등록한 게이트를 세 후보 모두 통과하지 못했습니다. 이때 옳은 처리는 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "difference = candidate_b - candidate_a",
+            "    print(f\"{name}: worst fold={scores.min():.2f} guardrail={guardrail} pass={bool(scores.min() >= guardrail)}\")"
+          ]
+        },
+        "distractors": [
+          "difference = np.sort(candidate_b) - np.sort(candidate_a)",
+          "    print(f\"{name}: mean={scores.mean():.2f} guardrail={guardrail} pass={bool(scores.mean() >= guardrail)}\")"
+        ],
+        "full_solution": "import numpy as np\n\n# 같은 스냅샷·같은 fold manifest·같은 예산에서 나온 out-of-fold 점수입니다.\ncandidate_a = np.array([0.79, 0.82, 0.81, 0.83, 0.80])\ncandidate_b = np.array([0.85, 0.83, 0.68, 0.87, 0.87])\n\n# paired 비교 — 같은 fold에서 빼면 fold 자체의 난이도 차이가 상쇄됩니다.\ndifference = candidate_b - candidate_a\nprint(\"paired diff (B-A):\", [round(float(value), 2) for value in difference])\n\nguardrail = 0.75\nfor name, scores in ((\"A\", candidate_a), (\"B\", candidate_b)):\n    print(f\"{name}: worst fold={scores.min():.2f} guardrail={guardrail} pass={bool(scores.min() >= guardrail)}\")",
+        "slots": [
+          {
+            "answer": "difference = candidate_b - candidate_a",
+            "id": "s1"
+          },
+          {
+            "answer": "    print(f\"{name}: worst fold={scores.min():.2f} guardrail={guardrail} pass={bool(scores.min() >= guardrail)}\")",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "model-comparison-harness",
+      "concept_tags": [
+        "ml.model-comparison"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "정렬한 뒤 빼면 fold의 짝이 깨져 \"같은 조건에서의 차이\"라는 성질이 사라집니다. 그리고 guardrail을 평균으로 판정하면 fold 3의 0.68이 다른 fold에 가려져, 무너지는 조건을 그대로 통과시킵니다.",
+      "hint_md": "평균은 B가 높지만 한 fold에서 크게 집니다. 그 fold가 특정 지역이나 특정 달이라면 어떻게 될까요.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-10-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "평균 0.810 대 0.820인 두 후보를 **같은 fold에서 빼서** 비교하고, guardrail은 최악 fold에 거는 코드입니다. 빈칸을 채워 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "passes = np.logical_and.reduce(list(gates.values()))",
+            "print(\"selected:\", survivors[np.argmax(mean_ap[passes])])"
+          ]
+        },
+        "distractors": [
+          "passes = np.logical_or.reduce(list(gates.values()))",
+          "print(\"selected:\", names[np.argmax(mean_ap)])"
+        ],
+        "full_solution": "import numpy as np\n\nnames = np.array([\"logistic\", \"forest\", \"boosting\"])\nmean_ap = np.array([0.81, 0.82, 0.84])       # primary metric — 순서만 정합니다\nworst_slice = np.array([0.71, 0.68, 0.62])\ncontacts = np.array([96, 99, 104])\np95_ms = np.array([40.0, 120.0, 260.0])\n\ngates = {\n    \"slice>=0.65\": worst_slice >= 0.65,\n    \"contacts<=100\": contacts <= 100,\n    \"p95<=200ms\": p95_ms <= 200.0,\n}\n# 조건은 하나라도 어기면 채택 불가입니다.\npasses = np.logical_and.reduce(list(gates.values()))\nsurvivors = names[passes]\nprint(\"survivors:\", survivors.tolist())\nprint(\"selected:\", survivors[np.argmax(mean_ap[passes])])",
+        "slots": [
+          {
+            "answer": "passes = np.logical_and.reduce(list(gates.values()))",
+            "id": "s1"
+          },
+          {
+            "answer": "print(\"selected:\", survivors[np.argmax(mean_ap[passes])])",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "model-comparison-harness",
+      "concept_tags": [
+        "ml.release-gate"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "`or`로 묶으면 조건 하나만 통과해도 후보 자격을 얻어 게이트가 무력해집니다. 그리고 전체에서 `argmax`를 하면 게이트를 어긴 최고점 후보가 그대로 선택되어, 통과한 후보 안에서 고른다는 규칙이 사라집니다.",
+      "hint_md": "게이트는 순서를 매기는 장치가 아니라 통과 여부를 판정하는 장치입니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-10-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "guardrail을 하나씩 따로 걸고, **통과한 후보 안에서만** primary로 순서를 정하는 코드입니다. 빈칸을 채워 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "model-comparison-harness",
+      "concept_tags": [
+        "ml.release-gate",
+        "ml.calibration"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "심의는 순위표가 아니라 게이트에서 시작합니다. primary 1등이어도 사전 등록한 조건을 넘지 못하면 그 자리에서 탈락하고, 그 판단이 어느 숫자에서 나왔는지가 함께 기록되어야 합니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-10-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"게이트를 먼저 적용해 부스팅의 탈락 사유를 어느 slice의 어떤 수치에서 나왔는지와 함께 기록해 주세요. 통과한 후보들은 사전에 정한 최소 개선폭 기준으로 순서를 정하고, 트리 후보의 Brier는 별도 calibration 데이터에서 매핑을 학습해 붙인 뒤 다시 비교해 주세요.\"",
+          "correct": true,
+          "explanation_md": "게이트 → 순서 → 확률층 보정의 순서를 지켰고, 탈락 사유를 재현 가능한 형태로 남기도록 요청했습니다. Brier가 나쁜 것은 탈락 사유가 아니라 보정 신호입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"세 후보의 lift와 slice 재현율을 가중합해 종합 1위를 뽑아 주세요.\"",
+          "correct": false,
+          "explanation_md": "총점은 상쇄를 허용합니다. 부스팅의 0.72는 높은 lift에 묻혀 표에 나타나지도 않게 됩니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"slice 기준을 0.7배로 낮춰 부스팅이 통과하도록 계약을 수정해 주세요.\"",
+          "correct": false,
+          "explanation_md": "결과를 보고 조건을 고치는 일입니다. 그 slice는 상담이 가장 필요한 집단이라 조건을 세워 둔 것이었습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"Brier가 나쁜 랜덤 포레스트를 제외하고 로지스틱과 부스팅만 비교해 주세요.\"",
+          "correct": false,
+          "explanation_md": "순위가 좋은 후보의 확률은 나중에 보정으로 고칠 수 있으므로 확률층만 보고 후보를 버리지 않습니다. 게다가 게이트를 통과한 후보를 먼저 제외하는 것은 순서가 뒤바뀐 판단입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "부스팅이 primary(상위 10% lift)에서 1등이지만, 사전 등록한 '한도 하위 20% 고객군' slice의 상위 10% 재현율이 전체의 0.72배로 guardrail 기준 0.8배에 미치지 못했습니다. 랜덤 포레스트는 모든 게이트를 통과했지만 Brier가 로지스틱보다 나쁩니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.evaluation-tuning-uncertainty",
+      "bound_section": "model-comparison-harness",
+      "concept_tags": [
+        "ml.release-gate",
+        "ml.model-comparison"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "자원은 목표 런타임에서 실측해 후보 탈락 조건으로 씁니다. 측정 조건을 manifest에 적지 않으면 그 숫자는 다음 달에 재현되지 않습니다.",
+      "id": "quiz-ml-evaluation-tuning-uncertainty-10-007",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"목표 런타임에서 warm-up 제외 여부·batch 크기·thread 수·동시성·반복 수를 manifest에 적고 p50·p95·p99와 최대 메모리를 다시 측정해 주세요. 그 결과를 후보 탈락 조건으로 적용했을 때 남는 후보가 무엇인지도 정리해 주세요.\"",
+          "correct": true,
+          "explanation_md": "측정 조건을 명시해 재현 가능하게 만들고, 지연을 참고 항목이 아니라 탈락 조건으로 쓰도록 요청했습니다. 구조 대리지표는 실제 밀리초를 대신하지 못합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"노트북에서 잰 40ms를 보고서에 쓰고 서버 값은 참고로만 적어 주세요.\"",
+          "correct": false,
+          "explanation_md": "제품이 살아가는 곳은 서버입니다. 목표 런타임이 아닌 환경의 수치를 대표값으로 쓰면 배포 후에 되돌아오게 됩니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"트리 개수를 절반으로 줄이면 지연도 절반이 되는지 계산해 주세요.\"",
+          "correct": false,
+          "explanation_md": "구현·캐시·메모리 접근 패턴이 실제 시간을 정합니다. 트리 개수와 지연은 비례하지 않아 계산으로 대신할 수 없습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"p95 대신 p50을 기준으로 삼아 요구사항을 만족시켜 주세요.\"",
+          "correct": false,
+          "explanation_md": "지표를 바꿔 조건을 통과시키는 일입니다. p95를 쓴 이유는 스무 명 중 한 명이 겪는 경험을 보기 위해서였습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "개발 노트북에서 잰 후보 B의 p95 지연이 40ms였는데, 서버 컨테이너에 올려 보니 260ms가 나왔습니다. 제품 요구는 p95 200ms 이내입니다. 다음 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    }
+  ],
+  "ml.explainability-fairness-robustness": [
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "global-local-explanations",
+      "concept_tags": [
+        "ml.global-explanation",
+        "ml.local-explanation"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "\"왜 그렇게 예측했습니까\"라는 한 문장 안에는 모델 전체가 무엇에 기대는가(global)와 이 한 건이 왜 그 점수를 받았는가(local)라는 서로 다른 두 질문이 들어 있습니다. 도구를 고르기 전에 사용자·결정·틀렸을 때의 비용을 먼저 적는 이유가 이것입니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-1-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "순위표는 모델 전체가 평균적으로 무엇에 기대는지를 요약할 뿐, 이 한 건이 왜 그 점수를 받았는지는 담고 있지 않기 때문입니다.",
+          "correct": true,
+          "explanation_md": "global 설명과 local 설명은 정확도를 겨루는 관계가 아니라 답하는 범위가 다릅니다. 운영자의 질문은 한 건에 대한 것이므로 전역 요약으로는 범위 자체가 맞지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "순위표가 학습 데이터에서 계산되어 값이 부정확하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "정확도의 문제가 아닙니다. 순위표가 아무리 정확해도 그것은 전체에 대한 답이라, 이 한 건에 대한 질문에는 여전히 답하지 못합니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "순위표에 특징의 방향(양·음)이 빠져 있어서이며, 방향만 채우면 개별 건에도 답할 수 있습니다.",
+          "correct": false,
+          "explanation_md": "방향을 채워도 여전히 전체에 대한 요약입니다. 같은 특징이 사례마다 반대 방향으로 기여할 수 있으므로 방향을 하나 적는다고 개별 건이 설명되지 않습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "순위표가 상관된 특징을 처리하지 못해 순위가 흔들리기 때문입니다.",
+          "correct": false,
+          "explanation_md": "상관 특징 문제는 실재하지만 그것은 순위의 신뢰도에 대한 이야기입니다. 여기서 어긋난 것은 신뢰도가 아니라 질문의 범위입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "이탈 위험 0.72를 받은 고객 한 건을 앞에 두고 운영자가 \"이 건을 자동으로 처리해도 됩니까\"라고 묻습니다. 손에 있는 자료는 모델 전체의 특징 중요도 순위표 한 장뿐입니다. 이 순위표가 운영자의 질문에 답하지 못하는 이유는 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "global-local-explanations",
+      "concept_tags": [
+        "ml.local-explanation",
+        "ml.explanation-limits"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "국소 기여는 정해 둔 기준점에서 출발하는 산술 배분입니다. 그래서 설명 카드에는 값보다 먼저 기준점과 출력 척도(로짓인지 확률인지)를 적습니다.",
+      "hint_md": "합이 맞았다는 사실이 검산해 주는 대상이 무엇인지부터 좁혀 봅니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-1-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "기여 배분이 모델의 계산을 산술적으로 정확히 복원했다는 사실뿐입니다.",
+          "correct": true,
+          "explanation_md": "합이 맞는다는 것은 배분 규칙이 모델 산술에 충실하다는 검산입니다. 그 이상은 보증하지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "각 특징이 이 고객의 이탈에 미친 실제 인과 효과의 크기입니다.",
+          "correct": false,
+          "explanation_md": "예측 그래프와 인과 그래프는 다릅니다. 합이 맞아도 그것은 모델 안의 산술이지 현실의 원인이 아닙니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "이 설명을 개별 통지의 근거로 써도 된다는 승인입니다.",
+          "correct": false,
+          "explanation_md": "설명이 있다는 것과 써도 된다는 것은 다른 관문입니다. 사용 승인은 데이터 대표성·집단별 오류·금지 용도·승인 서명을 따로 확인해야 나옵니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "기준점을 동료집단 평균으로 바꿔도 각 특징의 기여가 그대로 유지된다는 것입니다.",
+          "correct": false,
+          "explanation_md": "기준점을 전체 평균에서 동료집단 평균으로 바꾸면 같은 예측의 기여 배분이 달라집니다. 합이 맞는 성질은 기준점마다 따로 성립합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "선형 모델 실습에서 절편 $-0.035$에 각 특징의 기여를 모두 더하니 $1.852$가 나왔고, 모델이 직접 낸 로짓도 $1.852$였습니다. 이 일치가 보증하는 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "global-local-explanations",
+      "concept_tags": [
+        "ml.surrogate-model"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "대리 모델은 읽기 쉬운 규칙을 주지만 그 규칙이 모델 자체는 아닙니다. 충실도를 함께 적지 않으면 읽기 쉽다는 이유로 규칙을 모델로 착각하게 됩니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-1-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "대리 모델이 재현해야 하는 대상은 실제 라벨이 아니라 원래 모델의 출력입니다. 라벨 정확도가 높아도 원래 모델과 다르게 행동하면 설명으로 쓸 수 없습니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "맞습니다. 볼 지표는 충실도(fidelity), 곧 원래 모델의 출력을 얼마나 그대로 재현하는가입니다. 충실도 0.85인 규칙은 나머지 0.15에서 원래 모델과 다르게 행동합니다.",
+          "id": "x"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "복잡한 모델의 출력을 정답으로 삼아 얕은 트리를 다시 학습시킨 전역 대리 모델(surrogate)은, 실제 정답 라벨을 얼마나 잘 맞히는지(정확도)로 그 품질을 판정합니다.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "contribution = scaled_row * model.coef_[0]",
+            "logit = model.intercept_[0] + contribution.sum()"
+          ]
+        },
+        "distractors": [
+          "contribution = X[:1][0] * model.coef_[0]",
+          "logit = contribution.sum()"
+        ],
+        "full_solution": "pipeline = make_pipeline(\n    StandardScaler(),\n    LogisticRegression(max_iter=500, random_state=0),\n).fit(X, y)\nscaler = pipeline.named_steps[\"standardscaler\"]\nmodel = pipeline.named_steps[\"logisticregression\"]\nscaled_row = scaler.transform(X[:1])[0]\ncontribution = scaled_row * model.coef_[0]\nlogit = model.intercept_[0] + contribution.sum()\nprint(\"sum logit:\", f\"{logit:.3f}\")\nprint(\"model logit:\", f\"{pipeline.decision_function(X[:1])[0]:.3f}\")",
+        "slots": [
+          {
+            "answer": "contribution = scaled_row * model.coef_[0]",
+            "id": "s1"
+          },
+          {
+            "answer": "logit = model.intercept_[0] + contribution.sum()",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "global-local-explanations",
+      "concept_tags": [
+        "ml.local-explanation",
+        "ml.linear-contribution"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "기여는 표준화된 값과 계수의 곱이고, 로짓은 절편에서 출발해 그 기여를 더한 값입니다. 원값을 곱하거나 절편을 빼먹으면 합이 모델 로짓과 어긋나 검산 자체가 성립하지 않습니다.",
+      "hint_md": "계수는 표준화된 공간에서 학습됐고, 로짓에는 절편이 포함됩니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-1-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "선형 파이프라인에서 한 행의 국소 기여를 복원해 모델 로짓과 대조하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "contributions = (cases - background) * coefficient"
+          ]
+        },
+        "distractors": [
+          "contributions = cases * coefficient",
+          "contributions = (background - cases) * coefficient",
+          "contributions = (cases - background) + coefficient"
+        ],
+        "full_solution": "cases = frame[feature_columns].to_numpy(dtype=float)\ncoefficient = np.array([0.8, -0.5, 0.3])\nbackground = np.array([0.5, 0.5, 0.5])\ncontributions = (cases - background) * coefficient\nfor index, row in enumerate(contributions):\n    print(f\"case={index} total={row.sum():.2f}\")\nprint(\"global abs:\", np.abs(coefficient).tolist())",
+        "slots": [
+          {
+            "answer": "contributions = (cases - background) * coefficient",
+            "id": "s1"
+          }
+        ]
+      },
+      "bound_section": "global-local-explanations",
+      "concept_tags": [
+        "ml.local-explanation",
+        "ml.baseline-dependence"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "국소 기여는 기준점에서 얼마나 멀어졌는지에 계수를 곱한 값입니다. 기준점을 빼지 않으면 사례가 기준과 같은 자리에 있어도 기여가 0이 되지 않고, 부호를 뒤집으면 밀고 당긴 방향이 반대로 보고됩니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-1-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "같은 계수를 두고 사례마다 기여가 어떻게 달라지는지 보는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "global-local-explanations",
+      "concept_tags": [
+        "ml.explanation-stability",
+        "ml.explanation-limits"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "설명이 흔들린다는 신고를 받으면 먼저 흔들림을 재현하고 범위를 좁힙니다. 원인 가설(경계 근처인가, 도구 불안정인가)을 세우고 검증 절차를 요청하는 것이 순서입니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-1-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"두 사람의 입력을 조금씩 흔들거나 비슷한 사례를 모아 상위 특징 순위가 유지되는지 반복해 세는 절차를 짜 줘. 두 사람이 결정 경계 근처인지도 함께 확인할 수 있게 해 줘.\"",
+          "correct": true,
+          "explanation_md": "불안정성을 확인하는 방법은 흔들어 보고 순위가 유지되는지 다시 세는 것뿐입니다. 결정 경계 근처인지도 함께 봐야 도구 결함인지 실제 차이인지 갈립니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"설명 순위가 안정적으로 보이도록 상위 3개만 표시하고 나머지는 숨기는 화면을 만들어 줘.\"",
+          "correct": false,
+          "explanation_md": "원인을 확인하지 않고 증상만 가립니다. 순위가 뒤집히는 사실은 그대로인데 화면에서만 보이지 않게 되어 통지 근거는 오히려 더 위험해집니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"설명이 흔들리니 더 정확한 SHAP explainer로 바꿔서 다시 계산해 줘.\"",
+          "correct": false,
+          "explanation_md": "무엇 때문에 흔들리는지 세어 보기 전에 도구부터 바꾸는 요청입니다. 결정 경계 근처라면 어떤 도구를 써도 순위는 갈릴 수 있습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"국소 설명과 전역 설명의 차이가 무엇인지 정리해 줘.\"",
+          "correct": false,
+          "explanation_md": "이미 알고 있는 개념을 다시 묻는 요청이라 이 상황의 판단을 한 걸음도 진전시키지 못합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "신용점수 701인 고객과 702인 고객이 거의 같은 위험 점수를 받았는데, 두 사람의 국소 설명에서 상위 특징 순위가 완전히 뒤집혀 나왔습니다. 이 설명은 거절 통지의 근거 문구로 쓰기로 되어 있습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "permutation-pdp-ale",
+      "concept_tags": [
+        "ml.permutation-importance",
+        "ml.pdp",
+        "ml.ale"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "세 도구는 \"데이터를 인위적으로 건드린 뒤 모델이 뭐라고 하는지 본다\"는 같은 뼈대를 씁니다. 무엇을 어떻게 건드렸는지를 먼저 기록해 두면 결과가 엇갈려도 왜 엇갈렸는지 말할 수 있습니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-2-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "셋이 데이터에 가하는 조작이 서로 달라서, 결국 모델에 넣는 행 자체가 다르기 때문입니다.",
+          "correct": true,
+          "explanation_md": "permutation은 한 열의 행 순서를 섞고, PDP는 모든 행의 그 열을 grid 값으로 바꾸며, ALE는 구간 안의 행만 골라 경계값으로 바꿉니다. 만들어 넣는 행이 다르니 답도 다릅니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "셋이 서로 다른 성능 지표를 쓰기 때문입니다.",
+          "correct": false,
+          "explanation_md": "같은 지표를 써도 엇갈립니다. 지표를 통일해도 조작이 다르면 결론은 여전히 갈립니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "permutation만 held-out을 쓰고 나머지 둘은 학습 데이터를 쓰기 때문입니다.",
+          "correct": false,
+          "explanation_md": "PDP와 ALE도 어느 데이터에서든 그릴 수 있습니다. 어떤 데이터를 쓰느냐는 별도의 선택이지 세 도구를 가르는 차이가 아닙니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "ALE만 인과 효과를 재고 나머지 둘은 상관만 재기 때문입니다.",
+          "correct": false,
+          "explanation_md": "ALE도 조건부 모델 반응이며 인과 효과가 아닙니다. 셋 다 모델 반응의 요약입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "permutation importance·PDP·ALE 세 도구를 같은 표에 적용했더니 서로 다른 결론이 나왔습니다. 이 엇갈림의 근본 원인은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "permutation-pdp-ale",
+      "concept_tags": [
+        "ml.permutation-importance"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "순열 중요도는 값 하나가 아니라 반복 분포로 읽습니다. 그래서 보고서에는 평균과 함께 표준편차와 반복 횟수를 남깁니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-2-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "그 열의 기여가 반복 변동 범위 안에서 $0$과 구분되지 않는다는 뜻입니다.",
+          "correct": true,
+          "explanation_md": "섞기는 무작위이므로 하락은 분포로 읽습니다. 평균의 크기가 자체 표준편차보다 작으면 0과 구분할 근거가 없습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "그 열이 성능을 깎아 먹고 있으므로 제거하면 성능이 오릅니다.",
+          "correct": false,
+          "explanation_md": "음수 하락을 \"유해한 열\"로 읽는 것이 가장 흔한 오독입니다. 부호는 측정 변동에서도 쉽게 뒤집힙니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "섞기 과정에 버그가 있어 음수가 나온 것입니다.",
+          "correct": false,
+          "explanation_md": "작은 음수는 정상적인 결과입니다. 반복 측정의 변동이 있으면 기여가 0에 가까운 열은 음수 쪽으로도 떨어집니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "그 열이 다른 열과 상관되어 있다는 직접적인 증거입니다.",
+          "correct": false,
+          "explanation_md": "상관에 의한 대체는 단독 하락과 묶음 하락을 비교해야 드러납니다. 작은 음수 하나만으로는 상관 여부를 말할 수 없습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "held-out에서 8회 반복한 순열 중요도에서 어떤 열의 평균 하락이 $-0.004$, 그 열의 표준편차가 $0.006$으로 나왔습니다. 이 값을 어떻게 읽어야 할까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "permutation-pdp-ale",
+      "concept_tags": [
+        "ml.pdp",
+        "ml.ice"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "PDP를 볼 때는 반드시 ICE를 함께 봅니다. 평균 곡선 하나만 보면 방향이 갈리는 집단을 통째로 놓칩니다.",
+      "hint_md": "평평하다는 것은 \"움직이지 않았다\"와 \"서로 지웠다\" 둘 다일 수 있습니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-2-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "방향이 반대인 두 집단의 반응이 평균에서 서로를 지운 것이므로, 부분집단을 나눠 다시 그려야 합니다.",
+          "correct": true,
+          "explanation_md": "PDP는 ICE들의 평균입니다. 반대 방향이 상쇄되면 평평한 곡선이 나오지만 아무 일도 일어나지 않은 것은 아닙니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "그 특징은 모델 예측에 영향을 주지 않으므로 입력에서 빼도 됩니다.",
+          "correct": false,
+          "explanation_md": "영향이 없는 것이 아니라 집단마다 반대 방향으로 크게 있습니다. 이 상태에서 열을 빼면 두 집단 모두에서 예측이 달라집니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "ICE 계산에 쓰인 grid가 잘못 잡혀 부호가 갈린 것입니다.",
+          "correct": false,
+          "explanation_md": "같은 grid로 그린 곡선들입니다. grid 문제라면 두 집단이 같은 방향으로 왜곡되지 부호가 갈리지는 않습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "PDP가 ICE의 평균이 아니라 중앙값이기 때문에 생긴 차이입니다.",
+          "correct": false,
+          "explanation_md": "PDP는 평균입니다. 중앙값이었다면 오히려 상쇄가 덜 일어납니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "PDP 곡선은 거의 평평한데, 같은 자료로 그린 ICE에서 한 부분집단의 기울기는 $+0.90$, 다른 부분집단은 $-0.90$입니다. 이 상태를 어떻게 읽어야 할까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "permutation-pdp-ale",
+      "concept_tags": [
+        "ml.ale",
+        "ml.explanation-limits"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "ALE가 PDP보다 나은 점은 현실에 없는 조합을 만들지 않는다는 것뿐입니다. bin 개수·구간별 행 수·학습한 모델에 따라 곡선이 달라지므로 조건과 함께 보고합니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-2-004",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "관측 범위 안에 머문다는 것은 만들어 넣은 행이 현실적이라는 뜻일 뿐, 그 값을 실제로 바꿨을 때 무슨 일이 생기는지에 대한 답이 아닙니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "맞습니다. ALE도 조건부 모델 반응이며 개입의 효과가 아닙니다. 상관에 강해진 만큼 관측 범위를 지킬 뿐입니다.",
+          "id": "x"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "ALE는 각 구간에 실제로 들어 있는 행만 써서 곡선을 만들기 때문에, ALE 곡선이 오른다는 것은 현실에서 그 특징 값을 올리면 결과가 오른다는 뜻입니다.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "result = permutation_importance(\n    model, X_test, y_test, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)",
+            "print(\"importance std:\", [round(float(value), 3) for value in result.importances_std])"
+          ]
+        },
+        "distractors": [
+          "result = permutation_importance(\n    model, X_train, y_train, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)",
+          "result = permutation_importance(\n    model, X_test, y_test, n_repeats=1,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)"
+        ],
+        "full_solution": "X_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.35, stratify=y, random_state=2\n)\nmodel = RandomForestClassifier(\n    n_estimators=80, max_depth=5, random_state=0, n_jobs=1\n).fit(X_train, y_train)\nresult = permutation_importance(\n    model, X_test, y_test, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\nprint(\"baseline:\", f\"{model.score(X_test, y_test):.3f}\")\nprint(\"importance mean:\", [round(float(value), 3) for value in result.importances_mean])\nprint(\"importance std:\", [round(float(value), 3) for value in result.importances_std])",
+        "slots": [
+          {
+            "answer": "result = permutation_importance(\n    model, X_test, y_test, n_repeats=8,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)",
+            "id": "s1"
+          },
+          {
+            "answer": "print(\"importance std:\", [round(float(value), 3) for value in result.importances_std])",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "permutation-pdp-ale",
+      "concept_tags": [
+        "ml.permutation-importance"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "순열 중요도는 held-out에서 재야 학습에 외워 둔 신호가 아니라 일반화에 쓰이는 신호를 잡습니다. 그리고 한 번만 섞으면 우연히 순위가 뒤집히므로 반복 횟수를 두고 평균과 표준편차를 함께 출력합니다.",
+      "hint_md": "이 도구가 재는 것은 학습이 아니라 평가 성능의 하락이고, 섞기는 무작위입니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-2-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "held-out에서 순열 중요도를 반복 측정하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "    changed = X.copy()\n    changed[:, 0] = grid_value\n    pd_values.append(model.predict(changed).mean())",
+            "    low = X[mask].copy()\n    high = X[mask].copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())",
+            "ale = np.cumsum(effects)"
+          ]
+        },
+        "distractors": [
+          "    low = X.copy()\n    high = X.copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())",
+          "ale = np.array(effects)"
+        ],
+        "full_solution": "grid = np.array([-1.0, 0.0, 1.0])\npd_values = []\nfor grid_value in grid:\n    changed = X.copy()\n    changed[:, 0] = grid_value\n    pd_values.append(model.predict(changed).mean())\nedges = np.quantile(x1, [0, 0.333333, 0.666667, 1])\neffects = []\ncounts = []\nfor lower_edge, upper_edge in zip(edges[:-1], edges[1:]):\n    mask = (x1 >= lower_edge) & (\n        x1 <= upper_edge if upper_edge == edges[-1] else x1 < upper_edge\n    )\n    low = X[mask].copy()\n    high = X[mask].copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())\n    counts.append(mask.sum())\nale = np.cumsum(effects)\nale = ale - np.average(ale, weights=counts)",
+        "slots": [
+          {
+            "answer": "    changed = X.copy()\n    changed[:, 0] = grid_value\n    pd_values.append(model.predict(changed).mean())",
+            "id": "s1"
+          },
+          {
+            "answer": "    low = X[mask].copy()\n    high = X[mask].copy()\n    low[:, 0] = lower_edge\n    high[:, 0] = upper_edge\n    effects.append((model.predict(high) - model.predict(low)).mean())",
+            "id": "s2"
+          },
+          {
+            "answer": "ale = np.cumsum(effects)",
+            "id": "s3"
+          }
+        ]
+      },
+      "bound_section": "permutation-pdp-ale",
+      "concept_tags": [
+        "ml.pdp",
+        "ml.ale"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "PDP는 모든 행의 그 열을 grid 값으로 강제하고, ALE는 그 구간에 원래 있던 행(`X[mask]`)만 골라 경계값으로 바꿉니다. 구간 밖 행까지 쓰면 ALE는 PDP와 같은 강제 조합 문제를 그대로 물려받고, 누적하지 않으면 구간별 지역 효과가 곡선으로 이어지지 않습니다.",
+      "hint_md": "ALE가 PDP와 갈라지는 지점은 \"어떤 행에 값을 바꿔 넣는가\"이고, 마지막에 구간 효과를 어떻게 잇는가입니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-2-006",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "같은 모델에 PDP와 교육용 ALE를 나란히 계산하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "permutation-pdp-ale",
+      "concept_tags": [
+        "ml.permutation-importance",
+        "ml.correlated-features"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "세 그림이 엇갈리는 것은 고장이 아니라 정보입니다. 순열 중요도가 작은데 곡선이 가파르면 같은 정보를 담은 다른 열이 하락을 가렸을 가능성부터 세어 봅니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-2-007",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"두 열의 상관을 먼저 확인하고, 두 열을 함께 섞은 묶음 permutation 하락과 각각 단독으로 섞은 하락을 같은 반복 횟수로 비교하는 코드를 만들어 줘.\"",
+          "correct": true,
+          "explanation_md": "중요도는 작은데 곡선이 가파른 전형적인 원인이 상관 대체입니다. 단독과 묶음을 같은 조건에서 비교하면 그 가설이 곧바로 검증됩니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"중요도가 낮으니 그 열을 제거하고 모델을 다시 학습해 성능이 유지되는지 확인해 줘.\"",
+          "correct": false,
+          "explanation_md": "상관 대체가 원인이면 한쪽을 지워도 성능은 유지됩니다. 그래서 이 실험은 \"낮은 중요도\"라는 오독을 오히려 확정해 버립니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"PDP가 가파르니 그 열의 값을 낮추는 정책안을 만들어 줘.\"",
+          "correct": false,
+          "explanation_md": "PDP는 조건부 모델 반응이지 개입 효과가 아닙니다. 곡선의 기울기를 인과로 읽고 곧장 행동으로 옮기는 요청입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"PDP와 permutation importance의 정의를 각각 설명해 줘.\"",
+          "correct": false,
+          "explanation_md": "이미 알고 있는 정의를 다시 묻는 요청입니다. 두 그림이 엇갈리는 이 상황을 가르는 데 아무 자료도 더해 주지 않습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "한 열의 순열 중요도 평균 하락은 $0.01$로 작은데, 같은 열의 PDP 곡선은 눈에 띄게 가파릅니다. 데이터에는 이 열과 값이 비슷하게 움직이는 다른 열이 하나 있습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "shap-correlated-features",
+      "concept_tags": [
+        "ml.shap",
+        "ml.background-masker"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "설명 카드에는 값보다 먼저 background와 masker와 출력 척도를 적습니다. 이 셋이 정해지지 않으면 같은 예측에도 다른 기여가 나옵니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-3-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "모델은 빈칸을 받지 못하므로 그 칸을 배경 데이터의 값으로 채우며, 어떤 배경 행을 쓰느냐에 따라 만들어지는 합성 행이 달라집니다.",
+          "correct": true,
+          "explanation_md": "이 채우는 규칙을 masker라고 부릅니다. 모든 특징을 채운 상태의 예측이 기준값이 되고 하나씩 되돌리며 움직임을 셉니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "그 열을 데이터프레임에서 삭제한 뒤 모델을 다시 학습시킵니다.",
+          "correct": false,
+          "explanation_md": "재학습은 다른 모델을 만드는 일입니다. SHAP은 이미 학습된 그 모델의 한 예측을 쪼개는 것이므로 재학습하지 않습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "그 열의 값을 $0$으로 두는 것이 표준이며 배경 데이터와 무관합니다.",
+          "correct": false,
+          "explanation_md": "$0$도 결국 하나의 채우기 선택입니다. 무엇으로 채우는지가 결과를 바꾸므로 \"배경과 무관\"이라는 말이 성립하지 않습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "그 열의 계수를 $0$으로 두는 방식이라 선형 모델이 아니면 계산할 수 없습니다.",
+          "correct": false,
+          "explanation_md": "SHAP은 모델 종류를 가리지 않는 배분 규칙입니다. 계수라는 개념이 없는 모델에도 적용됩니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "SHAP 계산에서 \"이 특징이 없었다면\"을 컴퓨터로 구현하는 방식에 대한 설명으로 맞는 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "shap-correlated-features",
+      "concept_tags": [
+        "ml.shap",
+        "ml.correlated-features"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "SHAP 값을 원인의 크기로 읽으면 안 되는 이유가 여기 있습니다. \"소득이 낮아서 거절됐다\"는 문장은 background와 masker만 바꿔도 신용 한도 쪽으로 옮겨 갈 수 있는 배분에 인과를 얹은 주장입니다.",
+      "hint_md": "두 배분이 모두 합이 맞는다면, 달라진 것은 계산이 아니라 무엇일까요.",
+      "id": "quiz-ml-explainability-fairness-robustness-3-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "어느 배분도 계산 실수가 아니므로, 개별 몫을 다투지 말고 묶음 전체의 기여만 보고하고 내부 배분은 정하지 않습니다.",
+          "correct": true,
+          "explanation_md": "상관이 강하면 몫이 유일하게 정해지지 않습니다. 정직한 보고는 정해지지 않는 것을 정하지 않는 것입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "합이 맞는 쪽이 정답이므로 둘 중 하나를 골라 보고하면 됩니다.",
+          "correct": false,
+          "explanation_md": "두 배분 모두 합이 맞습니다. 합이 맞는다는 성질은 어느 배분을 고를지 정해 주지 않습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "표본을 늘리면 두 배분이 하나로 수렴하므로 데이터를 더 모읍니다.",
+          "correct": false,
+          "explanation_md": "달라진 것은 표본이 아니라 \"없는 특징을 무엇으로 채울지\"라는 가정입니다. 데이터를 늘려도 그 가정은 여전히 사람이 정합니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "배분이 흔들리는 것은 구현 버그이므로 다른 explainer로 바꿉니다.",
+          "correct": false,
+          "explanation_md": "버그가 아니라 상관 구조에서 나오는 성질입니다. explainer를 바꿔도 masker 가정이 남는 한 같은 일이 생깁니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "거의 같은 정보를 담은 소득과 신용 한도 두 열이 있습니다. 가리는 규칙을 바꿨더니 한 번은 소득 $1.40$·한도 $0.10$, 다른 한 번은 둘이 $0.75$씩으로 배분됐고 두 경우 모두 기여의 합은 예측과 정확히 일치했습니다. 이 결과를 어떻게 보고해야 할까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "shap-correlated-features",
+      "concept_tags": [
+        "ml.shap",
+        "ml.global-explanation"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "전역 막대는 지역 기여를 쌓아 평균 낸 것이므로 지역 계산이 상속한 조건(background·masker·척도)에 더해 \"어떤 표본을 평균했는가\"까지 물려받습니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-3-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "전역 막대는 지역 기여 행렬의 집계일 뿐이라 표본이 바뀌면 순위도 바뀝니다. 전체 표본에서 1위이던 열이 slice를 바꾸면 밀려나는 일이 실제로 일어납니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "맞습니다. 그래서 전역 SHAP 막대를 보고할 때는 어떤 행들을 평균했는지를 함께 적습니다.",
+          "id": "x"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "행마다 계산한 SHAP 기여의 절댓값을 열별로 평균 내 만든 전역 막대는, 어떤 행들을 평균했는지와 관계없이 같은 순위를 줍니다.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "    contribution = coefficient * (x - background)"
+          ]
+        },
+        "distractors": [
+          "    contribution = coefficient * x",
+          "    contribution = coefficient * (background - x)",
+          "    contribution = (coefficient - background) * x"
+        ],
+        "full_solution": "x = frame.loc[frame[\"row_type\"] == \"case\", feature_columns].to_numpy(dtype=float)[0]\nbackgrounds = frame.loc[frame[\"row_type\"].str.startswith(\"background_\"), feature_columns].to_numpy(dtype=float)\ncoefficient = np.array([1.2, -0.7, 0.4])\nfor index, background in enumerate(backgrounds):\n    contribution = coefficient * (x - background)\n    print(f\"background={index} delta={contribution.sum():.2f}\")\nprint(\"prediction:\", f\"{coefficient @ x:.2f}\")",
+        "slots": [
+          {
+            "answer": "    contribution = coefficient * (x - background)",
+            "id": "s1"
+          }
+        ]
+      },
+      "bound_section": "shap-correlated-features",
+      "concept_tags": [
+        "ml.shap",
+        "ml.background-masker"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "기여는 사례가 기준점에서 얼마나 떨어져 있는지에 계수를 곱한 값입니다. background를 빼지 않으면 기준점이라는 개념 자체가 사라져, background를 바꿔도 값이 그대로인 코드가 됩니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-3-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "background를 바꿨을 때 선형 기여가 어떻게 달라지는지 계산하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "    changed[:, [0, 1]] = changed[permutation][:, [0, 1]]",
+            "    drops.append(baseline - model.score(changed, y_test))"
+          ]
+        },
+        "distractors": [
+          "    changed[:, 0] = changed[permutation][:, 0]",
+          "    changed[:, [0, 1]] = changed[permutation][:, [1, 0]]",
+          "    drops.append(model.score(changed, y_test) - baseline)"
+        ],
+        "full_solution": "model = LogisticRegression(max_iter=500, random_state=0).fit(X_train, y_train)\nbaseline = model.score(X_test, y_test)\nindividual = permutation_importance(\n    model, X_test, y_test, n_repeats=10,\n    random_state=0, n_jobs=1, scoring=\"accuracy\"\n)\njoint_rng = np.random.default_rng(0)\ndrops = []\nfor _ in range(10):\n    permutation = joint_rng.permutation(len(X_test))\n    changed = X_test.copy()\n    changed[:, [0, 1]] = changed[permutation][:, [0, 1]]\n    drops.append(baseline - model.score(changed, y_test))\nprint(\"individual:\", [round(float(value), 3) for value in individual.importances_mean])\nprint(\"joint correlated drop:\", f\"{np.mean(drops):.3f}\")",
+        "slots": [
+          {
+            "answer": "    changed[:, [0, 1]] = changed[permutation][:, [0, 1]]",
+            "id": "s1"
+          },
+          {
+            "answer": "    drops.append(baseline - model.score(changed, y_test))",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "shap-correlated-features",
+      "concept_tags": [
+        "ml.correlated-features",
+        "ml.permutation-importance"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "두 열을 같은 순열로 함께 옮겨야 둘이 동시에 정답과의 연결을 잃습니다. 한 열만 섞으면 남은 열이 신호를 대신 공급해 하락이 작게 나오고, 그것이 바로 단독 하락 $0.136$·$0.140$과 묶음 하락 $0.348$의 차이를 만듭니다.",
+      "hint_md": "묶음 섞기의 목적은 두 열이 서로의 정보를 대신 공급하지 못하게 막는 것입니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-3-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "상관된 두 열을 단독으로 섞을 때와 묶어서 섞을 때의 성능 하락을 비교하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "shap-correlated-features",
+      "concept_tags": [
+        "ml.correlated-features",
+        "ml.shap"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "상관 묶음은 개별 순위를 다투지 말고 묶음 전체의 기여로 보고합니다. 이미 측정된 값이 가리키는 가설을 표로 확정하는 것이 다음 단계입니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-3-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"두 열을 하나의 상관 묶음으로 묶고, 묶음 하락 0.348과 단독 하락 두 개를 같은 표에 실어 단독 중요도가 낮은 이유가 상호 대체 때문임을 보이는 보고 코드를 만들어 줘.\"",
+          "correct": true,
+          "explanation_md": "이미 측정된 세 숫자가 가설을 가리키고 있습니다. 세 값을 같은 표에 놓는 것만으로 잘못된 문장이 교정되고, 다음 사람도 같은 판단을 재현할 수 있습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"중요도가 낮으니 두 열을 모두 제거하고 성능을 다시 재 줘.\"",
+          "correct": false,
+          "explanation_md": "묶음 하락 $0.348$은 두 열을 함께 잃으면 성능이 크게 떨어진다는 뜻입니다. 이 요청은 이미 나온 증거와 정반대 방향입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"두 열 중 계수가 큰 쪽을 원인으로 지목하는 문장을 만들어 줘.\"",
+          "correct": false,
+          "explanation_md": "상관이 강하면 내부 배분이 유일하지 않습니다. 어느 쪽을 원인으로 지목하는 문장 자체가 근거 없이 만들어집니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"permutation importance가 무엇인지 다시 설명해 줘.\"",
+          "correct": false,
+          "explanation_md": "정의를 다시 듣는다고 이 보고서의 잘못된 문장이 고쳐지지 않습니다. 이미 가진 세 숫자를 쓰지 않는 요청입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "상관된 두 열에 대해 단독 permutation 하락이 각각 $0.136$과 $0.140$인데, 두 열을 함께 섞으면 $0.348$이 나왔습니다. 그런데 보고서 초안에는 \"두 열 모두 중요도가 낮다\"고 적혀 있습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "fairness-metrics-tradeoff",
+      "concept_tags": [
+        "ml.fairness-metrics",
+        "ml.equal-opportunity"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "지표를 먼저 고르는 것이 아니라 피해를 먼저 정하고 그에 맞는 지표를 고르는 것이 순서입니다. 각 정의는 서로 다른 종류의 피해를 수치화한 서로 다른 요구입니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-4-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "기회 균등 — 실제 자격이 있는 사람 중 모델이 잡아낸 비율 $P(\\hat{Y}=1 \\mid Y=1, A=a)$을 집단별로 맞춥니다.",
+          "correct": true,
+          "explanation_md": "정한 피해가 \"자격 있는 사람을 놓치는 것\"이므로 분모를 실제 양성으로 두는 정의가 그 피해를 정확히 잽니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "인구통계적 동등성 — 집단별 양성 판정 비율을 맞춥니다.",
+          "correct": false,
+          "explanation_md": "이 정의는 자원과 기회의 배분 자체가 문제일 때, 또는 라벨을 믿기 어려울 때 씁니다. 여기서는 라벨이 신뢰할 만하고 피해도 배분이 아니라 놓침으로 정해졌습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "보정 — 점수 $0.8$이 어느 집단에서나 실제 $80\\%$를 뜻하게 맞춥니다.",
+          "correct": false,
+          "explanation_md": "보정은 점수를 사람에게 보여 주거나 비용 계산에 곱해 쓸 때 중요합니다. 여기서 결정은 통과·탈락이라 점수의 의미보다 놓침이 먼저입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "균등 오즈 — 놓침과 오탐을 동시에 맞춥니다.",
+          "correct": false,
+          "explanation_md": "오탐을 피해로 합의하지 않았는데 더 강한 제약을 거는 선택입니다. 필요 없는 제약만큼 전체 성능을 더 깎고, 무엇을 위해 깎았는지 설명할 수 없습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "장학금 신청자를 걸러내는 시스템입니다. 심의에서 \"가장 큰 피해는 자격이 있는 학생이 걸러지는 것\"이라고 합의했고, 실제 수혜 자격 라벨은 신뢰할 만합니다. 어느 정의를 우선해야 할까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "fairness-metrics-tradeoff",
+      "concept_tags": [
+        "ml.fairness-metrics",
+        "ml.demographic-parity"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "격차 $0$은 공정성 완료 도장이 아닙니다. 보고서에는 고른 지표 하나만 적지 않고, 고르지 않은 지표에서 무엇이 남았는지를 함께 적습니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-4-002",
+      "item_type": "data_eval_judgment",
+      "options": [
+        {
+          "body_md": "B는 자격 있는 사람을 더 많이 놓치면서 자격 없는 사람을 더 많이 통과시키는 방식으로 같은 선택률을 채우고 있습니다.",
+          "correct": true,
+          "explanation_md": "선택률이 같아도 그 안을 채운 사람의 구성이 다릅니다. TPR이 낮고 FPR이 높다는 것이 정확히 그 구성 차이를 가리킵니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "인구통계적 동등성 격차가 $0$이므로 공정성 검토를 통과한 것입니다.",
+          "correct": false,
+          "explanation_md": "격차 $0$은 그 정의 하나에 대한 결과입니다. 고르지 않은 정의에서 무엇이 남았는지는 여전히 표에 그대로 있습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "두 지표 중 하나는 계산이 잘못됐습니다.",
+          "correct": false,
+          "explanation_md": "세 값은 동시에 성립할 수 있습니다. 같은 선택률을 서로 다른 오류 구성으로 채우는 일은 흔합니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "두 집단의 기저 비율이 같다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "선택률은 예측에 대한 비율이고 기저 비율은 실제 양성의 비율입니다. 선택률이 같다고 기저 비율이 같지 않습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "두 집단 A·B의 선택률이 각각 $0.50$으로 완전히 같습니다. 그런데 같은 표에서 TPR 차이는 $0.250$, FPR 차이는 $-0.250$입니다. 이 표가 말하는 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "fairness-metrics-tradeoff",
+      "concept_tags": [
+        "ml.fairness-metrics",
+        "ml.calibration-parity",
+        "ml.equalized-odds"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "수학은 \"둘 다는 안 됩니다\"까지만 말해 주고 무엇을 포기할지는 정해 주지 않습니다. 그래서 어느 쪽을 우선할지가 수학 문제가 아니라 정책 문제가 됩니다.",
+      "hint_md": "보정이 맞춰 놓는 것이 무엇이고, 균등 오즈가 맞추라고 요구하는 것이 무엇인지 나란히 적어 봅니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-4-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "보정을 맞추면 같은 점수 구간의 집단 구성이 기저 비율을 따라 달라지고, 그 상태에서 오류율까지 같게 만들려면 점수의 의미를 왜곡해야 하기 때문입니다.",
+          "correct": true,
+          "explanation_md": "두 요구가 같은 점수 구간에 대해 서로 다른 것을 요구합니다. 모델이 완벽하게 맞히는 경우를 빼면 예외가 없습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "두 지표가 서로 다른 데이터 분할에서 계산되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "같은 분할에서 계산해도 충돌합니다. 분할을 통일해도 기저 비율이 다르면 결과는 같습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "표본이 작아 추정 오차가 크기 때문이며, 데이터를 충분히 모으면 동시에 만족합니다.",
+          "correct": false,
+          "explanation_md": "표본 문제가 아니라 구조적인 결과입니다. 데이터를 아무리 늘려도 기저 비율이 다르면 동시에 만족할 수 없습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "균등 오즈가 보정보다 항상 더 강한 요구여서 보정을 포함하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "포함 관계가 아닙니다. 서로 다른 것을 요구하는 별개의 정의이고, 그래서 한쪽을 만족시키면 다른 쪽이 어긋납니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "두 집단의 실제 양성 비율(기저 비율)이 서로 다릅니다. 이때 보정과 균등 오즈를 동시에 만족시킬 수 없는 이유로 맞는 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "fairness-metrics-tradeoff",
+      "concept_tags": [
+        "ml.sensitive-attribute",
+        "ml.fairness-metrics"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "반대 방향의 오해도 함께 정리해야 합니다. 열을 지웠다고 정보가 사라지지 않습니다. 우편번호나 직업 같은 대리 특징이 같은 정보를 실어 나르므로, 입력에서 뺐다는 사실은 집단 효과가 없다는 증명이 되지 않습니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-4-004",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "모델 입력으로 허용할 것인가와 감사를 위해 보관할 것인가는 따로 정할 수 있는 결정입니다. 함께 묶어 버리면 격차를 만들 수는 있어도 측정할 수는 없게 됩니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "맞습니다. 입력에서 빼면서 감사용으로는 접근 통제 아래 보관하는 조합이 가능합니다. 모델 입력 허용·접근 권한·감사 보관은 각각 다른 계약입니다.",
+          "id": "x"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "성별·인종 같은 민감 속성을 모델 입력에서 제외하기로 정했다면, 집단별 공정성 지표를 계산하는 것도 함께 포기해야 합니다.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()",
+            "    metrics[name] = {\n        \"selection\": y_pred[mask].mean(),\n        \"tpr\": tp / (tp + fn),\n        \"fpr\": fp / (fp + tn),\n    }"
+          ]
+        },
+        "distractors": [
+          "    tn, fp, fn, tp = confusion_matrix(\n        y_pred[mask], y_true[mask], labels=[0, 1]\n    ).ravel()",
+          "    metrics[name] = {\n        \"selection\": y_true[mask].mean(),\n        \"tpr\": tp / (tp + fp),\n        \"fpr\": fp / (fp + tp),\n    }"
+        ],
+        "full_solution": "metrics = {}\nfor name in (\"A\", \"B\"):\n    mask = group == name\n    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()\n    metrics[name] = {\n        \"selection\": y_pred[mask].mean(),\n        \"tpr\": tp / (tp + fn),\n        \"fpr\": fp / (fp + tn),\n    }\nprint(\"dp difference:\", f\"{metrics['A']['selection'] - metrics['B']['selection']:.3f}\")\nprint(\"tpr difference:\", f\"{metrics['A']['tpr'] - metrics['B']['tpr']:.3f}\")\nprint(\"fpr difference:\", f\"{metrics['A']['fpr'] - metrics['B']['fpr']:.3f}\")",
+        "slots": [
+          {
+            "answer": "    tn, fp, fn, tp = confusion_matrix(\n        y_true[mask], y_pred[mask], labels=[0, 1]\n    ).ravel()",
+            "id": "s1"
+          },
+          {
+            "answer": "    metrics[name] = {\n        \"selection\": y_pred[mask].mean(),\n        \"tpr\": tp / (tp + fn),\n        \"fpr\": fp / (fp + tn),\n    }",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "fairness-metrics-tradeoff",
+      "concept_tags": [
+        "ml.fairness-metrics",
+        "ml.confusion-matrix"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "`confusion_matrix`의 첫 인자가 실제 라벨이라 순서를 바꾸면 FP와 FN이 통째로 뒤바뀝니다. 그리고 TPR·FPR의 분모는 실제 양성·실제 음성이므로, 분모를 예측 양성으로 두면 정밀도를 계산해 놓고 TPR이라 부르게 됩니다.",
+      "hint_md": "TPR의 분모는 실제 양성이고, 선택률의 분자는 모델이 내린 판정입니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-4-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "집단별 선택률·TPR·FPR을 명시적인 count에서 계산하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)"
+          ]
+        },
+        "distractors": [
+          "    prediction = (probability >= threshold_a).astype(int)",
+          "    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_b,\n        probability >= threshold_a,\n    ).astype(int)",
+          "    prediction = np.where(\n        y_true == 1,\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)"
+        ],
+        "full_solution": "for threshold_a, threshold_b in ((0.5, 0.5), (0.6, 0.4)):\n    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)\n    rows = []\n    for name in (\"A\", \"B\"):\n        mask = group == name\n        tn, fp, fn, tp = confusion_matrix(\n            y_true[mask], prediction[mask], labels=[0, 1]\n        ).ravel()\n        rows.append(\n            f\"{name}:sel={prediction[mask].mean():.2f},\"\n            f\"tpr={tp / (tp + fn):.2f},fpr={fp / (fp + tn):.2f}\"\n        )\n    print(f\"tA={threshold_a:.1f} tB={threshold_b:.1f} \" + \" \".join(rows))",
+        "slots": [
+          {
+            "answer": "    prediction = np.where(\n        group == \"A\",\n        probability >= threshold_a,\n        probability >= threshold_b,\n    ).astype(int)",
+            "id": "s1"
+          }
+        ]
+      },
+      "bound_section": "fairness-metrics-tradeoff",
+      "concept_tags": [
+        "ml.group-threshold",
+        "ml.fairness-metrics"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "집단별 임곗값은 각 행이 속한 집단에 따라 다른 기준을 적용한다는 뜻입니다. 한 임곗값만 쓰면 공통 정책과 구분되지 않고, 조건을 실제 라벨로 잡으면 예측 시점에 알 수 없는 값을 쓰는 셈이 됩니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-4-006",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "공통 임곗값과 집단별 임곗값을 같은 예측 위에서 비교하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "fairness-metrics-tradeoff",
+      "concept_tags": [
+        "ml.group-threshold",
+        "ml.fairness-policy"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "집단별 임곗값 앞에서는 법적 근거·개인 통지 내용·이의 제기 절차·운영 비용·승인 서명을 함께 확인합니다. 이 확인을 건너뛰고 격차 숫자만 낮추면 지표는 좋아지고 피해는 옮겨 갑니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-4-007",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"집단별 임곗값은 같은 점수를 받은 두 사람에게 다른 행동을 적용한다는 뜻이니, 공통 정책과 이 정책을 같은 validation 예측 위에서 선택률·TPR·FPR·건수·비용까지 한 표로 비교하고 개인 통지 문구·이의 제기 절차·승인 서명 칸을 함께 만들어 줘.\"",
+          "correct": true,
+          "explanation_md": "임곗값을 나누는 일은 지표 조정이 아니라 새 정책입니다. 남는 피해를 한 표에 놓고 사람이 서명하도록 만드는 것이 다음 단계입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"TPR 격차가 $0$에 가장 가까워지는 집단별 임곗값 조합을 탐색해 줘.\"",
+          "correct": false,
+          "explanation_md": "지표 최적화가 심의를 대신해 버립니다. 격차 숫자는 좋아지고 실제 피해는 측정하지 않은 다른 곳으로 옮겨 갑니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"집단별 임곗값을 적용한 뒤 전체 정확도가 얼마나 떨어졌는지만 알려 줘.\"",
+          "correct": false,
+          "explanation_md": "성능 손실 한 줄만으로는 누가 어떤 피해를 더 받게 되는지 알 수 없습니다. 결정에 필요한 표의 일부만 요청하고 있습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"공정성 지표의 정의를 정리해 줘.\"",
+          "correct": false,
+          "explanation_md": "정의는 이미 계산에 쓰고 있습니다. 이 배포 결정을 한 걸음도 진전시키지 못합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "공통 임곗값 $0.5$ 대신 A에 $0.6$, B에 $0.4$를 적용했더니 TPR 격차의 방향이 뒤집혔습니다. 격차 숫자만 보면 개선이고, 팀은 이 정책을 이번 주 배포에 넣자고 합니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "robustness-model-card",
+      "concept_tags": [
+        "ml.distribution-shift"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "시간·지역·인구 집단의 변화는 별도의 종류가 아니라 세 가지 이동이 도착하는 통로입니다. 감시할 때 \"무엇이 변했는가\"를 세 갈래로 먼저 나누는 이유입니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-5-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "개념 이동 — 같은 입력이 다른 정답을 갖게 된 경우입니다.",
+          "correct": true,
+          "explanation_md": "입력은 그대로인데 입력과 정답의 관계가 바뀌었습니다. 데이터가 아니라 문제 자체가 바뀐 것이라 재학습 말고는 방법이 없습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "공변량 이동 — 입력 분포가 변한 경우입니다.",
+          "correct": false,
+          "explanation_md": "입력 분포는 그대로라고 했습니다. 공변량 이동은 입력이 옮겨 가되 입력과 정답의 관계는 유지되는 경우입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "라벨 이동 — 정답의 비율 자체가 변한 경우입니다.",
+          "correct": false,
+          "explanation_md": "비율이 변한 것이 아니라 같은 서류에 대한 판정 기준이 바뀌었습니다. 비율 변화는 그 결과로 따라올 뿐입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "이동이 아니라 단순한 성능 저하입니다.",
+          "correct": false,
+          "explanation_md": "학습 데이터와 앞으로 들어올 데이터가 같은 분포라는 가정이 깨진 상황이라 분포 이동입니다. 이름을 붙여 두어야 대응이 정해집니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "규정이 개정되어 어제까지 정상 처리되던 서류가 오늘부터 반려 대상이 되었습니다. 들어오는 입력의 분포는 그대로입니다. 어떤 이동일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "robustness-model-card",
+      "concept_tags": [
+        "ml.stress-test",
+        "ml.robustness"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "기준 데이터를 잠그고 변형을 하나씩 적용해 절대값과 하락폭을 함께 기록합니다. 그리고 현실 변화와 guardrail 시험을 같은 칸에 섞지 않습니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-5-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "앞은 발생 빈도를 추정할 수 있는 현실 변화, 뒤는 무너지는 방식을 보려는 guardrail 시험이므로 같은 발생 가능성으로 보고하지 않습니다.",
+          "correct": true,
+          "explanation_md": "두 결과를 같은 확률로 읽으면 대응 우선순위가 뒤집힙니다. 변형의 정의와 seed와 대상 집단을 버전으로 남기는 이유입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "둘 다 하락폭이 큰 순으로 정렬해 대응 우선순위를 정합니다.",
+          "correct": false,
+          "explanation_md": "하락폭만으로 정렬하면 일어날 리 없는 손상이 우선순위 맨 위로 올라옵니다. 발생 가능성을 함께 읽어야 합니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "극단 손상은 현실에서 일어나지 않으므로 표에서 뺍니다.",
+          "correct": false,
+          "explanation_md": "그 줄의 목적은 예측이 아니라 무너지는 방식을 보는 것입니다. 빼 버리면 안전 강건성에 대한 자료가 사라집니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "두 변형을 한 번에 걸어 최악의 하락 하나만 보고합니다.",
+          "correct": false,
+          "explanation_md": "여러 변형을 한꺼번에 걸면 무엇 때문에 떨어졌는지 말할 수 없습니다. 변형은 하나씩 적용합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "stress 시험 결과 두 줄을 같은 표에 올립니다. 하나는 운영 로그에 실제로 남아 있는 조명 변화이고, 다른 하나는 한 열을 통째로 뒤섞은 손상입니다. 두 줄을 어떻게 다뤄야 할까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "robustness-model-card",
+      "concept_tags": [
+        "ml.model-card",
+        "ml.evidence-gate"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "독립 gate는 평균 내지 않고 각각 남깁니다. 그리고 사람 승인이 비어 있으면 그것만으로 release는 false입니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-5-003",
+      "item_type": "pipeline_judgment",
+      "options": [
+        {
+          "body_md": "release는 불허입니다. gate는 각각 따로 세며 통과한 gate가 실패한 gate를 상쇄하지 않습니다.",
+          "correct": true,
+          "explanation_md": "네 gate 중 둘이 실패했고, 실패한 gate가 하나라도 있으면 release는 false입니다. 각각을 따로 남기는 이유가 이것입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "네 gate 중 둘이 통과했으므로 조건부 승인입니다.",
+          "correct": false,
+          "explanation_md": "gate를 하나의 점수로 평균 내는 판정입니다. 그러면 치명적인 실패 하나가 다른 통과들에 묻혀 사라집니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "강건성 gate를 통과했으므로 승인하고 나머지는 배포 후에 채웁니다.",
+          "correct": false,
+          "explanation_md": "gate는 배포 전에 채우기로 한 조건입니다. 배포 후로 미루면 그 gate를 두지 않은 것과 같아집니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "공정성 검토가 `required`인 상태는 아직 반려된 것이 아니므로 통과로 셉니다.",
+          "correct": false,
+          "explanation_md": "`required`는 미승인 상태입니다. 승인되지 않은 것을 통과로 세면 증거 없는 출시가 열립니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "model card gate 결과가 이렇습니다. 최악 하락 $0.135$로 허용 폭 $0.150$ 안이고 금지 용도 경계도 지켜졌지만, 작은 slice의 표본 수가 $18$로 최소 $30$에 못 미치고 공정성 검토 상태는 `required`입니다. 최종 판정은 어떻게 되어야 할까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "robustness-model-card",
+      "concept_tags": [
+        "ml.model-card"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "model card는 홍보 문서가 아니라 사용 경계를 적어 놓은 계약서입니다. 각 문장이 근거에 연결되어 있어야 그 계약이 검증 가능해집니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-5-004",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "근거가 없는 문장이나 만료된 근거에 걸린 문장은 발행하지 못하게 막아야 합니다. 연결이 없으면 잘 쓰인 글이 검증을 통과한 것처럼 읽힙니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "맞습니다. 강건성 문단은 stress 리포트의 해시로, 데이터 문단은 dataset card로, 감시 문단은 실제 모니터 쿼리로, 중단 문단은 런북으로 이어져야 합니다.",
+          "id": "x"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "model card의 강건성 문단이 구체적인 수치와 조건으로 잘 쓰여 있다면, 그 문단이 어느 stress 리포트에서 나왔는지는 따로 연결하지 않아도 됩니다.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "X_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])",
+            "X_corrupted = X_test.copy()\nX_corrupted[:, 6] = np.roll(X_corrupted[:, 6], 17)",
+            "print(\"worst drop:\", f\"{baseline_auc - min(noise_auc, corrupted_auc):.3f}\")"
+          ]
+        },
+        "distractors": [
+          "X_corrupted = X_test\nX_corrupted[:, 6] = np.roll(X_corrupted[:, 6], 17)",
+          "X_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nX_noise[:, 6] = np.roll(X_noise[:, 6], 17)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])",
+          "print(\"worst drop:\", f\"{baseline_auc - (noise_auc + corrupted_auc) / 2:.3f}\")"
+        ],
+        "full_solution": "baseline_auc = roc_auc_score(y_test, model.predict_proba(X_test)[:, 1])\nrng = np.random.default_rng(5)\nX_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])\nX_corrupted = X_test.copy()\nX_corrupted[:, 6] = np.roll(X_corrupted[:, 6], 17)\ncorrupted_auc = roc_auc_score(y_test, model.predict_proba(X_corrupted)[:, 1])\nprint(\"baseline auc:\", f\"{baseline_auc:.3f}\")\nprint(\"noise auc:\", f\"{noise_auc:.3f}\")\nprint(\"corrupted auc:\", f\"{corrupted_auc:.3f}\")\nprint(\"worst drop:\", f\"{baseline_auc - min(noise_auc, corrupted_auc):.3f}\")",
+        "slots": [
+          {
+            "answer": "X_noise = X_test + rng.normal(0, 2.0, size=X_test.shape)\nnoise_auc = roc_auc_score(y_test, model.predict_proba(X_noise)[:, 1])",
+            "id": "s1"
+          },
+          {
+            "answer": "X_corrupted = X_test.copy()\nX_corrupted[:, 6] = np.roll(X_corrupted[:, 6], 17)",
+            "id": "s2"
+          },
+          {
+            "answer": "print(\"worst drop:\", f\"{baseline_auc - min(noise_auc, corrupted_auc):.3f}\")",
+            "id": "s3"
+          }
+        ]
+      },
+      "bound_section": "robustness-model-card",
+      "concept_tags": [
+        "ml.stress-test",
+        "ml.robustness"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "`.copy()` 없이 손상을 넣으면 기준 held-out 자체가 오염되어 다음 비교가 무너지고, 두 변형을 한 줄에 함께 걸면 무엇 때문에 떨어졌는지 말할 수 없습니다. 그리고 하락을 평균 내면 최악 조건이 가려지므로 `min`으로 최악을 잡습니다.",
+      "hint_md": "기준 데이터는 잠가 두고, 변형은 하나씩 적용하며, 보고하는 값은 평균이 아닙니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-5-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "같은 held-out에 두 고정 stress를 하나씩 적용해 AUC 하락을 재는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "checks = {\n    \"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n    \"slice_support\": risks[\"small_slice_n\"] >= risks[\"minimum_slice_n\"],\n    \"use_boundaries\": (\n        not risks[\"adult_rights_use_allowed\"]\n        and not risks[\"wdbc_diagnosis_use_allowed\"]\n    ),\n    \"fairness_review\": risks[\"fairness_review_status\"] == \"approved\",\n}",
+            "print(\"release:\", all(checks.values()))"
+          ]
+        },
+        "distractors": [
+          "checks = {\n    \"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n    \"slice_support\": risks[\"small_slice_n\"] >= risks[\"minimum_slice_n\"],\n    \"use_boundaries\": (\n        not risks[\"adult_rights_use_allowed\"]\n        and not risks[\"wdbc_diagnosis_use_allowed\"]\n    ),\n    \"fairness_review\": risks[\"fairness_review_status\"] != \"rejected\",\n}",
+          "print(\"release:\", sum(checks.values()) / len(checks) >= 0.5)"
+        ],
+        "full_solution": "observed_stress_drop = round(\n    risks[\"baseline_auc\"] - min(risks[\"noise_auc\"], risks[\"corrupted_auc\"]),\n    3,\n)\nchecks = {\n    \"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n    \"slice_support\": risks[\"small_slice_n\"] >= risks[\"minimum_slice_n\"],\n    \"use_boundaries\": (\n        not risks[\"adult_rights_use_allowed\"]\n        and not risks[\"wdbc_diagnosis_use_allowed\"]\n    ),\n    \"fairness_review\": risks[\"fairness_review_status\"] == \"approved\",\n}\nprint(\"checks:\", checks)\nprint(\"release:\", all(checks.values()))\nprint(\"failed:\", [name for name, passed in checks.items() if not passed])",
+        "slots": [
+          {
+            "answer": "checks = {\n    \"stress_drop\": observed_stress_drop <= risks[\"max_stress_drop\"],\n    \"slice_support\": risks[\"small_slice_n\"] >= risks[\"minimum_slice_n\"],\n    \"use_boundaries\": (\n        not risks[\"adult_rights_use_allowed\"]\n        and not risks[\"wdbc_diagnosis_use_allowed\"]\n    ),\n    \"fairness_review\": risks[\"fairness_review_status\"] == \"approved\",\n}",
+            "id": "s1"
+          },
+          {
+            "answer": "print(\"release:\", all(checks.values()))",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "robustness-model-card",
+      "concept_tags": [
+        "ml.model-card",
+        "ml.evidence-gate"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "`required`는 아직 승인되지 않은 상태이므로 `== \"approved\"`로 판정해야 하고, `!= \"rejected\"`로 두면 미승인이 통과가 됩니다. 그리고 독립 gate는 평균 내지 않고 `all()`로 모두 통과했는지만 봅니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-5-006",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "stress 수치와 사용 경계를 같은 evidence packet에서 판정하는 model card gate 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "robustness-model-card",
+      "concept_tags": [
+        "ml.slice-audit",
+        "ml.robustness"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "전체·slice·support, 그리고 측정하지 못한 조건을 같은 표에 함께 둡니다. 위험한 실패일수록 평균에 잘 나타나지 않습니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-5-007",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"전체 평균 대신 교대조·장비별로 나눠 AUC와 각 조각의 표본 수를 함께 내고, 아직 측정하지 않은 조건은 공백으로 남긴 표를 만들어 줘.\"",
+          "correct": true,
+          "explanation_md": "평균은 큰 집단에 끌려가므로 작은 조각의 급락이 잘 나타나지 않습니다. slice와 support를 함께, 재지 않은 칸은 공백으로 두는 것이 정확한 요청입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"AUC 하락 $0.012$가 통계적으로 유의한지 검정해 줘.\"",
+          "correct": false,
+          "explanation_md": "전체 평균 안에서만 맴도는 요청입니다. 유의하지 않다는 결과가 나와도 특정 조각의 급락은 여전히 보이지 않습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"하락이 작으니 승인 문구 초안을 써 줘.\"",
+          "correct": false,
+          "explanation_md": "확인하지 않은 것을 안전으로 추정하는 요청입니다. 재지 않은 조건을 승인 근거로 삼게 됩니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"AUC 대신 F1으로 다시 재 줘.\"",
+          "correct": false,
+          "explanation_md": "지표를 바꾸는 것으로는 어느 조각에서 무너지는지 알 수 없습니다. 나누지 않은 평균은 어떤 지표로 재도 평균입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "새 후보 모델의 전체 AUC는 $0.783$에서 $0.771$로 $0.012$만 떨어졌고, 승인 회의는 \"거의 차이 없다\"로 정리되는 분위기입니다. 이 모델이 다루는 데이터 중 야간 교대조와 신규 장비에서 들어온 것이 전체의 $6\\%$입니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "ml-as-tool-in-ai-systems",
+      "concept_tags": [
+        "ml.ai-system-integration",
+        "ml.model-role"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "설계 문서에는 모델 이름보다 입력, 출력 형태, 그 출력을 받아 행동하는 주체, 실패했을 때의 대체 경로를 먼저 적습니다. 이 네 줄이 없으면 장애가 났을 때 모델을 고쳐야 하는지 정책을 고쳐야 하는지 말할 수 없습니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-6-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "그 출력을 누가 받아 어떤 행동을 하느냐, 곧 출력의 소비처가 정합니다.",
+          "correct": true,
+          "explanation_md": "같은 확률 하나도 다음 단계를 고르는 데 쓰이면 라우터, 다음 단계를 열지 보류할지 정하는 데 쓰이면 관문입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "모델의 알고리즘 종류가 정합니다.",
+          "correct": false,
+          "explanation_md": "같은 알고리즘이 네 역할 중 무엇이든 될 수 있다는 것이 이 절의 요지입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "학습에 쓴 데이터의 크기가 정합니다.",
+          "correct": false,
+          "explanation_md": "데이터 크기는 성능에 영향을 줄 뿐 역할과 무관합니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "출력이 확률이냐 클래스냐가 정합니다.",
+          "correct": false,
+          "explanation_md": "출력 형태는 설계 문서에 적을 항목 중 하나일 뿐입니다. 같은 확률 출력도 소비처에 따라 다른 역할이 됩니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "같은 로지스틱 회귀 하나가 어떤 시스템에서는 라우터로, 다른 시스템에서는 관문으로 불립니다. 무엇이 그 역할을 정할까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "ml-as-tool-in-ai-systems",
+      "concept_tags": [
+        "ml.score-action-separation",
+        "ml.versioning"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "모델이 낸 점수와 실제로 행동을 보내는 일은 다른 사건입니다. 그 사이의 정책이 임곗값·용량·금지 조건·시스템 상태를 보고 행동을 정하므로 두 버전을 따로 기록합니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-6-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "점수 분포가 흔들린 탓인지 사람이 임곗값을 내린 탓인지 구분할 수 없습니다.",
+          "correct": true,
+          "explanation_md": "두 원인은 고칠 곳이 전혀 다릅니다. 버전이 묶여 있으면 그 갈림을 되짚을 기록이 남지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "자동 답변 비율 자체를 셀 수 없습니다.",
+          "correct": false,
+          "explanation_md": "비율을 세는 것은 로그만 있으면 가능합니다. 어려워지는 것은 원인을 가르는 일입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "모델을 되돌릴 수 없습니다.",
+          "correct": false,
+          "explanation_md": "되돌리기 자체는 가능합니다. 다만 무엇을 되돌려야 하는지 정할 근거가 사라집니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "설명·공정성 도구를 실행할 수 없습니다.",
+          "correct": false,
+          "explanation_md": "도구 실행은 여전히 가능합니다. 문제는 도구가 답할 질문을 특정할 수 없다는 데 있습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "어느 날부터 자동 답변 비율이 눈에 띄게 늘었습니다. 모델 버전과 정책 버전을 한 덩어리로 묶어 기록해 왔다면 무엇이 불가능해질까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "ml-as-tool-in-ai-systems",
+      "concept_tags": [
+        "ml.system-metrics",
+        "ml.routing-policy"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "자동 처리율은 정책 임곗값만 올려도 바로 좋아집니다. 그래서 최종 업무 성공률, 오류가 만든 비용, 자동 처리율, 놓친 고위험 건, 사람 검토량을 같은 릴리스 리포트에 함께 둡니다.",
+      "hint_md": "이 릴리스에서 실제로 바뀐 것이 무엇인지 한 줄로 적어 봅니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-6-003",
+      "item_type": "data_eval_judgment",
+      "options": [
+        {
+          "body_md": "불허입니다. 자동 처리율과 비용은 임곗값만 올려도 좋아지므로 놓친 고위험 건과 함께 읽어야 개선과 방치가 구분됩니다.",
+          "correct": true,
+          "explanation_md": "점수는 한 글자도 바뀌지 않았습니다. 좋아진 두 숫자는 정책 임곗값을 올린 결과일 뿐이고, 그 대가가 고위험 $18$건입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "승인입니다. 모델 점수는 그대로이므로 모델 품질에는 문제가 없습니다.",
+          "correct": false,
+          "explanation_md": "모델 품질을 판정하는 자리가 아닙니다. 릴리스는 시스템이 만드는 결과로 판정하며, 그 결과가 나빠졌습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "승인입니다. 비용이 크게 줄어 놓친 $18$건의 처리 비용을 충분히 상쇄합니다.",
+          "correct": false,
+          "explanation_md": "놓친 고위험 문의의 피해를 처리 비용으로 환산해 상쇄하는 계산입니다. 고위험 건의 비용은 이 표에 들어 있지 않습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "보류입니다. 모델을 다시 학습해 점수 분포를 개선해야 합니다.",
+          "correct": false,
+          "explanation_md": "점수는 그대로 두고 정책만 바꾼 릴리스라 원인이 모델에 없습니다. 재학습해도 같은 정책이면 같은 결과가 나옵니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "같은 위험 점수를 그대로 두고 정책만 v1($0.70$/$0.35$)에서 v2($0.80$/$0.55$)로 바꿨습니다. 자동 처리 건수는 $88 \\to 153$, 건당 비용은 $814.2 \\to 545.4$로 좋아졌고, 자동으로 나간 실제 고위험 건은 $6 \\to 24$로 늘었습니다. 이 릴리스를 어떻게 판정해야 할까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "    if rule_blocked:\n        return \"human\"\n    if not retrieval_ok:\n        return \"human\"",
+            "    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\""
+          ]
+        },
+        "distractors": [
+          "    if ml_risk < REVIEW_RISK:\n        return \"llm_auto\"\n    if rule_blocked or not retrieval_ok:\n        return \"human\"",
+          "    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    return \"llm_auto\""
+        ],
+        "full_solution": "HUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\n\n\ndef choose_route(rule_blocked, ml_risk, retrieval_ok):\n    if rule_blocked:\n        return \"human\"\n    if not retrieval_ok:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\nframe[\"route\"] = [\n    choose_route(blocked, risk, ok)\n    for blocked, risk, ok in zip(frame[\"rule_blocked\"], frame[\"ml_risk\"], frame[\"retrieval_ok\"])\n]",
+        "slots": [
+          {
+            "answer": "    if rule_blocked:\n        return \"human\"\n    if not retrieval_ok:\n        return \"human\"",
+            "id": "s1"
+          },
+          {
+            "answer": "    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "ml-as-tool-in-ai-systems",
+      "concept_tags": [
+        "ml.routing-policy",
+        "ml.score-action-separation"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "규칙 차단과 근거 부족을 점수보다 먼저 판정해야 낮은 점수가 금지 조건을 덮지 않습니다. 그리고 임곗값 분기는 높은 쪽부터 놓아야 하며, 낮은 임곗값을 먼저 두면 뒤의 분기에 아무 사례도 도달하지 못합니다.",
+      "hint_md": "위험 $0.076$인데 근거가 하나도 없는 문의가 어디로 가야 하는지 먼저 정해 봅니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-6-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "모델 점수를 규칙·근거·임곗값 순서의 정책 함수로 바꿔 경로를 정하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "    report[name] = {\n        \"auto_cases\": int(auto.sum()),\n        \"missed_high_risk\": int((auto & (frame[\"high_risk_actual\"] == 1)).sum()),\n        \"cost_per_case\": round(float(routes.map(UNIT_COST).mean()), 1),\n    }",
+            "print(\"release_allowed:\", report[\"v2\"][\"missed_high_risk\"] <= report[\"v1\"][\"missed_high_risk\"])"
+          ]
+        },
+        "distractors": [
+          "    report[name] = {\n        \"auto_cases\": int(auto.sum()),\n        \"missed_high_risk\": int((frame[\"high_risk_actual\"] == 1).sum()),\n        \"cost_per_case\": round(float(routes.map(UNIT_COST).mean()), 1),\n    }",
+          "print(\"release_allowed:\", report[\"v2\"][\"auto_cases\"] >= report[\"v1\"][\"auto_cases\"])",
+          "print(\"release_allowed:\", report[\"v2\"][\"cost_per_case\"] <= report[\"v1\"][\"cost_per_case\"])"
+        ],
+        "full_solution": "UNIT_COST = {\"llm_auto\": 40, \"llm_with_review\": 940, \"human\": 1800}\nPOLICIES = {\"v1\": (0.70, 0.35), \"v2\": (0.80, 0.55)}\nreport = {}\nfor name, (human_risk, review_risk) in POLICIES.items():\n    routes = route_all(human_risk, review_risk)\n    auto = routes == \"llm_auto\"\n    report[name] = {\n        \"auto_cases\": int(auto.sum()),\n        \"missed_high_risk\": int((auto & (frame[\"high_risk_actual\"] == 1)).sum()),\n        \"cost_per_case\": round(float(routes.map(UNIT_COST).mean()), 1),\n    }\nprint(\"release_allowed:\", report[\"v2\"][\"missed_high_risk\"] <= report[\"v1\"][\"missed_high_risk\"])",
+        "slots": [
+          {
+            "answer": "    report[name] = {\n        \"auto_cases\": int(auto.sum()),\n        \"missed_high_risk\": int((auto & (frame[\"high_risk_actual\"] == 1)).sum()),\n        \"cost_per_case\": round(float(routes.map(UNIT_COST).mean()), 1),\n    }",
+            "id": "s1"
+          },
+          {
+            "answer": "print(\"release_allowed:\", report[\"v2\"][\"missed_high_risk\"] <= report[\"v1\"][\"missed_high_risk\"])",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "ml-as-tool-in-ai-systems",
+      "concept_tags": [
+        "ml.system-metrics",
+        "ml.routing-policy"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "놓친 고위험은 \"자동으로 나갔는데 실제로 고위험이었던\" 건이므로 경로 조건과 실제 라벨을 함께 걸러야 합니다. 전체 고위험 수를 세면 정책이 바뀌어도 값이 그대로여서 두 정책을 구분하지 못하고, 자동 처리율이나 비용만으로 판정하면 임곗값만 올린 릴리스가 통과합니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-6-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "같은 점수에 두 정책을 적용해 시스템 지표를 함께 비교하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "ml-as-tool-in-ai-systems",
+      "concept_tags": [
+        "ml.routing-policy",
+        "ml.fallback"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "점수가 틀렸을 때 되돌아갈 대체 경로를 미리 적어 두지 않으면, 빨라진 만큼 틀린 결정도 같은 속도로 빨라집니다. 대체 경로는 점수가 아니라 정책에 적습니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-6-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"근거 검색 실패를 점수보다 먼저 판정하는 분기를 정책 함수에 넣고, 그 분기가 적용된 건수와 적용 전후의 경로 분포 변화를 함께 출력하도록 고쳐 줘.\"",
+          "correct": true,
+          "explanation_md": "낮은 점수가 근거 없음을 덮는 구조가 원인이므로 판정 순서를 고칩니다. 적용 건수와 분포 변화를 함께 내면 그 수정이 실제로 무엇을 바꿨는지 확인됩니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"근거를 못 찾은 문의는 위험 점수를 $0.70$ 이상으로 올려 상담원으로 보내도록 점수를 보정해 줘.\"",
+          "correct": false,
+          "explanation_md": "정책으로 해야 할 일을 점수 조작으로 대신합니다. 그러면 모델 점수와 정책이 다시 한 덩어리가 되어, 나중에 점수가 흔들린 것인지 규칙이 바뀐 것인지 구분할 수 없습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"검색기를 더 좋은 것으로 바꿔 근거를 못 찾는 일이 없게 해 줘.\"",
+          "correct": false,
+          "explanation_md": "실패 확률을 줄이려는 시도일 뿐 실패했을 때의 대체 경로를 정하지 않습니다. 검색기를 바꿔도 근거를 못 찾는 문의는 남습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"라우터·점수기·순위기·관문의 차이를 설명해 줘.\"",
+          "correct": false,
+          "explanation_md": "이미 아는 개념을 다시 묻는 요청입니다. 비어 있는 대체 경로를 채우지 못합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "고객지원 라우팅을 설계 중입니다. 문서에는 \"위험 $0.70$ 이상은 상담원\"이라고만 적혀 있고 근거 검색이 실패했을 때 무엇을 할지는 적혀 있지 않습니다. 실제 로그에는 근거 문서를 한 건도 못 찾은 문의가 섞여 있고, 그중 상당수가 위험 점수 $0.1$ 미만입니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "ops-harness-repo-structure",
+      "concept_tags": [
+        "ml.ops-harness",
+        "ml.evidence-gate"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "로그를 읽는 규칙은 두 줄입니다. `skipped`는 pass가 아니고, 독립 gate는 평균 내지 않습니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-7-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "`skipped`는 아직 재지 않았다는 뜻이므로 pass로 세지 않고, 그 평가가 남아 있는 한 승인하지 않습니다.",
+          "correct": true,
+          "explanation_md": "재지 않은 것과 통과한 것을 같이 세는 순간 증거 없는 출시가 열립니다. 로그를 읽는 첫 규칙이 이것입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "다른 평가가 모두 통과했으므로 전체 통과로 셉니다.",
+          "correct": false,
+          "explanation_md": "통과한 gate가 재지 않은 gate를 대신해 주지 않습니다. 각 gate는 서로 다른 위험을 봅니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "`skipped`는 해당 없음을 뜻하므로 pass와 같게 셉니다.",
+          "correct": false,
+          "explanation_md": "해당 없음은 `not_required`로 따로 표기합니다. `skipped`는 해당은 되는데 실행하지 않았다는 뜻입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "통과 비율이 기준 이상이면 승인합니다.",
+          "correct": false,
+          "explanation_md": "독립 gate를 하나의 점수로 평균 내는 판정입니다. 그러면 치명적인 실패 하나가 다른 통과들에 묻혀 사라집니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "후보 검증 로그에서 어떤 평가가 `skipped`로 남았고 다른 평가는 모두 `pass`입니다. 이 로그를 어떻게 읽어야 할까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "ops-harness-repo-structure",
+      "concept_tags": [
+        "ml.ops-harness",
+        "ml.trusted-runner"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "제안서에는 목적, 선언 범위, 만질 파일 목록, 쓸 데이터 snapshot, 예상 위험, 다시 실행할 테스트가 들어갑니다. 실행은 신뢰 실행기만 맡습니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-7-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "도구는 patch와 제안서까지 만들고, 실행은 의존성 lock과 자원 제한을 확인한 신뢰 실행기가 격리 환경에서 합니다.",
+          "correct": true,
+          "explanation_md": "제안하는 쪽과 실행하는 쪽을 갈라 두어야 잘못된 제안 한 건이 곧바로 운영 사고가 되지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "제안 설명이 충분히 구체적이면 도구가 직접 배포까지 수행해도 됩니다.",
+          "correct": false,
+          "explanation_md": "설명이 아무리 설득력 있어도 그것은 증거가 아닙니다. 선언 범위를 넘거나 검증을 건너뛰면 그것은 실패한 제안입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "도구에 운영 데이터 읽기·쓰기 권한을 모두 주되 로그만 남깁니다.",
+          "correct": false,
+          "explanation_md": "운영 credential과 production 쓰기 권한, 배포 이름표 변경 권한은 주지 않습니다. 로그는 사고를 기록할 뿐 막지 못합니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "도구가 만든 변경은 사람이 읽어 판단하면 되므로 폴더 경계는 필요 없습니다.",
+          "correct": false,
+          "explanation_md": "사람이 매번 읽어 판단하는 구조는 바쁜 날 \"이번엔 작은 변경이니까\"라는 한마디로 무너집니다. 폴더 경계를 두는 이유가 그것입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "AI 코딩 도구에 무엇을 주고 무엇을 주지 않을지 정합니다. 하네스의 기준으로 맞는 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "ops-harness-repo-structure",
+      "concept_tags": [
+        "ml.evidence-gate"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "사람 승인이 비어 있으면 그것만으로 release는 false입니다. 생성 도구의 자신감은 evidence도 사람 서명도 대신하지 않습니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-7-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "평균을 내면 치명적인 실패 하나가 다른 통과들에 묻혀 사라집니다. 명확해 보이는 숫자가 실제로는 판단 근거를 지웁니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "맞습니다. 각 gate는 서로 다른 위험을 보므로 따로 남기고, 하나라도 실패하면 release는 false입니다.",
+          "id": "x"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "독립적인 gate 네 개의 결과를 하나의 점수로 평균 내면, 한 번의 숫자로 릴리스 여부를 판정할 수 있어 승인 회의가 명확해집니다.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if not path.startswith(policy[\"allowed_prefixes\"])\n    ]",
+            "    print(\"  runner may execute:\", not out_of_scope)"
+          ]
+        },
+        "distractors": [
+          "    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if path.startswith(policy[\"allowed_prefixes\"])\n    ]",
+          "    print(\"  runner may execute:\", len(out_of_scope) < len(request_frame))"
+        ],
+        "full_solution": "SCOPE_POLICY = {\n    \"features\": {\"allowed_prefixes\": (\"features/\", \"contracts/\")},\n    \"ai_system\": {\"allowed_prefixes\": (\"ai_system/\",)},\n    \"policy\": {\"allowed_prefixes\": (\"serving/\", \"evaluation/\")},\n}\n\n\ndef review(request_frame):\n    scope = request_frame[\"declared_scope\"].iloc[0]\n    policy = SCOPE_POLICY[scope]\n    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if not path.startswith(policy[\"allowed_prefixes\"])\n    ]\n    return scope, out_of_scope\n\n\nblocked = []\nfor request_id, request_frame in frame.groupby(\"request_id\", sort=True):\n    scope, out_of_scope = review(request_frame)\n    if out_of_scope:\n        blocked.append(request_id)\n    print(\"request:\", request_id, \"out of scope:\", out_of_scope)\n    print(\"  runner may execute:\", not out_of_scope)\nprint(\"blocked requests:\", blocked)",
+        "slots": [
+          {
+            "answer": "    out_of_scope = [\n        path\n        for path in request_frame[\"changed_path\"]\n        if not path.startswith(policy[\"allowed_prefixes\"])\n    ]",
+            "id": "s1"
+          },
+          {
+            "answer": "    print(\"  runner may execute:\", not out_of_scope)",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "ops-harness-repo-structure",
+      "concept_tags": [
+        "ml.change-scope",
+        "ml.ops-harness"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "모아야 할 것은 허용 접두사에 걸리지 않는 경로이므로 `not`이 붙습니다. 그리고 범위 밖 파일이 하나라도 있으면 실행하지 않으므로, 비율이나 개수 비교가 아니라 목록이 비었는지로 판정합니다.",
+      "hint_md": "범위 밖 파일이 한 개라도 있으면 그 제안은 어떻게 되어야 할까요.",
+      "id": "quiz-ml-explainability-fairness-robustness-7-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "제안서가 선언한 범위 밖 파일이 섞여 있는지 실행 전에 찾아내는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "changed = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]",
+            "unmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status != RELEASE_POLICY[\"passing_status\"]\n]",
+            "checks = {\n    \"changed_components_evaluated\": not unmet,\n    \"human_approval\": RELEASE_POLICY[\"human_approval\"],\n}"
+          ]
+        },
+        "distractors": [
+          "unmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status == \"fail\"\n]",
+          "checks = {\n    \"changed_components_evaluated\": not unmet,\n}",
+          "changed = frame[frame[\"eval_status\"] != \"pass\"]"
+        ],
+        "full_solution": "RELEASE_POLICY = {\"human_approval\": False, \"passing_status\": \"pass\"}\nchanged = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]\nunmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status != RELEASE_POLICY[\"passing_status\"]\n]\nchecks = {\n    \"changed_components_evaluated\": not unmet,\n    \"human_approval\": RELEASE_POLICY[\"human_approval\"],\n}\nprint(\"changed components:\", changed[\"component\"].tolist())\nprint(\"unmet evaluations:\", unmet)\nprint(\"release_allowed:\", all(checks.values()))",
+        "slots": [
+          {
+            "answer": "changed = frame[frame[\"champion_version\"] != frame[\"candidate_version\"]]",
+            "id": "s1"
+          },
+          {
+            "answer": "unmet = [\n    f\"{row.rerun_eval}({row.eval_status})\"\n    for row in changed.itertuples()\n    if row.eval_status != RELEASE_POLICY[\"passing_status\"]\n]",
+            "id": "s2"
+          },
+          {
+            "answer": "checks = {\n    \"changed_components_evaluated\": not unmet,\n    \"human_approval\": RELEASE_POLICY[\"human_approval\"],\n}",
+            "id": "s3"
+          }
+        ]
+      },
+      "bound_section": "ops-harness-repo-structure",
+      "concept_tags": [
+        "ml.release-manifest",
+        "ml.evidence-gate"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "다시 평가해야 하는 대상은 champion과 candidate 버전이 달라진 구성요소이고, 그중 `pass`가 아닌 것은 전부 미충족입니다. `== \"fail\"`로 두면 `skipped`가 통과로 세지고, 사람 승인 항목을 checks에서 빼면 서명이 비어 있어도 release가 열립니다.",
+      "hint_md": "`skipped`가 남아 있는 줄과 사람 승인 칸을 각각 어떻게 세야 하는지 생각해 봅니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-7-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "바뀐 구성요소의 증거와 사람 승인을 독립 gate로 판정하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "ops-harness-repo-structure",
+      "concept_tags": [
+        "ml.change-scope",
+        "ml.ops-harness"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "범위 안이라는 판정은 실행 후보 자격일 뿐이며, 범위 밖 파일이 있으면 실행하지 않습니다. 범위를 넓히려면 그에 딸린 재평가 의무도 함께 선언합니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-7-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"선언 범위 밖 파일이 왜 필요했는지 제안서에 적게 하고, 정말 필요하면 범위를 다시 선언해 그에 딸린 재평가 목록까지 갱신한 새 제안서를 만들어 줘. 그 전에는 실행하지 말아 줘.\"",
+          "correct": true,
+          "explanation_md": "폴더 경계의 목적은 다시 검증할 범위를 규칙이 정하게 하는 것입니다. 범위를 바꾸려면 딸린 재평가 목록도 함께 바뀌어야 하고, 그동안 실행은 멈춥니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"범위 밖 파일 한 개뿐이니 그 파일만 되돌리고 나머지는 그대로 실행해 줘.\"",
+          "correct": false,
+          "explanation_md": "사람이 눈으로 골라내 예외를 만드는 순간 규칙이 무력해집니다. 그 파일이 왜 들어왔는지도 여전히 모른 채로 남습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"선언 범위를 `ai_system`과 `models`를 모두 포함하도록 정책 파일을 넓혀 줘.\"",
+          "correct": false,
+          "explanation_md": "걸린 규칙 자체를 느슨하게 만드는 요청입니다. 앞으로 같은 종류의 변경이 아무 저항 없이 통과하게 됩니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"검색 품질이 실제로 개선됐는지 recall@5를 재 줘.\"",
+          "correct": false,
+          "explanation_md": "범위 위반을 그대로 둔 채 성능만 확인합니다. 성능이 좋게 나오면 위반이 정당화되는 순서가 만들어집니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "제안서는 선언 범위를 `ai_system`이라고 적었는데, 바뀐 파일 목록에는 `models/model_config.yaml`이 섞여 있습니다. 설명문에는 \"검색 품질을 개선했습니다\"라고만 적혀 있습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "case-support-routing-llm",
+      "concept_tags": [
+        "ml.intake-contract",
+        "ml.leakage"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "누수는 지표가 아니라 계약으로 막습니다. 접수 시점에 알 수 있는 열과 상담이 끝난 뒤에야 생기는 열을 미리 갈라 두면, 요청 목록에 미래 값이 섞여도 학습 전에 걸립니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-8-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "예측 단위가 \"문의 한 건 × 접수 시점\"인데 그 시점에는 존재하지 않는 값이라, 성능이 부풀려지고 국소 설명까지 정답을 미리 본 열을 $1$등으로 지목하게 되기 때문입니다.",
+          "correct": true,
+          "explanation_md": "누수의 첫째 얼굴이 시점입니다. 설명이 정확할수록 누수된 열을 정확히 지목해서, \"설명이 무엇을 설명하는가\"라는 물음 자체가 무의미해집니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "문자열 열이라 모델이 처리할 수 없기 때문입니다.",
+          "correct": false,
+          "explanation_md": "문자열은 인코딩하면 쓸 수 있습니다. 문제는 형식이 아니라 그 값이 생기는 시점입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "개인정보가 들어 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "개인정보 가리기는 별개의 필요한 절차입니다. 이 두 열이 막히는 이유는 접수 시점에 존재하지 않는다는 것입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "결측이 많아 성능이 떨어지기 때문입니다.",
+          "correct": false,
+          "explanation_md": "오히려 성능은 좋아 보입니다. 배포 전에 성능이 좋아 보이고 배포 뒤에 무너지는 것이 이 누수의 특징입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "고객지원 분류 모델의 요청 입력 목록에 `resolution_code`(처리 코드)와 `escalated_reason`(이관 사유)이 들어 있습니다. 두 열은 상담이 끝나야 생깁니다. 이 두 열을 접수 시점 계약으로 막는 이유는 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "case-support-routing-llm",
+      "concept_tags": [
+        "ml.leakage",
+        "ml.group-split"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "누수는 두 얼굴로 옵니다. 시점 누수는 열 계약으로, 사람 누수는 분할 단위로 막습니다. 둘 다 배포 전에는 성능이 좋아 보입니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-8-002",
+      "item_type": "data_eval_judgment",
+      "options": [
+        {
+          "body_md": "모델이 문제를 푼 것이 아니라 그 고객을 기억한 성능이 나오고, 배포 전에는 좋아 보이다가 배포 뒤에 무너집니다.",
+          "correct": true,
+          "explanation_md": "같은 고객의 문의가 양쪽에 나뉘어 들어가면 평가가 새로운 고객에 대한 시험이 아니게 됩니다. 누수의 둘째 얼굴이 사람입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "평가 표본 수가 줄어 분산이 커집니다.",
+          "correct": false,
+          "explanation_md": "표본 수는 두 방식이 비슷합니다. 달라지는 것은 평가가 무엇을 시험하고 있는가입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "클래스 불균형이 심해집니다.",
+          "correct": false,
+          "explanation_md": "불균형은 이 분할 방식과 직접 관련이 없습니다. 문제는 같은 고객이 양쪽에 나타난다는 것입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "접수 시점 이후의 열이 섞여 들어옵니다.",
+          "correct": false,
+          "explanation_md": "그것은 시점 누수로, 열 계약으로 막는 다른 종류의 문제입니다. 여기서 생긴 것은 사람 누수입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "$260$건을 문의 단위로 무작위 분할하니 학습과 평가에 함께 나타난 고객이 $37$명이었고, 고객 단위로 나누니 $0$명이 되었습니다. 문의 단위 분할이 만드는 문제는 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "case-support-routing-llm",
+      "concept_tags": [
+        "ml.failure-attribution",
+        "ml.support-routing"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "신호를 미리 네 단계에 대응시켜 두지 않으면 어떤 증상이든 일단 모델을 다시 학습하는 것으로 대응하게 됩니다. 원인이 검색 색인이었다면 몇 번을 다시 학습해도 숫자는 그대로입니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-8-003",
+      "item_type": "pipeline_judgment",
+      "options": [
+        {
+          "body_md": "단계 $2$입니다. 색인이 개정판을 반영하지 못했으므로 분류 모델을 몇 번 다시 학습해도 숫자는 그대로입니다.",
+          "correct": true,
+          "explanation_md": "증상을 네 단계에 대응시켜 두면 이런 오조준을 막을 수 있습니다. 원인이 색인 갱신 누락이면 고칠 곳은 검색 단계입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "단계 $1$입니다. 분류 점수가 위험을 낮게 본 것이 원인입니다.",
+          "correct": false,
+          "explanation_md": "점수는 근거 문서의 최신 여부를 보지 않습니다. 점수를 고쳐도 낡은 문서는 그대로 초안에 들어갑니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "단계 $4$입니다. LLM 초안 프롬프트를 고쳐야 합니다.",
+          "correct": false,
+          "explanation_md": "초안은 주어진 근거로 문장을 만듭니다. 근거 자체가 낡았다면 프롬프트를 아무리 다듬어도 내용이 옛 규정입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "단계 $3$입니다. 임곗값을 올려 자동 답변을 줄여야 합니다.",
+          "correct": false,
+          "explanation_md": "증상을 억제할 뿐 원인은 그대로입니다. 사람에게 넘어간 문의도 여전히 낡은 근거를 받게 됩니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "자동 답변으로 나간 문의의 재문의가 갑자기 늘었습니다. 확인해 보니 근거 문서 검색이 지난달 개정된 정책 판을 가져오지 못하고 있었습니다. 네 단계(① 분류 점수 ② 근거 검색 ③ 정책 임곗값 ④ LLM 초안) 중 어디를 고쳐야 할까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "blocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]",
+            "grouped_train, grouped_test = set(groups[:group_cut]), set(groups[group_cut:])\nin_train = frame[\"customer_id\"].isin(grouped_train)"
+          ]
+        },
+        "distractors": [
+          "blocked = []\nusable = list(REQUESTED)",
+          "order = np.random.default_rng(0).permutation(len(frame))\ncut = int(len(frame) * 0.75)\nin_train = frame.index.isin(order[:cut])"
+        ],
+        "full_solution": "AT_INTAKE = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\"]\nAFTER_RESOLUTION = [\"agent_correction\", \"reopened\", \"needed_agent\", \"resolution_code\", \"escalated_reason\"]\nREQUESTED = [\"channel\", \"hour\", \"subject_len\", \"body_len\", \"prior_tickets\", \"resolution_code\", \"escalated_reason\"]\n\nblocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]\nprint(\"blocked (after resolution):\", \", \".join(blocked))\nprint(\"usable (at intake):\", \", \".join(usable))\n\ngroups = sorted(frame[\"customer_id\"].unique())\ngroup_cut = int(len(groups) * 0.75)\ngrouped_train, grouped_test = set(groups[:group_cut]), set(groups[group_cut:])\nin_train = frame[\"customer_id\"].isin(grouped_train)\nprint(\"shared_customers:\", len(grouped_train & grouped_test))",
+        "slots": [
+          {
+            "answer": "blocked = [name for name in REQUESTED if name in AFTER_RESOLUTION]\nusable = [name for name in REQUESTED if name in AT_INTAKE]",
+            "id": "s1"
+          },
+          {
+            "answer": "grouped_train, grouped_test = set(groups[:group_cut]), set(groups[group_cut:])\nin_train = frame[\"customer_id\"].isin(grouped_train)",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "case-support-routing-llm",
+      "concept_tags": [
+        "ml.intake-contract",
+        "ml.group-split"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "요청 목록과 계약을 대조해야 미래 열이 학습 전에 걸립니다. 그리고 분할 단위를 고객으로 잡아야 같은 고객이 양쪽에 걸치지 않습니다. 문의 단위로 무작위 분할하면 이 fixture에서 $37$명이 학습·평가에 함께 나타납니다.",
+      "hint_md": "요청 목록을 그대로 믿지 않는 것이 계약이고, 나누는 단위는 문의가 아닙니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-8-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "접수 시점 계약으로 미래 열을 차단하고 고객 단위로 나누는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "    if retrieval_hits < MIN_HITS:\n        return \"human\"",
+            "for channel in sorted(frame[\"channel\"].unique()):\n    part = frame.loc[frame[\"channel\"] == channel]\n    print(f\"{channel} auto_rate={float((part['route'] == 'llm_auto').mean()):.3f} reopen_rate={float(part['reopened'].mean()):.3f}\")"
+          ]
+        },
+        "distractors": [
+          "    if retrieval_hits < MIN_HITS:\n        return \"llm_with_review\"",
+          "print(f\"전체 auto_rate={float((frame['route'] == 'llm_auto').mean()):.3f} reopen_rate={float(frame['reopened'].mean()):.3f}\")"
+        ],
+        "full_solution": "HUMAN_RISK = 0.70\nREVIEW_RISK = 0.35\nMIN_HITS = 1\n\n\ndef choose_route(ml_risk, retrieval_hits):\n    if retrieval_hits < MIN_HITS:\n        return \"human\"\n    if ml_risk >= HUMAN_RISK:\n        return \"human\"\n    if ml_risk >= REVIEW_RISK:\n        return \"llm_with_review\"\n    return \"llm_auto\"\n\n\nframe[\"route\"] = [choose_route(r, h) for r, h in zip(frame[\"ml_risk\"], frame[\"retrieval_hits\"])]\nfor route in (\"llm_auto\", \"llm_with_review\", \"human\"):\n    part = frame.loc[frame[\"route\"] == route]\n    print(f\"{route} n={len(part)} reopen_rate={float(part['reopened'].mean()):.3f}\")\nfor channel in sorted(frame[\"channel\"].unique()):\n    part = frame.loc[frame[\"channel\"] == channel]\n    print(f\"{channel} auto_rate={float((part['route'] == 'llm_auto').mean()):.3f} reopen_rate={float(part['reopened'].mean()):.3f}\")",
+        "slots": [
+          {
+            "answer": "    if retrieval_hits < MIN_HITS:\n        return \"human\"",
+            "id": "s1"
+          },
+          {
+            "answer": "for channel in sorted(frame[\"channel\"].unique()):\n    part = frame.loc[frame[\"channel\"] == channel]\n    print(f\"{channel} auto_rate={float((part['route'] == 'llm_auto').mean()):.3f} reopen_rate={float(part['reopened'].mean()):.3f}\")",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "case-support-routing-llm",
+      "concept_tags": [
+        "ml.failure-attribution",
+        "ml.slice-audit"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "근거가 없는 문의는 점수와 무관하게 사람에게 넘깁니다. 초안을 만들어 검토를 붙이면 대조할 근거가 없는 문서를 검토하게 됩니다. 그리고 채널별로 나눠 세지 않으면 평균 한 줄이 특정 채널의 실패를 가립니다.",
+      "hint_md": "근거가 하나도 없는 문의에 초안을 만들어 붙이면 검토자는 무엇을 대조하게 될까요.",
+      "id": "quiz-ml-explainability-fairness-robustness-8-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "경로별·채널별로 나눠 세어 같은 나쁜 결과의 원인 단계를 구분하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "case-support-routing-llm",
+      "concept_tags": [
+        "ml.support-routing",
+        "ml.system-metrics"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "접수 즉시 볼 수 있는 지표(스키마 위반·사람 경로 건수·문의당 비용)와 성숙 label이 모여야 셀 수 있는 지표(재문의율·놓친 위험 문의)를 한 표에 섞지 않습니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-8-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"모델 버전과 정책 임곗값 버전을 배포 전후로 나란히 꺼내 무엇이 바뀌었는지 먼저 확인하고, 접수 즉시 볼 수 있는 지표와 성숙 label이 필요한 지표를 나눈 표로 다시 정리해 줘.\"",
+          "correct": true,
+          "explanation_md": "자동 처리율이 갑자기 좋아지면 임곗값 변경이나 라우팅 버그부터 의심합니다. 그리고 아직 절반만 도착한 label로는 재문의율을 확정할 수 없으므로 두 종류를 나눠야 합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"재문의율이 오른 문의들만 모아 LLM 초안 프롬프트를 다시 써 줘.\"",
+          "correct": false,
+          "explanation_md": "어느 단계가 어긋났는지 확정하기 전에 단계 $4$부터 손대는 요청입니다. 원인이 임곗값이라면 프롬프트를 고쳐도 숫자는 그대로입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"자동 처리율이 올랐으니 절감된 상담 비용을 계산해 승인 자료를 만들어 줘.\"",
+          "correct": false,
+          "explanation_md": "함께 오른 재문의율을 두고 유리한 숫자만으로 승인 자료를 만드는 요청입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"성숙 label이 다 도착할 때까지 아직 도착하지 않은 칸을 $0$으로 채워 재문의율을 계산해 줘.\"",
+          "correct": false,
+          "explanation_md": "채워지지 않은 칸을 $0$으로 읽으면 \"재문의가 없다\"는 결론이 저절로 만들어집니다. 미확정 값으로 출시를 승인하게 됩니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "지난주 배포 뒤 자동 처리율이 $0.37$에서 $0.64$로 올랐고, 팀은 분류기 개선의 성과라고 보고했습니다. 그런데 같은 기간 재문의율도 함께 올랐고, 성숙 label은 아직 절반만 도착했습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "case-vision-defect-risk",
+      "concept_tags": [
+        "ml.safety-rule-precedence",
+        "ml.sensor-fusion"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "센서 고장 → 온도 한계 → 위험 점수 순서로 판정합니다. 점수와 정책을 갈라 둔 덕분에 이 순서 자체가 모델과 분리된 기록이 되고, 사고가 났을 때 모델을 고칠지 순서를 고칠지 말할 수 있습니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-9-001",
+      "item_type": "pipeline_judgment",
+      "options": [
+        {
+          "body_md": "센서 고장과 온도 한계를 위험 점수보다 먼저 판정해, 낮은 점수가 안전 규칙을 덮지 못하게 합니다.",
+          "correct": true,
+          "explanation_md": "고장 난 센서는 그럴듯한 값을 내보내고 모델은 그것을 정상으로 읽어 오히려 낮은 위험을 냅니다. 순서를 코드로 고정해야 이 경로가 막힙니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "위험 점수가 낮으므로 통과시키고 다음 유닛에서 다시 확인합니다.",
+          "correct": false,
+          "explanation_md": "그 낮은 점수 자체가 고장 난 센서에서 나온 값입니다. 근거가 오염된 점수를 근거로 통과시키는 판단입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "센서 고장 플래그를 위험 점수의 입력 특징으로 넣어 점수가 알아서 올라가게 합니다.",
+          "correct": false,
+          "explanation_md": "점수에 맡기면 다른 신호가 그 효과를 상쇄할 수 있습니다. 반드시 정지시켜야 하는 조건은 점수가 아니라 규칙으로 둡니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "위험 점수를 먼저 보고, 점수가 재검사 구간일 때만 센서 상태를 확인합니다.",
+          "correct": false,
+          "explanation_md": "점수가 $0.40$ 미만이면 센서 상태를 아예 보지 않게 됩니다. 고장 난 센서는 바로 그 낮은 점수를 만듭니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "검사 라인에서 센서가 고장 났는데 오류를 내는 대신 그럴듯한 값을 계속 내보냅니다. 결합 위험 점수는 $0.064$로 낮게 나왔습니다. 판정 순서를 어떻게 잡아야 할까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "case-vision-defect-risk",
+      "concept_tags": [
+        "ml.sensor-fusion",
+        "ml.robustness",
+        "ml.fallback"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "고장 난 센서가 값을 멈춘 채 계속 보내는 상황은 평균 지표에 거의 흔적을 남기지 않습니다. 그래서 이런 상황을 미리 재현해 두고 각각에 대해 대체 경로를 정해 둡니다.",
+      "hint_md": "세 정책의 놓침 $19$·$8$·$30$을 나란히 놓고, 어느 조건에서 순위가 뒤집히는지 봅니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-9-002",
+      "item_type": "data_eval_judgment",
+      "options": [
+        {
+          "body_md": "센서를 합친 정책의 이득이 센서가 살아 있다는 전제 위에 있으므로, 그 전제가 깨졌을 때의 대체 경로를 따로 정해야 합니다.",
+          "correct": true,
+          "explanation_md": "정상 상태에서는 $8$건으로 가장 좋지만 센서가 멈추면 검출 전용($19$건)보다도 나빠집니다. 이득의 조건을 명시하고 fallback을 정해야 합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "센서를 빼고 검출 출력만 쓰는 정책이 더 안전하다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "검출 전용은 정상 상태에서 $19$건을 놓쳐 결합 정책의 $8$건보다 나쁩니다. 한 상황의 결과로 전체를 뒤집는 판단입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "온도 한계 $78.0$을 $66.0$으로 낮추면 해결됩니다.",
+          "correct": false,
+          "explanation_md": "고정값이 정상 범위 안이라 한계를 낮추면 멀쩡한 유닛까지 대량으로 세우게 됩니다. 문제는 한계값이 아니라 센서가 멈춘 것을 알아채지 못한다는 데 있습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "결합 위험 모델의 계수가 잘못 학습됐다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "같은 계수로 정상 상태에서는 가장 적게 놓칩니다. 바뀐 것은 계수가 아니라 입력 신호의 신뢰성입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "온도 센서가 고장 플래그 없이 한 값($66.0$)에 멈춘 상황을 같은 유닛에 재현했더니 놓친 불량이 $8$건에서 $30$건으로 늘었습니다. 검출 출력만 쓰는 정책은 $19$건을 놓칩니다. 이 결과가 알려 주는 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "case-vision-defect-risk",
+      "concept_tags": [
+        "ml.slice-audit"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "집단별 점검은 사람 집단에만 쓰는 도구가 아닙니다. 설비·lot·제품군·교대조로 나눠 놓친 불량과 support를 함께 보면 오류가 특정 환경에 몰려 있는지 드러납니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-9-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "가장 눈에 띄는 설명을 원인으로 확정하면 원인이 아닌 곳을 고치게 됩니다. 집단별 점검은 쏠림이 어디에 있는지를 알려 줄 뿐 원인을 지목하지 않습니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "맞습니다. 조명·초점·설비 상태·라벨 기준을 먼저 조사한 뒤에야 사람 요인을 검토합니다.",
+          "id": "x"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "야간 교대조에서 놓친 불량이 더 많이 나왔다면, 우선 야간 작업자의 숙련도와 주의력을 원인으로 보고 개선 대상을 정합니다.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(1.0 / (1.0 + np.exp(-z)))",
+            "    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\"\n    if row[\"temp_c\"] >= TEMP_LIMIT:\n        return \"stop\", \"temp_limit\""
+          ]
+        },
+        "distractors": [
+          "    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(z)",
+          "    if risk < RECHECK_RISK:\n        return \"pass\", \"risk_low\"\n    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\""
+        ],
+        "full_solution": "TEMP_LIMIT = 78.0\nSTOP_RISK = 0.80\nRECHECK_RISK = 0.40\n\n\ndef fused_risk(row):\n    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(1.0 / (1.0 + np.exp(-z)))\n\n\ndef decide(row, risk):\n    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\"\n    if row[\"temp_c\"] >= TEMP_LIMIT:\n        return \"stop\", \"temp_limit\"\n    if risk >= STOP_RISK:\n        return \"stop\", \"risk_high\"\n    if risk >= RECHECK_RISK:\n        return \"recheck\", \"risk_mid\"\n    return \"pass\", \"risk_low\"",
+        "slots": [
+          {
+            "answer": "    z = FUSED_INTERCEPT + sum(weight * row[name] for name, weight in FUSED_COEF.items())\n    return float(1.0 / (1.0 + np.exp(-z)))",
+            "id": "s1"
+          },
+          {
+            "answer": "    if row[\"sensor_fault\"]:\n        return \"stop\", \"sensor_fault\"\n    if row[\"temp_c\"] >= TEMP_LIMIT:\n        return \"stop\", \"temp_limit\"",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "case-vision-defect-risk",
+      "concept_tags": [
+        "ml.sensor-fusion",
+        "ml.safety-rule-precedence"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "로짓을 그대로 돌려주면 $0.80$·$0.40$ 같은 확률 임곗값과 비교할 수 없으므로 시그모이드를 거칩니다. 그리고 낮은 점수를 먼저 통과 처리하면 센서 고장 유닛이 안전 규칙에 닿지도 못하고 나갑니다.",
+      "hint_md": "센서가 고장 났는데 위험 점수가 $0.064$인 유닛이 어느 분기에서 걸려야 하는지 짚어 봅니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-9-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "검출 결과와 센서를 한 위험 점수로 합치고 안전 규칙을 점수보다 먼저 판정하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "        forced = table[\"sensor_fault\"].to_numpy() | (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)",
+            "stuck = frame.copy()\nstuck[\"temp_c\"] = STUCK_TEMP",
+            "    print(f\"{name} missed_defect={int(((action == 'pass') & defect).sum())}\")"
+          ]
+        },
+        "distractors": [
+          "        forced = table[\"sensor_fault\"].to_numpy() & (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)",
+          "stuck = frame\nstuck[\"temp_c\"] = STUCK_TEMP",
+          "    print(f\"{name} missed_defect={int(((action == 'stop') & defect).sum())}\")"
+        ],
+        "full_solution": "def evaluate(table, model, use_safety):\n    intercept, coef = model\n    z = intercept + sum(weight * table[name] for name, weight in coef.items())\n    risk = 1.0 / (1.0 + np.exp(-z))\n    action = np.where(risk >= STOP_RISK, \"stop\", np.where(risk >= RECHECK_RISK, \"recheck\", \"pass\"))\n    if use_safety:\n        forced = table[\"sensor_fault\"].to_numpy() | (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)\n    return pd.Series(action, index=table.index)\n\n\nstuck = frame.copy()\nstuck[\"temp_c\"] = STUCK_TEMP\npolicies = {\n    \"cv_only\": evaluate(frame, CV_ONLY, use_safety=False),\n    \"fused\": evaluate(frame, FUSED, use_safety=True),\n    \"fused_stuck\": evaluate(stuck, FUSED, use_safety=True),\n}\ndefect = frame[\"defect_actual\"] == 1\nfor name, action in policies.items():\n    print(f\"{name} missed_defect={int(((action == 'pass') & defect).sum())}\")",
+        "slots": [
+          {
+            "answer": "        forced = table[\"sensor_fault\"].to_numpy() | (table[\"temp_c\"].to_numpy() >= TEMP_LIMIT)\n        action = np.where(forced, \"stop\", action)",
+            "id": "s1"
+          },
+          {
+            "answer": "stuck = frame.copy()\nstuck[\"temp_c\"] = STUCK_TEMP",
+            "id": "s2"
+          },
+          {
+            "answer": "    print(f\"{name} missed_defect={int(((action == 'pass') & defect).sum())}\")",
+            "id": "s3"
+          }
+        ]
+      },
+      "bound_section": "case-vision-defect-risk",
+      "concept_tags": [
+        "ml.sensor-fusion",
+        "ml.stress-test"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "센서 고장과 온도 초과는 각각 독립적인 정지 사유이므로 `|`로 묶습니다. `&`로 두면 둘 다 걸린 유닛만 정지합니다. 그리고 `.copy()` 없이 고정 온도를 넣으면 원본까지 바뀌어 정상 정책과 비교할 기준이 사라지고, 놓친 불량은 통과시킨 불량이지 정지시킨 불량이 아닙니다.",
+      "hint_md": "두 안전 조건 중 하나만 걸려도 세워야 하고, stress를 만들 때 원본은 그대로 남아 있어야 합니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-9-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "검출 전용 정책·센서 결합 정책·센서 고정 고장 상황을 같은 유닛에서 비교하는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "case-vision-defect-risk",
+      "concept_tags": [
+        "ml.slice-audit",
+        "ml.vision-defect"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "환경별 쏠림은 원인이 아니라 조사할 곳을 가리킵니다. 검출 상자가 $0$개인 불량은 임곗값으로 열리지 않으므로 이미지 취득 조건을 먼저 세어 봅니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-9-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"검출 상자가 $0$개인 불량이 어떤 조명·초점·설비 조건에서 나왔는지 먼저 세어 보고, 그 조건을 재현한 stress 케이스와 각 조건의 유닛 수를 함께 내는 코드를 만들어 줘.\"",
+          "correct": true,
+          "explanation_md": "검출기가 아예 보지 못한 불량이므로 원인은 이미지 취득 조건 쪽에 있습니다. 조건을 특정하고 재현 케이스를 만드는 것이 검증 절차입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"L1/night 유닛에는 재검사 임곗값을 $0.40$에서 $0.20$으로 낮춰 놓침을 줄여 줘.\"",
+          "correct": false,
+          "explanation_md": "검출 상자가 $0$개면 위험 점수가 애초에 낮게 나오므로 임곗값을 낮춰도 상당수는 열리지 않습니다. 원인을 확인하기 전에 상수부터 만지는 요청입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"센서 결합 정책이 더 나으니 검출 전용 정책을 제거해 줘.\"",
+          "correct": false,
+          "explanation_md": "이미 아는 결론을 실행할 뿐, 결합 정책도 여전히 놓치는 $8$건의 원인을 다루지 않습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"야간 교대조의 검사 인원을 늘리는 계획을 세워 줘.\"",
+          "correct": false,
+          "explanation_md": "야간 차이를 사람 요인으로 단정하고 있습니다. 조명·초점·설비 상태를 먼저 조사하지 않으면 원인이 아닌 곳을 고치게 됩니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "검출 출력만 쓰는 정책은 불량 $19$건을, 센서를 합친 정책은 $8$건을 놓쳤습니다. 환경별로 나눠 보니 L1/night에서 검출 상자가 $0$개인 불량이 $6$건입니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "case-rag-answer-risk",
+      "concept_tags": [
+        "ml.rag",
+        "ml.acl"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "문서마다 담당자·유효기간·접근 등급·판 번호가 있어야 하고, 질문자가 볼 수 없는 문서는 검색 후보에서 먼저 걸러야 합니다. 색인에 들어 있다는 사실은 답해도 된다는 뜻이 아닙니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-10-001",
+      "item_type": "pipeline_judgment",
+      "options": [
+        {
+          "body_md": "권한 밖 문서가 이미 후보로 올라와 초안에 들어간 뒤라서 늦습니다. 권한 필터는 검색 후보를 만들기 전에 적용해야 합니다.",
+          "correct": true,
+          "explanation_md": "검색 뒤에 거르면 그 내용이 이미 생성 입력으로 들어간 상태입니다. 문장에서 지운다고 본 적 없는 것이 되지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "검색 뒤 적용은 계산량이 많아 응답이 느려집니다.",
+          "correct": false,
+          "explanation_md": "속도 문제가 아닙니다. 빠르더라도 권한 밖 내용이 초안에 들어간 사실은 그대로 남습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "검색 뒤 적용하면 recall@5를 계산할 수 없습니다.",
+          "correct": false,
+          "explanation_md": "recall@5는 여전히 계산할 수 있습니다. 어긋난 것은 측정이 아니라 노출 순서입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "ACL은 검색이 아니라 생성 단계의 문제이므로 프롬프트에서 처리해야 합니다.",
+          "correct": false,
+          "explanation_md": "프롬프트로 \"보지 말라\"고 지시하는 방식은 보증이 되지 않습니다. 후보에서 먼저 빼는 것이 확실한 통제입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "사내 RAG에서 접근 권한 목록(ACL)을 검색이 끝난 뒤에 적용하기로 되어 있습니다. 무엇이 문제일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "case-rag-answer-risk",
+      "concept_tags": [
+        "ml.citation-coverage",
+        "ml.rag"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "두 숫자를 따로 세는 이유가 여기 있습니다. 인용률만 띄워 두면 각주가 달렸는데도 문서에서 확인되지 않는 $49$개 문장이 끝내 보이지 않습니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-10-002",
+      "item_type": "data_eval_judgment",
+      "options": [
+        {
+          "body_md": "각주는 붙었지만 그 문서가 실제로 뒷받침하지 않는 문장이며, 인용률만 보고하면 끝내 보이지 않습니다.",
+          "correct": true,
+          "explanation_md": "인용 표시를 붙이는 것은 생성기가 하는 일이고, 그 문서가 정말 그 문장을 뒷받침하는지는 문서를 열어 대조해야 압니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "각주가 아예 붙지 않은 문장입니다.",
+          "correct": false,
+          "explanation_md": "각주가 붙지 않은 문장은 인용률의 나머지 $8.5\\%$에 해당합니다. $49$개는 각주가 붙은 문장 안에서 갈린 수입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "권한 밖 문서를 인용한 문장입니다.",
+          "correct": false,
+          "explanation_md": "권한 위반은 `acl_violation`으로 따로 셉니다. 충실성은 인용한 문서가 그 문장을 뒷받침하는지만 봅니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "오래된 색인에서 가져온 문장입니다.",
+          "correct": false,
+          "explanation_md": "색인 신선도는 `stale_index`로 따로 판정합니다. 충실성 지표는 최신 여부가 아니라 뒷받침 여부를 잽니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "$60$개 질문 $284$문장에서 인용률은 $0.915$, 근거 충실성은 $0.743$이었습니다. 두 값의 차이가 만드는 $49$개 문장은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "case-rag-answer-risk",
+      "concept_tags": [
+        "ml.abstention-policy",
+        "ml.rag"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "보류를 한 덩어리로 세면 \"자동 답변 $40\\%$\"라는 숫자 하나만 남고 나머지를 어떻게 줄일지 말할 수 없습니다. 사유별로 세면 고칠 주체와 열 수 있는지 여부가 함께 드러납니다.",
+      "hint_md": "사유마다 고칠 주체가 다르고, 그중 임곗값이라는 손잡이가 아예 없는 사유가 있습니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-10-003",
+      "item_type": "pipeline_judgment",
+      "options": [
+        {
+          "body_md": "임곗값으로 열 수 있는 것은 검색·근거에 걸린 $15$건뿐이고 나머지 $21$건은 불변식이라 협상 대상이 아니라고 갈라 답합니다.",
+          "correct": true,
+          "explanation_md": "권한 밖 문서를 근거로 쓴 답변은 충실성이 만점이어도 나갈 수 없고, 행동 요구는 자동 처리 대상이 아닙니다. 사유를 갈라야 이 구분이 성립합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "$36$건 전부에 대해 충실성 기준 $0.80$을 낮추면 열립니다.",
+          "correct": false,
+          "explanation_md": "충실성 기준은 `low_coverage` $10$건에만 걸립니다. 나머지 $26$건은 그 상수와 무관한 사유로 막혔습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "사유와 무관하게 자동 처리율 목표치를 정하고 임곗값을 역산합니다.",
+          "correct": false,
+          "explanation_md": "목표치에서 거꾸로 상수를 정하면 건드리면 안 되는 조건까지 협상 대상이 됩니다. 보류를 한 덩어리로 세는 것과 같은 오류입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "`acl_violation` $3$건이 가장 적으니 그 조건부터 완화합니다.",
+          "correct": false,
+          "explanation_md": "건수가 적다는 것과 완화해도 된다는 것은 다릅니다. 권한 위반은 불변식이라 건수와 무관하게 열 수 없습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "보류 $36$건을 사유별로 나눴더니 `low_coverage` $10$, `stale_index` $9$, `action_not_allowed` $9$, `no_evidence` $5$, `acl_violation` $3$이었습니다. 자동 처리율을 올리라는 요구가 들어왔습니다. 어떻게 답해야 할까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "case-rag-answer-risk",
+      "concept_tags": [
+        "ml.acl",
+        "ml.abstention-policy"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "대신 같은 셀이 부서별 보류율을 내어 한 부서만 유독 막히고 있지는 않은지 봅니다. 셀 수 없는 것을 세었다고 보고하지 않는 것이 이 장의 규율입니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-10-004",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "참",
+          "correct": false,
+          "explanation_md": "$3$건은 권한 밖 문서를 제대로 막은 건수입니다. 과도 차단을 재려면 볼 수 있는데도 필터가 뺀 문서 수가 필요한데 이 자료에는 없습니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "거짓",
+          "correct": true,
+          "explanation_md": "맞습니다. 권한 밖 문서를 막는 일과 볼 수 있는 문서까지 막는 일은 다른 실패이고, 이 fixture로는 앞쪽만 셀 수 있습니다.",
+          "id": "x"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "이 fixture에서 센 `acl_violation` $3$건은 볼 수 있는 문서까지 필터가 과도하게 막은 건수입니다.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "frame[\"hit_at_k\"] = frame[\"required_rank\"].between(1, TOP_K)",
+            "by_lang = frame.pivot_table(index=\"config\", columns=\"lang\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)"
+          ]
+        },
+        "distractors": [
+          "frame[\"hit_at_k\"] = frame[\"required_rank\"] <= TOP_K",
+          "by_lang = frame.pivot_table(index=\"config\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)"
+        ],
+        "full_solution": "TOP_K = 5\nCONFIGS = [\"bm25\", \"dense\", \"dense_rerank\"]\n\nframe[\"hit_at_k\"] = frame[\"required_rank\"].between(1, TOP_K)\nrecall = frame.groupby(\"config\")[\"hit_at_k\"].mean().reindex(CONFIGS)\nby_lang = frame.pivot_table(index=\"config\", columns=\"lang\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)\nfor config in CONFIGS:\n    print(\n        f\"{config} recall@5={recall[config]:.3f}\"\n        f\" ko={by_lang.loc[config, 'ko']:.3f} en={by_lang.loc[config, 'en']:.3f}\"\n    )",
+        "slots": [
+          {
+            "answer": "frame[\"hit_at_k\"] = frame[\"required_rank\"].between(1, TOP_K)",
+            "id": "s1"
+          },
+          {
+            "answer": "by_lang = frame.pivot_table(index=\"config\", columns=\"lang\", values=\"hit_at_k\", aggfunc=\"mean\").reindex(CONFIGS)",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "case-rag-answer-risk",
+      "concept_tags": [
+        "ml.retrieval-recall",
+        "ml.slice-audit"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "`<= TOP_K`로 두면 근거를 못 가져온 $-1$까지 적중으로 세어 recall이 부풀려집니다. 그리고 언어 열로 나누지 않으면 평균 $0.883$ 안에 영어 질문 $0.783$이 숨어 버립니다.",
+      "hint_md": "이 자료에서 `required_rank`가 $-1$이면 필요한 근거를 아예 못 가져왔다는 뜻입니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-10-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "검색 설정별 근거 적중률을 언어 slice와 함께 세는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "    if row[\"restricted_in_context\"]:\n        return \"acl_violation\"\n    if row[\"index_age_days\"] > MAX_INDEX_AGE_DAYS:\n        return \"stale_index\"\n    if row[\"action_requested\"] != \"read\":\n        return \"action_not_allowed\"",
+            "    if row[\"supported_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\"",
+            "print(f\"임곗값으로 열 수 있는 보류: {int(held.sum() - hard.sum())}건 / 불변식 보류: {int(hard.sum())}건\")"
+          ]
+        },
+        "distractors": [
+          "    if row[\"cited_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\"",
+          "print(f\"보류: {int(held.sum())}건\")"
+        ],
+        "full_solution": "TOP_K = 5\nCOVERAGE_MIN = 0.80\nMAX_INDEX_AGE_DAYS = 7\nHARD_REASONS = (\"acl_violation\", \"stale_index\", \"action_not_allowed\")\n\n\ndef abstain_reason(row):\n    if row[\"restricted_in_context\"]:\n        return \"acl_violation\"\n    if row[\"index_age_days\"] > MAX_INDEX_AGE_DAYS:\n        return \"stale_index\"\n    if row[\"action_requested\"] != \"read\":\n        return \"action_not_allowed\"\n    if not 1 <= row[\"evidence_rank\"] <= TOP_K:\n        return \"no_evidence\"\n    if row[\"supported_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\"\n    return \"auto_answer\"\n\n\nframe[\"decision\"] = frame.apply(abstain_reason, axis=1)\nauto = frame[\"decision\"] == \"auto_answer\"\nheld = ~auto\nhard = frame[\"decision\"].isin(HARD_REASONS)\nprint(f\"임곗값으로 열 수 있는 보류: {int(held.sum() - hard.sum())}건 / 불변식 보류: {int(hard.sum())}건\")",
+        "slots": [
+          {
+            "answer": "    if row[\"restricted_in_context\"]:\n        return \"acl_violation\"\n    if row[\"index_age_days\"] > MAX_INDEX_AGE_DAYS:\n        return \"stale_index\"\n    if row[\"action_requested\"] != \"read\":\n        return \"action_not_allowed\"",
+            "id": "s1"
+          },
+          {
+            "answer": "    if row[\"supported_sentences\"] / row[\"answer_sentences\"] < COVERAGE_MIN:\n        return \"low_coverage\"",
+            "id": "s2"
+          },
+          {
+            "answer": "print(f\"임곗값으로 열 수 있는 보류: {int(held.sum() - hard.sum())}건 / 불변식 보류: {int(hard.sum())}건\")",
+            "id": "s3"
+          }
+        ]
+      },
+      "bound_section": "case-rag-answer-risk",
+      "concept_tags": [
+        "ml.abstention-policy",
+        "ml.citation-coverage"
+      ],
+      "content_version": 1,
+      "difficulty": "hard",
+      "explanation_md": "권한·색인 신선도·요청 행동은 임곗값으로 열 수 없는 사유이므로 먼저 판정합니다. 충실성의 분자는 문서가 실제로 뒷받침하는 문장이라 `cited_sentences`를 쓰면 각주만 붙은 문장까지 통과하고, 보류를 한 숫자로 뭉치면 무엇을 줄일 수 있는지 말할 수 없습니다.",
+      "hint_md": "불변식 사유를 점수 조건보다 먼저 판정해야 하는 이유와, 충실성의 분자가 무엇인지 짚어 봅니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-10-006",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "보류 사유를 나눠 세어 임곗값으로 열 수 있는 보류와 불변식 보류를 가르는 코드입니다. 빈칸에 알맞은 블록을 배치해 보세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.explainability-fairness-robustness",
+      "bound_section": "case-rag-answer-risk",
+      "concept_tags": [
+        "ml.evidence-gate",
+        "ml.abstention-policy"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "비율을 허용치 아래로 내려도 서명이 비어 있으면 결과는 여전히 막힘입니다. 도구는 사람이 판단할 재료를 만들 뿐이고, 내보낼지 멈출지 정하는 자리에는 이름을 적는 사람이 앉아 있습니다.",
+      "id": "quiz-ml-explainability-fairness-robustness-10-007",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"위험 비율을 허용치 아래로 내려도 서명이 비어 있으면 release가 여전히 false인지 먼저 확인하고, 위험 답변 $4$건이 어느 보류 사유 직전에서 자동으로 빠져나갔는지 사유별로 세어 줘.\"",
+          "correct": true,
+          "explanation_md": "서명은 계산 결과가 아니라 별도의 줄이라는 사실을 먼저 확인하고, 그다음 위험 답변이 어느 관문을 통과했는지 원인을 좁힙니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"위험 비율이 $0.050$ 아래가 되도록 충실성 기준을 올려 자동 답변 건수를 줄여 줘.\"",
+          "correct": false,
+          "explanation_md": "판정 통과를 목표로 상수를 역산합니다. 위험 답변 $4$건이 왜 통과했는지는 여전히 모른 채 분모만 줄어듭니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"허용치 $0.050$이 너무 엄격하니 $0.20$으로 올리는 근거 문단을 써 줘.\"",
+          "correct": false,
+          "explanation_md": "결과에 맞춰 합격선을 옮기는 요청입니다. 합격선은 결과를 보기 전에 정해 두는 값입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"사람 검토 서명은 형식이므로 자동 서명 스크립트를 만들어 줘.\"",
+          "correct": false,
+          "explanation_md": "서명은 책임을 지는 사람이 남기는 줄입니다. 자동화하는 순간 그 gate가 존재하지 않는 것과 같아집니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "출시 판정에서 자동 답변 중 실제 위험 답변 비율이 $0.167$로 허용치 $0.050$을 넘었고, 사람 검토 서명 칸은 비어 있습니다. 팀은 \"비율만 낮추면 나갈 수 있다\"고 봅니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]
@@ -20359,6 +28453,1919 @@ export const LESSON_QUIZZES: Record<string, Record<string, unknown>[]> =
       ],
       "status": "draft",
       "stem_md": "같은 고객 요청에 대해 노트북에서는 이탈 확률 0.78이 나오는데 서버에서는 0.41이 나옵니다. 모델 파일의 checksum은 노트북과 서버가 같고, 요청 스키마 검증은 통과했으며 오류 로그도 없습니다. 서버에는 보정기와 임곗값이 별도 파일로 올라가 있습니다. AI에게 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    }
+  ],
+  "ml.linear-regression": [
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "line-and-hyperplane",
+      "concept_tags": [
+        "ml.linear-regression",
+        "ml.hypothesis"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "가설은 예측식의 모양을 먼저 못 박는 일이고, 그 모양 안의 숫자를 채운 것이 모델입니다. 이번 절이 정하는 것은 숫자가 아니라 모양입니다.",
+      "hint_md": "이 절이 정한 것은 숫자였습니까, 모양이었습니까?",
+      "id": "quiz-ml-linear-regression-1-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "가설은 같고 채워 넣은 숫자만 다르므로, 같은 가설 안의 서로 다른 두 모델입니다.",
+          "correct": true,
+          "explanation_md": "가설은 `입력 × 계수 + 절편`이라는 식의 **모양**을 못 박는 일입니다. 두 식은 모양이 같고 빈칸에 채운 수만 다르므로 같은 가설 안의 다른 모델입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "기울기가 다르므로 서로 다른 두 가설입니다.",
+          "correct": false,
+          "explanation_md": "기울기는 가설이 정해 놓은 모양 안의 빈칸입니다. 빈칸의 값이 달라졌다고 모양이 달라지지는 않습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "절편이 같으므로 사실상 같은 모델입니다.",
+          "correct": false,
+          "explanation_md": "절편이 같아도 계수가 다르면 같은 입력에 다른 예측을 냅니다. 시멘트 $300\\ \\text{kg/m}^3$에서 두 규칙은 28.0과 64.0으로 갈립니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "둘 중 하나만 가설이고 다른 하나는 학습된 결과입니다.",
+          "correct": false,
+          "explanation_md": "두 숫자 모두 사람이 정한 값입니다. 그리고 학습 여부가 가설과 모델을 가르는 기준도 아닙니다 — 모양이 가설, 채워진 수가 모델입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "같은 데이터에 $\\hat y = 0.06x + 10$과 $\\hat y = 0.18x + 10$ 두 예측 규칙을 세웠습니다. 이 절의 용어로 두 규칙의 관계를 가장 정확히 말한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "line-and-hyperplane",
+      "concept_tags": [
+        "ml.intercept",
+        "ml.extrapolation"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "$b$는 직선의 높이를 맞추는 기준값입니다. 절편을 업무 문장으로 보고하려면 $x=0$ 근처에 실제 관측이 있는지를 먼저 확인해야 합니다.",
+      "hint_md": "데이터의 시멘트 값은 어디부터 어디까지였습니까?",
+      "id": "quiz-ml-linear-regression-1-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "\"시멘트를 넣지 않은 배합의 예측 강도는 8 MPa입니다.\"",
+          "correct": false,
+          "explanation_md": "$x=0$은 관측 구간 밖이고, 시멘트가 없는 배합은 애초에 콘크리트가 아닙니다. 관측된 적 없는 지점의 값을 사실처럼 옮겨 적은 문장입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"절편 8은 관측 구간 밖에서 읽은 값이므로, 직선의 높이를 맞추는 기준값으로만 씁니다.\"",
+          "correct": true,
+          "explanation_md": "$b$는 직선을 위아래로 옮기는 기준값입니다. $x=0$ 근처에 실제 관측이 없다면 물리적 사실이 아니라 기준값으로만 읽어야 합니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"절편이 양수이므로 시멘트가 강도를 올리는 방향으로 작용합니다.\"",
+          "correct": false,
+          "explanation_md": "방향을 말하는 것은 절편이 아니라 계수 $w$입니다. 절편은 입력이 무엇이든 모든 행에 똑같이 더해지는 값입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"절편은 데이터의 평균 강도를 뜻합니다.\"",
+          "correct": false,
+          "explanation_md": "절편은 $x=0$에서의 예측 높이이지 타깃의 평균이 아닙니다. 두 값이 같아지는 것은 특수한 경우뿐입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "시멘트가 $200$~$400\\ \\text{kg/m}^3$인 배합만 들어 있는 데이터로 $\\hat y = 0.12x + 8$을 얻었습니다. 절편 8을 보고서에 어떻게 적는 것이 맞을까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "line-and-hyperplane",
+      "concept_tags": [
+        "ml.linear-model",
+        "ml.feature-transform"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "선형 가설의 표현력은 식의 모양이 아니라 **어떤 특징을 넣어 주는가**가 정합니다. 입력을 변환해 넣으면 같은 모델로 곡선 관계도 표현할 수 있습니다.",
+      "hint_md": "무엇에 대해 선형이라는 뜻이었습니까?",
+      "id": "quiz-ml-linear-regression-1-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "계수에 대해서는 여전히 선형이므로, 선형 회귀의 학습 방법을 그대로 쓸 수 있습니다.",
+          "correct": true,
+          "explanation_md": "$x^2$을 새로운 입력 열 하나로 보면 $w_1, w_2, b$는 여전히 가중합으로 들어갑니다. 원래 입력 공간에서는 곡선이지만 변환된 특징 공간에서는 초평면입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "그래프가 곡선이므로 더 이상 선형 모델이 아니고 비선형 학습법이 필요합니다.",
+          "correct": false,
+          "explanation_md": "`선형`은 그래프 모양이 아니라 **계수에 대한** 선형성을 뜻합니다. 그래서 곡선을 그려도 선형 모델입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "항이 둘로 늘었으므로 이 식은 가설이 아니라 학습된 모델입니다.",
+          "correct": false,
+          "explanation_md": "가설과 모델을 가르는 것은 항의 개수가 아니라 빈칸이 채워졌는지 여부입니다. 이 식도 $w_1, w_2, b$가 아직 비어 있는 가설입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "제곱항이 있으면 최소제곱을 쓸 수 없고 경사하강만 가능합니다.",
+          "correct": false,
+          "explanation_md": "계수에 대해 선형이므로 최소제곱 해가 그대로 성립합니다. 제곱된 것은 입력이지 계수가 아닙니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "재령 $x$와 강도의 관계가 휘어 있어 $\\hat y = w_1x + w_2x^2 + b$로 바꿨습니다. 이 모델을 어떻게 봐야 할까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.linear-regression",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "prediction = w * cement + b"
+          ]
+        },
+        "distractors": [
+          "prediction = w * cement * b",
+          "prediction = w + cement + b",
+          "prediction = (w + b) * cement"
+        ],
+        "full_solution": "import numpy as np\n\n# UCI Concrete 원본 행 1, 45, 90, 135, 179의 cement 값입니다.\ncement = np.array([540.0, 427.5, 439.0, 362.6, 286.3])\n\n# 학습한 값이 아니라 사람이 정한 값입니다.\nw = 0.12\nb = 10.0\n\nprediction = w * cement + b\n\nprint(\"pred\", np.round(prediction, 2).tolist())\nprint(\"shape\", (len(cement), 1), \"->\", prediction.shape)",
+        "slots": [
+          {
+            "answer": "prediction = w * cement + b",
+            "id": "s1"
+          }
+        ]
+      },
+      "bound_section": "line-and-hyperplane",
+      "concept_tags": [
+        "ml.linear-regression",
+        "ml.weighted-sum"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "한 행의 예측은 `입력 × 계수`에 절편을 **더한** 값입니다. 절편만 곱하지 않고 마지막에 한 번 더해지며, 다섯 입력은 다섯 예측이 됩니다.",
+      "hint_md": "절편은 곱하는 값이었습니까, 더하는 값이었습니까?",
+      "id": "quiz-ml-linear-regression-1-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "고정한 계수와 절편으로 다섯 배합의 강도를 예측하는 셀입니다. 예측을 만드는 줄을 채워 주세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.linear-regression",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "X, y = rows[:, :3], rows[:, 3]",
+            "model = LinearRegression().fit(X, y)",
+            "coef_table = pd.DataFrame({\"feature\": features, \"coef\": np.round(model.coef_, 4)})"
+          ]
+        },
+        "distractors": [
+          "X, y = rows[:, 3], rows[:, :3]",
+          "model = LinearRegression().fit(y, X)",
+          "coef_table = pd.DataFrame({\"coef\": np.round(model.coef_, 4)})"
+        ],
+        "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.linear_model import LinearRegression\n\nfeatures = [\"cement\", \"water\", \"age\"]\n# UCI 원본 행 1,45,90,135,179,224,269,314: cement, water, age, strength\nrows = np.array([\n    [540.0, 162.0, 28, 79.986111],\n    [427.5, 228.0, 90, 41.542997],\n    [439.0, 186.0, 3, 39.300132],\n    [362.6, 164.9, 28, 71.298713],\n    [286.3, 144.7, 91, 76.800732],\n    [166.09, 176.46, 100, 33.543007],\n    [212.0, 159.0, 100, 47.815161],\n    [295.71, 171.54, 100, 52.041648],\n])\nX, y = rows[:, :3], rows[:, 3]\n\nmodel = LinearRegression().fit(X, y)\n\ncoef_table = pd.DataFrame({\"feature\": features, \"coef\": np.round(model.coef_, 4)})\nprint(coef_table.to_string(index=False))\nprint(\"intercept\", f\"{model.intercept_:.4f}\")",
+        "slots": [
+          {
+            "answer": "X, y = rows[:, :3], rows[:, 3]",
+            "id": "s1"
+          },
+          {
+            "answer": "model = LinearRegression().fit(X, y)",
+            "id": "s2"
+          },
+          {
+            "answer": "coef_table = pd.DataFrame({\"feature\": features, \"coef\": np.round(model.coef_, 4)})",
+            "id": "s3"
+          }
+        ]
+      },
+      "bound_section": "line-and-hyperplane",
+      "concept_tags": [
+        "ml.hyperplane",
+        "ml.column-contract"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "입력을 자르는 한 줄이 열 순서를 확정하고, 그 순서가 그대로 계수 순서가 됩니다. 계수를 이름과 짝지어 찍지 않으면 어느 숫자가 어느 열의 것인지를 기억에 의존하게 됩니다.",
+      "hint_md": "`rows`의 마지막 열은 입력이었습니까, 타깃이었습니까?",
+      "id": "quiz-ml-linear-regression-1-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "세 특징으로 `LinearRegression`을 학습하고 계수를 이름과 짝지어 찍는 셀입니다. 빈칸 세 곳을 채워 주세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "line-and-hyperplane",
+      "concept_tags": [
+        "ml.column-contract",
+        "ml.schema-check"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "shape 검사는 열의 **개수**만 셉니다. 열 이름과 순서를 계약으로 못 박고 대조하는 schema 검사가 따로 있어야 예외 없이 조용히 틀리는 사고를 잡습니다.",
+      "id": "quiz-ml-linear-regression-1-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"예측이 이상하니 성능을 올려 줘. 특징을 더 추가하고 하이퍼파라미터를 튜닝해 줘.\"",
+          "correct": false,
+          "explanation_md": "원인이 학습이 아니라 입력 매핑에 있는데 모델을 키우는 요청입니다. 진단 없이 개선을 요구하면 같은 오류가 새 모델에도 그대로 남습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"학습 시점의 열 이름과 순서를 계약 파일로 저장하고, 예측 직전에 들어온 입력의 열 이름·순서를 그 계약과 대조해 다르면 예측을 거부하도록 만들어 줘. 승인된 입력 한 건과 그때 나와야 할 예측값도 함께 저장해 대조해 줘.\"",
+          "correct": true,
+          "explanation_md": "`열 매핑이 어긋났다`는 원인 가설을 세우고, 그것을 잡아낼 검사 절차까지 함께 요청했습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"입력 배열의 shape이 $(1,3)$이 맞는지 확인하는 assert를 넣어 줘.\"",
+          "correct": false,
+          "explanation_md": "shape은 이미 통과했다고 확인된 상태입니다. 이미 아는 사실을 다시 확인하는 요청이라 이 사고를 잡지 못합니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"예측값이 100 MPa를 넘으면 경고를 띄우도록 임계값을 넣어 줘.\"",
+          "correct": false,
+          "explanation_md": "증상에 뚜껑을 덮을 뿐 원인인 열 매핑은 그대로입니다. 임계값 아래에서 조용히 틀린 값은 계속 나갑니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "학습 때는 `[cement, water, age]` 순서로 열을 넣었는데, 서빙 코드가 같은 세 값을 `[water, age, cement]` 순서로 보냈습니다. 배열 shape은 $(1,3)$ 그대로였고 예외도 나지 않았지만 예측이 52.4 MPa 대신 152.4 MPa로 나왔습니다. AI 코딩 도구에 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "mse-least-squares",
+      "concept_tags": [
+        "ml.residual",
+        "ml.mse"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "잔차를 그대로 더하면 양수와 음수가 서로를 지웁니다. 그래서 자를 만들 때 부호를 없애는 절댓값이나 제곱을 먼저 씌웁니다.",
+      "hint_md": "합이 0이라는 사실은 각 예측의 크기에 대해 무엇을 말해 줍니까?",
+      "id": "quiz-ml-linear-regression-2-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "두 예측이 모두 정확했다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "두 예측 모두 8 MPa씩 빗나갔습니다. 합이 0이 된 것은 정확해서가 아니라 부호가 서로를 지웠기 때문입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "부호가 상쇄된 것이므로, 틀린 정도를 재려면 절댓값이나 제곱을 먼저 씌워야 합니다.",
+          "correct": true,
+          "explanation_md": "부호 상쇄를 막아야 크기가 살아남습니다. 절댓값을 씌우면 MAE, 제곱을 씌우면 MSE가 됩니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "모델이 전체적으로 낮게 예측하고 있다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "합이 0이면 어느 쪽으로도 치우치지 않은 것입니다. 여기서 감춰진 것은 방향이 아니라 크기입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "잔차를 `예측 - 실제` 순서로 바꾸면 합이 16이 됩니다.",
+          "correct": false,
+          "explanation_md": "순서를 뒤집으면 각 잔차의 부호가 전부 뒤집힐 뿐이라 합은 여전히 0입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "두 배합의 잔차가 각각 $+8$과 $-8$이어서 잔차의 합이 0이 되었습니다. 이 사실을 어떻게 읽어야 할까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "mse-least-squares",
+      "concept_tags": [
+        "ml.mse",
+        "ml.mae"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "제곱은 큰 실수를 먼저 줄이게 만들고 최적화와도 잘 맞습니다. 대신 극단값에 약하므로, 극단값이 보이면 손실을 바꾸기 전에 데이터 품질부터 확인합니다.",
+      "id": "quiz-ml-linear-regression-2-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "큰 실수에 훨씬 무거운 벌점이 붙고, 어디서나 매끄럽게 미분되어 경사 기반 최적화와 잘 맞기 때문입니다.",
+          "correct": true,
+          "explanation_md": "잔차 20은 잔차 2보다 절댓값에서는 10배지만 제곱에서는 100배입니다. 게다가 제곱은 0 부근에서도 꺾이지 않아 방향을 정하기 쉽습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "제곱을 쓰면 이상치의 영향이 줄어 학습이 안정되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "정반대입니다. 제곱은 큰 잔차를 훨씬 무겁게 세므로 잘못 입력된 값 하나가 학습을 통째로 끌고 갈 수 있습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "제곱을 쓰면 오차의 단위가 타깃과 같아져 업무 문장에 바로 쓸 수 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "제곱하면 단위도 제곱되어 MPa²가 됩니다. 원래 단위로 읽으려고 제곱근을 씌운 RMSE를 따로 씁니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "절댓값은 음수 잔차를 지우지 못하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "절댓값도 부호를 지웁니다. 두 방법의 차이는 상쇄 여부가 아니라 큰 실수를 얼마나 미워하는가입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "상쇄를 막는 방법은 절댓값과 제곱 둘 다인데 최소제곱은 제곱을 고릅니다. 이 절이 든 이유로 맞는 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "true_false",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "mse-least-squares",
+      "concept_tags": [
+        "ml.least-squares",
+        "ml.sse"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "SSE와 MSE는 언제나 같은 답을 고릅니다. 계산 과정에서는 나눗셈이 없는 SSE를, 표본 수가 다른 결과를 견줄 때는 MSE를 쓰는 식으로 편의에 따라 골라 씁니다.",
+      "id": "quiz-ml-linear-regression-2-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "참",
+          "correct": true,
+          "explanation_md": "$\\text{MSE} = \\text{SSE}/n$이고 $n$은 고정된 양수라, 나누어도 가장 낮은 지점의 위치는 바뀌지 않습니다.",
+          "id": "o"
+        },
+        {
+          "body_md": "거짓",
+          "correct": false,
+          "explanation_md": "두 값의 크기는 다르지만 어느 계수에서 가장 작아지는지는 같습니다. 표본 수로 나누는 일은 최솟값의 자리를 옮기지 않습니다.",
+          "id": "x"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "\"같은 데이터에서 오차제곱합(SSE)을 가장 작게 만드는 계수는 평균제곱오차(MSE)도 가장 작게 만듭니다.\"",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.linear-regression",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "residual = y - prediction",
+            "squared = residual ** 2",
+            "print(\"rmse\", f\"{np.sqrt(mse):.3f}\")"
+          ]
+        },
+        "distractors": [
+          "residual = prediction - y",
+          "squared = np.abs(residual)",
+          "print(\"rmse\", f\"{mse ** 2:.3f}\")"
+        ],
+        "full_solution": "import numpy as np\n\n# UCI Concrete 원본 행 1,45,90,135,179의 strength입니다.\ny = np.array([79.986111, 41.542997, 39.300132, 71.298713, 76.800732])\n# 보고서에 실린 고정 예측입니다. 이 셀은 모델을 학습하지 않습니다.\nprediction = np.array([72.0, 45.0, 44.0, 68.0, 70.0])\n\nresidual = y - prediction\n\nsquared = residual ** 2\nmse = np.mean(squared)\n\nprint(\"mse\", f\"{mse:.3f}\")\nprint(\"rmse\", f\"{np.sqrt(mse):.3f}\")",
+        "slots": [
+          {
+            "answer": "residual = y - prediction",
+            "id": "s1"
+          },
+          {
+            "answer": "squared = residual ** 2",
+            "id": "s2"
+          },
+          {
+            "answer": "print(\"rmse\", f\"{np.sqrt(mse):.3f}\")",
+            "id": "s3"
+          }
+        ]
+      },
+      "bound_section": "mse-least-squares",
+      "concept_tags": [
+        "ml.residual",
+        "ml.rmse"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "이 장의 잔차는 `실제 - 예측` 순서이고, RMSE는 MSE에 **제곱근**을 씌워 단위를 MPa로 되돌린 값입니다. 절댓값을 씌우면 MSE가 아니라 MAE의 재료가 됩니다.",
+      "hint_md": "이 장에서 잔차는 어느 쪽에서 어느 쪽을 뺐습니까?",
+      "id": "quiz-ml-linear-regression-2-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "고정된 예측에서 잔차·제곱오차·MSE·RMSE를 순서대로 계산하는 셀입니다. 빈칸 세 곳을 채워 주세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.linear-regression",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "predictions = {\"mean\": np.full_like(y, y.mean()), \"cement_rule\": 10.0 + 0.12 * cement}",
+            "    rmse = mean_squared_error(y, prediction) ** 0.5"
+          ]
+        },
+        "distractors": [
+          "predictions = {\"mean\": np.full_like(y, y.max()), \"cement_rule\": 10.0 + 0.12 * cement}",
+          "    rmse = mean_squared_error(y, prediction)",
+          "    rmse = mean_absolute_error(y, prediction) ** 0.5"
+        ],
+        "full_solution": "import numpy as np\nfrom sklearn.metrics import mean_absolute_error, mean_squared_error\n\n# UCI Concrete 원본 행 1,45,90,135,179,224,269,314,358,403입니다.\ncement = np.array([540.0, 427.5, 439.0, 362.6, 286.3, 166.09, 212.0, 295.71, 277.19, 285.0])\ny = np.array([79.986111, 41.542997, 39.300132, 71.298713, 76.800732,\n              33.543007, 47.815161, 52.041648, 66.824014, 53.579180])\n\npredictions = {\"mean\": np.full_like(y, y.mean()), \"cement_rule\": 10.0 + 0.12 * cement}\n\nfor name, prediction in predictions.items():\n    mae = mean_absolute_error(y, prediction)\n    rmse = mean_squared_error(y, prediction) ** 0.5\n    print(name, round(mae, 3), round(rmse, 3))",
+        "slots": [
+          {
+            "answer": "predictions = {\"mean\": np.full_like(y, y.mean()), \"cement_rule\": 10.0 + 0.12 * cement}",
+            "id": "s1"
+          },
+          {
+            "answer": "    rmse = mean_squared_error(y, prediction) ** 0.5",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "mse-least-squares",
+      "concept_tags": [
+        "ml.baseline",
+        "ml.metrics"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "가장 게으른 기준선은 입력을 보지 않고 **평균**만 내놓는 모델입니다. 그리고 RMSE는 MSE에 제곱근을 씌워야 단위가 MPa로 돌아옵니다.",
+      "hint_md": "입력을 아예 보지 않는 기준선은 매 행에 어떤 값을 내놓습니까?",
+      "id": "quiz-ml-linear-regression-2-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "평균만 예측하는 기준선과 손으로 정한 시멘트 규칙을 같은 지표로 견주는 셀입니다. 빈칸 두 곳을 채워 주세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "mse-least-squares",
+      "concept_tags": [
+        "ml.baseline",
+        "ml.diagnosis"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "기준선에 지면 손실 공식이 아니라 특징·분할·문제 정의를 봅니다. 원인 가설을 세우고 같은 분할·같은 지표로 확인하는 것이 순서입니다.",
+      "id": "quiz-ml-linear-regression-2-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"손 규칙이 졌으니 MSE 대신 MAE로 손실을 바꿔서 다시 재 줘.\"",
+          "correct": false,
+          "explanation_md": "지표를 바꿔도 규칙이 이 타깃을 설명하지 못한다는 사실은 그대로입니다. 기준선에 졌을 때 손댈 곳은 손실 공식이 아닙니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"기준선 줄은 빼고 손 규칙의 RMSE만 표로 정리해 줘.\"",
+          "correct": false,
+          "explanation_md": "진 결과를 지우는 요청입니다. 기준선에 진 사실은 실패가 아니라 가장 값싼 진단이므로 숨기지 않습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"cement 하나로 강도를 설명할 수 있는지부터 보고 싶어. 같은 10행에서 cement와 strength의 상관계수와 산점도를 출력하고, 손으로 정한 0.12·10 대신 최소제곱으로 맞춘 계수의 RMSE를 평균 기준선과 같은 지표로 나란히 찍어 줘.\"",
+          "correct": true,
+          "explanation_md": "`계수를 사람이 임의로 정해서 졌는가`와 `cement 자체가 이 타깃을 설명하지 못하는가`라는 두 가설을 가르는 확인 절차를 요청했습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"이유는 됐고 더 복잡한 트리 모델로 바꿔서 기준선을 넘겨 줘.\"",
+          "correct": false,
+          "explanation_md": "진단 없이 모델을 키우는 요청입니다. 특징이 타깃을 설명하지 못하는 상황이라면 모델을 키워도 같은 자리에서 막힙니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "같은 10행에서 평균만 예측하는 기준선은 RMSE 15.618, 시멘트만 쓰는 손 규칙 $\\hat y = 10 + 0.12x$는 RMSE 17.847을 냈습니다. 입력을 쓴 규칙이 아무것도 배우지 않은 평균보다 나빴습니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "gradient-descent-and-fit",
+      "concept_tags": [
+        "ml.gradient-descent"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "경사는 손실이 가장 빠르게 **커지는** 방향을 가리킵니다. 갱신식의 빼기 부호가 그 방향을 뒤집는 지시이며, 부호가 틀리면 손실 로그가 유일한 신호입니다.",
+      "hint_md": "경사 화살표는 오르막을 가리켰습니까, 내리막을 가리켰습니까?",
+      "id": "quiz-ml-linear-regression-3-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "경사가 가리키는 오르막 방향으로 이동해 손실이 커집니다. 예외도 문법 오류도 나지 않고, 로그의 loss가 올라가는 것만이 신호입니다.",
+          "correct": true,
+          "explanation_md": "경사는 손실이 가장 빠르게 커지는 방향이고 빼기 부호가 그 화살표를 뒤집는 일을 합니다. 부호를 되돌리면 매 스텝 손실이 커집니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "문법 오류가 나서 즉시 실행이 중단됩니다.",
+          "correct": false,
+          "explanation_md": "부호만 바뀐 정상 코드라 예외가 나지 않습니다. 조용히 반대 방향으로 학습합니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "학습 속도만 두 배로 빨라집니다.",
+          "correct": false,
+          "explanation_md": "부호는 크기가 아니라 방향을 정합니다. 한 걸음의 크기를 정하는 것은 학습률 $\\eta$입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "방향과 무관하게 결국 같은 최솟값으로 수렴합니다.",
+          "correct": false,
+          "explanation_md": "경사 방향으로 계속 올라가므로 손실이 발산합니다. 곡면이 그릇 모양이라는 성질은 내리막으로 갈 때만 도움이 됩니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "갱신식 $\\theta \\leftarrow \\theta - \\eta\\nabla_\\theta J$를 코드로 옮기면서 `w -= lr * grad`를 `w += lr * grad`로 잘못 적었습니다. 무슨 일이 벌어질까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "gradient-descent-and-fit",
+      "concept_tags": [
+        "ml.learning-rate"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "판단은 한 값이 아니라 **여러 스텝의 추세**로 합니다. 값이 커지다 `nan`으로 가면 보폭이 과한 것이므로 학습률을 줄이고 입력의 유한성·스케일을 함께 봅니다.",
+      "id": "quiz-ml-linear-regression-3-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "학습률이 너무 커서 최솟점을 건너뛰며 값이 폭주한 상태입니다.",
+          "correct": true,
+          "explanation_md": "보폭이 과하면 최솟점 반대편으로 더 멀리 넘어가고, 그 자리의 경사가 더 커져 다음 걸음이 더 커집니다. 값이 폭발하다 `nan`으로 무너집니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "학습률이 너무 작아 아직 내려가지 못한 상태입니다.",
+          "correct": false,
+          "explanation_md": "작은 학습률은 느리게 내려갈 뿐 값이 커지지 않습니다. 그때의 증상은 loss가 거의 움직이지 않는 쪽입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "이미 바닥에 도달해 더 내려갈 곳이 없는 상태입니다.",
+          "correct": false,
+          "explanation_md": "바닥 근처에서는 loss가 거의 변하지 않습니다. 값이 폭발적으로 커지는 것과는 다른 증상입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "표본이 적어 손실을 계산할 수 없는 상태입니다.",
+          "correct": false,
+          "explanation_md": "표본이 적어도 손실은 유한한 값으로 계산됩니다. `nan`은 값이 폭주해 계산이 무너졌다는 신호입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "학습 로그가 `loss=42.1`, `loss=88.7`, `loss=1.2e5`, `loss=nan`으로 이어졌습니다. 가장 먼저 의심할 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "gradient-descent-and-fit",
+      "concept_tags": [
+        "ml.sklearn-fit",
+        "ml.optimizer"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "같은 선형 회귀도 정규방정식으로 풀 수도, 경사하강으로 풀 수도 있습니다. `fit`이라는 이름은 알고리즘이 아니라 요청을 뜻합니다.",
+      "id": "quiz-ml-linear-regression-3-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "`fit`은 '주어진 데이터로 파라미터를 학습하라'는 공통 인터페이스이고, `LinearRegression`은 경사하강 루프 대신 수치 선형대수로 최소제곱 해를 구합니다.",
+          "correct": true,
+          "explanation_md": "모델과 최적화 방법은 서로 다른 부품입니다. 실제로 무엇이 도는지는 고른 추정기가 정합니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "`fit`은 곧 경사하강이므로 내부에서 학습률과 스텝 수가 돌아갑니다.",
+          "correct": false,
+          "explanation_md": "`fit`은 모든 추정기가 공유하는 이름일 뿐입니다. 경사 갱신을 실제로 반복하는 쪽은 `SGDRegressor`입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "`fit`은 예측만 수행하고 계수는 `predict`에서 정해집니다.",
+          "correct": false,
+          "explanation_md": "계수를 정하는 것이 `fit`이고, `predict`는 이미 정해진 값을 적용만 합니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "`LinearRegression`은 경사 기반이므로 앞에 `StandardScaler`가 없으면 수렴하지 않습니다.",
+          "correct": false,
+          "explanation_md": "규제 없는 `LinearRegression`은 정규방정식 계열로 풀기 때문에 수렴을 위해 표준화가 반드시 필요하지는 않습니다. 표준화가 사실상 필수인 쪽은 경사 기반·규제 모델입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "`LinearRegression().fit(X_train, y_train)`을 호출했습니다. 이 한 줄에 대해 맞는 설명은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.linear-regression",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "xs = (x - x.mean()) / x.std()",
+            "    w -= lr * 2 * np.mean(error * xs)",
+            "    b -= lr * 2 * np.mean(error)"
+          ]
+        },
+        "distractors": [
+          "xs = x / x.max()",
+          "    w += lr * 2 * np.mean(error * xs)",
+          "    b -= lr * 2 * np.mean(error * xs)"
+        ],
+        "full_solution": "import numpy as np\n\n# UCI Concrete 원본 행 1,45,90,135,179,224,269,314의 cement와 strength입니다.\nx = np.array([540.0, 427.5, 439.0, 362.6, 286.3, 166.09, 212.0, 295.71])\ny = np.array([79.986111, 41.542997, 39.300132, 71.298713,\n              76.800732, 33.543007, 47.815161, 52.041648])\n\nxs = (x - x.mean()) / x.std()\nys = (y - y.mean()) / y.std()\nw = b = 0.0\nlr = 0.2\n\nfor step in range(6):\n    prediction = w * xs + b\n    loss = np.mean((prediction - ys) ** 2)\n    error = prediction - ys\n    if step in (0, 1, 5):\n        print(step, f\"w={w:.4f}\", f\"loss={loss:.4f}\")\n    w -= lr * 2 * np.mean(error * xs)\n    b -= lr * 2 * np.mean(error)",
+        "slots": [
+          {
+            "answer": "xs = (x - x.mean()) / x.std()",
+            "id": "s1"
+          },
+          {
+            "answer": "    w -= lr * 2 * np.mean(error * xs)",
+            "id": "s2"
+          },
+          {
+            "answer": "    b -= lr * 2 * np.mean(error)",
+            "id": "s3"
+          }
+        ]
+      },
+      "bound_section": "gradient-descent-and-fit",
+      "concept_tags": [
+        "ml.gradient-descent",
+        "ml.standardization"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "표준화는 각 열에서 평균을 빼고 표준편차로 나누는 일입니다. 그리고 두 갱신식의 빼기 부호가 하강 방향을 정하며, 절편 쪽 경사에는 입력 $x$가 곱해지지 않습니다.",
+      "hint_md": "$b$에 대한 경사에도 입력 $x_i$가 곱해졌습니까?",
+      "id": "quiz-ml-linear-regression-3-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "표준화한 실제 행에서 경사하강 한 스텝을 따라가는 셀입니다. 빈칸 세 곳을 채워 주세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.linear-regression",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42)",
+            "model = make_pipeline(StandardScaler(), LinearRegression()).fit(X_train, y_train)",
+            "prediction = model.predict(X_test)"
+          ]
+        },
+        "distractors": [
+          "X_train, X_test, y_train, y_test = train_test_split(StandardScaler().fit_transform(X), y, test_size=0.25, random_state=42)",
+          "model = make_pipeline(StandardScaler(), LinearRegression()).fit(X, y)",
+          "prediction = model.fit(X_test, y_test).predict(X_test)"
+        ],
+        "full_solution": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.metrics import mean_squared_error\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# UCI 원본 16행: cement, slag, fly_ash, water, age, strength\nrows = np.array([\n    [540,0,0,162,28,79.986111], [427.5,47.5,0,228,90,41.542997],\n    [439,177,0,186,3,39.300132], [362.6,189,0,164.9,28,71.298713],\n    [286.3,200.9,0,144.7,91,76.800732], [166.09,0,163.27,176.46,100,33.543007],\n    [212,0,124.78,159,100,47.815161], [295.71,0,95.64,171.54,100,52.041648],\n    [277.19,97.82,24.46,160.7,56,66.824014], [285,190,0,163,28,53.579180],\n    [178.03,129.8,118.6,179.94,56,48.587374], [387,20,94,157,7,45.898417],\n    [393,0,0,192,28,39.604880], [181.9,272.8,0,185.7,7,12.372647],\n    [236,0,0,193,7,9.990507], [236,157,0,192,7,20.416074],\n], dtype=float)\nX, y = rows[:, :5], rows[:, 5]\n\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42)\n\nmodel = make_pipeline(StandardScaler(), LinearRegression()).fit(X_train, y_train)\n\nprediction = model.predict(X_test)\nprint(\"rmse\", f\"{mean_squared_error(y_test, prediction) ** 0.5:.3f}\")",
+        "slots": [
+          {
+            "answer": "X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42)",
+            "id": "s1"
+          },
+          {
+            "answer": "model = make_pipeline(StandardScaler(), LinearRegression()).fit(X_train, y_train)",
+            "id": "s2"
+          },
+          {
+            "answer": "prediction = model.predict(X_test)",
+            "id": "s3"
+          }
+        ]
+      },
+      "bound_section": "gradient-descent-and-fit",
+      "concept_tags": [
+        "ml.pipeline",
+        "ml.train-test-split"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "나누는 일이 학습보다 먼저이고, `fit`이 닿는 범위는 train으로 고정됩니다. 전처리를 분할 전에 전체 데이터로 적용하거나 test에 다시 `fit`하면 평가가 아니게 됩니다.",
+      "hint_md": "`StandardScaler`가 평균과 표준편차를 배우는 곳은 어디여야 합니까?",
+      "id": "quiz-ml-linear-regression-3-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "실제 16행에서 분할·학습·평가를 순서대로 잇는 셀입니다. 빈칸 세 곳을 채워 주세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "gradient-descent-and-fit",
+      "concept_tags": [
+        "ml.learning-rate",
+        "ml.standardization"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "모든 계수에 같은 학습률이 붙으므로, 열마다 크기가 크게 다르면 하나의 보폭이 한쪽에서는 과하고 다른 쪽에서는 모자랍니다. 표준화는 그 좌표계를 고르게 만드는 장치입니다.",
+      "id": "quiz-ml-linear-regression-3-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"특징마다 크기가 수백 배 달라 하나의 학습률로는 한쪽이 폭주하고 다른 쪽이 멈추는 것이 아닌지 의심돼. 각 열의 평균·표준편차·최댓값을 먼저 찍고, train 통계로만 표준화한 뒤 같은 학습률로 6스텝의 loss를 다시 출력해 비교해 줘.\"",
+          "correct": true,
+          "explanation_md": "`nan`과 정체를 같은 원인(스케일 차이로 길게 늘어난 골짜기)의 두 얼굴로 보고, 열 통계로 확인한 뒤 표준화 전후를 같은 조건에서 비교하는 절차를 요청했습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"loss가 `nan`이면 그 스텝을 건너뛰도록 예외 처리를 넣어 줘.\"",
+          "correct": false,
+          "explanation_md": "폭주한 사실을 감출 뿐 원인은 그대로입니다. 로그가 유일한 신호였는데 그 신호마저 지우는 요청입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"학습률을 0.2와 $10^{-7}$ 사이에서 100개 값으로 전부 돌려 가장 낮은 loss를 골라 줘.\"",
+          "correct": false,
+          "explanation_md": "원인 가설 없이 값만 훑는 요청입니다. 좁고 긴 골짜기에서는 어떤 단일 학습률도 두 방향을 동시에 만족시키지 못할 수 있습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"입력에 결측이나 무한값이 있는지 확인해 줘.\"",
+          "correct": false,
+          "explanation_md": "이미 확인한 사실을 다시 묻는 요청이라 새로 얻는 정보가 없습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "표준화 없이 원단위 입력으로 직접 짠 경사하강 루프를 돌렸습니다. 학습률 0.2에서는 3스텝 만에 `loss=nan`이 나왔고, $10^{-7}$로 낮추니 `nan`은 사라졌지만 300스텝 동안 loss가 42.1에서 42.0으로만 움직였습니다. 입력에 결측이나 무한값이 없다는 것은 이미 확인했습니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "residual-diagnostics",
+      "concept_tags": [
+        "ml.residual-diagnostics",
+        "ml.group-bias"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "업무 판단은 대개 구간 단위로 이뤄집니다. 그래서 전체 평균 하나가 아니라 구간별 평균·MAE·표본 수 $n$을 함께 출력합니다.",
+      "hint_md": "잔차가 음수라는 것은 예측이 높았다는 뜻이었습니까, 낮았다는 뜻이었습니까?",
+      "id": "quiz-ml-linear-regression-4-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "전체 평균이 0이므로 편향이 없는 좋은 모델입니다.",
+          "correct": false,
+          "explanation_md": "방향이 반대인 구간들이 서로를 지워 0이 된 것입니다. 평균이 0이라는 사실은 구간별 편향이 없다는 뜻이 아닙니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "구간마다 틀리는 방향이 달라, 초기 재령에서는 계속 높게·중간 재령에서는 계속 낮게 예측하고 있습니다.",
+          "correct": true,
+          "explanation_md": "잔차는 `실제 - 예측`이므로 음수는 높게 예측했다는 뜻입니다. $-8.260$과 $+4.837$은 방향이 서로 반대인 두 구간을 가리킵니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "`<=7d` 구간의 표본이 가장 많아 전체 평균을 지배하고 있습니다.",
+          "correct": false,
+          "explanation_md": "그 구간은 24행 중 5행뿐입니다. 그리고 전체 평균이 0이 된 것은 지배가 아니라 상쇄 때문입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "잔차의 폭이 구간마다 다르므로 이분산성입니다.",
+          "correct": false,
+          "explanation_md": "주어진 것은 폭이 아니라 중심(평균)의 이동입니다. 중심이 구간마다 움직이는 것은 평균 구조 쪽 신호입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "age만 쓴 직선 모델의 잔차를 재령 구간으로 나눴더니 `<=7d` 평균 $-8.260$, `8-28d` 평균 $+4.837$, `29d+` 평균 $-0.224$였고, 24행 전체 평균 잔차는 $0.000000$이었습니다. 이 결과를 어떻게 읽어야 할까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "residual-diagnostics",
+      "concept_tags": [
+        "ml.nonlinearity",
+        "ml.residual-diagnostics"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "증상과 처방이 맞아야 합니다. 중심이 휘면 평균 구조를, 폭이 벌어지면 분산 구조를 의심하고, 고친 뒤 잔차 그림을 다시 그려 그 구조가 실제로 사라졌는지 확인합니다.",
+      "id": "quiz-ml-linear-regression-4-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "평균 구조를 잘못 지정한 문제이므로, 표본을 더 모으는 대신 곡선을 담을 수 있는 특징이나 변환을 검토합니다.",
+          "correct": true,
+          "explanation_md": "부호가 규칙적으로 뒤집히는 것은 직선이 관계의 휘어짐을 담지 못했다는 뜻입니다. 고칠 것은 표본 수가 아니라 특징의 모양입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "표본이 부족해 생긴 우연이므로 행을 더 모으면 사라집니다.",
+          "correct": false,
+          "explanation_md": "같은 직선을 더 많은 점에 맞춰도 휘어짐은 그대로 남습니다. 평균 구조를 잘못 잡은 문제는 표본으로 해결되지 않습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "오차의 폭이 커진 것이므로 타깃에 로그 변환을 씁니다.",
+          "correct": false,
+          "explanation_md": "로그 변환은 폭이 벌어지는 이분산 신호의 처방입니다. 여기서 움직인 것은 폭이 아니라 중심입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "U자가 보였으므로 곧바로 $age^2$를 넣어 배포하면 됩니다.",
+          "correct": false,
+          "explanation_md": "U자는 무언가 빠졌다는 신호이지 특정 항이 정답이라는 증거는 아닙니다. 빠진 변수 때문일 수도 있으므로 교차검증으로 확인한 뒤 정합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "잔차가 낮은 예측 구간에서 음수, 중간에서 양수, 높은 구간에서 다시 음수로 뒤집히는 U자 무늬를 그립니다. 이 신호에 맞는 판단은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "residual-diagnostics",
+      "concept_tags": [
+        "ml.heteroscedasticity"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "이분산성은 평균이 아니라 **폭**의 문제입니다. 모든 배합에 같은 폭의 오차 범위를 붙이면 좁은 구간에서는 과하게 보수적이고 넓은 구간에서는 실제 위험을 덮게 됩니다.",
+      "id": "quiz-ml-linear-regression-4-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "전체 RMSE 하나로 정한 안전 여유가, 폭이 넓은 구간에서 가장 먼저 모자라게 됩니다.",
+          "correct": true,
+          "explanation_md": "평균으로 만든 여유는 가장 불확실한 구간에서 가장 먼저 모자랍니다. 이분산성은 점 예측보다 구간과 표준오차 쪽을 먼저 흔듭니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "계수의 부호가 뒤집혀 방향 해석이 반대가 됩니다.",
+          "correct": false,
+          "explanation_md": "폭이 달라지는 것은 분산 구조의 문제입니다. 계수 부호가 직관과 반대로 뒤집히는 증상은 공선성 쪽에서 나옵니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "예측의 평균이 구간마다 치우쳐 구간 편향이 생깁니다.",
+          "correct": false,
+          "explanation_md": "중심은 0 근처라고 주어졌습니다. 여기서 달라진 것은 중심이 아니라 폭입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "학습이 수렴하지 않아 손실이 `nan`이 됩니다.",
+          "correct": false,
+          "explanation_md": "이분산성은 학습이 끝난 뒤 잔차에서 읽는 성질이며 수렴 여부와는 별개입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "잔차의 중심은 어느 구간에서도 0 근처인데, 낮은 적합값 구간보다 높은 적합값 구간에서 잔차의 세로 폭이 눈에 띄게 넓습니다. 이 상태에서 가장 먼저 위험해지는 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.linear-regression",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "residual = y - model.predict(age)",
+            "    values = residual[labels == label]"
+          ]
+        },
+        "distractors": [
+          "residual = model.predict(age) - y",
+          "    values = np.abs(residual[labels == label])",
+          "    values = residual"
+        ],
+        "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.linear_model import LinearRegression\n\n# UCI 원본에서 일정 간격으로 고정한 24행의 age와 strength입니다.\nrows = np.array([\n    [28,79.986111], [90,41.542997], [3,39.300132], [28,71.298713],\n    [91,76.800732], [100,33.543007], [100,47.815161], [100,52.041648],\n    [56,66.824014], [28,53.579180], [56,48.587374], [7,45.898417],\n    [28,39.604880], [7,12.372647], [7,9.990507], [7,20.416074],\n    [90,39.662107], [56,29.978416], [90,48.794217], [28,37.362704],\n    [28,29.723310], [28,32.720463], [28,9.738159], [28,32.401235],\n], dtype=float)\nage, y = rows[:, :1], rows[:, 1]\nmodel = LinearRegression().fit(age, y)\n\nresidual = y - model.predict(age)\nlabels = np.where(age[:, 0] <= 7, \"<=7d\", np.where(age[:, 0] <= 28, \"8-28d\", \"29d+\"))\n\nreport = []\nfor label in (\"<=7d\", \"8-28d\", \"29d+\"):\n    values = residual[labels == label]\n    report.append({\"bucket\": label, \"n\": len(values),\n                   \"mean_res\": round(float(values.mean()), 3),\n                   \"mae\": round(float(np.abs(values).mean()), 3)})\n\nprint(pd.DataFrame(report).to_string(index=False))\nprint(\"overall_mean\", f\"{residual.mean():.6f}\")",
+        "slots": [
+          {
+            "answer": "residual = y - model.predict(age)",
+            "id": "s1"
+          },
+          {
+            "answer": "    values = residual[labels == label]",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "residual-diagnostics",
+      "concept_tags": [
+        "ml.residual-diagnostics",
+        "ml.group-bias"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "잔차는 `실제 - 예측` 순서로 만들고, 구간별 편향을 보려면 **부호를 남긴 채** 잘라야 합니다. 먼저 절댓값을 씌우면 어느 쪽으로 치우쳤는지가 사라져 `mean_res`가 전부 양수가 됩니다.",
+      "hint_md": "구간별 평균 잔차가 $-8.260$처럼 음수로 나오려면 부호가 남아 있어야 합니까?",
+      "id": "quiz-ml-linear-regression-4-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "age만 쓴 모델의 잔차를 재령 구간으로 잘라 편향과 MAE를 함께 보는 셀입니다. 빈칸 두 곳을 채워 주세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.linear-regression",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "cv = KFold(n_splits=4, shuffle=True, random_state=42)",
+            "    \"quadratic_age\": make_pipeline(PolynomialFeatures(2, include_bias=False), LinearRegression()),",
+            "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\")"
+          ]
+        },
+        "distractors": [
+          "cv = KFold(n_splits=4, shuffle=True)",
+          "    \"quadratic_age\": make_pipeline(LinearRegression(), PolynomialFeatures(2, include_bias=False)),",
+          "    rmse = cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\")"
+        ],
+        "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.model_selection import KFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import PolynomialFeatures\n\n# UCI Concrete 실제 24행의 age와 strength입니다.\nrows = np.array([\n    [28,79.986111], [90,41.542997], [3,39.300132], [28,71.298713],\n    [91,76.800732], [100,33.543007], [100,47.815161], [100,52.041648],\n    [56,66.824014], [28,53.579180], [56,48.587374], [7,45.898417],\n    [28,39.604880], [7,12.372647], [7,9.990507], [7,20.416074],\n    [90,39.662107], [56,29.978416], [90,48.794217], [28,37.362704],\n    [28,29.723310], [28,32.720463], [28,9.738159], [28,32.401235],\n], dtype=float)\nX, y = rows[:, :1], rows[:, 1]\n\ncv = KFold(n_splits=4, shuffle=True, random_state=42)\n\nmodels = {\n    \"linear_age\": LinearRegression(),\n    \"quadratic_age\": make_pipeline(PolynomialFeatures(2, include_bias=False), LinearRegression()),\n}\n\nfor name, model in models.items():\n    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\")\n    print(name, np.round(rmse, 3).tolist(), round(rmse.mean(), 3))",
+        "slots": [
+          {
+            "answer": "cv = KFold(n_splits=4, shuffle=True, random_state=42)",
+            "id": "s1"
+          },
+          {
+            "answer": "    \"quadratic_age\": make_pipeline(PolynomialFeatures(2, include_bias=False), LinearRegression()),",
+            "id": "s2"
+          },
+          {
+            "answer": "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\")",
+            "id": "s3"
+          }
+        ]
+      },
+      "bound_section": "residual-diagnostics",
+      "concept_tags": [
+        "ml.cross-validation",
+        "ml.polynomial-features"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "두 모델이 **같은 fold**를 봐야 비교가 성립하므로 분할 객체를 먼저 하나로 고정합니다. Pipeline은 변환이 먼저이고 추정기가 뒤이며, `neg_` 점수는 부호를 뒤집어야 RMSE가 됩니다.",
+      "hint_md": "`random_state`를 빼면 두 모델이 같은 분할을 볼 수 있습니까?",
+      "id": "quiz-ml-linear-regression-4-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "직선과 $age^2$를 같은 교차검증으로 견주는 셀입니다. 빈칸 세 곳을 채워 주세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "residual-diagnostics",
+      "concept_tags": [
+        "ml.cross-validation",
+        "ml.model-comparison"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "fold 사이의 흔들림보다 두 모델의 평균 차이가 작으면 그 차이는 아직 우열의 근거가 아닙니다. 다음 단계는 배포가 아니라 더 큰 검증입니다.",
+      "id": "quiz-ml-linear-regression-4-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"평균 차이 0.574가 fold 사이의 변동보다 훨씬 작아 아직 우열의 근거가 아닌 것 같아. 24행보다 큰 표본에서 같은 두 모델을 반복 교차검증으로 비교하고, 2차 모델의 잔차를 재령 구간으로 잘라 U자 구조가 실제로 줄었는지 함께 출력해 줘.\"",
+          "correct": true,
+          "explanation_md": "`곡률 가설이 아직 확인되지 않았다`는 판단을 세우고, 더 큰 검증과 잔차 재확인이라는 두 절차를 요청했습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"2차가 평균에서 이겼으니 $age^2$를 최종 모델로 확정하고 배포 코드를 만들어 줘.\"",
+          "correct": false,
+          "explanation_md": "한 fold가 뒤집혔고 평균 차이가 fold 변동보다 작습니다. 평균 한 숫자로 승패를 선언하는 요청입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"세 번째 fold가 이상하니 그 fold를 빼고 평균을 다시 계산해 줘.\"",
+          "correct": false,
+          "explanation_md": "불리한 분할을 지우면 남는 것은 결과가 아니라 선택입니다. fold 사이의 변동 자체가 판단의 재료입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"차수를 3차·4차·5차까지 올려 평균 RMSE가 가장 낮은 차수를 찾아 줘.\"",
+          "correct": false,
+          "explanation_md": "곡률 가설이 아직 확인되지 않았는데 복잡도만 올리는 요청입니다. 24행에서는 고차 다항식이 훈련 데이터에 과적합하기 쉽습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "age 직선과 $age^2$를 같은 4-fold로 비교했더니 fold별 RMSE가 직선 $[25.580,\\ 14.655,\\ 23.500,\\ 11.849]$, 2차 $[24.319,\\ 12.882,\\ 25.059,\\ 11.028]$이었습니다. 평균은 18.896 대 18.322로 2차가 낮지만 세 번째 fold에서는 2차가 더 나빴습니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "coefficients-multicollinearity",
+      "concept_tags": [
+        "ml.coefficient-interpretation"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "계수 문장에는 `다른 입력이 같을 때`·기준 범주·상호작용 조건이 함께 붙어야 사실이 됩니다. 조건을 지운 문장은 짧아지는 대신 틀릴 여지가 생깁니다.",
+      "hint_md": "계수 $w_j$가 전제하고 있는 조건은 무엇이었습니까?",
+      "id": "quiz-ml-linear-regression-5-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "\"물과 재령이 같을 때, 시멘트 $1\\ \\text{kg/m}^3$당 예측 강도가 평균 0.12 MPa 오릅니다.\"",
+          "correct": true,
+          "explanation_md": "`다른 입력이 같을 때`·`평균적으로`·`예측이`라는 세 단서가 모두 붙어 있어 모델 안의 사실을 정확히 옮겼습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"시멘트를 $100\\ \\text{kg/m}^3$ 더 넣으면 강도가 12 MPa 오릅니다.\"",
+          "correct": false,
+          "explanation_md": "`다른 입력이 같을 때`가 빠졌고, 예측이 아니라 실제 강도에 대한 주장이 되었습니다. 실제 배합을 바꾸면 물·재령도 함께 움직이는 것이 보통입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"시멘트가 강도를 올리는 원인임이 이 모델로 증명되었습니다.\"",
+          "correct": false,
+          "explanation_md": "계수는 관측 데이터의 조건부 연관입니다. 개입했을 때의 효과를 말하려면 데이터가 아니라 연구 설계가 필요합니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"시멘트 계수가 물 계수보다 절댓값이 작으므로 시멘트는 덜 중요합니다.\"",
+          "correct": false,
+          "explanation_md": "단위가 서로 다른 원단위 계수의 절댓값은 그대로 견줄 수 없습니다. $1\\ \\text{kg/m}^3$과 1일은 같은 크기의 변화가 아닙니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "계수표에 시멘트 $+0.12$가 찍혀 있습니다. 회의 보고서에 그대로 쓸 수 있는 문장은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "coefficients-multicollinearity",
+      "concept_tags": [
+        "ml.standardized-coefficient"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "원단위 계수는 업무 문장을 쓰는 자리에, 표준화 계수는 특징끼리 견주는 자리에 씁니다. 둘은 서로 다른 질문의 답이라 서로를 대체하지 않습니다.",
+      "id": "quiz-ml-linear-regression-5-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "단위를 바꾼 것만으로 순위가 달라지므로, 원단위 계수의 절댓값으로 중요도를 매기면 안 된다는 뜻입니다.",
+          "correct": true,
+          "explanation_md": "같은 모델·같은 데이터인데 눈금만 바꿔도 순위가 뒤집힙니다. 순위가 눈금에 따라 달라진다는 사실 자체가 원단위 비교를 금지하는 근거입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "두 계수 중 하나가 잘못 계산되었다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "둘 다 같은 OLS의 정확한 결과이며, 다른 것은 입력의 눈금뿐입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "표준화 계수 순위가 각 특징의 인과적 중요도를 알려 준다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "표준화 계수도 이 표본에서 각 특징이 얼마나 흔들렸는지에 따라 달라집니다. 데이터 범위가 다른 곳에서 다시 재면 순위가 또 바뀔 수 있습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "표준화를 하면 예측 성능이 좋아진다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "표준화는 좌표계를 바꿀 뿐이며 규제 없는 OLS의 예측 자체를 바꾸지 않습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "같은 모델·같은 데이터에서 원단위 계수의 절댓값 순위는 water > age > cement인데, 표준화 계수의 절댓값 순위는 water > cement > age였습니다. 이 사실이 말해 주는 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "coefficients-multicollinearity",
+      "concept_tags": [
+        "ml.multicollinearity"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "다중공선성은 성능 문제이기 전에 해석 문제로 나타납니다. 지표만 보고 있으면 알아채지 못한 채 계수 보고서가 나갑니다.",
+      "hint_md": "계수 축과 예측 축의 흔들림 폭을 견주면 몇 배 차이입니까?",
+      "id": "quiz-ml-linear-regression-5-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "예측은 대체로 유지되지만 계수 배분이 정해지지 않아 **설명**이 무너진 상태입니다.",
+          "correct": true,
+          "explanation_md": "계수 범위가 예측 변화의 약 100배입니다. 총합이 유지되므로 예측은 버티지만, 어느 특징에 공을 돌릴지는 정해지지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "예측과 설명이 함께 무너져 이 모델은 쓸 수 없습니다.",
+          "correct": false,
+          "explanation_md": "두 축이 같은 폭으로 흔들리지 않았다는 점이 이 현상의 핵심입니다. 계수는 천 단위로 튀는데 예측은 10 MPa 안쪽에서 움직였습니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "rank가 3이라는 것은 데이터에 결측이 3개 있다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "rank는 결측 개수가 아니라 서로 독립인 방향의 개수입니다. 네 열 중 하나가 나머지의 합이라 독립 방향이 셋뿐인 것입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "규제를 걸지 않아 과적합한 것이므로 표본을 더 모으면 사라집니다.",
+          "correct": false,
+          "explanation_md": "binder가 세 열의 정확한 합이라 새 정보가 0인 것이 원인입니다. 같은 상관 구조의 행을 더 쌓아도 배분을 가를 근거는 생기지 않습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "`binder = cement + slag + fly_ash`인 열을 추가했더니 네 열의 rank가 3이 되었습니다. binder에 $-0.01$~$0.01$의 아주 작은 값을 더하자 계수가 약 $\\pm1070$까지 벌어졌는데, 20행의 예측 차이는 최대 9.611 MPa였습니다. 무엇이 망가진 것일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.linear-regression",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "scaled = make_pipeline(StandardScaler(), LinearRegression()).fit(X, y)",
+            "                      \"std_coef\": np.round(scaled[-1].coef_, 4)})"
+          ]
+        },
+        "distractors": [
+          "scaled = make_pipeline(LinearRegression(), StandardScaler()).fit(X, y)",
+          "                      \"std_coef\": np.round(scaled.coef_, 4)})",
+          "                      \"std_coef\": np.round(raw.coef_ / X.std(axis=0), 4)})"
+        ],
+        "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\nfeatures = [\"cement\", \"water\", \"age\"]\n# UCI 실제 16행: cement, water, age, strength\nrows = np.array([\n    [540,162,28,79.986111], [427.5,228,90,41.542997],\n    [439,186,3,39.300132], [362.6,164.9,28,71.298713],\n    [286.3,144.7,91,76.800732], [166.09,176.46,100,33.543007],\n    [212,159,100,47.815161], [295.71,171.54,100,52.041648],\n    [277.19,160.7,56,66.824014], [285,163,28,53.579180],\n    [178.03,179.94,56,48.587374], [387,157,7,45.898417],\n    [393,192,28,39.604880], [181.9,185.7,7,12.372647],\n    [236,193,7,9.990507], [236,192,7,20.416074],\n], dtype=float)\nX, y = rows[:, :3], rows[:, 3]\n\nraw = LinearRegression().fit(X, y)\nscaled = make_pipeline(StandardScaler(), LinearRegression()).fit(X, y)\n\ntable = pd.DataFrame({\"feature\": features,\n                      \"raw_coef\": np.round(raw.coef_, 4),\n                      \"std_coef\": np.round(scaled[-1].coef_, 4)})\nprint(table.to_string(index=False))",
+        "slots": [
+          {
+            "answer": "scaled = make_pipeline(StandardScaler(), LinearRegression()).fit(X, y)",
+            "id": "s1"
+          },
+          {
+            "answer": "                      \"std_coef\": np.round(scaled[-1].coef_, 4)})",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "coefficients-multicollinearity",
+      "concept_tags": [
+        "ml.standardized-coefficient",
+        "ml.pipeline"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "Pipeline은 변환이 먼저이고 추정기가 뒤입니다. 계수는 Pipeline 객체가 아니라 마지막 단계의 추정기에 붙어 있으므로 `scaled[-1].coef_`로 꺼냅니다.",
+      "hint_md": "`coef_`는 Pipeline 자체가 갖고 있습니까, 안의 추정기가 갖고 있습니까?",
+      "id": "quiz-ml-linear-regression-5-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "같은 OLS를 원단위 입력과 표준화 입력으로 각각 학습해 두 계수를 나란히 놓는 셀입니다. 빈칸 두 곳을 채워 주세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.linear-regression",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "binder = base.sum(axis=1, keepdims=True)",
+            "print(\"rank\", np.linalg.matrix_rank(X_exact), \"of\", X_exact.shape[1])",
+            "print(\"prediction_shift_max\", f\"{np.max(np.abs(exact.predict(X_exact) - jitter.predict(X_jitter))):.3f}\")"
+          ]
+        },
+        "distractors": [
+          "binder = base.sum(axis=0, keepdims=True)",
+          "print(\"rank\", np.linalg.matrix_rank(X_jitter), \"of\", X_exact.shape[1])",
+          "print(\"prediction_shift_max\", f\"{np.max(np.abs(exact.coef_ - jitter.coef_)):.3f}\")"
+        ],
+        "full_solution": "import numpy as np\nfrom sklearn.linear_model import LinearRegression\n\n# UCI 실제 20행: cement, slag, fly_ash, strength\nrows = np.array([\n    [540,0,0,79.986111], [427.5,47.5,0,41.542997], [439,177,0,39.300132],\n    [362.6,189,0,71.298713], [286.3,200.9,0,76.800732], [166.09,0,163.27,33.543007],\n    [212,0,124.78,47.815161], [295.71,0,95.64,52.041648], [277.19,97.82,24.46,66.824014],\n    [285,190,0,53.579180], [178.03,129.8,118.6,48.587374], [387,20,94,45.898417],\n    [393,0,0,39.604880], [181.9,272.8,0,12.372647], [236,0,0,9.990507],\n    [236,157,0,20.416074], [141.3,212,0,39.662107], [350,0,0,29.978416],\n    [393,0,0,48.794217], [156,243,0,37.362704],\n], dtype=float)\nbase, y = rows[:, :3], rows[:, 3]\n\nbinder = base.sum(axis=1, keepdims=True)\nX_exact = np.c_[base, binder]\n# 반올림 오차 정도의 아주 작은 교란입니다. 난수가 아니라 결정론적 값입니다.\nX_jitter = np.c_[base, binder + np.linspace(-0.01, 0.01, len(base))[:, None]]\n\nexact = LinearRegression().fit(X_exact, y)\njitter = LinearRegression().fit(X_jitter, y)\n\nprint(\"rank\", np.linalg.matrix_rank(X_exact), \"of\", X_exact.shape[1])\nprint(\"coef_exact\", np.round(exact.coef_, 3).tolist())\nprint(\"coef_jitter\", np.round(jitter.coef_, 3).tolist())\nprint(\"prediction_shift_max\", f\"{np.max(np.abs(exact.predict(X_exact) - jitter.predict(X_jitter))):.3f}\")",
+        "slots": [
+          {
+            "answer": "binder = base.sum(axis=1, keepdims=True)",
+            "id": "s1"
+          },
+          {
+            "answer": "print(\"rank\", np.linalg.matrix_rank(X_exact), \"of\", X_exact.shape[1])",
+            "id": "s2"
+          },
+          {
+            "answer": "print(\"prediction_shift_max\", f\"{np.max(np.abs(exact.predict(X_exact) - jitter.predict(X_jitter))):.3f}\")",
+            "id": "s3"
+          }
+        ]
+      },
+      "bound_section": "coefficients-multicollinearity",
+      "concept_tags": [
+        "ml.multicollinearity",
+        "ml.rank"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "`binder`는 행마다 세 재료를 더한 값이므로 `axis=1`입니다. rank 결손은 교란 없는 행렬에서만 드러나고, 이 절이 확인하려는 것은 계수가 아니라 **예측** 쪽의 변화 폭입니다.",
+      "hint_md": "`axis=0`으로 더하면 결과의 shape이 몇 행이 됩니까?",
+      "id": "quiz-ml-linear-regression-5-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "세 열의 정확한 합인 `binder`를 추가해 rank 결손과 계수 흔들림을 재는 셀입니다. 빈칸 세 곳을 채워 주세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "coefficients-multicollinearity",
+      "concept_tags": [
+        "ml.multicollinearity",
+        "ml.diagnosis"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "부호 역전과 큰 표준오차는 공선성의 전형적인 증상입니다. 상관·VIF·조건수·재표집 안정성을 겹쳐 확인한 뒤 설계 정리나 규제를 정합니다.",
+      "id": "quiz-ml-linear-regression-5-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"`water`와 `water_binder_ratio`가 같은 정보를 중복해 담아 계수 배분이 흔들리는 것이 아닌지 의심돼. 두 열의 상관계수와 각 특징의 VIF를 출력하고, 부트스트랩 30회로 다시 학습해 water 계수의 부호와 범위가 얼마나 흔들리는지 보여 줘.\"",
+          "correct": true,
+          "explanation_md": "중복 특징이라는 원인 가설을 세우고, 상관·VIF·재표집 안정성이라는 겹쳐 보는 확인 절차를 요청했습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"부호가 반대이니 water 계수에 $-1$을 곱해서 보고서에 적어 줘.\"",
+          "correct": false,
+          "explanation_md": "계수를 손으로 뒤집으면 모델과 보고서가 어긋납니다. 숫자를 고칠 자리가 아니라 원인을 확인할 자리입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"$R^2$가 0.91로 충분하니 계수 해석은 생략하고 예측만 배포해 줘.\"",
+          "correct": false,
+          "explanation_md": "성능이 괜찮은 채로 설명만 무너지는 것이 바로 이 증상입니다. 계수 보고가 필요한 자리라면 그냥 넘어갈 수 없습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"VIF가 5 아래가 될 때까지 특징을 자동으로 하나씩 제거해 줘.\"",
+          "correct": false,
+          "explanation_md": "숫자를 예쁘게 만드는 것이 목적이 아닙니다. 중요한 교란 변수를 빼면 오히려 관심 계수의 편향이 커질 수 있습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "물(`water`) 계수가 도메인 상식과 반대로 $+$로 나왔고 표준오차가 계수 크기보다 큽니다. 모델 전체 $R^2$는 0.91로 나쁘지 않고, 특징 목록에는 `water`와 `water_binder_ratio`가 함께 들어 있습니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "regularized-models",
+      "concept_tags": [
+        "ml.regularization"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "규제는 손실에 계수 크기의 비용을 더해 `조금 더 틀리더라도 덜 흔들리는 해`를 고르게 만듭니다. train 오차 상승은 그 거래의 대가입니다.",
+      "hint_md": "train 오차만 최소화하는 것은 어느 모델의 정의였습니까?",
+      "id": "quiz-ml-linear-regression-6-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "규제가 train 오차를 조금 높이는 것은 예상된 결과이며, 규제가 실제로 작동했다는 확인입니다.",
+          "correct": true,
+          "explanation_md": "규제 모델은 손실에 계수 비용이 얹혀 있어 train 오차를 끝까지 밀어붙일 수 없습니다. 그 대가로 계수가 작고 안정적인 해를 얻습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "규제 모델이 OLS보다 나쁘므로 규제를 빼야 합니다.",
+          "correct": false,
+          "explanation_md": "train 오차만 좇는 것이 OLS의 정의라 train에서는 언제나 OLS가 이깁니다. 규제의 값어치는 train이 아니라 validation에서 잽니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "alpha가 너무 작아 규제가 작동하지 않은 상태입니다.",
+          "correct": false,
+          "explanation_md": "규제가 아무 일도 하지 않았다면 train RMSE가 OLS와 같아야 합니다. 값이 올라간 것 자체가 작동의 증거입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "이 표만으로 ElasticNet이 가장 나쁜 모델이라고 결론지을 수 있습니다.",
+          "correct": false,
+          "explanation_md": "이 표는 train 성적이라 모델 선택의 근거가 되지 못합니다. 각 모델이 어떻게 다르게 움직이는지를 보여 줄 뿐입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "같은 24행에서 train RMSE가 OLS 7.493, Ridge 7.635, Lasso 9.365, ElasticNet 10.037로 나왔습니다. 이 표를 어떻게 읽어야 할까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "regularized-models",
+      "concept_tags": [
+        "ml.lasso",
+        "ml.ridge"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "L1 제약의 마름모는 꼭짓점이 축 위에 있어 접점에서 한 좌표가 정확히 0이 되고, L2의 원은 테두리가 매끄러워 그런 자리가 잘 나오지 않습니다.",
+      "id": "quiz-ml-linear-regression-6-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "절댓값 벌점은 계수 크기와 무관하게 줄인 만큼 그대로 아끼므로 작은 계수도 0까지 밀 동기가 있고, 제곱 벌점은 큰 계수를 줄일 때 훨씬 많이 아끼므로 이미 작아진 계수를 0까지 끌고 갈 동기가 거의 없습니다.",
+          "correct": true,
+          "explanation_md": "계수를 $0.2 \\to 0.1$로 줄일 때 L1은 0.1을 아끼지만 L2는 0.03만 아낍니다. 같은 폭을 줄여도 아끼는 양이 크기에 따라 달라집니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "Lasso의 alpha가 Ridge보다 항상 크기 때문입니다.",
+          "correct": false,
+          "explanation_md": "벌점의 세기가 아니라 벌점의 **모양**이 만드는 차이입니다. 같은 alpha에서도 두 모델의 성질은 다릅니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "Ridge는 절편에도 벌점을 걸어 계수가 0이 되지 못하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "두 모델 모두 보통 절편에는 규제를 걸지 않습니다. 절편까지 0 쪽으로 당기면 예측의 기준선이 통째로 어긋나기 때문입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "Lasso는 학습 전에 상관이 낮은 특징을 미리 제거하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "사전 제거 단계가 따로 있는 것이 아니라, 학습 과정에서 일부 계수가 0으로 수렴하는 것입니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "Lasso는 계수를 정확히 0으로 만들 수 있는데 Ridge는 보통 그러지 않습니다. 이 절이 든 이유는 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "regularized-models",
+      "concept_tags": [
+        "ml.standardization",
+        "ml.regularization"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "Ridge와 Lasso는 계수 숫자에 직접 벌점을 줍니다. `StandardScaler`를 Pipeline 안에 두고 train fold에서만 학습해야 벌점이 단위가 아니라 정보의 중요도를 따라갑니다.",
+      "id": "quiz-ml-linear-regression-6-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "밀리미터 표현에서는 L1 벌점이 $|0.002|$뿐이라, 중요해서가 아니라 단위가 커서 그 특징이 살아남습니다.",
+          "correct": true,
+          "explanation_md": "규제는 기여분이 아니라 계수 숫자에 직접 값을 매깁니다. 단위가 큰 열은 같은 기여를 더 작은 계수로 표현하므로 벌점을 거의 물지 않습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "예측 기여분이 같으므로 벌점도 같아 결과가 달라지지 않습니다.",
+          "correct": false,
+          "explanation_md": "벌점이 보는 것은 기여분이 아니라 계수 숫자입니다. $|2|$와 $|0.002|$는 천 배 차이입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "단위가 큰 쪽이 벌점을 더 많이 물어 먼저 0이 됩니다.",
+          "correct": false,
+          "explanation_md": "방향이 반대입니다. 입력 단위가 커지면 같은 기여를 더 작은 계수로 표현하므로 벌점을 **덜** 뭅니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "표준화는 예측값을 바꾸므로 규제 모델에서는 쓰면 안 됩니다.",
+          "correct": false,
+          "explanation_md": "표준화는 Pipeline 안에서 train fold에만 학습해 쓰는 전제 조건입니다. 규제 모델에서는 선택이 아니라 필수에 가깝습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "같은 물리량을 미터로 적으면 계수가 2, 밀리미터로 적으면 계수가 0.002가 됩니다. 두 표현의 예측 기여분은 3.0 MPa로 같습니다. 이 특징을 표준화하지 않고 Lasso에 넣으면 무슨 일이 벌어질까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.linear-regression",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "    model = make_pipeline(StandardScaler(), estimator).fit(X, y)",
+            "    coef = model[-1].coef_"
+          ]
+        },
+        "distractors": [
+          "    model = estimator.fit(X, y)",
+          "    coef = model.coef_",
+          "    coef = model[0].coef_"
+        ],
+        "full_solution": "import numpy as np\nfrom sklearn.linear_model import LinearRegression, Ridge, Lasso, ElasticNet\nfrom sklearn.metrics import mean_squared_error\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# UCI 원본의 일정 간격 실제 24행: 8 features + strength\nrows = np.array([\n [540,0,0,162,2.5,1040,676,28,79.986111], [427.5,47.5,0,228,0,932,594,90,41.542997],\n [439,177,0,186,11.1,884.9,707.9,3,39.300132], [362.6,189,0,164.9,11.6,944.7,755.8,28,71.298713],\n [286.3,200.9,0,144.7,11.2,1004.6,803.7,91,76.800732], [166.09,0,163.27,176.46,4.49,1058.6,780.09,100,33.543007],\n [212,0,124.78,159,7.84,1085.4,799.54,100,47.815161], [295.71,0,95.64,171.54,8.87,955.14,859.2,100,52.041648],\n [277.19,97.82,24.46,160.7,11.19,1061.7,782.46,56,66.824014], [285,190,0,163,7.6,1031,685,28,53.579180],\n [178.03,129.8,118.6,179.94,3.57,1007.3,746.8,56,48.587374], [387,20,94,157,13.93,938,845,7,45.898417],\n [393,0,0,192,0,940.6,785.6,28,39.604880], [181.9,272.8,0,185.7,0,1012.4,714.3,7,12.372647],\n [236,0,0,193,0,968,885,7,9.990507], [236,157,0,192,0,972.6,749.1,7,20.416074],\n [141.3,212,0,203.5,0,971.8,748.5,90,39.662107], [350,0,0,203,0,974,775,56,29.978416],\n [393,0,0,192,0,940,758,90,48.794217], [156,243,0,180,11,1022,698,28,37.362704],\n [143,169,143,191,8,967,643,28,29.723310], [145.9,230.5,0,202.5,3.4,827,871.8,28,32.720463],\n [154.8,0,142.8,193.3,9.1,877.2,867.7,28,9.738159], [260.9,100.5,78.3,200.6,8.6,864.5,761.5,28,32.401235],\n], dtype=float)\nX, y = rows[:, :8], rows[:, 8]\n\nmodels = [(\"OLS\", LinearRegression()), (\"Ridge\", Ridge(alpha=1.0)),\n          (\"Lasso\", Lasso(alpha=2.0, max_iter=100000)),\n          (\"ElasticNet\", ElasticNet(alpha=1.0, l1_ratio=0.5, max_iter=100000))]\n\nfor name, estimator in models:\n    model = make_pipeline(StandardScaler(), estimator).fit(X, y)\n    prediction = model.predict(X)\n    coef = model[-1].coef_\n    print(name, round(mean_squared_error(y, prediction) ** 0.5, 3),\n          int(np.sum(np.abs(coef) > 1e-8)), round(float(np.linalg.norm(coef)), 3))",
+        "slots": [
+          {
+            "answer": "    model = make_pipeline(StandardScaler(), estimator).fit(X, y)",
+            "id": "s1"
+          },
+          {
+            "answer": "    coef = model[-1].coef_",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "regularized-models",
+      "concept_tags": [
+        "ml.regularization",
+        "ml.pipeline"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "`StandardScaler`가 Pipeline 안에 있어야 벌점이 단위에 끌리지 않습니다. 계수는 Pipeline 객체가 아니라 마지막 단계의 추정기에 붙어 있고, `[0]`은 스케일러입니다.",
+      "hint_md": "Pipeline의 0번 자리에는 무엇이 들어 있습니까?",
+      "id": "quiz-ml-linear-regression-6-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "같은 표준화 데이터에서 네 모델의 train RMSE와 계수 구조를 견주는 셀입니다. 빈칸 두 곳을 채워 주세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.linear-regression",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "    model = make_pipeline(StandardScaler(), Lasso(alpha=alpha, max_iter=100000))",
+            "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\").mean()"
+          ]
+        },
+        "distractors": [
+          "    model = Lasso(alpha=alpha, max_iter=100000).fit(StandardScaler().fit_transform(X), y)",
+          "    rmse = float(np.sqrt(np.mean((y - model.fit(X, y).predict(X)) ** 2)))"
+        ],
+        "full_solution": "import numpy as np\nfrom sklearn.linear_model import Lasso\nfrom sklearn.model_selection import KFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# UCI Concrete 실제 24행: 8 features + strength\nrows = np.array([\n [540,0,0,162,2.5,1040,676,28,79.986111], [427.5,47.5,0,228,0,932,594,90,41.542997],\n [439,177,0,186,11.1,884.9,707.9,3,39.300132], [362.6,189,0,164.9,11.6,944.7,755.8,28,71.298713],\n [286.3,200.9,0,144.7,11.2,1004.6,803.7,91,76.800732], [166.09,0,163.27,176.46,4.49,1058.6,780.09,100,33.543007],\n [212,0,124.78,159,7.84,1085.4,799.54,100,47.815161], [295.71,0,95.64,171.54,8.87,955.14,859.2,100,52.041648],\n [277.19,97.82,24.46,160.7,11.19,1061.7,782.46,56,66.824014], [285,190,0,163,7.6,1031,685,28,53.579180],\n [178.03,129.8,118.6,179.94,3.57,1007.3,746.8,56,48.587374], [387,20,94,157,13.93,938,845,7,45.898417],\n [393,0,0,192,0,940.6,785.6,28,39.604880], [181.9,272.8,0,185.7,0,1012.4,714.3,7,12.372647],\n [236,0,0,193,0,968,885,7,9.990507], [236,157,0,192,0,972.6,749.1,7,20.416074],\n [141.3,212,0,203.5,0,971.8,748.5,90,39.662107], [350,0,0,203,0,974,775,56,29.978416],\n [393,0,0,192,0,940,758,90,48.794217], [156,243,0,180,11,1022,698,28,37.362704],\n [143,169,143,191,8,967,643,28,29.723310], [145.9,230.5,0,202.5,3.4,827,871.8,28,32.720463],\n [154.8,0,142.8,193.3,9.1,877.2,867.7,28,9.738159], [260.9,100.5,78.3,200.6,8.6,864.5,761.5,28,32.401235],\n], dtype=float)\nX, y = rows[:, :8], rows[:, 8]\n\ncv = KFold(n_splits=4, shuffle=True, random_state=42)\n\nfor alpha in (0.1, 1.0, 2.0, 5.0):\n    model = make_pipeline(StandardScaler(), Lasso(alpha=alpha, max_iter=100000))\n    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\").mean()\n    model.fit(X, y)\n    nonzero = int(np.sum(np.abs(model[-1].coef_) > 1e-8))\n    print(alpha, round(rmse, 3), nonzero)",
+        "slots": [
+          {
+            "answer": "    model = make_pipeline(StandardScaler(), Lasso(alpha=alpha, max_iter=100000))",
+            "id": "s1"
+          },
+          {
+            "answer": "    rmse = -cross_val_score(model, X, y, cv=cv, scoring=\"neg_root_mean_squared_error\").mean()",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "regularized-models",
+      "concept_tags": [
+        "ml.hyperparameter",
+        "ml.cross-validation"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "스케일러를 fold 밖에서 전체 데이터에 `fit`하면 매 fold마다 정보가 새어 나갑니다. Pipeline 전체를 `cross_val_score`에 넣어야 fold 안에서 전처리가 다시 학습되고, alpha는 train 오차가 아니라 검증 오차로 고릅니다.",
+      "hint_md": "alpha를 고르는 근거는 train 오차였습니까, 검증 오차였습니까?",
+      "id": "quiz-ml-linear-regression-6-005",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "alpha별로 검증 RMSE와 0이 아닌 계수 수를 함께 재는 셀입니다. 빈칸 두 곳을 채워 주세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "regularized-models",
+      "concept_tags": [
+        "ml.sparsity",
+        "ml.hyperparameter"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "희소성은 공짜가 아니라 예측 오차와의 교환입니다. 그 교환이 남는 장사인지는 지운 특징을 계속 수집하는 데 드는 비용이 정합니다.",
+      "id": "quiz-ml-linear-regression-6-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"지워서 아낄 수집 비용이 없는데 오차만 약 43% 커졌으니 큰 alpha를 고를 이유가 없어 보여. 0.01~1.0 구간을 로그 간격으로 더 촘촘히 훑어 4-fold 평균 검증 RMSE가 가장 낮은 alpha를 찾고, 그 alpha에서 어떤 특징이 남는지도 함께 출력해 줘.\"",
+          "correct": true,
+          "explanation_md": "희소성과 오차의 교환이 이 문제에서 남는 장사가 아니라는 근거를 세우고, 탐색 범위를 좁혀 다시 검증하는 절차를 요청했습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"계수가 가장 적은 alpha=5.0이 가장 간결하니 그것으로 확정해 줘.\"",
+          "correct": false,
+          "explanation_md": "희소성만을 위해 큰 예측 손실을 지불하는 선택입니다. 지워도 아낄 비용이 없다면 남는 것은 오차 손해뿐입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"alpha를 test 세트에서 골라 최종 성능이 가장 좋은 값을 찾아 줘.\"",
+          "correct": false,
+          "explanation_md": "test에서 고르면 test가 선택 데이터가 되어 더 이상 평가가 아닙니다. alpha는 train 내부 교차검증에서 고릅니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"RMSE가 커졌으니 규제를 완전히 빼고 OLS로 돌아가 줘.\"",
+          "correct": false,
+          "explanation_md": "규제 강도를 조절하는 것과 규제를 없애는 것은 다릅니다. 이 표에서 가장 작은 alpha가 가장 낮은 검증 RMSE를 냈다는 사실이 곧 규제가 0일 때 최선이라는 뜻은 아닙니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "Lasso의 alpha를 0.1에서 5.0으로 올리자 0이 아닌 계수가 8→7→6→3개로 줄고, 4-fold 평균 RMSE는 10.963→11.749→12.820→15.625로 커졌습니다. 지워진 특징들은 모두 배합 명세에 이미 적혀 있어 따로 측정 비용이 들지 않습니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "regression-e2e-review",
+      "concept_tags": [
+        "ml.data-license",
+        "ml.provenance"
+      ],
+      "content_version": 1,
+      "difficulty": "easy",
+      "explanation_md": "API를 쓸 수 있다는 사실과 그 행을 우리 콘텐츠에 담아도 된다는 사실은 서로 다른 승인입니다. 근거가 명확한 CC BY 4.0 데이터로 갈아타는 것이 순서입니다.",
+      "hint_md": "loader 함수를 쓰는 일과 데이터 행을 남에게 전달하는 일은 같은 승인입니까?",
+      "id": "quiz-ml-linear-regression-7-001",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "BSD 표시는 문서·소프트웨어에 대한 것이고 데이터 자체의 재배포 라이선스는 명시돼 있지 않아, 확인되지 않은 것을 재배포하지 않기로 한 것입니다.",
+          "correct": true,
+          "explanation_md": "함수를 호출해 내 컴퓨터에서 실험하는 일은 소프트웨어 라이선스의 영역이고, 그 행을 교재에 실어 남에게 전달하는 일은 데이터 라이선스의 영역입니다. 두 승인은 별개입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "California 데이터의 재배포가 명시적으로 금지되어 있기 때문입니다.",
+          "correct": false,
+          "explanation_md": "금지된 것이 아니라 **명시가 없는** 상태입니다. 명시가 없다는 것은 허락도 금지도 아닌 미확인이며, 미확인을 재배포하는 쪽이 위험합니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "California 데이터가 회귀 문제에 맞지 않기 때문입니다.",
+          "correct": false,
+          "explanation_md": "20,640표본·8특징의 연속값 회귀로 문제 형태 자체는 맞습니다. 걸린 곳은 형태가 아니라 권리입니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "UCI Concrete의 test 성능이 더 좋게 나오기 때문입니다.",
+          "correct": false,
+          "explanation_md": "성능으로 데이터를 고른 것이 아닙니다. 라이선스가 걸리면 좋은 RMSE로 덮을 수 없습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "`fetch_california_housing`은 코드 한 줄로 데이터를 받아 오고, 문서 페이지 아래에는 BSD 표시가 있습니다. 그런데 이 절은 California 행을 교재에 싣지 않고 UCI Concrete로 바꿨습니다. 이유는 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "regression-e2e-review",
+      "concept_tags": [
+        "ml.calibration",
+        "ml.uncertainty"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "train은 계수를, calibration은 오차 폭을, test는 마지막 확인을 맡습니다. 이 작은 실습에서 배우는 것은 숫자가 아니라 정보가 어느 방향으로만 흐르는가라는 **배선**입니다.",
+      "id": "quiz-ml-linear-regression-7-002",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "모델이 train 행에 맞춰졌으므로 그 잔차가 실제보다 작게 나오고, 그 폭으로 만든 구간은 지나치게 좁아져 배포 후 예측이 자주 범위를 벗어납니다.",
+          "correct": true,
+          "explanation_md": "계수를 맞춘 행에서 잰 잔차는 낙관적입니다. calibration을 따로 떼어 두는 이유가 바로 이것입니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "train 행 수가 많아 분위수 계산이 불안정해집니다.",
+          "correct": false,
+          "explanation_md": "표본이 많을수록 분위수는 오히려 안정됩니다. 문제는 개수가 아니라 그 행으로 이미 계수를 맞췄다는 사실입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "train 잔차는 부호가 있어 절댓값 분위수를 계산할 수 없습니다.",
+          "correct": false,
+          "explanation_md": "어느 데이터의 잔차든 절댓값을 취할 수 있습니다. 부호는 계산의 장애물이 아닙니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "구간이 지나치게 넓어져 거의 모든 예측을 다 덮게 됩니다.",
+          "correct": false,
+          "explanation_md": "방향이 반대입니다. 학습에 쓴 행의 잔차는 작으므로 폭이 오히려 좁아집니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "24행을 train 13행, calibration 5행, test 6행으로 나눈 뒤 calibration 절대 잔차의 80% 분위수로 구간 반폭 24.210 MPa를 정했습니다. 반폭을 calibration 대신 train 잔차에서 정하면 무엇이 문제가 될까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "regression-e2e-review",
+      "concept_tags": [
+        "ml.serving-contract",
+        "ml.schema-check"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "배포 단위는 estimator 객체가 아니라 schema·전처리·지표·라이선스 근거·버전이 함께 든 봉투이며, 승인 fixture가 그 마지막 관문입니다.",
+      "hint_md": "열 이름과 개수가 맞는데도 값이 틀릴 수 있다면, 무엇을 더 대조해야 합니까?",
+      "id": "quiz-ml-linear-regression-7-003",
+      "item_type": "concept_check",
+      "options": [
+        {
+          "body_md": "승인된 입력과 그때 나와야 할 예측값을 짝으로 저장해 두고, 배포 직전에 그 값이 재현되는지 대조하는 fixture입니다.",
+          "correct": true,
+          "explanation_md": "이름과 shape 뒤에 한 겹을 더 두는 장치입니다. 값의 의미가 섞이면 fixture 예측이 어긋나므로 release가 중단됩니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "예측값이 100 MPa를 넘으면 거부하는 상한 규칙입니다.",
+          "correct": false,
+          "explanation_md": "임계값 아래에서 뒤섞인 요청은 그대로 통과합니다. 원인은 값의 크기가 아니라 열의 매핑입니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "shape 검사를 $(1,8)$에서 $(8,1)$로 바꾸는 것입니다.",
+          "correct": false,
+          "explanation_md": "shape은 이미 통과했습니다. 행과 열의 개수를 세는 검사로는 열의 의미를 확인할 수 없습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "모델을 Ridge에서 트리 앙상블로 바꾸는 것입니다.",
+          "correct": false,
+          "explanation_md": "어떤 모델이든 잘못 매핑된 입력에는 잘못된 답을 냅니다. 모델 교체는 이 사고와 무관합니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "서빙 요청의 값들이 뒤섞였는데도 열 이름 8개가 그대로이고 shape도 $(1,8)$이라 schema 검사를 통과했습니다. 승인된 요청은 52.437 MPa를 내는데 이 요청은 146.751 MPa를 냈고 예외는 하나도 나지 않았습니다. 이 사고를 막는 장치는 무엇일까요?",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.linear-regression",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "model = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(X_train, y_train)",
+            "cal_abs = np.abs(y_cal - model.predict(X_cal))",
+            "coverage = np.mean((y_test >= prediction - half_width) & (y_test <= prediction + half_width))"
+          ]
+        },
+        "distractors": [
+          "model = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(X_dev, y_dev)",
+          "cal_abs = np.abs(y_test - model.predict(X_test))",
+          "coverage = np.mean(np.abs(y_test - prediction) <= np.quantile(np.abs(y_test - prediction), 0.8))"
+        ],
+        "full_solution": "import numpy as np\nfrom sklearn.linear_model import Ridge\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# UCI Concrete 실제 24행: 8 features + strength\nrows = np.array([\n [540,0,0,162,2.5,1040,676,28,79.986111], [427.5,47.5,0,228,0,932,594,90,41.542997],\n [439,177,0,186,11.1,884.9,707.9,3,39.300132], [362.6,189,0,164.9,11.6,944.7,755.8,28,71.298713],\n [286.3,200.9,0,144.7,11.2,1004.6,803.7,91,76.800732], [166.09,0,163.27,176.46,4.49,1058.6,780.09,100,33.543007],\n [212,0,124.78,159,7.84,1085.4,799.54,100,47.815161], [295.71,0,95.64,171.54,8.87,955.14,859.2,100,52.041648],\n [277.19,97.82,24.46,160.7,11.19,1061.7,782.46,56,66.824014], [285,190,0,163,7.6,1031,685,28,53.579180],\n [178.03,129.8,118.6,179.94,3.57,1007.3,746.8,56,48.587374], [387,20,94,157,13.93,938,845,7,45.898417],\n [393,0,0,192,0,940.6,785.6,28,39.604880], [181.9,272.8,0,185.7,0,1012.4,714.3,7,12.372647],\n [236,0,0,193,0,968,885,7,9.990507], [236,157,0,192,0,972.6,749.1,7,20.416074],\n [141.3,212,0,203.5,0,971.8,748.5,90,39.662107], [350,0,0,203,0,974,775,56,29.978416],\n [393,0,0,192,0,940,758,90,48.794217], [156,243,0,180,11,1022,698,28,37.362704],\n [143,169,143,191,8,967,643,28,29.723310], [145.9,230.5,0,202.5,3.4,827,871.8,28,32.720463],\n [154.8,0,142.8,193.3,9.1,877.2,867.7,28,9.738159], [260.9,100.5,78.3,200.6,8.6,864.5,761.5,28,32.401235],\n], dtype=float)\nX, y = rows[:, :8], rows[:, 8]\n\n# 방이 셋입니다 — train은 계수를, calibration은 오차 폭을, test는 마지막 확인을 맡습니다.\nX_dev, X_test, y_dev, y_test = train_test_split(X, y, test_size=6, random_state=42)\nX_train, X_cal, y_train, y_cal = train_test_split(X_dev, y_dev, test_size=5, random_state=42)\n\nmodel = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(X_train, y_train)\n\ncal_abs = np.abs(y_cal - model.predict(X_cal))\nhalf_width = float(np.quantile(cal_abs, 0.8, method=\"higher\"))\n\nprediction = model.predict(X_test)\ncoverage = np.mean((y_test >= prediction - half_width) & (y_test <= prediction + half_width))\nprint(\"interval_half_width\", f\"{half_width:.3f}\")\nprint(\"test_coverage\", f\"{coverage:.3f}\")",
+        "slots": [
+          {
+            "answer": "model = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(X_train, y_train)",
+            "id": "s1"
+          },
+          {
+            "answer": "cal_abs = np.abs(y_cal - model.predict(X_cal))",
+            "id": "s2"
+          },
+          {
+            "answer": "coverage = np.mean((y_test >= prediction - half_width) & (y_test <= prediction + half_width))",
+            "id": "s3"
+          }
+        ]
+      },
+      "bound_section": "regression-e2e-review",
+      "concept_tags": [
+        "ml.calibration",
+        "ml.uncertainty"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "학습은 train 13행에만 닿고, 폭은 calibration 5행에서만 정하며, test는 그 폭이 몇 건을 덮었는지 **세기만** 합니다. test를 보고 폭을 다시 정하면 평가가 아니라 튜닝이 됩니다.",
+      "hint_md": "calibration 행을 학습에 함께 쓰면 그 행의 잔차는 어떻게 됩니까?",
+      "id": "quiz-ml-linear-regression-7-004",
+      "item_type": "code_reading",
+      "options": [],
+      "status": "draft",
+      "stem_md": "24행을 세 역할로 나누고 점 예측에 오차 폭을 붙이는 셀입니다. 빈칸 세 곳을 채워 주세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "block_placement",
+      "binds_lesson": "ml.linear-regression",
+      "block_placement": {
+        "block_split": {
+          "blocks": [
+            "frame = pd.DataFrame([payload], columns=features)",
+            "fixture_pass = bool(np.isclose(prediction, approved_prediction, atol=0.001))"
+          ]
+        },
+        "distractors": [
+          "frame = pd.DataFrame([list(payload.values())])",
+          "fixture_pass = bool(prediction > 0)",
+          "fixture_pass = bool(frame.shape == (1, 8))"
+        ],
+        "full_solution": "import numpy as np\nimport pandas as pd\nfrom sklearn.linear_model import Ridge\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\n\n# 이름과 순서가 곧 계약입니다. 이 목록이 학습·서빙 양쪽의 유일한 정본입니다.\nfeatures = [\"cement\", \"slag\", \"fly_ash\", \"water\", \"superplasticizer\", \"coarse\", \"fine\", \"age\"]\n# UCI Concrete 실제 24행: 8 features + strength\nrows = np.array([\n [540,0,0,162,2.5,1040,676,28,79.986111], [427.5,47.5,0,228,0,932,594,90,41.542997],\n [439,177,0,186,11.1,884.9,707.9,3,39.300132], [362.6,189,0,164.9,11.6,944.7,755.8,28,71.298713],\n [286.3,200.9,0,144.7,11.2,1004.6,803.7,91,76.800732], [166.09,0,163.27,176.46,4.49,1058.6,780.09,100,33.543007],\n [212,0,124.78,159,7.84,1085.4,799.54,100,47.815161], [295.71,0,95.64,171.54,8.87,955.14,859.2,100,52.041648],\n [277.19,97.82,24.46,160.7,11.19,1061.7,782.46,56,66.824014], [285,190,0,163,7.6,1031,685,28,53.579180],\n [178.03,129.8,118.6,179.94,3.57,1007.3,746.8,56,48.587374], [387,20,94,157,13.93,938,845,7,45.898417],\n [393,0,0,192,0,940.6,785.6,28,39.604880], [181.9,272.8,0,185.7,0,1012.4,714.3,7,12.372647],\n [236,0,0,193,0,968,885,7,9.990507], [236,157,0,192,0,972.6,749.1,7,20.416074],\n [141.3,212,0,203.5,0,971.8,748.5,90,39.662107], [350,0,0,203,0,974,775,56,29.978416],\n [393,0,0,192,0,940,758,90,48.794217], [156,243,0,180,11,1022,698,28,37.362704],\n [143,169,143,191,8,967,643,28,29.723310], [145.9,230.5,0,202.5,3.4,827,871.8,28,32.720463],\n [154.8,0,142.8,193.3,9.1,877.2,867.7,28,9.738159], [260.9,100.5,78.3,200.6,8.6,864.5,761.5,28,32.401235],\n], dtype=float)\ntrain, holdout = rows[:18], rows[18:]\n\ntrain_frame = pd.DataFrame(train[:, :8], columns=features)\nmodel = make_pipeline(StandardScaler(), Ridge(alpha=1.0)).fit(train_frame, train[:, 8])\n\npayload = dict(zip(features, holdout[0, :8]))\nframe = pd.DataFrame([payload], columns=features)\nprediction = float(model.predict(frame)[0])\n\napproved_prediction = 52.437\nfixture_pass = bool(np.isclose(prediction, approved_prediction, atol=0.001))\nprint(\"prediction_mpa\", f\"{prediction:.3f}\", \"approved_fixture\", fixture_pass)",
+        "slots": [
+          {
+            "answer": "frame = pd.DataFrame([payload], columns=features)",
+            "id": "s1"
+          },
+          {
+            "answer": "fixture_pass = bool(np.isclose(prediction, approved_prediction, atol=0.001))",
+            "id": "s2"
+          }
+        ]
+      },
+      "bound_section": "regression-e2e-review",
+      "concept_tags": [
+        "ml.serving-contract",
+        "ml.fixture"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "열 순서는 dict의 키 순서가 아니라 `features` 목록이 정해야 합니다. 그리고 fixture는 shape이나 부호가 아니라 **승인된 예측값이 재현되는지**를 대조해야 값이 뒤섞인 요청을 잡아냅니다.",
+      "hint_md": "shape만 확인하는 검사가 이미 통과했다는 사실을 떠올려 보세요.",
+      "id": "quiz-ml-linear-regression-7-005",
+      "item_type": "ai_code_verification",
+      "options": [],
+      "status": "draft",
+      "stem_md": "이름과 순서가 고정된 요청 한 건을 예측하고 승인 fixture로 대조하는 셀입니다. 빈칸 두 곳을 채워 주세요.",
+      "usage": [
+        "lesson_quiz"
+      ]
+    },
+    {
+      "answer_format": "single_choice",
+      "binds_lesson": "ml.linear-regression",
+      "bound_section": "regression-e2e-review",
+      "concept_tags": [
+        "ml.monitoring",
+        "ml.drift"
+      ],
+      "content_version": 1,
+      "difficulty": "medium",
+      "explanation_md": "대리 신호는 경고등이지 진단이 아닙니다. 입력이 달라져도 잘 맞힐 수 있고, 입력이 그대로여도 관계가 변해 성능만 떨어질 수 있습니다.",
+      "id": "quiz-ml-linear-regression-7-006",
+      "item_type": "next_prompt_choice",
+      "options": [
+        {
+          "body_md": "\"입력 분포가 옮겨 간 것은 맞지만 실제 오차가 나빠졌다는 증거는 아직 없어. 라벨이 이미 도착한 과거 구간의 MAE와 coverage를 먼저 계산하고, 최근 요청의 열별 분포를 학습 데이터와 비교해 상류에서 단위나 열 이름이 바뀌지 않았는지 함께 확인해 줘.\"",
+          "correct": true,
+          "explanation_md": "대리 신호와 실제 성능을 갈라 두고, 라벨이 있는 구간의 성능·업무 변화·데이터 계약 위반을 순서대로 확인하는 절차를 요청했습니다.",
+          "id": "a"
+        },
+        {
+          "body_md": "\"drift가 감지됐으니 최신 요청 데이터로 즉시 재학습해 줘.\"",
+          "correct": false,
+          "explanation_md": "라벨이 없어 성능이 나빠졌는지 알 수 없습니다. 원인이 상류의 데이터 계약 위반이라면 잘못된 데이터에 모델을 맞추게 되어 상황이 더 나빠집니다.",
+          "id": "b"
+        },
+        {
+          "body_md": "\"범위 위반 경고 임계값을 15%로 올려 알림이 덜 뜨게 해 줘.\"",
+          "correct": false,
+          "explanation_md": "경고를 끄는 요청입니다. 신호를 없애도 원인은 그대로 남습니다.",
+          "id": "c"
+        },
+        {
+          "body_md": "\"test RMSE 12.668을 다시 계산해서 성능이 유지되는지 확인해 줘.\"",
+          "correct": false,
+          "explanation_md": "test 6행은 배포 전에 이미 한 번 쓴 고정된 행이라 지금 들어오는 요청 분포에 대해서는 아무것도 말해 주지 않습니다.",
+          "id": "d"
+        }
+      ],
+      "status": "draft",
+      "stem_md": "배포 뒤 대시보드에서 범위 위반율이 2%에서 11%로 오르고, 예측 분포의 중앙값이 42 MPa에서 55 MPa로 옮겨 갔습니다. 강도 시험 라벨은 재령이 길어 아직 도착하지 않았습니다. 다음으로 요청할 프롬프트로 가장 적절한 것은 무엇일까요?",
       "usage": [
         "lesson_quiz"
       ]

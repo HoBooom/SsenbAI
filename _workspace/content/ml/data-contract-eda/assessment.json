@@ -1,0 +1,2601 @@
+{
+  "schema_version": "assessment.v1",
+  "items": [
+    {
+      "id": "quiz-ml-data-contract-eda-1-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.data-grain",
+        "ml.primary-key"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "entity-grain-schema",
+      "stem_md": "주문 기록 표를 열었더니 `CustomerID` 값 `C1`이 열 번 나타났습니다. 이 사실만으로 중복 적재라고 판정할 수 있습니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "판정할 수 없습니다. 그 표가 대상(entity)·사건(event)·상태(snapshot) 중 무엇을 기록하는 표인지에 따라 반복이 정상일 수도 사고일 수도 있습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 주문처럼 사건을 기록하는 표라면 한 고객이 여러 번 나오는 것이 데이터 그 자체입니다. 고객 대장이라면 사고이고, 월말 등급표라면 `CustomerID + 날짜`가 겹치는지를 봐야 합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "반복된 ID는 정의상 중복이므로 `drop_duplicates()`로 정리해야 합니다.",
+          "correct": false,
+          "explanation_md": "`drop_duplicates()`는 모든 열이 같은 행만 지웁니다. 여기서는 지울 것이 없거나, 반대로 지우면 안 될 정상 사건을 지우게 됩니다. 지우기 전에 한 행이 무엇인지부터 적어야 합니다."
+        },
+        {
+          "id": "c",
+          "body_md": "`CustomerID`를 primary key로 지정하면 반복이 사라지므로 중복 여부를 따질 필요가 없습니다.",
+          "correct": false,
+          "explanation_md": "키 지정은 선언일 뿐 데이터를 바꾸지 않습니다. 사건 표에 고객 키를 강제하면 정상 주문이 제약 위반으로 튕겨 나갑니다. 키는 grain이 정하는 것이지 그 반대가 아닙니다."
+        },
+        {
+          "id": "d",
+          "body_md": "고유값 비율이 10% 미만이면 중복, 그 이상이면 정상으로 판정합니다.",
+          "correct": false,
+          "explanation_md": "고유값 비율에는 그런 임계선이 없습니다. 같은 비율이라도 고객 대장이면 심각한 사고이고 주문 표면 아무 문제가 아닙니다. 비율이 아니라 표의 성격이 규칙을 정합니다."
+        }
+      ],
+      "explanation_md": "같은 열 이름이라도 유일성 규칙은 그 표의 grain이 정합니다. `한 행 = 무엇`을 먼저 쓰고, 그 문장이 요구하는 키가 겹치는지를 봐야 중복 판정이 성립합니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-1-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.primary-key"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "entity-grain-schema",
+      "stem_md": "같은 주문이 두 번 적재되는 사고가 반복되자, 팀이 모든 행에 새 UUID를 부여해 `row_id`로 삼았습니다. 이 조치는 중복 문제에 어떤 영향을 줍니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "중복은 그대로 남습니다. 두 행의 UUID가 다르므로 시스템은 서로 다른 주문으로 보며, 업무상 유일해야 하는 열 조합을 따로 검사해야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 대체 키는 연결을 안정시키는 장치이지 중복을 막는 장치가 아닙니다. `InvoiceNo + StockCode`처럼 업무가 유일하다고 약속한 조합을 별도로 검사해야 합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "모든 행이 유일해지므로 키 중복이 사라져 문제가 해결됩니다.",
+          "correct": false,
+          "explanation_md": "기술적 유일성은 얻지만 그것이 문제였던 적은 없습니다. 문제는 같은 현실 사건이 두 행으로 들어온 것이고, 새 UUID는 그 두 행을 더 확실하게 다른 사건으로 만들어 버립니다."
+        },
+        {
+          "id": "c",
+          "body_md": "대체 키는 자연 키보다 항상 안전하므로 추가 검사 없이 이 표를 학습에 쓸 수 있습니다.",
+          "correct": false,
+          "explanation_md": "대체 키가 나은 점은 값이 바뀌지 않아 연결이 끊기지 않는다는 것뿐입니다. 업무 정체성은 설명하지 못하므로 자연 키 조합의 유일성 검사를 대체하지 못합니다."
+        },
+        {
+          "id": "d",
+          "body_md": "UUID는 조인을 불안정하게 만들므로 자연 키로 되돌려야 합니다.",
+          "correct": false,
+          "explanation_md": "방향이 반대입니다. 이메일이나 상품 코드 같은 자연 키는 값이 바뀌거나 재사용될 수 있어 연결이 끊기고, 대체 키는 그 점에서 오히려 안정적입니다. 문제는 조인이 아니라 중복 검사가 빠졌다는 것입니다."
+        }
+      ],
+      "explanation_md": "완벽하게 유일한 키가 곧 올바른 키는 아닙니다. 대체 키로 연결을 안정시키되, 업무상 유일해야 하는 열 조합을 따로 선언하고 검사해야 같은 사건이 두 번 학습되는 일을 막습니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "새 UUID를 붙인 뒤, 두 번 적재된 그 주문의 두 행은 서로 같아 보입니까 달라 보입니까?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-1-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "pipeline_judgment",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.as-of-join",
+        "ml.data-grain"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "entity-grain-schema",
+      "stem_md": "고객 등급표는 한 행이 `고객 × 월`이고 8월 등급은 8월 31일에 확정됩니다. 8월 3일 거래 행에 이 표를 `CustomerID`만으로 조인해 `등급` 특징을 만들었습니다. 무엇이 문제입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "거래 하나에 그 고객의 모든 달 등급이 붙어 행이 불어나고, 8월 3일에는 아직 존재하지 않던 8월 말 값이 특징으로 들어갑니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 행 폭발과 미래 정보 누수가 함께 일어납니다. 사건 시각과 같거나 그보다 이전인 기록 중 가장 최근 값만 붙이는 as-of join이 필요합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "등급이 범주형이라 숫자 특징과 섞이는 것이 문제이므로 인코딩을 먼저 해야 합니다.",
+          "correct": false,
+          "explanation_md": "인코딩은 이 사고와 무관합니다. 등급을 원-핫으로 바꿔도 8월 3일에 만들 수 없는 값이라는 사실은 그대로이고, 행이 불어난 것도 그대로입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "조인 방향이 잘못되었을 뿐이므로 등급표를 왼쪽에 두고 거래를 붙이면 해결됩니다.",
+          "correct": false,
+          "explanation_md": "왼쪽·오른쪽을 바꿔도 `고객 × 월`과 `거래`라는 두 grain이 다대다로 만나는 사실은 바뀌지 않습니다. 시점 조건이 없으면 어느 방향이든 같은 결과입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "문제 없습니다. 학습 시점에는 8월 등급이 이미 확정되어 있으므로 그 값을 쓰는 것이 정확합니다.",
+          "correct": false,
+          "explanation_md": "학습 시점에 값이 있다는 사실이 예측 시점에 있었다는 뜻은 아닙니다. 이 모델은 학습에서 좋은 점수를 내고 실서비스에서는 그 값을 만들 수 없어 무너집니다."
+        }
+      ],
+      "explanation_md": "값이 시점마다 달라지는 표는 키만으로 붙이지 않습니다. `사건 시각 이하의 가장 최근 기록`이라는 조건을 함께 걸어야 행 수와 시점이 동시에 지켜집니다. 확정 시각과 실제 가용 시각이 다르면 가용 시각을 기준으로 삼습니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "8월 3일 그 시점에 그 값을 실제로 조회할 수 있었을까요?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-1-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.data-grain"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "entity-grain-schema",
+      "stem_md": "거래선 표를 송장 grain으로 올리는 코드입니다. 금액을 만드는 자리와 grain을 바꾸는 자리에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import pandas as pd\n\n# 원본 grain: 한 행 = 한 송장 안의 한 상품 거래선입니다.\nlines = pd.DataFrame({\n    \"InvoiceNo\": [\"1001\", \"1001\", \"1002\"],\n    \"StockCode\": [\"A\", \"B\", \"A\"],\n    \"Quantity\": [2, 1, 3],\n    \"UnitPrice\": [5.0, 12.0, 7.0],\n})\n# 금액은 거래선 grain에서 먼저 만듭니다.\nlines[\"line_value_gbp\"] = lines[\"Quantity\"] * lines[\"UnitPrice\"]\n\n# grain 변경: 거래선 -> 송장. as_index=False로 키를 열에 남깁니다.\ninvoices = lines.groupby(\"InvoiceNo\", as_index=False).agg(line_count=(\"StockCode\", \"size\"), revenue_gbp=(\"line_value_gbp\", \"sum\"))\n\n# 집계 뒤에는 '한 행이 무엇인지'를 반드시 다시 적습니다.\nprint(invoices.to_string(index=False))\nprint(\"grain: one row per InvoiceNo\")\n",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "lines[\"line_value_gbp\"] = lines[\"Quantity\"] * lines[\"UnitPrice\"]\n"
+          },
+          {
+            "id": "s2",
+            "answer": "invoices = lines.groupby(\"InvoiceNo\", as_index=False).agg(line_count=(\"StockCode\", \"size\"), revenue_gbp=(\"line_value_gbp\", \"sum\"))\n"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "lines[\"line_value_gbp\"] = lines[\"Quantity\"] * lines[\"UnitPrice\"]\n",
+            "invoices = lines.groupby(\"InvoiceNo\", as_index=False).agg(line_count=(\"StockCode\", \"size\"), revenue_gbp=(\"line_value_gbp\", \"sum\"))\n"
+          ]
+        },
+        "distractors": [
+          "invoices[\"revenue_gbp\"] = invoices[\"Quantity\"] * invoices[\"UnitPrice\"]\n",
+          "invoices = lines.groupby(\"InvoiceNo\").agg(line_count=(\"StockCode\", \"size\"), revenue_gbp=(\"line_value_gbp\", \"sum\"))\n",
+          "invoices = lines.groupby(\"InvoiceNo\", as_index=False).agg(line_count=(\"StockCode\", \"size\"), revenue_gbp=(\"UnitPrice\", \"sum\"))\n"
+        ]
+      },
+      "explanation_md": "금액은 수량과 단가가 한 행 안에 있는 거래선 grain에서 먼저 만듭니다. 송장 단계에서 곱하면 서로 다른 상품의 수량과 단가가 섞여 이중 계산이 됩니다. `as_index=False`는 키를 인덱스로 숨기지 않아 다음 단계의 조인을 안전하게 합니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "`Quantity × UnitPrice`가 뜻을 갖는 grain은 거래선입니까 송장입니까?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-1-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.join-cardinality"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "entity-grain-schema",
+      "stem_md": "송장 표에 고객 표를 붙이는 코드입니다. 기대 카디널리티를 선언하는 자리와 조인 뒤 불변식을 찍는 자리에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import pandas as pd\n\n# 왼쪽: 송장 grain(한 행 = 한 송장).\norders = pd.DataFrame({\n    \"InvoiceNo\": [\"1001\", \"1002\", \"1003\"],\n    \"CustomerID\": [\"C1\", \"C1\", \"C2\"],\n    \"revenue_gbp\": [22.0, 21.0, 28.0],\n})\n# 오른쪽: 고객 grain(한 행 = 한 고객). 여기 키가 중복되면 조인이 행을 복제합니다.\ncustomers = pd.DataFrame({\n    \"CustomerID\": [\"C1\", \"C2\"],\n    \"Country\": [\"UK\", \"FR\"],\n})\n\n# 기대 카디널리티를 코드에 선언합니다. 깨지면 여기서 즉시 예외가 납니다.\njoined = orders.merge(customers, on=\"CustomerID\", validate=\"many_to_one\")\n\n# 조인은 오류 없이도 행을 늘립니다. 그래서 불변식을 찍어 봅니다.\nkey_duplicates = int(customers.duplicated([\"CustomerID\"]).sum())\nprint(\"customer key duplicates:\", key_duplicates)\nprint(\"rows before/after:\", len(orders), len(joined))\nprint(\"revenue preserved:\", joined[\"revenue_gbp\"].sum() == orders[\"revenue_gbp\"].sum())\n",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "joined = orders.merge(customers, on=\"CustomerID\", validate=\"many_to_one\")\n"
+          },
+          {
+            "id": "s2",
+            "answer": "key_duplicates = int(customers.duplicated([\"CustomerID\"]).sum())\nprint(\"customer key duplicates:\", key_duplicates)\nprint(\"rows before/after:\", len(orders), len(joined))\nprint(\"revenue preserved:\", joined[\"revenue_gbp\"].sum() == orders[\"revenue_gbp\"].sum())\n"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "joined = orders.merge(customers, on=\"CustomerID\", validate=\"many_to_one\")\n",
+            "key_duplicates = int(customers.duplicated([\"CustomerID\"]).sum())\nprint(\"customer key duplicates:\", key_duplicates)\nprint(\"rows before/after:\", len(orders), len(joined))\nprint(\"revenue preserved:\", joined[\"revenue_gbp\"].sum() == orders[\"revenue_gbp\"].sum())\n"
+          ]
+        },
+        "distractors": [
+          "joined = orders.merge(customers, on=\"CustomerID\", validate=\"one_to_many\")\n",
+          "joined = orders.merge(customers, on=\"CustomerID\", how=\"outer\")\n",
+          "print(\"rows after:\", len(joined))\n"
+        ]
+      },
+      "explanation_md": "왼쪽 여러 송장이 오른쪽 한 고객을 참조하므로 기대 관계는 `many_to_one`이고, 이때 검사 대상은 오른쪽 키의 중복입니다. 행 수 보존과 합계 보존은 서로 다른 사고를 잡으므로 둘 다 찍어야 합니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "행이 복제되려면 어느 쪽 표의 키가 겹쳐야 할까요?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-1-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.join-cardinality"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "entity-grain-schema",
+      "stem_md": "AI가 만들어 준 코드로 송장 표(3행)에 고객 표를 붙였더니 결과가 7행이 되었습니다. 오류 메시지는 없었고 매출 합계도 원래보다 커졌습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "\"조인 뒤 행이 3→7로 늘었어. 오른쪽 고객 표의 `CustomerID` 중복 건수를 먼저 세어 보여 주고, 기대 관계를 `many_to_one`으로 선언한 merge로 바꿔서 어디서 실패하는지 알려 줘.\"",
+          "correct": true,
+          "explanation_md": "원인 가설(오른쪽 키 중복)을 세우고, 그것을 확인하는 검사와 실패 지점을 드러내는 선언을 함께 요청합니다. 결과를 고치기 전에 무엇이 깨졌는지를 확정하는 순서입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"조인 결과에 중복 행이 생겼으니 `drop_duplicates()`로 정리해서 3행으로 맞춰 줘.\"",
+          "correct": false,
+          "explanation_md": "진단 없이 증상만 지웁니다. 늘어난 4행이 오른쪽 키 중복 때문인지 의도된 one-to-many인지 모르는 상태에서 지우면 원인은 그대로 남고 다음 달에 같은 사고가 다시 납니다."
+        },
+        {
+          "id": "c",
+          "body_md": "\"조인 때문에 매출이 부풀었으니 매출 합계를 원래 값에 맞추는 보정 계수를 계산해서 곱해 줘.\"",
+          "correct": false,
+          "explanation_md": "숫자만 맞추고 원인을 덮습니다. 보정 계수는 이번 파일에서만 성립하며, 어느 고객이 몇 배로 복제되었는지는 여전히 알 수 없습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "\"pandas의 `merge`가 `join`과 어떻게 다른지 예제와 함께 설명해 줘.\"",
+          "correct": false,
+          "explanation_md": "이미 조인을 실행한 상태이므로 함수 소개는 새 정보를 주지 않습니다. 지금 필요한 것은 이 데이터에서 무엇이 깨졌는지를 세어 보는 일입니다."
+        }
+      ],
+      "explanation_md": "조인 사고의 진단은 `기대 관계를 선언하고, 그 선언이 어디서 깨지는지 센다`는 순서로 갑니다. 행 수를 억지로 맞추는 요청은 증거를 지우고 원인을 다음 달로 넘깁니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-1-007",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.join-cardinality"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "entity-grain-schema",
+      "stem_md": "`전체 고객 중 구매 전환율`을 구했더니 98%가 나왔습니다. 고객 표에 거래 표를 붙인 뒤 구매 여부를 세는 코드였고 실행 오류는 없었습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "\"전환율 98%는 분모가 잘못 잡힌 것 같아. 조인 종류를 확인하고, 조인 전 고객 수와 조인 뒤 남은 고객 수를 함께 출력해서 구매 이력이 없는 고객이 잘려 나갔는지 보여 줘.\"",
+          "correct": true,
+          "explanation_md": "`분모가 누구인가`라는 가설을 세우고 조인 전후 고객 수로 검증합니다. inner join이면 한 번도 사지 않은 고객이 사라지고 남은 사람은 전부 구매자가 되므로, 이 두 숫자가 원인을 바로 드러냅니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"전환율이 비현실적으로 높으니 상위 이상치 고객을 제거하고 다시 계산해 줘.\"",
+          "correct": false,
+          "explanation_md": "전환율은 비율이라 이상치 제거로 98%가 정상화되지 않습니다. 문제는 값이 튄 것이 아니라 분모 집단이 통째로 바뀐 것입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "\"전환율이 98%면 캠페인 대상을 상위 2%로 좁히는 게 좋을지 제안해 줘.\"",
+          "correct": false,
+          "explanation_md": "검증되지 않은 숫자를 전제로 다음 결정을 요청합니다. 분모가 잘못된 상태에서 세운 기준은 실제 고객 집단에 적용되지 않습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "\"전환율의 정의와 업계 평균 수준을 조사해서 알려 줘.\"",
+          "correct": false,
+          "explanation_md": "정의는 이미 알고 있고, 업계 평균은 이 코드가 왜 98%를 냈는지 답해 주지 않습니다. 확인해야 할 것은 우리 데이터의 분모입니다."
+        }
+      ],
+      "explanation_md": "조인 종류를 고르는 일은 성능 설정이 아니라 모집단을 정하는 일입니다. `내가 답하려는 질문의 분모는 누구인가`를 먼저 답하지 않으면 오류 없이 그럴듯한 숫자가 나오고 그대로 보고됩니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-2-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.schema-contract"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "schema-contract-train-serve",
+      "stem_md": "같은 표를 쓰는 두 팀이 금액 열을 한쪽은 원 단위로, 다른 쪽은 센트 단위로 읽었습니다. schema에는 `amount: float64`라고 적혀 있었습니다. 이 사고를 막으려면 schema에 무엇이 더 있어야 합니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "단위·허용 범위·결측의 뜻·가용 시점·민감도·계약 버전처럼 dtype 칸에 적을 자리가 없는 정보를 함께 적어야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. `float64`는 두 해석을 모두 허용하므로 이름과 자료형만으로는 이 사고를 막을 수 없습니다. schema는 이름 목록이 아니라 의미를 담은 실행 계약입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "`float64` 대신 `decimal` 자료형을 쓰면 단위 혼동이 사라집니다.",
+          "correct": false,
+          "explanation_md": "정밀도 문제는 줄지만 단위는 여전히 적혀 있지 않습니다. `decimal`로 저장한 `1500`도 원인지 센트인지 알 수 없습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "열 이름을 `amount_value`처럼 더 길게 바꾸면 됩니다.",
+          "correct": false,
+          "explanation_md": "이름을 길게 쓰는 것 자체는 규칙이 아닙니다. `amount_krw`처럼 단위를 이름에 넣는 것은 도움이 되지만, 허용 범위·결측 의미·가용 시점은 여전히 빠져 있습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "두 팀이 같은 코드베이스를 쓰면 해석이 자동으로 통일됩니다.",
+          "correct": false,
+          "explanation_md": "코드가 같아도 그 코드가 무엇을 가정했는지는 적혀 있지 않습니다. 계약이 없으면 다음 사람이 같은 코드에 다른 뜻을 붙입니다."
+        }
+      ],
+      "explanation_md": "schema를 이름과 dtype 목록으로 두면 값이 읽히는지만 보장합니다. 단위·범위·nullable·가용 시점·민감도·버전까지 적어야 다음 사람이 그 열로 무엇을 해도 되는지 판단할 수 있습니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-2-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.semantic-drift",
+        "ml.train-serve-skew"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "schema-contract-train-serve",
+      "stem_md": "`active_user`의 정의가 `최근 30일 로그인`에서 `최근 7일 결제`로 바뀌었습니다. 열 이름도 boolean 타입도 그대로입니다. 이 변화의 성격과 대처로 옳은 것은 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "의미 드리프트이며 구조 검사로는 원리적으로 잡을 수 없으므로, 정의 변경을 사람이 신고하는 절차가 있어야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 이름·타입·shape가 모두 그대로라 스키마 검사와 타입 검사를 전부 통과합니다. 잡히는 것은 성능 하락뿐이고, 그때는 이미 며칠이 지난 뒤입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "데이터 드리프트이므로 분포 모니터링의 임계치를 낮추면 잡힙니다.",
+          "correct": false,
+          "explanation_md": "분포 변화가 함께 나타날 수는 있지만 원인이 다릅니다. 데이터 드리프트는 계약 안에서 값의 분포가 옮겨 간 것이고, 여기서는 계약 자체가 소리 없이 바뀌었습니다. 임계치 조정으로는 정의 변경을 설명할 수 없습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "계약 위반이므로 서빙 입구에서 요청을 차단하면 됩니다.",
+          "correct": false,
+          "explanation_md": "차단할 근거가 없습니다. 값은 여전히 boolean이고 허용 범위 안에 있습니다. 계약 위반은 약속된 범위·코드·단위를 벗어났을 때이고, 여기서는 벗어난 것이 없습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "필드 이름을 유지했으므로 하위 호환 변경이며 소비자는 그대로 두어도 됩니다.",
+          "correct": false,
+          "explanation_md": "하위 호환 변경은 선택 필드 추가처럼 기존 소비자의 동작이 유지되는 경우입니다. 정의가 바뀌면 같은 코드가 다른 현실을 가리키므로 비호환 변경이고, 소비자가 반드시 알아야 합니다."
+        }
+      ],
+      "explanation_md": "학습과 서빙은 구조·변환·시간·의미·분포의 다섯 층에서 어긋납니다. 위 두 층은 대개 스스로 드러나지만 의미 층은 아무도 신고하지 않으므로, 정의 변경을 알리는 사람의 절차가 자동 검사를 대신합니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "이 변화에서 실제로 달라진 것은 값입니까 정의입니까?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-2-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.schema-contract"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "schema-contract-train-serve",
+      "stem_md": "`income` 열의 단위를 원에서 천 원으로 바꾸기로 했습니다. 열 이름과 dtype은 그대로 두고 계약의 patch 버전만 올려 변경 사실을 알리는 것으로 충분합니다.",
+      "answer_format": "true_false",
+      "options": [
+        {
+          "id": "o",
+          "body_md": "충분합니다.",
+          "correct": false,
+          "explanation_md": "이름을 그대로 두면 과거 파일과 새 파일이 섞였을 때 어느 쪽인지 구별할 방법이 없습니다. patch는 설명이나 제약 오류를 고치는 등급이지 의미가 바뀌는 변경에 쓰는 등급이 아닙니다."
+        },
+        {
+          "id": "x",
+          "body_md": "충분하지 않습니다.",
+          "correct": true,
+          "explanation_md": "단위 변경은 비호환 변경입니다. `income_krw_thousands` 같은 새 필드를 만들거나 계약의 주 버전을 올리고 모델을 다시 학습해야 합니다. 의미가 바뀌면 같은 이름을 다시 쓰지 않는 것이 규칙입니다."
+        }
+      ],
+      "explanation_md": "이름을 재사용하면 섞인 파일을 사후에 가려낼 수 없습니다. 단위·정의·필드 제거·범주 의미·특징 순서 변경은 소비자가 반드시 알아야 하는 비호환 변경으로 다룹니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-3-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.dtype-contract"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "dtype-missing-duplicates",
+      "stem_md": "요금 열이 `object`로 읽혀 평균이 나오지 않습니다. 값을 보니 대부분 숫자인데 `?`와 공백이 몇 건 섞여 있었습니다. 여기서 dtype이 뜻하는 바로 옳은 것은 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "dtype은 값의 모양이 아니라 그 열에 허용되는 연산을 정하는 규칙이므로, 문자열로 남은 열은 덧셈이 이어붙이기가 되고 날짜 계산도 되지 않습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. `\"10\" + \"20\"`은 오류 없이 `\"1020\"`이 되고, 날짜가 문자열이면 정렬이 사전 순으로 됩니다. 값 몇 개 때문에 열 전체의 허용 연산이 바뀐 상태입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "값이 대부분 숫자이므로 dtype과 무관하게 통계 함수는 정상 동작합니다.",
+          "correct": false,
+          "explanation_md": "동작하더라도 뜻이 달라집니다. 문자열 열의 `max()`는 사전 순 최댓값이고 `sum()`은 이어붙이기입니다. 오류가 나지 않는다는 것이 옳다는 뜻은 아닙니다."
+        },
+        {
+          "id": "c",
+          "body_md": "`object`는 pandas의 기본값일 뿐이므로 업무 의미와는 관계가 없습니다.",
+          "correct": false,
+          "explanation_md": "`read_csv`는 파일 안의 값만 보고 dtype을 추측하며, 문자 하나가 섞이면 열 전체를 문자열로 정합니다. 기본값이 아니라 데이터가 만든 결과이고 업무 의미와 직접 부딪칩니다."
+        },
+        {
+          "id": "d",
+          "body_md": "숫자로 보이는 열은 모두 수치형이므로 `PULocationID`처럼 저장된 ID도 평균을 낼 수 있습니다.",
+          "correct": false,
+          "explanation_md": "저장 형식과 업무 타입은 다릅니다. 구역 번호 `132`는 숫자로 저장되어도 더하고 평균 낼 양이 아니라 범주 식별자입니다."
+        }
+      ],
+      "explanation_md": "dtype은 저장 형식이고 semantic type은 뜻입니다. 계약에 `dtype`·`semantic_type`·`unit`·`nullable`·`allowed_range`를 나눠 적어야 `132와 133의 평균` 같은 사고를 막을 수 있습니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-3-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.parse-failure",
+        "ml.missing-values"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "dtype-missing-duplicates",
+      "stem_md": "숫자 변환이 실패해 파이프라인이 멈추자 `pd.to_numeric(errors=\"coerce\")`를 붙여 끝까지 돌게 했습니다. 이 조치로 무엇을 잃습니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "원래 비어 있던 값과 변환에 실패한 값이 같은 결측으로 합쳐져, 원천 팀에 무엇을 요청해야 하는지 구별할 수 없게 됩니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 두 숫자는 원인도 대처도 다릅니다. 원래 결측은 수집 규칙의 문제이고 변환 실패는 표기나 계약의 문제인데, 합쳐진 뒤에는 되돌릴 수 없습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "변환 실패 건이 예외로 남아 로그가 지나치게 커집니다.",
+          "correct": false,
+          "explanation_md": "`coerce`는 예외를 내지 않고 조용히 결측으로 바꿉니다. 로그가 커지는 것이 아니라 오히려 아무 기록도 남지 않는 것이 문제입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "정수 열이 실수로 바뀌어 소수점 오차가 생깁니다.",
+          "correct": false,
+          "explanation_md": "결측이 섞이면 정수가 실수로 승격되는 일은 있지만 이 조치의 핵심 손실은 아닙니다. nullable 정수를 쓰면 해결되는 별개의 문제입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "잃는 것은 없습니다. 결측은 어차피 나중에 대치할 예정이므로 원인 구분은 필요하지 않습니다.",
+          "correct": false,
+          "explanation_md": "대치 방법 자체가 원인에 따라 달라집니다. 구조적 결측을 채우면 없던 사실을 만들고, 지연 결측은 운영에서 훨씬 늘어납니다. 원인을 지우면 대치의 근거도 사라집니다."
+        }
+      ],
+      "explanation_md": "안전한 순서는 원본 보존 → 결측 표식 정규화 → dtype 변환 → `원래 결측`·`변환 실패`·`범위 위반`을 따로 세기입니다. 변환 전에 기준선을 세어 두어야 뺄셈으로 실패 건만 남길 수 있습니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "변환 뒤의 결측 한 숫자만 보고 원천 팀에 무엇을 요청할 수 있을까요?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-3-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "data_eval_judgment",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.missing-values"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "dtype-missing-duplicates",
+      "stem_md": "결측률이 5%로 같은 두 열이 있습니다. 하나는 센서가 무작위로 값을 놓친 열이고, 다른 하나는 값이 생기긴 하지만 아직 적재되지 않아 비는 열입니다. 두 번째 열의 위험은 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "운영 시점에는 학습 때보다 결측이 훨씬 많아지므로, 학습에서 정한 대치 규칙과 성능이 배포 후 그대로 유지되지 않습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 지연 결측은 시간이 지나면 값이 채워지므로 과거 데이터에서는 적게 보이고 예측 시점에서는 크게 보입니다. 학습 분포와 서빙 분포가 구조적으로 어긋납니다."
+        },
+        {
+          "id": "b",
+          "body_md": "지연 결측은 무작위 결측과 통계적으로 같으므로 중앙값 대치로 동일하게 처리하면 됩니다.",
+          "correct": false,
+          "explanation_md": "결측이 시점에 따라 몰려 있으므로 무작위가 아닙니다. 같은 규칙으로 채우면 최근 행만 대치값으로 가득 차고 모델은 그 대치값을 신호로 배웁니다."
+        },
+        {
+          "id": "c",
+          "body_md": "결측률이 같으므로 두 열의 위험도 같고, 둘 다 결측 indicator 하나로 충분합니다.",
+          "correct": false,
+          "explanation_md": "indicator는 유용하지만 원인 차이를 없애 주지는 않습니다. 같은 5%라도 시간·원천·집단별로 나눠 보면 전혀 다른 이야기가 됩니다."
+        },
+        {
+          "id": "d",
+          "body_md": "지연 결측은 구조적 결측이므로 해당 행을 삭제하는 것이 표준 처리입니다.",
+          "correct": false,
+          "explanation_md": "구조적 결측은 그 필드가 애초에 적용되지 않는 경우이고, 지연 결측은 값이 존재하는데 아직 도착하지 않은 경우입니다. 최근 행을 삭제하면 예측하려는 구간이 통째로 사라집니다."
+        }
+      ],
+      "explanation_md": "결측률 하나만 보지 않고 시간·원천·지역·타깃별로 나눠 봅니다. 원인이 구조적·수집 실패·지연·선택적 중 무엇인지에 따라 모델에 남기는 위험과 대치의 정당성이 달라집니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-3-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.missing-values"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "dtype-missing-duplicates",
+      "stem_md": "결측 표식을 정규화하고 변환 전 기준선을 세는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import pandas as pd\n\n# 원본은 문자열 그대로 읽습니다. 읽는 순간 숫자로 바꾸면 무엇이 실패했는지 셀 수 없습니다.\nraw = pd.DataFrame({\n    \"passenger_count\": [\"1\", \"?\", \" 2 \", \"\"],\n    \"fare_amount\": [\"12.50\", \"18.00\", \"bad\", \"9.75\"],\n})\n\n# 계약이 정한 결측 표식(공백·?·NA)을 pd.NA 하나로 정규화하고,\n# 변환 '전에' 원래 결측을 세어 둡니다. 이 기준선이 있어야 뒤의 뺄셈이 성립합니다.\nnormalized = raw.replace(r\"^\\s*(\\?|NA|N/A)?\\s*$\", pd.NA, regex=True)\noriginal_missing = normalized.isna().sum()\n\nprint(original_missing.to_string())\n",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "normalized = raw.replace(r\"^\\s*(\\?|NA|N/A)?\\s*$\", pd.NA, regex=True)\noriginal_missing = normalized.isna().sum()\n"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "normalized = raw.replace(r\"^\\s*(\\?|NA|N/A)?\\s*$\", pd.NA, regex=True)\noriginal_missing = normalized.isna().sum()\n"
+          ]
+        },
+        "distractors": [
+          "original_missing = raw.isna().sum()\nnormalized = raw.replace(r\"^\\s*(\\?|NA|N/A)?\\s*$\", pd.NA, regex=True)\n",
+          "normalized = raw.fillna(0)\noriginal_missing = normalized.isna().sum()\n",
+          "normalized = pd.to_numeric(raw.stack(), errors=\"coerce\").unstack()\noriginal_missing = normalized.isna().sum()\n"
+        ]
+      },
+      "explanation_md": "표식이 여럿이면 `isna()`는 빈칸만 세어 결측률이 실제보다 낮게 나옵니다. 그래서 공백·`?`·`NA`를 `pd.NA` 하나로 먼저 통일하고, 그 상태에서 원래 결측을 세어 기준선으로 남깁니다. 이 기준선 없이 변환하면 실패 건과 원래 결측이 한 덩어리가 됩니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "`?`가 아직 문자열로 남아 있는 상태에서 `isna()`를 부르면 그 값이 세어질까요?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-3-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.parse-failure"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "dtype-missing-duplicates",
+      "stem_md": "변환 후 결측에서 원래 결측을 빼 파싱 실패만 남기는 보고표입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import pandas as pd\n\n# 앞 단계에서 결측 표식을 정규화하고 기준선을 세어 둔 상태입니다.\nnormalized = pd.DataFrame({\n    \"passenger_count\": [\"1\", pd.NA, \"2\", pd.NA],\n    \"fare_amount\": [\"12.50\", \"18.00\", \"bad\", \"9.75\"],\n})\noriginal_missing = normalized.isna().sum()\n\n# 계약 dtype으로 변환합니다. 정수 열은 결측을 담을 수 있는 Int64를 씁니다.\nparsed = pd.DataFrame({\n    \"passenger_count\": pd.to_numeric(normalized[\"passenger_count\"], errors=\"coerce\").astype(\"Int64\"),\n    \"fare_amount\": pd.to_numeric(normalized[\"fare_amount\"], errors=\"coerce\"),\n})\n\n# 변환 후 결측에서 원래 결측을 빼면 '파싱 실패'만 남습니다.\nreport = pd.DataFrame({\n    \"original_missing\": original_missing,\n    \"parse_failed\": parsed.isna().sum() - original_missing,\n    \"valid\": parsed.notna().sum(),\n})\nreport.index.name = \"column\"\nprint(report.to_string())\n",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "report = pd.DataFrame({\n    \"original_missing\": original_missing,\n    \"parse_failed\": parsed.isna().sum() - original_missing,\n    \"valid\": parsed.notna().sum(),\n})\n"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "report = pd.DataFrame({\n    \"original_missing\": original_missing,\n    \"parse_failed\": parsed.isna().sum() - original_missing,\n    \"valid\": parsed.notna().sum(),\n})\n"
+          ]
+        },
+        "distractors": [
+          "report = pd.DataFrame({\n    \"missing\": parsed.isna().sum(),\n    \"valid\": parsed.notna().sum(),\n})\n",
+          "report = pd.DataFrame({\n    \"original_missing\": original_missing,\n    \"parse_failed\": parsed.isna().sum(),\n    \"valid\": parsed.notna().sum(),\n})\n",
+          "report = pd.DataFrame({\n    \"original_missing\": original_missing,\n    \"parse_failed\": original_missing - parsed.isna().sum(),\n    \"valid\": parsed.notna().sum(),\n})\n"
+        ]
+      },
+      "explanation_md": "변환 후 결측에는 원래 결측이 그대로 포함되어 있으므로, 빼지 않으면 원래 비어 있던 값을 파싱 실패로 두 번 셉니다. 세 숫자를 나눠 두어야 원천 팀에는 표기 규칙을, 수집 쪽에는 누락을 각각 요청할 수 있습니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "`parsed.isna()`에는 원래 비어 있던 값도 포함되어 있습니다."
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-3-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.parse-failure",
+        "ml.missing-values"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "dtype-missing-duplicates",
+      "stem_md": "이번 달 파일을 읽었더니 오류는 없었는데 `fare_amount`의 결측률이 지난달 0%에서 24%로 뛰었습니다. 코드에는 `errors=\"coerce\"`가 붙어 있습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "\"결측률이 0%에서 24%로 뛰었어. `coerce` 이전 원본 문자열을 기준으로 `원래 결측`·`파싱 실패`·`범위 위반`을 따로 세어 주고, 실패한 원본 값을 개인정보 가린 표본 10건만 보여 줘.\"",
+          "correct": true,
+          "explanation_md": "24%가 어디에서 왔는지를 원인별로 나눠 세게 하고, 판단에 필요한 만큼의 실패 표본을 함께 요청합니다. 실제 값 몇 건을 보면 표기 규칙이 바뀐 것인지 값이 오지 않은 것인지 바로 갈립니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"결측이 24%나 되니 `fare_amount` 열을 중앙값으로 채우고 학습을 진행해 줘.\"",
+          "correct": false,
+          "explanation_md": "원인을 모른 채 채웁니다. 원천이 단위나 표기 규칙을 바꾼 것이라면 24%의 행 전체가 잘못된 중앙값을 갖게 되고, 그 값은 이후 모든 통계에 섞입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "\"결측이 많은 행은 버리고 남은 행으로 다시 계산해 줘.\"",
+          "correct": false,
+          "explanation_md": "문제가 `결측이 없는 사례에 대한 문제`로 조용히 바뀝니다. 남은 데이터는 원래 모집단이 아니며, 결측이 특정 기간이나 집단에 몰려 있으면 그 집단이 통째로 사라집니다."
+        },
+        {
+          "id": "d",
+          "body_md": "\"pandas에서 결측을 다루는 방법들을 정리해서 알려 줘.\"",
+          "correct": false,
+          "explanation_md": "일반론은 이 파일에서 무엇이 달라졌는지 알려 주지 않습니다. 지금 필요한 것은 방법 목록이 아니라 24%의 출처입니다."
+        }
+      ],
+      "explanation_md": "결측률의 급변은 그 자체가 결론이 아니라 질문입니다. 변환 전후를 나눠 원인별로 세고 실패한 원본 값을 제한된 수만 확인하면, 표기 변경·단위 변경·수집 누락 중 무엇인지 그 자리에서 갈립니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-4-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.duplicates"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "duplicates-schema-drift",
+      "stem_md": "같은 파일을 두 번 적재한 것이 확실한데 `drop_duplicates()`가 한 행도 지우지 않았습니다. 표에는 `loaded_at`과 `source_file` 열이 있습니다. 원인으로 옳은 것은 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "적재할 때마다 값이 달라지는 메타데이터 열 때문에 두 행의 모든 열이 같지 않아, 비교 대상 열을 명시적으로 골라 넘겨야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. `drop_duplicates()`는 기본적으로 모든 열을 비교하므로 `loaded_at`이 하나만 달라도 두 행을 서로 다른 행으로 봅니다. 조용히 통과하는 것이 이 함수의 가장 위험한 동작입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "정확 중복은 원래 pandas가 자동으로 제거하므로 이미 처리된 상태입니다.",
+          "correct": false,
+          "explanation_md": "자동 제거는 일어나지 않습니다. 행 수를 세어 보면 두 배로 남아 있고, 매출 합계도 두 배가 되어 있습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "행 수가 많아 기본 비교가 표본만 검사하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "표본 검사를 하는 동작은 없습니다. 모든 행을 비교하되 비교 대상 열이 잘못 잡혀 있는 것입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "인덱스가 서로 달라 같은 행으로 인식되지 않기 때문입니다.",
+          "correct": false,
+          "explanation_md": "`drop_duplicates()`는 인덱스를 비교하지 않고 열 값만 비교합니다. 인덱스를 초기화해도 결과는 같습니다."
+        }
+      ],
+      "explanation_md": "정확 중복은 생각보다 잘 잡히지 않습니다. 적재 메타데이터가 붙는 순간 `모든 열이 같은 행`은 사라지므로, 무엇을 같다고 볼지 열 목록으로 선언해야 합니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-4-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.duplicates",
+        "ml.idempotency-key"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "duplicates-schema-drift",
+      "stem_md": "같은 운행 ID가 두 번 들어왔고 두 행의 요금이 다릅니다. `drop_duplicates(subset=[\"trip_id\"])`로 첫 행만 남겼습니다. 이 처리의 문제는 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "파일 안의 줄 순서를 사건 순서로 믿은 것이며, 나중에 도착한 수정본이나 취소를 잃을 수 있습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 첫 행을 남기는 것은 규칙이 아니라 우연입니다. 업무 이벤트 시각·도착 시각·원천 우선순위·수정 상태 가운데 무엇을 근거로 정본을 고를지 먼저 정해야 합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "`subset`을 쓰면 정확 중복까지 함께 지워지므로 두 종류가 섞입니다.",
+          "correct": false,
+          "explanation_md": "정확 중복이 함께 지워지는 것은 문제가 아니라 의도된 동작에 가깝습니다. 문제는 값이 서로 다른 두 행 중 어느 쪽을 남길지 근거가 없다는 것입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "키 중복은 항상 적재 사고이므로 두 행을 모두 지워야 합니다.",
+          "correct": false,
+          "explanation_md": "키 중복은 수정 이벤트·원천 충돌·늦게 도착한 갱신일 수 있습니다. 모두 지우면 그 사건 자체가 데이터에서 사라집니다."
+        },
+        {
+          "id": "d",
+          "body_md": "요금이 다르면 서로 다른 운행이므로 키를 `trip_id + 요금`으로 바꿔야 합니다.",
+          "correct": false,
+          "explanation_md": "값을 키에 넣으면 값이 수정될 때마다 새 사건이 만들어집니다. 수정본과 원본이 각각 별개 운행으로 남아 매출이 두 번 잡힙니다."
+        }
+      ],
+      "explanation_md": "정본화 규칙은 `마지막 행`이 아니라 네 가지 정보로 씁니다. 원본은 보존하고 정본 테이블에 선택 근거를 남겨야 판단이 바뀌었을 때 처음부터 다시 만들지 않고 다시 계산할 수 있습니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "파일 안의 첫 줄이 실제로 먼저 일어난 사건이라는 보장이 있습니까?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-4-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "data_eval_judgment",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.schema-drift"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "duplicates-schema-drift",
+      "stem_md": "새 월 파일에서 `amount`의 중앙값이 하루 만에 약 1,000분의 1이 되었습니다. dtype 검사와 열 목록 비교는 모두 통과했습니다. 이 상황에 대한 판단으로 옳은 것은 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "단위가 원에서 천 원으로 바뀐 schema drift일 수 있으며, 이런 층은 dtype이 그대로라 구조 검사를 통과하므로 범위·단위·시간대까지 계약과 대조해야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 단위·허용 값·의미·필수성 층의 변화는 파이프라인을 멈추지 않습니다. 그래서 스키마 검사를 열 목록과 dtype 비교로 끝내면 안 됩니다."
+        },
+        {
+          "id": "b",
+          "body_md": "값이 여전히 숫자이고 결측도 없으므로 데이터 품질에는 문제가 없습니다.",
+          "correct": false,
+          "explanation_md": "품질 검사를 통과했다는 사실이 의미가 보존됐다는 뜻은 아닙니다. 이대로 학습하면 과거 행과 새 행이 서로 다른 단위로 섞입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "중앙값이 낮아졌으므로 실제 거래 규모가 줄어든 개념 드리프트입니다.",
+          "correct": false,
+          "explanation_md": "개념 드리프트는 입력과 정답 사이의 관계가 달라지는 것입니다. 하루 만에 1,000분의 1이 되는 변화는 사업 변화보다 단위 변경을 먼저 의심할 규모입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "중앙값 대신 평균으로 모니터링 지표를 바꾸면 이런 오탐을 줄일 수 있습니다.",
+          "correct": false,
+          "explanation_md": "지표를 바꿔도 단위가 바뀐 사실은 그대로입니다. 오탐이 아니라 실제 변화이며, 잡아야 할 신호를 놓치는 방향의 대처입니다."
+        }
+      ],
+      "explanation_md": "schema drift는 일곱 층에서 일어나고 아래 네 층은 아무것도 멈추지 않습니다. 그래서 보고서에는 개수보다 변화를 담습니다 — 중복률의 변화, 새로 나타난 범주, 단위 변경처럼 급격한 범위 이동을 함께 봅니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-4-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.duplicates"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "duplicates-schema-drift",
+      "stem_md": "정확 중복만 자동으로 제거하되 지운 건수를 먼저 세는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import pandas as pd\n\n# E1은 모든 열이 같은 정확 중복, E2는 키만 같고 status가 다른 키 충돌입니다.\n# 둘은 다른 사건이므로 같은 함수로 처리하면 안 됩니다.\nevents = pd.DataFrame([\n    {\"event_id\": \"E1\", \"amount\": 10, \"status\": \"paid\"},\n    {\"event_id\": \"E1\", \"amount\": 10, \"status\": \"paid\"},\n    {\"event_id\": \"E2\", \"amount\": 20, \"status\": \"pending\"},\n    {\"event_id\": \"E2\", \"amount\": 20, \"status\": \"paid\"},\n    {\"event_id\": \"E3\", \"amount\": 15, \"status\": \"paid\"},\n])\n\n# 정확 중복만 자동으로 제거합니다. 지운 건수를 먼저 세어야 보고서가 참이 됩니다.\nexact_duplicate_rows = int(events.duplicated().sum())\ndeduplicated = events.drop_duplicates()\n\nprint(\"exact duplicate rows:\", exact_duplicate_rows)\nprint(\"rows after exact dedup:\", len(deduplicated))\n",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "exact_duplicate_rows = int(events.duplicated().sum())\ndeduplicated = events.drop_duplicates()\n"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "exact_duplicate_rows = int(events.duplicated().sum())\ndeduplicated = events.drop_duplicates()\n"
+          ]
+        },
+        "distractors": [
+          "exact_duplicate_rows = int(events[\"event_id\"].duplicated().sum())\ndeduplicated = events.drop_duplicates()\n",
+          "exact_duplicate_rows = int(events.duplicated().sum())\ndeduplicated = events.drop_duplicates(subset=[\"event_id\"])\n",
+          "deduplicated = events.drop_duplicates()\nexact_duplicate_rows = int(deduplicated.duplicated().sum())\n"
+        ]
+      },
+      "explanation_md": "정확 중복은 모든 열이 같은 행이므로 `duplicated()`를 열 지정 없이 부릅니다. `event_id` 기준으로 세면 키 충돌인 E2까지 정확 중복으로 잡히고, `subset`으로 지우면 값이 다른 행을 근거 없이 버리게 됩니다. 지운 뒤에 세면 항상 0이 나옵니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "정확 중복과 키 중복은 비교하는 열의 범위가 다릅니다."
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-4-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.duplicates"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "duplicates-schema-drift",
+      "stem_md": "같은 키 안에서 값이 갈리는 키 충돌을 찾아 목록으로 남기는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import pandas as pd\n\n# 정확 중복을 이미 제거한 상태입니다. E2만 키는 같고 status가 다릅니다.\ndeduplicated = pd.DataFrame([\n    {\"event_id\": \"E1\", \"amount\": 10, \"status\": \"paid\"},\n    {\"event_id\": \"E2\", \"amount\": 20, \"status\": \"pending\"},\n    {\"event_id\": \"E2\", \"amount\": 20, \"status\": \"paid\"},\n    {\"event_id\": \"E3\", \"amount\": 15, \"status\": \"paid\"},\n])\n\n# 키 충돌 탐지 — 같은 event_id 안에서 값이 두 가지 이상인 열이 있는지 봅니다.\n# dropna=False가 중요합니다. 빼면 결측이 무시되어 값이 다른데도 충돌로 잡히지 않습니다.\nvariation = deduplicated.groupby(\"event_id\").nunique(dropna=False)\nconflicting_keys = sorted(variation.index[variation.max(axis=1) > 1].tolist())\n\n# 키 충돌은 지우지 않고 목록으로 남깁니다. 정본 선택 규칙이 없는 상태에서 지우면\n# 파일의 줄 순서를 진실로 믿는 셈이 됩니다.\nprint(\"conflicting keys:\", conflicting_keys)\n",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "variation = deduplicated.groupby(\"event_id\").nunique(dropna=False)\nconflicting_keys = sorted(variation.index[variation.max(axis=1) > 1].tolist())\n"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "variation = deduplicated.groupby(\"event_id\").nunique(dropna=False)\nconflicting_keys = sorted(variation.index[variation.max(axis=1) > 1].tolist())\n"
+          ]
+        },
+        "distractors": [
+          "variation = deduplicated.groupby(\"event_id\").nunique()\nconflicting_keys = sorted(variation.index[variation.max(axis=1) > 1].tolist())\n",
+          "conflicting_keys = sorted(deduplicated[deduplicated.duplicated([\"event_id\"], keep=False)][\"event_id\"].unique().tolist())\n",
+          "deduplicated = deduplicated.drop_duplicates(subset=[\"event_id\"], keep=\"last\")\nconflicting_keys = []\n"
+        ]
+      },
+      "explanation_md": "충돌은 `키가 겹쳤는가`가 아니라 `그 키 안에서 값이 갈렸는가`입니다. 그래서 열별 고유값 수를 세고 하나라도 2 이상인 키를 찾습니다. `dropna=False`를 빼면 결측이 세어지지 않아 값이 다른데도 충돌이 숨습니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "키가 겹친 것과 그 안의 값이 갈린 것은 서로 다른 사건입니다."
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-4-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.duplicates",
+        "ml.schema-drift"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "duplicates-schema-drift",
+      "stem_md": "평소 0.2%이던 정확 중복률이 어제 배치부터 18%로 뛰었습니다. 같은 기간 `order_id`의 dtype이 정수에서 문자열로 바뀐 것도 확인했습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "\"중복률이 0.2%→18%로 뛰었고 같은 시점에 `order_id` dtype이 바뀌었어. 스키마 버전을 먼저 인식해 표준 형태로 정규화한 다음, 배치·원천별로 정확 중복과 키 중복을 나눠 세어 두 사건이 같은 원인인지 보여 줘.\"",
+          "correct": true,
+          "explanation_md": "정규화를 먼저 하고 중복을 판정하는 순서를 지정합니다. 표기가 갈린 상태에서 센 중복률은 원본 형태의 차이일 뿐이므로, 순서를 뒤집으면 어느 쪽도 답이 나오지 않습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"중복이 18%나 되니 `drop_duplicates()`를 돌려서 정리하고 결과 행 수만 알려 줘.\"",
+          "correct": false,
+          "explanation_md": "18%가 진짜 중복인지, 표기가 바뀌어 같은 사건이 다르게 보이는 것인지 모르는 상태입니다. 지우고 나면 그 판단을 할 증거가 사라집니다."
+        },
+        {
+          "id": "c",
+          "body_md": "\"`order_id`를 다시 정수로 캐스팅해서 예전 파이프라인이 그대로 돌게 고쳐 줘.\"",
+          "correct": false,
+          "explanation_md": "원천의 변경을 지역적으로 되돌리는 임시 조치입니다. 금액이 두 필드로 쪼개졌거나 시간대 표기가 바뀌었을 가능성은 검사되지 않은 채 남습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "\"중복 제거 성능을 높이도록 코드를 최적화해 줘.\"",
+          "correct": false,
+          "explanation_md": "속도는 지금 문제가 아닙니다. 무엇을 같은 사건으로 볼지가 흔들린 상황에서 최적화는 잘못된 판정을 더 빨리 반복하게 만듭니다."
+        }
+      ],
+      "explanation_md": "drift와 중복이 함께 오면 판정 기준 자체가 흔들립니다. 버전을 먼저 인식해 표준 형태로 정규화하고, 그다음에 안정적인 업무 키로 중복을 판정합니다. 순서를 뒤집으면 원본을 통째로 해시해 중복을 놓치고 매출이 두 번 잡힙니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-5-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.distribution-summary"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "distribution-outliers-categories",
+      "stem_md": "시간당 대여 수를 평균 한 숫자로 보고했더니 \"새벽 3시에도 그만큼 빌려 갑니까\"라는 질문이 돌아왔습니다. 이 상황에 대한 설명으로 옳은 것은 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "평균 계산은 정확하지만 어느 시간대도 대표하지 못하므로, 중앙값·분위수·최솟값·최댓값을 사다리로 함께 봐야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 요약값은 저마다 다른 질문에 답합니다. 하나만 골라 보고하면 나머지 질문의 답을 버리는 셈이고, 자전거를 몇 대 배치할지 같은 결정은 그 숫자로 답할 수 없습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "평균이 잘못 계산된 것이므로 결측을 제외하고 다시 계산해야 합니다.",
+          "correct": false,
+          "explanation_md": "계산은 정확합니다. 문제는 값이 틀린 것이 아니라 한 숫자가 출근 시간의 몰림과 새벽의 한산함을 함께 삼켰다는 것입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "평균 대신 중앙값 하나로 바꾸면 이 질문에 답할 수 있습니다.",
+          "correct": false,
+          "explanation_md": "중앙값도 여전히 중심 하나입니다. 꼬리의 크기를 놓치고, 시간대별 차이도 그대로 사라집니다. 중심을 바꾸는 것이 아니라 사다리로 늘리는 것이 답입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "표본이 부족해서 생긴 문제이므로 데이터를 더 모으면 해결됩니다.",
+          "correct": false,
+          "explanation_md": "데이터를 아무리 모아도 한 숫자로 요약하면 같은 질문이 다시 돌아옵니다. 문제는 표본 크기가 아니라 요약 방식입니다."
+        }
+      ],
+      "explanation_md": "분포를 본다는 것은 그림을 하나 더 그리는 일이 아니라 한 숫자가 삼켜 버린 것들을 되찾는 일입니다. min·중앙값·p90·max를 함께 내고 `max/중앙값` 같은 비율로 꼬리의 거리를 요약하면 달마다 비교할 수 있습니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-5-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "data_eval_judgment",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.outliers"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "distribution-outliers-categories",
+      "stem_md": "IQR 규칙으로 대여 수 상위 몇 건이 극단값으로 표시되었습니다. 이 결과를 어떻게 다뤄야 합니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "IQR은 조사 후보를 찾는 규칙이지 현실 여부를 판정하는 권위가 아니므로, 계약 범위·원시 사건·주변 시간대·외부 행사를 확인한 뒤 처리 방법을 정합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 같은 큰 값이라도 단위 오류이면 고치고, 중복 집계이면 정본화하고, 실제 행사이면 보존한 채 꼬리 성능을 따로 검증합니다. 처리가 정반대이므로 원인 확인이 먼저입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "통계적 규칙이 표시한 값이므로 삭제하는 것이 표준 처리입니다.",
+          "correct": false,
+          "explanation_md": "삭제하면 사기 거래나 기록적 수요처럼 예측 대상 그 자체를 지울 수 있습니다. 규칙은 어디를 볼지 알려 줄 뿐 무엇이 현실인지 알려 주지 않습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "윈저라이징으로 상·하위 분위수에서 잘라 두면 원인 확인 없이 안전하게 처리됩니다.",
+          "correct": false,
+          "explanation_md": "편리하지만 사업적으로 의미 있는 차이를 지웁니다. 쓰더라도 임계값과 근거를 기록해야 하고, 그 결정은 원인을 확인한 뒤에 내리는 것입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "트리 기반 모델을 쓰면 극단값에 둔감하므로 확인 없이 그대로 학습하면 됩니다.",
+          "correct": false,
+          "explanation_md": "값의 크기에 덜 민감할 뿐 안전한 것은 아닙니다. 희귀한 한 건을 분리하려는 불필요한 분기가 생기고, 그 값이 오류라면 모델이 오류를 규칙으로 배웁니다."
+        }
+      ],
+      "explanation_md": "극단값은 삭제 명령이 아니라 조사 티켓입니다. 측정 오류·처리 오류·유효한 희귀 사례·다른 생성 과정의 신호·조건부 극단값 중 무엇인지에 따라 고칠지, 막을지, 남길지, 별도 slice로 볼지가 갈립니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "같은 큰 값이라도 원인이 다르면 처리가 정반대가 됩니다."
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-5-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "pipeline_judgment",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.distribution-summary"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "distribution-outliers-categories",
+      "stem_md": "대여 수가 0인 시간대에는 실제 수요가 없던 시간, 서비스가 중단된 시간, 센서가 기록하지 않은 시간이 섞여 있습니다. 이 셋을 모두 숫자 0으로 두고 학습하면 무엇이 일어납니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "모델이 서비스 중단을 `낮은 수요`로 학습하고, 다음 중단 때 수요가 낮을 것이라고 예측합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 0은 관측했고 결과가 영이라는 뜻이고 결측은 모른다는 뜻인데, 합치면 그 구분이 되돌릴 수 없이 사라집니다. `cnt == casual + registered` 같은 불변식이 0의 진위를 확인하는 단서가 됩니다."
+        },
+        {
+          "id": "b",
+          "body_md": "0이 많아져 분포가 왼쪽으로 치우칠 뿐 학습 자체에는 영향이 없습니다.",
+          "correct": false,
+          "explanation_md": "치우침은 증상일 뿐입니다. 문제는 서로 다른 사건이 같은 값으로 기록되어 모델이 잘못된 규칙을 안정적으로 배운다는 것입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "0을 결측으로 바꿔 모두 제거하면 안전하게 해결됩니다.",
+          "correct": false,
+          "explanation_md": "실제 수요가 없던 시간까지 함께 사라집니다. 그 시간대는 예측해야 할 정상 상태인데 학습에서 통째로 빠집니다."
+        },
+        {
+          "id": "d",
+          "body_md": "0은 관측값이므로 결측과 합쳐도 정보 손실이 없습니다.",
+          "correct": false,
+          "explanation_md": "정확히 반대입니다. 0으로 확정하는 순간 `모른다`는 사실이 사라지고, 그 정보는 이후 어떤 단계에서도 복구되지 않습니다."
+        }
+      ],
+      "explanation_md": "0은 한 가지 사건이 아닙니다. 진짜 0·운영 불가·미기록을 나누려면 외부 운영 상태나 열 사이 불변식 같은 별도 단서가 필요하며, 나누기 전에 합치면 모델은 서로 다른 현실을 하나로 배웁니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-5-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.distribution-summary"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "distribution-outliers-categories",
+      "stem_md": "값 대부분이 5 이하이고 한 건만 144인 표본을 요약하는 코드입니다. 중심 하나가 아니라 사다리로 보도록 빈칸을 채우세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import numpy as np\n\n# 시간당 대여 수 표본 10건. 10건 중 7건이 5 이하이고 한 건만 144입니다.\ncounts = np.array([0, 1, 2, 3, 4, 5, 8, 13, 21, 144])\n\n# 중심 하나가 아니라 사다리로 봅니다. p90은 '전체의 90%가 이 값 이하'라는 뜻입니다.\nminimum = int(counts.min())\nmedian = float(np.median(counts))\np90 = float(np.quantile(counts, 0.90))\nmaximum = int(counts.max())\n\n# max/median을 함께 냅니다. 꼬리가 얼마나 먼지를 한 숫자로 요약해 달마다 비교할 수 있습니다.\nprint(f\"min={minimum} median={median:.1f} p90={p90:.1f} max={maximum}\")\nprint(f\"mean={counts.mean():.1f} max/median={maximum / median:.1f}\")\n",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "minimum = int(counts.min())\nmedian = float(np.median(counts))\np90 = float(np.quantile(counts, 0.90))\nmaximum = int(counts.max())\n"
+          },
+          {
+            "id": "s2",
+            "answer": "print(f\"min={minimum} median={median:.1f} p90={p90:.1f} max={maximum}\")\nprint(f\"mean={counts.mean():.1f} max/median={maximum / median:.1f}\")\n"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "minimum = int(counts.min())\nmedian = float(np.median(counts))\np90 = float(np.quantile(counts, 0.90))\nmaximum = int(counts.max())\n",
+            "print(f\"min={minimum} median={median:.1f} p90={p90:.1f} max={maximum}\")\nprint(f\"mean={counts.mean():.1f} max/median={maximum / median:.1f}\")\n"
+          ]
+        },
+        "distractors": [
+          "minimum = int(counts.min())\nmedian = float(counts.mean())\np90 = float(np.quantile(counts, 0.90))\nmaximum = int(counts.max())\n",
+          "print(f\"mean={counts.mean():.1f} std={counts.std():.1f}\")\n",
+          "counts = counts[counts < np.quantile(counts, 0.95)]\nprint(f\"mean={counts.mean():.1f}\")\n"
+        ]
+      },
+      "explanation_md": "평균은 큰 값에 끌리므로 이 표본에서는 관측값 대부분보다 오른쪽에 섭니다. 중앙값 자리에 평균을 넣으면 사다리 전체가 꼬리에 끌리고, 평균과 표준편차만 찍으면 꼬리가 얼마나 먼지를 알 수 없습니다. `max/중앙값`은 그 거리를 한 숫자로 남깁니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "이 표본에서 평균과 중앙값 중 어느 쪽이 144 한 건에 끌립니까?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-5-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.categorical-support"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "distribution-outliers-categories",
+      "stem_md": "범주 빈도를 세고 희귀 범주를 이름과 건수로 찾는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import pandas as pd\n\n# 같은 구간의 날씨 상태 10건. 악천후가 얼마나 드문지가 이 셀의 질문입니다.\nweather = pd.Series([\n    \"clear\", \"clear\", \"clear\", \"clear\", \"clear\", \"clear\",\n    \"mist\", \"mist\", \"rain\", \"storm\",\n], name=\"weather\")\n\n# 빈도순이 아니라 이름순으로 정렬합니다. 달마다 순서가 흔들리면 월별 비교가 어긋납니다.\ncounts = weather.value_counts().sort_index()\n\n# 희귀 임계선을 코드에 적어 둡니다. 적어 두지 않으면 '드물다'의 기준이 사람마다 달라집니다.\nrare_categories = sorted(counts[counts < 2].index.tolist())\n\n# 비율이 아니라 건수를 그대로 봅니다. rain 10%는 커 보이지만 분모가 10이라 실제로는 1건입니다.\nprint(counts.to_string())\nprint(\"rare(<2):\", rare_categories)\n",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "counts = weather.value_counts().sort_index()\n"
+          },
+          {
+            "id": "s2",
+            "answer": "rare_categories = sorted(counts[counts < 2].index.tolist())\n"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "counts = weather.value_counts().sort_index()\n",
+            "rare_categories = sorted(counts[counts < 2].index.tolist())\n"
+          ]
+        },
+        "distractors": [
+          "counts = weather.value_counts()\n",
+          "rare_categories = sorted(counts[counts / counts.sum() < 0.15].index.tolist())\n",
+          "counts = weather.value_counts().head(3)\n"
+        ]
+      },
+      "explanation_md": "정렬을 이름순으로 고정해야 달마다 순서가 흔들리지 않아 월별 비교가 성립합니다. 희귀 판정은 비율이 아니라 건수로 합니다 — 분모가 작으면 10%도 실제로는 1건이라 그 비율만으로는 아무것도 확정할 수 없습니다. 상위 몇 개만 보면 희귀 범주가 화면에서 사라집니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "달마다 순서가 바뀌면 무엇이 어긋납니까?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-5-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.outliers"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "distribution-outliers-categories",
+      "stem_md": "시간당 대여 수 표본에서 한 건만 144이고 나머지는 21 이하입니다. AI가 \"이상치이므로 제거하겠습니다\"라며 코드를 제안했습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "\"지우기 전에 그 144가 어디서 왔는지 보고 싶어. 해당 시각의 원시 이벤트, 앞뒤 시간대의 값, 같은 날 날씨와 행사 기록을 나란히 뽑아서 기록 오류인지 실제 수요인지 판정할 수 있게 해 줘.\"",
+          "correct": true,
+          "explanation_md": "원인 가설을 세우고 그것을 가릴 수 있는 대조 자료를 요청합니다. 원시 사건에는 없고 집계 후에만 크다면 중복 집계이고, 앞뒤가 조용한데 한 시간만 튀면 기록 오류 쪽입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"IQR 기준으로 이상치를 모두 찾아서 제거한 뒤 평균을 다시 계산해 줘.\"",
+          "correct": false,
+          "explanation_md": "규칙이 표시한 값을 그대로 판정으로 받아들입니다. 실제 행사나 출퇴근 수요였다면 모델이 배워야 할 꼬리를 통째로 지우게 됩니다."
+        },
+        {
+          "id": "c",
+          "body_md": "\"144가 있으면 평균이 왜곡되니 로그 변환을 적용하고 학습을 진행해 줘.\"",
+          "correct": false,
+          "explanation_md": "로그 변환은 꼬리에 덜 끌리게 하는 방법이지 그 값이 무엇인지 답해 주지 않습니다. 오류라면 변환한 오류를 배우게 됩니다."
+        },
+        {
+          "id": "d",
+          "body_md": "\"이상치 탐지 기법에는 어떤 것들이 있는지 비교해서 정리해 줘.\"",
+          "correct": false,
+          "explanation_md": "기법 목록은 이 한 건이 현실인지 오류인지 가려 주지 않습니다. 지금 필요한 것은 그 시각의 실제 근거입니다."
+        }
+      ],
+      "explanation_md": "극단값 처리의 첫 단계는 방법 선택이 아니라 원인 확인입니다. 계약 범위·원시 사건·주변 기록·외부 사건을 대조해야 고칠지, 막을지, 남기고 별도 slice로 검증할지가 갈립니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-5-007",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.unseen-category"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "distribution-outliers-categories",
+      "stem_md": "학습 데이터의 날씨 범주는 `clear`·`mist`·`rain`·`storm` 네 개였는데 운영 로그에 `hail`이 나타나기 시작했습니다. 인코더가 이 값을 만나면 예측이 그 자리에서 실패합니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "\"학습에 없던 `hail`이 서빙에 들어와. 최근 로그에서 미등록 범주가 전체의 몇 %인지 먼저 세어 주고, `OTHER`로 매핑하되 그 비율을 기록하고 임계치를 넘으면 경보하는 정책을 코드와 계약 문구로 같이 제안해 줘.\"",
+          "correct": true,
+          "explanation_md": "지금 규모를 먼저 재고, 그 위에 처리 정책과 감시 장치를 함께 요청합니다. 미등록 범주는 반드시 나타나므로 `unknown` 처리 정책·`기타` 기준·사전 갱신 절차를 미리 정해 두는 것이 이 절의 결론입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"`hail`이 들어오면 오류가 나니까 예외를 잡아서 그 행을 건너뛰도록 고쳐 줘.\"",
+          "correct": false,
+          "explanation_md": "실패는 사라지지만 그 요청이 조용히 사라집니다. 미등록 범주가 늘어나도 아무도 모르고, 특정 날씨의 예측이 통째로 빠진 사실도 남지 않습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "\"`hail`을 `storm`에 합쳐서 인코더를 다시 학습시켜 줘.\"",
+          "correct": false,
+          "explanation_md": "진단 없이 의미를 병합합니다. 두 범주가 실제로 같은 조건인지 확인하지 않았고, 다음에 나타날 새 범주에 대해서는 여전히 대비가 없습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "\"원-핫 인코딩 대신 임베딩을 쓰면 새 범주를 처리할 수 있는지 설명해 줘.\"",
+          "correct": false,
+          "explanation_md": "인코딩 방식을 바꿔도 학습 때 없던 값을 무엇으로 볼지 정하는 문제는 남습니다. 지금 필요한 것은 방법 비교가 아니라 미등록 값 처리 정책입니다."
+        }
+      ],
+      "explanation_md": "학습 때 없던 범주가 운영에서 나타나는 것은 예외가 아니라 기정사실입니다. `unknown` 처리 정책, `기타`로 묶는 기준, 사전 갱신 절차를 미리 정하고 미등록 비율을 지표로 남겨야 조용한 실패나 조용한 병합을 피할 수 있습니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-6-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.label-definition"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "label-annotation-quality",
+      "stem_md": "모델을 세 번 바꿔도 성능이 거의 움직이지 않아 정답을 열어 보니, 같은 메시지 묶음을 두 사람에게 따로 라벨링시켰을 때 답이 갈렸습니다. 이 상황의 해석으로 옳은 것은 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "label은 발견되는 진실이 아니라 사람이 정의한 판정 규칙의 결과이므로, 기준이 흔들리면 어떤 모델도 그 흔들림을 학습하게 됩니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 모델 성능에는 천장이 있고 그 천장은 알고리즘이 아니라 우리가 준 정답의 품질입니다. guideline이 없으면 annotator마다 사실상 다른 문제를 풀게 됩니다."
+        },
+        {
+          "id": "b",
+          "body_md": "두 사람의 답이 갈린 항목만 제거하면 정답 품질이 올라갑니다.",
+          "correct": false,
+          "explanation_md": "갈린 항목은 대개 가장 어려운 경계 사례입니다. 제거하면 숫자는 깔끔해지지만 모델은 실제로 어려운 구간을 한 번도 보지 못한 채 배포됩니다."
+        },
+        {
+          "id": "c",
+          "body_md": "더 큰 모델과 더 많은 특징을 쓰면 label 잡음은 상쇄됩니다.",
+          "correct": false,
+          "explanation_md": "이미 세 번 바꿔 봤고 움직이지 않았습니다. 배워야 할 정답 자체가 흔들리는 상황에서는 모델 용량을 늘려도 그 흔들림을 더 정교하게 배울 뿐입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "공개 데이터셋의 label을 그대로 쓰면 사람 간 편차 문제가 없습니다.",
+          "correct": false,
+          "explanation_md": "공개 데이터도 여러 출처의 자료를 결합한 경우가 많아 시기·언어·수집 방식·라벨 근거가 다를 수 있습니다. 현재 서비스의 정책과 같은지 별도로 확인해야 합니다."
+        }
+      ],
+      "explanation_md": "정답은 발견하는 값이 아니라 정의하는 값입니다. 판단 단위와 시점, 포함·제외 기준, label끼리의 관계, 보류 상태, 경계 예시를 먼저 써야 같은 항목에 같은 label이 다시 붙습니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-6-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.annotation-guideline"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "label-annotation-quality",
+      "stem_md": "`환불` label의 판정 기준을 쓰는 중입니다. 두 문장 가운데 어느 쪽이 guideline에 적합하며 그 이유는 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "`돈을 돌려 달라는 명시적 요청이나 확인 질문이 있다` — 화면에서 확인할 수 있는 관찰 가능한 기준이라 사람 간 편차가 줄어듭니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 검수자가 배워야 할 것은 표면적인 단어가 아니라 판단 원칙이며, 그 원칙은 화면에서 확인 가능한 증거로 적어야 재현됩니다."
+        },
+        {
+          "id": "b",
+          "body_md": "`화가 난 고객이면 환불일 가능성이 높다` — 실제 데이터의 경향을 반영하므로 정확도가 높습니다.",
+          "correct": false,
+          "explanation_md": "검수자의 추측을 요구합니다. 추측이 들어가는 자리마다 사람마다 다른 답이 나오고, 그 편차가 그대로 정답의 잡음이 됩니다."
+        },
+        {
+          "id": "c",
+          "body_md": "`상담원이 보기에 환불로 처리해야 할 것 같은 문의` — 현장 감각을 살릴 수 있습니다.",
+          "correct": false,
+          "explanation_md": "이름만 다르게 쓴 같은 문장입니다. 무엇을 보고 그렇게 판단하는지가 없으므로 사람마다 경계를 다르게 긋습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "`환불이라는 단어가 포함된 문의` — 기계적으로 적용할 수 있어 일관성이 가장 높습니다.",
+          "correct": false,
+          "explanation_md": "일관성은 높지만 정의가 아니라 문자열 규칙입니다. `돈 돌려주세요`는 놓치고 `환불은 안 해도 되니 교환해 주세요`는 잘못 잡습니다. 검수자가 원칙 대신 단어를 외우게 되는 자리이기도 합니다."
+        }
+      ],
+      "explanation_md": "좋은 guideline은 포함·제외 정의, 최소 증거, 우선순위 규칙, 보류 조건, 경계 예시와 반례를 채웁니다. 예시집에서 가장 중요한 칸은 정답이 아니라 `이유`입니다 — 이유가 없으면 새 표현이 나오는 순간 쓸모가 없어집니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "그 기준을 두 사람이 같은 화면을 보고 적용했을 때 같은 답이 나옵니까?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-6-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.annotation-leakage"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "label-annotation-quality",
+      "stem_md": "라벨링 화면에 편의를 위해 `이 사용자가 나중에 신고당했는지` 여부를 함께 표시했더니 작업자 간 합의율이 크게 올랐습니다. 이 조치의 문제는 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "예측 시점에는 없는 사후 정보가 정답에 섞이는 누수이며, 모델은 그 정보를 볼 수 없으므로 실제 성능은 오르지 않습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. annotation unit은 모델 입력과 함께 정해야 합니다. 사람이 더 많이 봤거나 미래를 봤다면 재현할 수 없는 정답이 만들어집니다."
+        },
+        {
+          "id": "b",
+          "body_md": "합의율이 오른 것은 좋은 신호이므로 문제가 없고, 오히려 다른 label에도 같은 힌트를 넣어야 합니다.",
+          "correct": false,
+          "explanation_md": "합의했다는 것과 맞혔다는 것은 다릅니다. 여기서는 모두가 같은 사후 정보를 봤기 때문에 답이 같아진 것이고, 그 정답은 모델이 재현할 수 없습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "개인정보 노출만 주의하면 되므로 신고 여부를 익명 코드로 바꿔 표시하면 됩니다.",
+          "correct": false,
+          "explanation_md": "표시 형식의 문제가 아닙니다. 코드로 바꿔도 예측 시점에 존재하지 않던 정보라는 사실은 그대로입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "작업자 교육이 부족했던 것이므로 힌트를 유지한 채 교육을 강화하면 됩니다.",
+          "correct": false,
+          "explanation_md": "교육으로는 시점 문제를 해결할 수 없습니다. 화면에 있는 정보는 사람이 쓰게 되어 있고, 그 정보가 모델 입력에 없다면 정답과 입력이 어긋납니다."
+        }
+      ],
+      "explanation_md": "사람이 본 화면과 모델이 볼 입력을 맞춰야 합니다. 어긋나는 방향은 둘이고 둘 다 사고입니다 — 사람이 더 많이 보면 재현 불가능한 정답이 되고, 미래를 보면 누수가 생깁니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-7-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.annotator-agreement"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "label-agreement-audit",
+      "stem_md": "두 작업자의 합의율이 92%라는 보고를 받았습니다. 이 데이터는 `정상` 클래스가 90%를 차지합니다. 이 숫자를 어떻게 읽어야 합니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "내용을 보지 않고 전부 `정상`이라고 찍어도 90%가 나오므로, 우연 일치를 보정한 값과 클래스별 불일치를 함께 봐야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 단순 합의율은 우연히 같아진 경우를 빼지 않습니다. Cohen's kappa처럼 우연의 몫을 빼고 남은 여지로 나눈 값이 이 문제를 보완합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "92%는 90%보다 높으므로 우연 수준을 넘어선 좋은 품질입니다.",
+          "correct": false,
+          "explanation_md": "두 숫자를 그대로 비교할 수는 없습니다. 우연 합의 기대치를 계산해 빼야 남은 2%p가 실제 일치의 몫인지 판단할 수 있고, 이 경우 보정하면 값이 크게 떨어질 수 있습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "합의율이 높으므로 label이 정확하다는 뜻입니다.",
+          "correct": false,
+          "explanation_md": "합의했다는 것과 맞혔다는 것은 다른 질문입니다. 모두가 같은 잘못된 guideline을 성실히 따랐다면 합의율은 높고 정확도는 낮습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "클래스 불균형이 심하므로 소수 클래스를 오버샘플링해 다시 재면 됩니다.",
+          "correct": false,
+          "explanation_md": "합의율은 label 품질을 재는 지표이지 학습 데이터 구성이 아닙니다. 표본을 늘려도 우연 일치의 몫이 사라지지는 않습니다."
+        }
+      ],
+      "explanation_md": "합의율 한 숫자는 우연한 일치와 어떤 사례에서 갈렸는지를 숨깁니다. 보정 지표, 클래스별 disagreement, annotator 쌍별 혼동, slice별 불일치, 보류율과 재심 결과를 함께 봐야 어디를 고쳐야 할지 나옵니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-7-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "data_eval_judgment",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.annotator-agreement"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "label-agreement-audit",
+      "stem_md": "두 작업자의 합의율이 95%인데, 전문가가 만든 기준 데이터(gold standard) 대비 정확도는 두 사람 모두 70%였습니다. 무엇을 고쳐야 합니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "공통 guideline이나 교육 자료가 틀린 것이므로 문서를 고쳐야 하며, 사람을 다시 교육해도 같은 결과가 나옵니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 두 사람이 서로 다르게 판단한 것이 아니라 같은 기준을 따라 함께 틀렸습니다. 개인의 부주의라면 합의율이 먼저 떨어졌을 것입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "작업자 두 명 모두 숙련도가 낮으므로 교체하면 해결됩니다.",
+          "correct": false,
+          "explanation_md": "새 작업자도 같은 guideline을 받으면 같은 답을 냅니다. 원인은 사람이 아니라 문서에 있습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "기준 데이터가 틀렸을 가능성이 가장 크므로 gold standard를 폐기해야 합니다.",
+          "correct": false,
+          "explanation_md": "기준 정답도 절대적이지는 않으므로 버전·근거·판정 절차를 남기고 주기적으로 다시 봐야 합니다. 다만 두 값이 나란히 어긋난 이 패턴은 guideline 쪽을 먼저 가리킵니다."
+        },
+        {
+          "id": "d",
+          "body_md": "합의율이 95%로 높으므로 label 품질은 충분하고 정확도 차이는 무시해도 됩니다.",
+          "correct": false,
+          "explanation_md": "합의율은 판단이 일관적인지를 재고 정확도는 판단이 올바른지를 잽니다. 일관되게 틀린 정답은 모델에 그대로 전달됩니다."
+        }
+      ],
+      "explanation_md": "작업자 간 합의, 기준 정답 대비 정확도, 클래스별 정밀도·재현율을 각각 재야 원인이 드러납니다. 세 숫자를 나란히 놓으면 개인의 문제인지 문서의 문제인지 바로 갈립니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "두 사람이 서로 다르게 틀렸습니까, 같은 방식으로 틀렸습니까?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-7-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "data_eval_judgment",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.label-versioning"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "label-agreement-audit",
+      "stem_md": "전체 label 오류율이 두 데이터셋 모두 3%입니다. 한쪽은 오류가 여러 클래스에 흩어져 있고, 다른 쪽은 특정 출처의 메시지에서만 반복됩니다. 두 번째가 더 위험한 이유는 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "체계적 오류는 모델이 그 규칙을 안정적으로 학습할 수 있으며, 해당 slice의 사용자에게 피해가 집중됩니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 무작위 오류는 신호를 약하게 만드는 데 그치지만, 체계적 오류는 반복되므로 모델이 그것을 규칙으로 배웁니다. 전체 오류율이 낮아도 특정 언어나 출처에서 몰리면 그 집단의 피해가 커집니다."
+        },
+        {
+          "id": "b",
+          "body_md": "오류가 몰려 있으면 전체 오류율이 실제보다 낮게 계산되기 때문입니다.",
+          "correct": false,
+          "explanation_md": "전체 오류율 계산은 같습니다. 문제는 숫자가 틀린 것이 아니라 같은 3%가 전혀 다른 결과를 낳는다는 점입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "특정 출처의 데이터는 표본이 작아 통계적으로 불안정하기 때문입니다.",
+          "correct": false,
+          "explanation_md": "표본 크기와는 별개 문제입니다. 해당 출처의 표본이 충분히 커도 오류가 한 방향으로 반복되면 모델은 그 방향을 학습합니다."
+        },
+        {
+          "id": "d",
+          "body_md": "체계적 오류는 재라벨링 비용이 더 크기 때문입니다.",
+          "correct": false,
+          "explanation_md": "오히려 원인이 특정되어 있으면 수정 범위를 좁힐 수 있습니다. 위험의 근거는 비용이 아니라 모델이 그 오류를 규칙으로 배운다는 데 있습니다."
+        }
+      ],
+      "explanation_md": "오류율이 같아도 위험은 같지 않습니다. 무작위·체계적·경계·지연 오류를 나누고, 전체 숫자 아래에서 어느 slice에 몰려 있는지를 봐야 배포 판단이 성립합니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-7-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.annotator-agreement",
+        "ml.adjudication"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "label-agreement-audit",
+      "stem_md": "검수자 3명의 label에서 학습용 다수 label과 재심 대상을 함께 남기는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import pandas as pd\n\n# 검수자 3명이 서로 보지 않고 붙인 label 6건. 원본은 이 형태로 보존하고 덮어쓰지 않습니다.\nannotations = pd.DataFrame({\n    \"message_id\": [\"M1\", \"M2\", \"M3\", \"M4\", \"M5\", \"M6\"],\n    \"ann_a\": [\"spam\", \"ham\", \"ham\", \"spam\", \"ham\", \"spam\"],\n    \"ann_b\": [\"spam\", \"ham\", \"ham\", \"ham\", \"ham\", \"spam\"],\n    \"ann_c\": [\"spam\", \"spam\", \"ham\", \"spam\", \"ham\", \"ham\"],\n})\nlabel_cols = [\"ann_a\", \"ann_b\", \"ann_c\"]\n\n# 학습에 넣을 label은 다수결로 정합니다. 검수자가 3명이라 여기서는 동수가 생기지 않습니다.\nannotations[\"majority\"] = annotations[label_cols].mode(axis=1)[0]\n\n# 다수결과 '함께' 만장일치 여부를 남깁니다. 이 플래그가 없으면 갈린 자리를 다시 찾을 수 없습니다.\nannotations[\"unanimous\"] = annotations[label_cols].nunique(axis=1).eq(1)\n\n# 갈린 항목은 버리지 않고 재심 큐로 보냅니다.\nprint(annotations[[\"message_id\", \"majority\", \"unanimous\"]].to_string(index=False))\nprint(\"needs adjudication:\", int((~annotations[\"unanimous\"]).sum()))\n",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "annotations[\"majority\"] = annotations[label_cols].mode(axis=1)[0]\n"
+          },
+          {
+            "id": "s2",
+            "answer": "annotations[\"unanimous\"] = annotations[label_cols].nunique(axis=1).eq(1)\n"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "annotations[\"majority\"] = annotations[label_cols].mode(axis=1)[0]\n",
+            "annotations[\"unanimous\"] = annotations[label_cols].nunique(axis=1).eq(1)\n"
+          ]
+        },
+        "distractors": [
+          "annotations[\"majority\"] = annotations[\"ann_a\"]\n",
+          "annotations = annotations[annotations[label_cols].nunique(axis=1).eq(1)]\n",
+          "annotations[\"unanimous\"] = annotations[label_cols].nunique(axis=1).eq(len(label_cols))\n"
+        ]
+      },
+      "explanation_md": "다수결만 남기면 어디가 갈렸는지 사라지므로 만장일치 여부를 같은 행에 함께 남깁니다. 첫 검수자의 답을 정답으로 삼으면 다수결이 아니라 한 사람의 기준을 학습하게 되고, 갈린 행을 걸러 버리면 guideline의 빈틈이 통째로 사라집니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "만장일치는 세 열의 고유값 수가 몇 개일 때입니까?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-7-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.label-versioning"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "label-agreement-audit",
+      "stem_md": "label 버전 사이의 변경 행과 클래스 전이를 추적하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import pandas as pd\n\n# guideline이 바뀌어 재심이 한 번 돈 뒤의 두 버전입니다.\n# reason_v2를 함께 저장하는 것이 핵심입니다 — 무엇이 바뀌었는지보다 왜 바뀌었는지가 남아야 합니다.\nlabels = pd.DataFrame({\n    \"item_id\": [\"M1\", \"M2\", \"M3\", \"M4\"],\n    \"label_v1\": [\"spam\", \"ham\", \"ham\", \"spam\"],\n    \"label_v2\": [\"spam\", \"spam\", \"ham\", \"ham\"],\n    \"reason_v2\": [\"unchanged\", \"policy_expanded\", \"unchanged\", \"adjudicated\"],\n})\n\n# 바뀐 행만 추립니다. 덮어쓰기 전에 이 목록을 남겨야 변경 이력이 성립합니다.\nchanged = labels[labels[\"label_v1\"] != labels[\"label_v2\"]].copy()\n\n# 변경률 한 숫자로 끝내지 않고 전이표를 냅니다.\n# 양방향이 1건씩이면 변경률은 50%여도 클래스 분포는 그대로입니다.\ntransitions = changed.groupby([\"label_v1\", \"label_v2\"]).size().sort_index()\n\nprint(\"changed ids:\", changed[\"item_id\"].tolist())\nprint(\"change rate:\", f\"{len(changed) / len(labels):.2f}\")\nprint(\"transitions:\", {f\"{a}->{b}\": int(n) for (a, b), n in transitions.items()})\n",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "changed = labels[labels[\"label_v1\"] != labels[\"label_v2\"]].copy()\n"
+          },
+          {
+            "id": "s2",
+            "answer": "transitions = changed.groupby([\"label_v1\", \"label_v2\"]).size().sort_index()\n"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "changed = labels[labels[\"label_v1\"] != labels[\"label_v2\"]].copy()\n",
+            "transitions = changed.groupby([\"label_v1\", \"label_v2\"]).size().sort_index()\n"
+          ]
+        },
+        "distractors": [
+          "changed = labels[labels[\"reason_v2\"] != \"unchanged\"].copy()\n",
+          "transitions = changed[\"label_v2\"].value_counts()\n",
+          "labels[\"label_v1\"] = labels[\"label_v2\"]\nchanged = labels\n"
+        ]
+      },
+      "explanation_md": "변경 판정은 사유 열이 아니라 두 label 값의 비교로 합니다 — 사유는 사람이 적는 메타데이터라 누락될 수 있습니다. 도착 클래스만 세면 방향을 잃어 `ham→spam`과 `spam→ham`이 구별되지 않고, 덮어쓰면 비교 대상 자체가 사라집니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "변경률 50%라는 한 숫자로 클래스 분포가 바뀌었는지 알 수 있습니까?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-7-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.label-versioning"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "label-agreement-audit",
+      "stem_md": "guideline 개정 후 재심으로 label을 v2로 갱신했습니다. 같은 코드로 학습한 모델의 F1이 0.71에서 0.78로 올랐습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "\"평가 세트의 label도 v2로 바뀌었어. 두 모델을 비교하기 전에 v1→v2 클래스 전이표와 slice별 변경률을 먼저 내고, 두 지표가 같은 의미의 평가 데이터에서 나온 것인지 판단할 수 있게 정리해 줘.\"",
+          "correct": true,
+          "explanation_md": "성능이 올랐다는 결론을 유보하고 평가 기준이 달라졌는지를 먼저 확인합니다. 한 클래스에서 다른 클래스로 대량 이동했다면 두 지표는 애초에 비교 가능한 숫자가 아닙니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"F1이 0.71에서 0.78로 올랐으니 새 모델을 배포하는 릴리스 노트를 작성해 줘.\"",
+          "correct": false,
+          "explanation_md": "평가 데이터의 의미가 달라졌을 가능성을 확인하지 않고 결론으로 넘어갑니다. 모델이 좋아진 것인지 기준이 바뀐 것인지 구별할 수 없는 상태입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "\"label이 바뀌었으니 예전 v1 평가 세트로 새 모델을 다시 평가해서 공정하게 비교해 줘.\"",
+          "correct": false,
+          "explanation_md": "겉보기에는 공정해 보이지만, 개정된 guideline이 옳다면 v1 평가 세트는 이미 틀린 기준입니다. 두 기준 중 무엇으로 볼지는 전이 내용을 확인한 뒤에 정할 문제입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "\"F1 말고 어떤 지표를 더 보면 좋을지 추천해 줘.\"",
+          "correct": false,
+          "explanation_md": "지표를 늘려도 두 숫자가 서로 다른 정답 기준에서 나왔다는 사실은 바뀌지 않습니다. 먼저 확인할 것은 지표 종류가 아니라 평가 데이터의 동일성입니다."
+        }
+      ],
+      "explanation_md": "label 버전 변경은 모델 입력 변경입니다. 변경률 한 숫자로 끝내지 말고 클래스 전이표와 slice별 변경을 함께 보아, 평가 데이터의 의미가 달라졌음을 먼저 밝힌 뒤에 지표를 비교합니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-8-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.purpose-limitation"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "sensitive-attributes-pii",
+      "stem_md": "1994년 인구조사에서 추출한 공개 데이터셋이 있습니다. 라이선스가 붙어 있고 이름 열도 없으며 교육용으로 널리 쓰였습니다. 이 데이터로 사내 대출 심사 시범 모델을 만들자는 제안이 나왔습니다. 어떻게 판단해야 합니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "받을 수 있다는 사실과 이 목적에 써도 된다는 판단은 다른 질문이므로, 이 모델이 누구의 어떤 결정을 내리는지와 가능한 피해를 먼저 검토해야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 다운로드 가능·공개·익명화라는 말만으로는 현재 목적의 학습과 배포가 정당해지지 않습니다. 수집 시기, 당시의 범주 체계, 임의로 그은 기준선이 지금의 결정에 그대로 옮겨질 수 있습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "이름 열이 없으므로 개인정보 문제가 없고, 라이선스가 있으므로 사용해도 됩니다.",
+          "correct": false,
+          "explanation_md": "이름 삭제는 익명화가 아닙니다. 우편번호·생년월일·희귀 직업 같은 준식별자를 결합하면 개인을 좁힐 수 있고, 라이선스는 권리 문제일 뿐 의사결정의 정당성을 답하지 않습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "논문에서 많이 쓰인 데이터이므로 선례가 곧 사용 근거가 됩니다.",
+          "correct": false,
+          "explanation_md": "교육용 분류 연구에 널리 쓰였다는 사실이 사람에게 영향을 주는 결정에 써도 된다는 뜻은 아닙니다. 선례는 목적이 같을 때만 근거가 됩니다."
+        },
+        {
+          "id": "d",
+          "body_md": "우선 시범 모델을 만들어 성능을 본 뒤, 좋으면 그때 심의를 받으면 됩니다.",
+          "correct": false,
+          "explanation_md": "성능은 목적 밖 사용을 정당화하지 않습니다. 심의를 뒤로 미루면 이미 만들어진 결과가 판단을 밀어붙이게 됩니다."
+        }
+      ],
+      "explanation_md": "데이터셋 라이선스와 사람에게 미치는 의사결정의 정당성은 따로 있는 두 질문입니다. 앞의 답이 예라도 뒤의 답은 예가 아닐 수 있습니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-8-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.pii"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "sensitive-attributes-pii",
+      "stem_md": "고객 표에서 이름과 이메일을 임의의 ID로 바꾸고 `익명화 완료`라고 기록했습니다. 이 기록의 문제는 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "별도 정보와 결합하면 다시 연결할 수 있는 가명처리이므로 여전히 개인정보이며, 익명화는 재식별이 매우 어렵도록 희소성과 외부 결합 가능성까지 검토해야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 가명처리는 위험을 줄이지만 개인정보가 아니게 되는 것은 아닙니다. 두 낱말을 섞어 쓰면 접근 권한과 보존 규칙이 실제보다 느슨해집니다."
+        },
+        {
+          "id": "b",
+          "body_md": "식별자를 지웠으므로 익명화가 맞고, 기록 문구만 더 정확히 쓰면 됩니다.",
+          "correct": false,
+          "explanation_md": "문구의 문제가 아닙니다. 재연결 키가 어딘가에 남아 있고 준식별자도 그대로이므로 위험의 성격 자체가 다릅니다."
+        },
+        {
+          "id": "c",
+          "body_md": "해시 함수를 쓰면 되돌릴 수 없으므로 해시로 바꾸면 익명화가 완성됩니다.",
+          "correct": false,
+          "explanation_md": "값의 범위가 좁으면 해시는 대조로 되돌릴 수 있고, 같은 값이 같은 해시가 되므로 연결도 그대로 유지됩니다. 준식별자에 의한 재식별도 남습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "익명화 여부는 데이터 담당자의 판단이므로 기록만 남아 있으면 충분합니다.",
+          "correct": false,
+          "explanation_md": "기록은 판단을 대체하지 않습니다. 데이터의 희소성과 외부 자료 결합 가능성을 실제로 검토해야 하고, 그 근거가 기록의 내용이어야 합니다."
+        }
+      ],
+      "explanation_md": "이름 열을 삭제한 것은 익명화가 아닙니다. 가명처리는 재연결이 가능한 처리이고 익명화는 합리적 수단으로 재식별이 매우 어렵게 만드는 것을 목표로 하므로, 둘은 접근 권한·보존 기간·공유 조건이 달라야 합니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "그 ID를 원래 이름과 다시 이을 방법이 조직 어딘가에 남아 있습니까?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-8-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.proxy-features"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "sensitive-attributes-pii",
+      "stem_md": "`race`와 `sex` 열을 제거하고 모델을 다시 학습했더니 성능과 집단별 거절률이 거의 그대로였습니다. 이 결과를 어떻게 읽어야 합니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "지역·직업·교육 같은 proxy가 이미 그 정보를 대신하고 있다는 뜻이므로, 열 삭제로 편향이 사라졌다고 결론지을 수 없습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 민감 속성 포함·제외 모델의 비교 감사는 바로 이 사실을 확인하려고 합니다. 빼도 결과가 같다면 다른 열이 그 일을 하고 있다는 신호입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "결과가 같으므로 그 두 열은 애초에 아무 정보도 담고 있지 않았습니다.",
+          "correct": false,
+          "explanation_md": "정보가 없다는 뜻이 아니라 같은 정보가 다른 경로로도 들어온다는 뜻입니다. 두 해석은 전혀 다른 대응으로 이어집니다."
+        },
+        {
+          "id": "c",
+          "body_md": "성능이 유지되었으므로 상관된 필드를 전부 함께 제거해도 안전합니다.",
+          "correct": false,
+          "explanation_md": "상관된 필드를 모두 지우면 유용한 정보와 특정 집단의 접근성까지 훼손될 수 있습니다. 양쪽이 다 막히므로 해결은 삭제 한 줄이 아닙니다."
+        },
+        {
+          "id": "d",
+          "body_md": "민감 속성을 모두 지웠으므로 공정성 감사는 더 이상 필요하지 않습니다.",
+          "correct": false,
+          "explanation_md": "정반대입니다. 성별이나 인종 정보가 아예 없으면 집단별 거절률과 오류율을 잴 방법 자체가 사라집니다. 그래서 감사용으로는 분리 보관하는 설계가 필요합니다."
+        }
+      ],
+      "explanation_md": "민감 열을 지워도 proxy는 남습니다. 목적과 필요성 검토, 포함·제외 모델의 비교 감사, proxy 후보와 집단별 오류 분석, 입력 제한과 결과 사용 제한, 중단 조건을 함께 두어야 실제 대응이 됩니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-8-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.sensitive-attributes"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "sensitive-attributes-pii",
+      "stem_md": "열 대장에 성격(class)을 적어 두고 정책(zone)을 매핑하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import pandas as pd\n\n# 열 대장(column registry). class는 '사실'입니다 — 이 열이 어떤 성격인가.\nregistry = pd.DataFrame([\n    {\"column\": \"email\", \"class\": \"direct_identifier\"},\n    {\"column\": \"zip_code\", \"class\": \"quasi_identifier\"},\n    {\"column\": \"race\", \"class\": \"protected_attribute\"},\n    {\"column\": \"sex\", \"class\": \"protected_attribute\"},\n    {\"column\": \"education\", \"class\": \"candidate_feature\"},\n    {\"column\": \"hours_per_week\", \"class\": \"candidate_feature\"},\n    {\"column\": \"income_label\", \"class\": \"target\"},\n])\n\n# zone은 '정책'입니다 — 그 성격의 열을 어디에 둘 것인가.\n# 사실과 정책을 나눠 두면 정책이 바뀔 때 이 매핑 한 곳만 고치면 됩니다.\n# race·sex는 삭제가 아니라 audit_only입니다. 공정성 감사에는 그 열이 필요합니다.\nzone_of = {\n    \"direct_identifier\": \"restricted\",\n    \"quasi_identifier\": \"restricted\",\n    \"protected_attribute\": \"audit_only\",\n    \"candidate_feature\": \"candidate_review\",\n    \"target\": \"target\",\n}\nregistry[\"zone\"] = registry[\"class\"].map(zone_of)\n\nprint(registry.to_string(index=False))\n",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "zone_of = {\n    \"direct_identifier\": \"restricted\",\n    \"quasi_identifier\": \"restricted\",\n    \"protected_attribute\": \"audit_only\",\n    \"candidate_feature\": \"candidate_review\",\n    \"target\": \"target\",\n}\nregistry[\"zone\"] = registry[\"class\"].map(zone_of)\n"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "zone_of = {\n    \"direct_identifier\": \"restricted\",\n    \"quasi_identifier\": \"restricted\",\n    \"protected_attribute\": \"audit_only\",\n    \"candidate_feature\": \"candidate_review\",\n    \"target\": \"target\",\n}\nregistry[\"zone\"] = registry[\"class\"].map(zone_of)\n"
+          ]
+        },
+        "distractors": [
+          "zone_of = {\n    \"direct_identifier\": \"restricted\",\n    \"quasi_identifier\": \"restricted\",\n    \"protected_attribute\": \"dropped\",\n    \"candidate_feature\": \"candidate_review\",\n    \"target\": \"target\",\n}\nregistry[\"zone\"] = registry[\"class\"].map(zone_of)\n",
+          "zone_of = {\n    \"direct_identifier\": \"restricted\",\n    \"quasi_identifier\": \"candidate_review\",\n    \"protected_attribute\": \"candidate_review\",\n    \"candidate_feature\": \"candidate_review\",\n    \"target\": \"target\",\n}\nregistry[\"zone\"] = registry[\"class\"].map(zone_of)\n",
+          "registry[\"zone\"] = registry[\"class\"]\n"
+        ]
+      },
+      "explanation_md": "보호 속성을 삭제 구역에 넣으면 집단별 오류를 잴 방법이 사라집니다. 그래서 모델 입력에서는 빼되 감사 전용 구역에 두고 권한과 보존 기간을 따로 겁니다. 준식별자를 특징 후보로 올리면 결합에 의한 재식별 경로가 열립니다. 성격과 정책을 한 열로 합치면 정책이 바뀔 때 고칠 자리가 흩어집니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "`race`를 지워 버리면 나중에 집단별 오류율을 어떻게 잴 수 있을까요?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-8-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.sensitive-attributes"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "sensitive-attributes-pii",
+      "stem_md": "특징 후보로 넘길 수 있는 열만 따로 뽑는 코드입니다. 나머지는 기본이 `금지`라는 점을 지켜 빈칸을 채우세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import pandas as pd\n\n# 앞 단계에서 class를 zone으로 매핑해 둔 상태입니다.\nregistry = pd.DataFrame([\n    {\"column\": \"email\", \"class\": \"direct_identifier\", \"zone\": \"restricted\"},\n    {\"column\": \"zip_code\", \"class\": \"quasi_identifier\", \"zone\": \"restricted\"},\n    {\"column\": \"race\", \"class\": \"protected_attribute\", \"zone\": \"audit_only\"},\n    {\"column\": \"sex\", \"class\": \"protected_attribute\", \"zone\": \"audit_only\"},\n    {\"column\": \"education\", \"class\": \"candidate_feature\", \"zone\": \"candidate_review\"},\n    {\"column\": \"hours_per_week\", \"class\": \"candidate_feature\", \"zone\": \"candidate_review\"},\n    {\"column\": \"income_label\", \"class\": \"target\", \"zone\": \"target\"},\n])\n\n# 특징 후보로 넘길 수 있는 열만 따로 뽑습니다. 나머지는 기본이 '금지'입니다.\ncandidate_review = sorted(registry.loc[registry[\"zone\"] == \"candidate_review\", \"column\"])\n\nprint(\"candidate_review:\", candidate_review)\n",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "candidate_review = sorted(registry.loc[registry[\"zone\"] == \"candidate_review\", \"column\"])\n"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "candidate_review = sorted(registry.loc[registry[\"zone\"] == \"candidate_review\", \"column\"])\n"
+          ]
+        },
+        "distractors": [
+          "candidate_review = sorted(registry.loc[registry[\"zone\"] != \"restricted\", \"column\"])\n",
+          "candidate_review = sorted(registry[\"column\"])\n",
+          "candidate_review = sorted(registry.loc[registry[\"class\"] != \"protected_attribute\", \"column\"])\n"
+        ]
+      },
+      "explanation_md": "허용 목록으로 뽑아야 기본값이 금지가 됩니다. `restricted가 아닌 것`으로 뒤집어 뽑으면 감사 전용 열과 타깃까지 특징 후보에 딸려 들어오고, 새 zone이 생길 때마다 조용히 허용 범위가 넓어집니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "새 zone이 하나 추가되었을 때 어느 쪽 조건이 안전한 방향으로 실패합니까?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-8-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.purpose-limitation"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "sensitive-attributes-pii",
+      "stem_md": "운동 앱은 `운동 거리 계산과 경로 시각화`를 목적으로 위치를 수집한다고 알렸습니다. 사업팀이 그 위치 이력으로 사용자의 병원 방문을 추정해 제휴 보험사에 제공하는 기능을 검토하자고 합니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "\"이 사용이 당초 수집 목적과 양립하는지부터 판단하고 싶어. 대상자·결과가 쓰이는 결정·공유 상대·보관 기간이 원래 고지와 어떻게 달라지는지 표로 정리하고, 동의의 유효성 요건과 예상 피해를 함께 적어 줘.\"",
+          "correct": true,
+          "explanation_md": "질문의 형태를 `데이터가 있으니 활용한다`에서 `이 사용이 당초 목적과 양립하는가`로 되돌립니다. 목적·대상자·결정·보관 기간·공유 상대가 달라지면 허용 여부도 달라지므로, 그 차이를 먼저 드러내는 것이 판단의 입력입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"위치 이력으로 병원 방문을 추정하는 모델의 정확도를 최대한 높이는 방법을 알려 줘.\"",
+          "correct": false,
+          "explanation_md": "정당성 판단을 건너뛰고 성능부터 올립니다. 모델 점수 향상은 목적 밖 사용을 정당화하지 않으며, 원본에 없던 민감 정보를 새로 만들어 내는 사용입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "\"이용약관에 `서비스 개선을 포함한 모든 목적으로 사용`이라는 문구를 추가하는 안을 작성해 줘.\"",
+          "correct": false,
+          "explanation_md": "넓고 모호한 문구는 사용자가 실제 결과를 예상할 수 없게 만들어 근거로서 약합니다. 형식적 동의를 만들어 심의를 우회하는 방향입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "\"위치 데이터를 익명화해서 보내면 되는지 익명화 코드부터 짜 줘.\"",
+          "correct": false,
+          "explanation_md": "추론 결과 자체가 민감 정보이므로 식별자를 가려도 목적 문제는 남습니다. 게다가 이동 경로는 희소해서 결합으로 개인이 좁혀질 수 있습니다."
+        }
+      ],
+      "explanation_md": "목적 제한은 수집 시 정한 구체적이고 정당한 목적의 범위 안에서만 쓴다는 원칙입니다. 위험이 크게 그려지면 집계값·넓은 지역·필요한 특징만 계산처럼 덜 침해적인 방법을 먼저 검토하고, 허용하기로 했다면 권한·보존·재사용 금지 조건을 문서에 남깁니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-9-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.group-metrics"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "bias-and-group-metrics",
+      "stem_md": "전체 정확도 91%인 모델을 배포한 뒤 특정 지역 신청자에게 반려가 몰린다는 문의가 들어왔습니다. 지표를 다시 열어도 전체 숫자는 그대로 91%입니다. 이 상황의 설명으로 옳은 것은 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "전체 지표 하나는 한 집단에 몰린 실패를 삼키므로, 집단별로 표본 수·양성 수·선택률·TPR·FPR을 같은 표에 펼쳐 봐야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 평균은 유지되면서 특정 집단에서만 무너지는 것이 이 사고의 전형입니다. 그래서 출시 승인 전에 사전에 정한 집단별 지표를 같은 테스트 셋에서 계산합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "정확도 91%는 충분히 높으므로 문의는 개별 사례의 우연입니다.",
+          "correct": false,
+          "explanation_md": "전체 정확도가 높아도 오류가 한 집단에 집중되면 그 집단의 피해는 그대로입니다. 전체 숫자는 그 집중을 보여 주지 않습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "정확도 대신 F1을 쓰면 이런 문제가 드러납니다.",
+          "correct": false,
+          "explanation_md": "지표 종류를 바꿔도 전체 하나로 요약하는 한 같은 문제가 남습니다. 필요한 것은 다른 지표가 아니라 집단별로 나눠 보는 것입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "지역 정보를 모델 입력에서 제거하면 반려 편중이 해소됩니다.",
+          "correct": false,
+          "explanation_md": "지역을 빼도 다른 열이 proxy로 그 정보를 대신할 수 있습니다. 게다가 지역을 아예 삭제하면 편중이 있는지 측정할 방법 자체가 사라집니다."
+        }
+      ],
+      "explanation_md": "집단 지표는 차별의 원인을 자동으로 설명하지 않습니다. 다만 어느 집단에서 놓침이나 거짓 경고가 몰리는지를 드러내야, 주지표 개선이 피해를 숨기지 않았는지 확인할 수 있습니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-9-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.group-metrics"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "bias-and-group-metrics",
+      "stem_md": "`추가 학습 지원이 필요한 학생`을 찾는 모델과 `부정행위 의심 사례`를 찾는 모델이 있습니다. 두 모델에서 집단별로 우선 볼 지표가 다른 이유는 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "어느 오류가 중요한지는 그 오류가 누구에게 어떤 피해를 주는지가 정하기 때문입니다. 앞은 놓침이 피해이므로 재현율을, 뒤는 양성 판정 자체가 불이익이므로 위양성률을 봅니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 지원이 필요한 학생을 놓치면 도움을 받지 못하고, 부정행위로 잘못 지목되면 그 자체가 불이익입니다. 지표 선택은 통계적 기호가 아니라 피해의 방향을 따릅니다."
+        },
+        {
+          "id": "b",
+          "body_md": "학생 데이터는 표본이 작고 부정행위 데이터는 크기 때문에 지표가 달라집니다.",
+          "correct": false,
+          "explanation_md": "표본 크기는 불확실성 표시에 영향을 주지만 어떤 오류를 우선 볼지를 정하지는 않습니다. 표본이 같아도 두 모델의 선택은 달라집니다."
+        },
+        {
+          "id": "c",
+          "body_md": "재현율과 위양성률은 수학적으로 같은 값이므로 어느 쪽을 봐도 무방합니다.",
+          "correct": false,
+          "explanation_md": "두 지표는 분모가 다릅니다. 재현율은 실제 양성이 분모이고 위양성률은 실제 음성이 분모라, 한쪽이 좋아도 다른 쪽이 나쁠 수 있습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "분류 문제에서는 정확도 하나로 두 상황을 모두 판단할 수 있습니다.",
+          "correct": false,
+          "explanation_md": "정확도는 두 종류의 오류를 한 숫자로 합쳐 버립니다. 어느 쪽 오류가 얼마나 났는지 보이지 않으므로 피해의 방향을 판단할 수 없습니다."
+        }
+      ],
+      "explanation_md": "분류에서는 정확도 하나보다 오류의 종류를 나누는 것이 먼저입니다. TPR의 분모는 실제 양성이고 FPR의 분모는 실제 음성이며, 업무에 따라 선택률·정밀도·교정·운영 지표까지 집단별로 함께 봅니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "각 모델에서 잘못된 판정을 받는 사람에게 무슨 일이 생깁니까?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-9-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "data_eval_judgment",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.support-and-uncertainty"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "bias-and-group-metrics",
+      "stem_md": "교차 집단으로 나눈 감사표에서 어떤 셀의 인원이 4명이고 오류율이 0%로 나왔습니다. 이 셀을 보고서에 어떻게 적어야 합니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "`문제 없음`이 아니라 `판단할 증거 부족`으로 표시하고, 분모·기간·불확실성을 함께 적습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 두 문장은 전혀 다른 뜻입니다. 작은 셀의 비율은 쉽게 흔들리므로 0%가 안전을 증명하지 않으며, 최소 보고 인원과 집계 억제 규칙도 함께 필요합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "오류율이 0%이므로 해당 집단에는 편향이 없다고 보고합니다.",
+          "correct": false,
+          "explanation_md": "분모가 4인 비율은 한 건만 달라져도 25%p가 움직입니다. 관측된 0%는 그 집단이 안전하다는 증거가 되지 못합니다."
+        },
+        {
+          "id": "c",
+          "body_md": "표본이 작으므로 그 셀을 표에서 빼고 나머지만 보고합니다.",
+          "correct": false,
+          "explanation_md": "빼 버리면 데이터가 없는 집단이 문제 없는 집단으로 착각됩니다. 수집 범위의 한계는 지우는 것이 아니라 기록하는 것입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "인접한 집단과 합쳐 분모를 키운 뒤 하나의 값으로 보고합니다.",
+          "correct": false,
+          "explanation_md": "합치면 분모는 커지지만 서로 다른 집단의 차이가 사라집니다. 합칠지 여부는 미리 정한 규칙에 따라야 하고, 합쳤다면 그 사실을 표시해야 합니다."
+        }
+      ],
+      "explanation_md": "작은 셀의 비율은 불안정할 뿐 아니라 개인이 드러날 수도 있으므로 보고 기준을 미리 정합니다. 통계적으로 확실하지 않다는 이유로 잠재적 피해를 무시하지도 않고, 작은 차이를 확정적 차별로 단정하지도 않는 것이 이 표기의 목적입니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-9-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.group-metrics"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "bias-and-group-metrics",
+      "stem_md": "집단별 선택률과 TPR을 계산하는 코드입니다. TPR의 분모가 무엇인지 지켜 빈칸을 채우세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import pandas as pd\n\n# 감사 저장소에서 뽑은 8건. group 열은 audit_only 구역이라 모델 입력에는 넣지 않습니다.\naudit = pd.DataFrame({\n    \"group\": [\"Group-A\"] * 4 + [\"Group-B\"] * 4,\n    \"actual\": [1, 0, 1, 0, 1, 1, 0, 0],\n    \"selected\": [1, 1, 0, 0, 1, 0, 0, 0],\n})\n\nrows = []\nfor group_name, group_rows in audit.groupby(\"group\", sort=True):\n    # TPR의 분모는 전체가 아니라 '실제 양성'입니다. 분모를 틀리면 지표가 조용히 뒤집힙니다.\n    positives = group_rows[group_rows[\"actual\"] == 1]\n    rows.append({\n        \"group\": group_name,\n        \"n\": len(group_rows),\n        \"n_positive\": len(positives),\n        \"selection_rate\": round(group_rows[\"selected\"].mean(), 2),\n        \"tpr\": round(positives[\"selected\"].mean(), 2),\n    })\n\nprint(pd.DataFrame(rows).to_string(index=False))\n",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "    positives = group_rows[group_rows[\"actual\"] == 1]\n"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "    positives = group_rows[group_rows[\"actual\"] == 1]\n"
+          ]
+        },
+        "distractors": [
+          "    positives = group_rows[group_rows[\"selected\"] == 1]\n",
+          "    positives = audit[audit[\"actual\"] == 1]\n",
+          "    positives = group_rows[group_rows[\"actual\"] == group_rows[\"selected\"]]\n"
+        ]
+      },
+      "explanation_md": "TPR은 실제 양성 중 모델이 찾아낸 비율이므로 분모가 `actual == 1`입니다. 예측 양성을 분모로 두면 정밀도가 되어 버리고, 집단 구분 없이 전체에서 뽑으면 두 집단의 값이 같아져 차이가 사라집니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "재현율의 분모는 예측한 양성입니까 실제 양성입니까?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-9-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.support-and-uncertainty"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "bias-and-group-metrics",
+      "stem_md": "집단별 지표를 표로 담는 코드입니다. 비율만 담지 않고 분모를 같은 행에 두도록 빈칸을 채우세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import pandas as pd\n\naudit = pd.DataFrame({\n    \"group\": [\"Group-A\"] * 4 + [\"Group-B\"] * 4,\n    \"actual\": [1, 0, 1, 0, 1, 1, 0, 0],\n    \"selected\": [1, 1, 0, 0, 1, 0, 0, 0],\n})\n\nrows = []\nfor group_name, group_rows in audit.groupby(\"group\", sort=True):\n    positives = group_rows[group_rows[\"actual\"] == 1]\n    # 비율만 담지 않고 n과 n_positive를 같은 행에 담습니다.\n    # 표에서 분리되는 순간 읽는 사람은 분모를 보지 않습니다.\n    rows.append({\n        \"group\": group_name,\n        \"n\": len(group_rows),\n        \"n_positive\": len(positives),\n        \"selection_rate\": round(group_rows[\"selected\"].mean(), 2),\n        \"tpr\": round(positives[\"selected\"].mean(), 2),\n    })\n\nprint(pd.DataFrame(rows).to_string(index=False))\nprint(\"주의: 각 셀의 분모가 4입니다 — 차이를 확정 짓기에는 너무 작습니다.\")\n",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "    rows.append({\n        \"group\": group_name,\n        \"n\": len(group_rows),\n        \"n_positive\": len(positives),\n        \"selection_rate\": round(group_rows[\"selected\"].mean(), 2),\n        \"tpr\": round(positives[\"selected\"].mean(), 2),\n    })\n"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "    rows.append({\n        \"group\": group_name,\n        \"n\": len(group_rows),\n        \"n_positive\": len(positives),\n        \"selection_rate\": round(group_rows[\"selected\"].mean(), 2),\n        \"tpr\": round(positives[\"selected\"].mean(), 2),\n    })\n"
+          ]
+        },
+        "distractors": [
+          "    rows.append({\n        \"group\": group_name,\n        \"selection_rate\": round(group_rows[\"selected\"].mean(), 2),\n        \"tpr\": round(positives[\"selected\"].mean(), 2),\n    })\n",
+          "    rows.append({\n        \"group\": group_name,\n        \"n\": len(group_rows),\n        \"n_positive\": len(positives),\n        \"selection_rate\": round(group_rows[\"selected\"].mean(), 2),\n        \"tpr\": round(group_rows[\"selected\"].mean(), 2),\n    })\n",
+          "    rows.append({\n        \"group\": group_name,\n        \"accuracy\": round((group_rows[\"actual\"] == group_rows[\"selected\"]).mean(), 2),\n    })\n"
+        ]
+      },
+      "explanation_md": "비율과 분모가 같은 행에 있어야 읽는 사람이 분모를 봅니다. `n`과 `n_positive`를 빼면 0.50과 0.25의 차이가 확정된 격차처럼 보이고, TPR의 분모를 집단 전체로 바꾸면 선택률과 같은 값이 되어 지표가 조용히 하나로 합쳐집니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "표에서 분모가 빠지면 읽는 사람이 무엇을 확인하지 못합니까?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-9-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.group-metrics",
+        "ml.support-and-uncertainty"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "bias-and-group-metrics",
+      "stem_md": "감사표에서 Group-A의 선택률 0.50, Group-B의 선택률 0.25가 나왔습니다. 두 집단의 TPR은 모두 0.50이고 각 집단의 인원은 4명(실제 양성 2명)입니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "\"각 셀의 분모가 4라 이 차이를 확정할 수 없어. 같은 정의로 감사 기간을 늘려 support를 키운 뒤 선택률·TPR·FPR을 신뢰구간과 함께 다시 내고, 최소 보고 인원 기준도 같이 제안해 줘.\"",
+          "correct": true,
+          "explanation_md": "차이를 결론으로 받지 않고 그것을 확정할 수 있는 조건부터 만듭니다. 선택률은 두 배 차이인데 TPR은 같다는 사실도 분모가 커진 뒤에야 해석할 수 있습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"Group-B의 선택률이 낮으니 그 집단만 임곗값을 낮춰서 0.50에 맞춰 줘.\"",
+          "correct": false,
+          "explanation_md": "진단 없이 숫자를 맞춥니다. 분모가 4인 차이를 실제 격차로 단정한 데다, 집단별로 다른 임곗값을 쓰는 결정은 영향받는 사람과 업무 책임자가 함께 검토할 문제입니다."
+        },
+        {
+          "id": "c",
+          "body_md": "\"두 집단의 선택률 차이가 통계적으로 유의한지 검정해서 유의하지 않으면 편향 없음으로 보고해 줘.\"",
+          "correct": false,
+          "explanation_md": "유의하지 않다는 결과를 `편향 없음`으로 옮겨 적는 것이 문제입니다. 증거가 부족한 상태는 문제가 없는 상태와 다르며, 피해 규모가 크면 추가 수집이나 제한적 배포를 먼저 택합니다."
+        },
+        {
+          "id": "d",
+          "body_md": "\"공정성 지표 종류를 전부 계산해서 가장 좋아 보이는 지표를 골라 줘.\"",
+          "correct": false,
+          "explanation_md": "보기 좋은 지표를 고르는 것은 감사가 아니라 결과 선택입니다. 어느 기준을 쓸지는 사전에 피해를 검토해 정해 두어야 합니다."
+        }
+      ],
+      "explanation_md": "집단별 숫자는 분자·분모·기간·오류 종류를 함께 적어야 흔들림과 차이를 구별할 수 있습니다. 작은 셀에서는 `판단할 증거 부족`으로 표시하고, 확정하려면 support를 키우거나 정성 신호를 함께 봅니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-10-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.data-license"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "dataset-card-license-lineage",
+      "stem_md": "검색으로 찾은 데이터를 크롤링해 내려받았고 API도 정상 응답했습니다. 팀에서 \"막히는 게 없으니 써도 된다\"는 결론이 나왔습니다. 이 결론의 문제는 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "기술적으로 접근할 수 있다는 사실은 사용 허가가 아니며, 파일은 열리는데 목적이 금지되어 있거나 라이선스 자체가 없는 경우가 가장 흔한 함정입니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 접근 가능성과 사용 권리는 서로 다른 축입니다. 기술적 가능성·법적 허용·윤리적 적절성 세 층 중 하나라도 답이 비어 있으면 `사용 가능`으로 확정하지 않습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "공개된 URL에서 받은 데이터는 공공 도메인이므로 사용에 제한이 없습니다.",
+          "correct": false,
+          "explanation_md": "공개 접근과 공공 도메인은 다릅니다. 대부분의 공개 데이터에는 귀속·비상업·재배포 금지 같은 조건이 붙어 있습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "라이선스가 명시되지 않은 데이터는 금지 조항이 없으므로 상업 사용이 가능합니다.",
+          "correct": false,
+          "explanation_md": "근거를 찾지 못한 라이선스는 `unknown`이며 상업 사용 가능으로 추정하지 않습니다. 침묵은 허가가 아닙니다."
+        },
+        {
+          "id": "d",
+          "body_md": "학습에만 쓰고 원본을 배포하지 않으면 어떤 조건도 적용되지 않습니다.",
+          "correct": false,
+          "explanation_md": "학습 사용 자체를 제한하는 조건이 있고, 정제본·임베딩·특징 벡터가 파생물로 취급될 수도 있습니다. 배포하지 않았다는 사실만으로 조건이 사라지지 않습니다."
+        }
+      ],
+      "explanation_md": "`받을 수 있음 × 사용 불가 또는 불명확`이 실무에서 가장 자주 밟는 칸입니다. 학습·상업 사용·파생물 생성·재배포·귀속 의무·콘텐츠 자체의 권리·개인정보 규제를 각각 따로 확인합니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-10-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.data-license"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "dataset-card-license-lineage",
+      "stem_md": "상업 이용이 허용된 데이터셋 A와 비상업 전용 데이터셋 B를 합쳐 하나의 학습표를 만들었습니다. 이 학습표는 A의 조건을 따르므로 상업 서비스에 쓸 수 있습니다.",
+      "answer_format": "true_false",
+      "options": [
+        {
+          "id": "o",
+          "body_md": "쓸 수 있습니다.",
+          "correct": false,
+          "explanation_md": "합친 데이터 전체가 더 엄격한 쪽의 제약을 물려받습니다. B의 비상업 조건이 남아 있으므로 이 학습표를 상업 서비스에 쓰면 위반입니다."
+        },
+        {
+          "id": "x",
+          "body_md": "쓸 수 없습니다.",
+          "correct": true,
+          "explanation_md": "여러 데이터셋을 합치면 조건은 가장 엄격한 쪽으로 수렴한다고 보는 편이 안전합니다. 그래서 합치기 전에 조건끼리 충돌하는지 확인하고, 각 행의 provenance를 남겨 어느 원천에서 왔는지 되짚을 수 있게 합니다."
+        }
+      ],
+      "explanation_md": "혼합 데이터의 권리는 원천별로 따로 계산되지 않습니다. 여러 원천을 합칠 때는 각 행의 provenance를 보존하고, 상업 사용·재배포·파생물 생성 가능 여부를 합친 결과 기준으로 다시 판정합니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-10-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.dataset-card",
+        "ml.data-license"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "dataset-card-license-lineage",
+      "stem_md": "라이선스는 상업 사용을 허용하는데, dataset card에는 특정 집단에서 심각한 편향이 관찰되었다는 경고가 적혀 있습니다. 이 데이터를 상업 서비스에 쓸지 어떻게 판단해야 합니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "법적 허용과 제품적 적절성은 다른 층이므로, 법적으로 가능해도 편향·개인정보·피해 가능성을 고려하면 부적절할 수 있습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. card는 `이 데이터가 무엇이고 어떻게 책임 있게 써야 하는가`를 설명하고 라이선스는 `권리자가 무엇을 허용하는가`를 정합니다. 두 문서는 같은 문서가 아닙니다."
+        },
+        {
+          "id": "b",
+          "body_md": "라이선스가 상위 문서이므로 card의 경고는 참고 사항일 뿐입니다.",
+          "correct": false,
+          "explanation_md": "라이선스는 권리 문제만 답합니다. 편향 경고는 그 데이터로 내린 결정이 사람에게 어떤 피해를 주는지에 관한 것이라 권리로 상쇄되지 않습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "card에 `권장하지 않습니다`라고만 적혀 있으면 법적 금지가 아니므로 무시해도 됩니다.",
+          "correct": false,
+          "explanation_md": "법적 금지인지 품질에 대한 권고인지는 구분해야 하지만, 권고라고 해서 무시하는 것이 결론은 아닙니다. 무엇에 대한 경고인지 확인하고 제품 판단에 반영해야 합니다."
+        },
+        {
+          "id": "d",
+          "body_md": "편향은 모델 단계에서 보정할 수 있으므로 데이터 선택 단계에서는 고려하지 않아도 됩니다.",
+          "correct": false,
+          "explanation_md": "보정으로 지울 수 없는 편향이 많고, 애초에 이 결정을 모델로 내려도 되는지가 먼저 검토할 질문입니다. 데이터 선택은 그 검토의 일부입니다."
+        }
+      ],
+      "explanation_md": "판단을 기술적 가능성·법적 계약적 허용·윤리적 제품적 적절성 세 층으로 나눠 적고, 셋 중 하나라도 답이 비어 있으면 `사용 가능`으로 확정하지 않습니다. 근거를 찾지 못한 항목은 허용이 아니라 `unknown`으로 남깁니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "라이선스가 답해 주는 질문과 dataset card가 답해 주는 질문은 같습니까?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-11-001",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "easy",
+      "concept_tags": [
+        "ml.snapshot-checksum"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "snapshot-lineage-versioning",
+      "stem_md": "6개월 전과 같은 URL로 파일을 다시 받았습니다. 이름도 크기도 비슷한데 학습 결과가 달라졌습니다. 무엇이 필요했습니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "취득 시각·byte 수·SHA-256 checksum을 기록한 snapshot이 필요했습니다. URL과 파일 이름은 같은 내용을 보장하지 않습니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 원천이 과거 데이터를 조용히 정정할 수 있으므로, 학습에 실제로 사용한 바이트를 고정해 두어야 그때 그 파일인지 확인할 수 있습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "파일 크기를 함께 기록해 두었다면 같은 파일인지 확인할 수 있었습니다.",
+          "correct": false,
+          "explanation_md": "크기는 약한 증거입니다. 값 몇 개가 정정되면 크기는 그대로인 채 내용만 달라질 수 있습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "checksum이 같으면 데이터가 올바르다는 뜻이므로 checksum만 있으면 충분했습니다.",
+          "correct": false,
+          "explanation_md": "checksum은 바이트가 같다는 강한 증거일 뿐 데이터 의미가 올바르다는 뜻은 아닙니다. 원본에 있던 오류는 그대로 보존됩니다."
+        },
+        {
+          "id": "d",
+          "body_md": "다운로드 시각만 기록해 두면 어느 버전인지 특정할 수 있었습니다.",
+          "correct": false,
+          "explanation_md": "취득 시각은 원본이 교체된 시점의 앞뒤를 짚는 데 도움이 되지만, 그 자체로 같은 바이트를 증명하지는 못합니다. checksum과 함께 있어야 의미가 생깁니다."
+        }
+      ],
+      "explanation_md": "같은 URL 대신 같은 바이트를 재현합니다. checksum이 다르면 단순 파일명 변경인지 내용 변경인지 diff와 release note로 확인하고, 원본은 수정 불가능한 경로에 그대로 둡니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-11-002",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "concept_check",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.dataset-versioning"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "snapshot-lineage-versioning",
+      "stem_md": "데이터셋 파일을 `dataset_2026-08-03.csv`처럼 날짜로 이름 붙여 관리하고 있습니다. 이 방식의 문제는 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "같은 날 다시 만들면 충돌하고 내용이 왜 다른지도 알 수 없으므로, 날짜는 검색용 메타데이터로 두고 불변 버전 ID와 콘텐츠 해시를 따로 둡니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 이름 버전은 사람에게 변화의 의미를 전달하고 콘텐츠 해시는 기계에게 동일성을 증명합니다. 둘 다 필요하며 날짜는 어느 쪽도 하지 못합니다."
+        },
+        {
+          "id": "b",
+          "body_md": "날짜가 들어 있으므로 순서가 명확해 버전 전략으로 충분합니다.",
+          "correct": false,
+          "explanation_md": "순서만 알 수 있고 무엇이 왜 바뀌었는지는 알 수 없습니다. 스키마가 바뀐 것인지 기간이 늘어난 것인지 label이 수정된 것인지 이름에서 읽히지 않습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "파일명 대신 타임스탬프를 초 단위까지 넣으면 해결됩니다.",
+          "correct": false,
+          "explanation_md": "충돌은 줄지만 의미 전달과 동일성 증명은 여전히 없습니다. 더 긴 날짜는 더 정확한 날짜일 뿐입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "semantic version만 붙이면 해시는 필요 없습니다.",
+          "correct": false,
+          "explanation_md": "이름만으로는 내용이 같은지 보장할 수 없습니다. 같은 `v3.2.0`으로 두 번 만든 파일이 서로 다를 수 있으므로 해시가 함께 있어야 합니다."
+        }
+      ],
+      "explanation_md": "checksum은 동일 bytes를 확인하고 dataset version은 의미 변경을 전달합니다. 키·grain·타깃 정의 변경은 major, 호환 추가는 minor, 기간 연장은 새 snapshot version이며 승격은 lineage로 영향 범위를 계산한 뒤 승인합니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "이름과 해시는 각각 누구에게 무엇을 알려 줍니까?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-11-003",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "pipeline_judgment",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.reproducibility"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "snapshot-lineage-versioning",
+      "stem_md": "원본 데이터의 해시가 지난달과 같고 코드 커밋도 같은데, 재학습한 모델의 평가 점수가 달라졌습니다. 무작위 분할은 seed만 기록되어 있었습니다. 가장 먼저 의심할 것은 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "분할이 고정되지 않은 것입니다. 무작위 분할은 라이브러리 버전이나 행 순서 변화에 흔들리므로 각 표본의 분할 소속을 파일로 저장하거나 안정적인 ID 해시로 결정론적으로 나눠야 합니다.",
+          "correct": true,
+          "explanation_md": "맞습니다. 데이터 해시가 같아도 분할이 달라지면 평가 점수가 달라지고, 그러면 모델이 좋아진 것인지 운이 좋았던 것인지 판정할 수 없습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "데이터 해시가 같으므로 데이터에는 문제가 없고 모델이 실제로 좋아진 것입니다.",
+          "correct": false,
+          "explanation_md": "판정할 근거가 없습니다. 분할이 흔들렸다면 같은 모델도 다른 점수를 내므로, 좋아졌다는 결론 자체를 세울 수 없습니다."
+        },
+        {
+          "id": "c",
+          "body_md": "seed를 기록했으므로 분할은 재현되며, 원인은 부동소수점 연산 순서입니다.",
+          "correct": false,
+          "explanation_md": "seed 고정은 같은 구현의 재실행을 돕는 것이지 라이브러리가 올라가도 같은 분할을 보장하지는 않습니다. 연산 순서 차이는 모델 학습 단계에서 별도로 고려할 문제입니다."
+        },
+        {
+          "id": "d",
+          "body_md": "평가 지표의 계산 방식이 바뀐 것이므로 지표 코드를 먼저 확인해야 합니다.",
+          "correct": false,
+          "explanation_md": "코드 커밋이 같다고 했으므로 지표 계산은 바뀌지 않았습니다. 커밋에 담기지 않는 것이 무엇인지 먼저 봐야 합니다."
+        }
+      ],
+      "explanation_md": "재현성은 데이터 해시만으로 끝나지 않습니다. 코드·라이브러리·locale·정렬·seed·분할까지 같은 사슬에 묶여야 하고, 특히 분할 결과는 파일로 고정해 두어야 점수 차이의 원인을 판정할 수 있습니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "커밋과 데이터 해시에 담기지 않은 상태가 무엇인지 찾아보세요."
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-11-004",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.snapshot-checksum"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "snapshot-lineage-versioning",
+      "stem_md": "반입한 파일의 바이트를 고정하고 manifest에 기록하는 코드입니다. 빈칸에 알맞은 블록을 배치하세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "import hashlib\n\n# 실제로는 내려받은 파일을 바이너리로 읽습니다. 여기서는 결과를 고정하려고 문자열로 둡니다.\nfixture_csv = \"InvoiceNo,Quantity,UnitPrice\\n1001,2,5.00\\n1002,3,7.00\\n\"\n\n# 인코딩을 반드시 명시합니다. 생략하면 환경에 따라 같은 내용이 다른 hash가 됩니다.\n# checksum은 '이 파일이 그때 그 파일인가'만 답합니다 — 내용이 올바른지는 답하지 않습니다.\npayload = fixture_csv.encode(\"utf-8\")\nsha256 = hashlib.sha256(payload).hexdigest()\n\n# manifest에 함께 적습니다. 운영에서는 source_url·fetched_at·tool_version도 같이 남깁니다.\nmanifest = {\"artifact_id\": \"retail_fixture_v1\", \"bytes\": len(payload), \"sha256\": sha256, \"encoding\": \"utf-8\"}\n\nprint(\"bytes:\", manifest[\"bytes\"])\nprint(\"sha256:\", manifest[\"sha256\"])\n",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "payload = fixture_csv.encode(\"utf-8\")\nsha256 = hashlib.sha256(payload).hexdigest()\n"
+          },
+          {
+            "id": "s2",
+            "answer": "manifest = {\"artifact_id\": \"retail_fixture_v1\", \"bytes\": len(payload), \"sha256\": sha256, \"encoding\": \"utf-8\"}\n"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "payload = fixture_csv.encode(\"utf-8\")\nsha256 = hashlib.sha256(payload).hexdigest()\n",
+            "manifest = {\"artifact_id\": \"retail_fixture_v1\", \"bytes\": len(payload), \"sha256\": sha256, \"encoding\": \"utf-8\"}\n"
+          ]
+        },
+        "distractors": [
+          "payload = fixture_csv.encode()\nsha256 = hashlib.sha256(payload).hexdigest()\n",
+          "manifest = {\"artifact_id\": \"retail_fixture_v1\", \"path\": \"data/raw/retail.csv\", \"downloaded\": True}\n",
+          "manifest = {\"artifact_id\": \"retail_fixture_v1\", \"bytes\": len(fixture_csv), \"sha256\": \"unknown\"}\n"
+        ]
+      },
+      "explanation_md": "인코딩을 명시하지 않으면 환경에 따라 같은 내용이 다른 hash가 되어 checksum이 증거로서 무너집니다. manifest에 경로나 다운로드 여부만 적으면 나중에 받은 파일이 그때 그 파일인지 확인할 수 없고, checksum을 사람이 `unknown`으로 채우면 그 항목은 검증된 것이 아닙니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "`bytes`는 문자 수입니까 인코딩된 바이트 수입니까?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-11-005",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "code_reading",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.lineage"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "snapshot-lineage-versioning",
+      "stem_md": "원본이 바뀌었을 때 다시 만들어야 할 하류 artifact를 계산하는 코드입니다. 위상 순서를 활용하도록 빈칸을 채우세요.",
+      "answer_format": "block_placement",
+      "options": [],
+      "block_placement": {
+        "full_solution": "# lineage/edges.yaml에 적히는 내용입니다 — 자식마다 부모 목록을 둡니다.\nparents = {\n    \"raw_v1\": [],\n    \"clean_v1\": [\"raw_v1\"],\n    \"features_v1\": [\"clean_v1\"],\n    \"labels_v2\": [\"raw_v1\"],\n    \"dataset_v3\": [\"features_v1\", \"labels_v2\"],\n}\n\n# 위상 정렬 — 부모가 모두 처리된 노드만 순서에 넣습니다.\n# 정렬(sorted)을 넣은 이유는 결정론입니다. 넣을 수 있는 노드가 없으면 순환이므로 즉시 멈춥니다.\norder = []\nremaining = set(parents)\nwhile remaining:\n    ready = sorted(node for node in remaining if set(parents[node]).issubset(order))\n    if not ready:\n        raise ValueError(\"lineage cycle detected\")\n    order.extend(ready)\n    remaining.difference_update(ready)\n\n# 원본 raw_v1이 바뀌었다고 가정하고 하류를 따라 내려갑니다.\n# 부모 중 하나라도 영향을 받았으면 자식도 다시 만들어야 합니다.\naffected = {\"raw_v1\"}\nfor node in order:\n    if any(parent in affected for parent in parents[node]):\n        affected.add(node)\n\nprint(\"topological order:\", \" -> \".join(order))\nprint(\"affected by raw_v1:\", sorted(affected - {\"raw_v1\"}))\n",
+        "slots": [
+          {
+            "id": "s1",
+            "answer": "affected = {\"raw_v1\"}\nfor node in order:\n    if any(parent in affected for parent in parents[node]):\n        affected.add(node)\n"
+          }
+        ],
+        "block_split": {
+          "blocks": [
+            "affected = {\"raw_v1\"}\nfor node in order:\n    if any(parent in affected for parent in parents[node]):\n        affected.add(node)\n"
+          ]
+        },
+        "distractors": [
+          "affected = {\"raw_v1\"}\nfor node in parents:\n    if any(parent in affected for parent in parents[node]):\n        affected.add(node)\n",
+          "affected = {node for node, ps in parents.items() if \"raw_v1\" in ps}\n",
+          "affected = set(parents) - {\"raw_v1\"}\n"
+        ]
+      },
+      "explanation_md": "영향은 부모에서 자식으로 전파되므로 부모가 먼저 처리되는 위상 순서로 순회해야 합니다. dict 순서로 돌면 `dataset_v3`을 부모보다 먼저 만나 손자 세대를 놓치고, 직계 자식만 모으면 `features_v1`과 `dataset_v3`이 빠지며, 전부를 영향 범위로 두면 재실행 범위를 계산할 이유가 사라집니다.",
+      "status": "draft",
+      "content_version": 1,
+      "hint_md": "`dataset_v3`은 `raw_v1`의 직계 자식이 아닙니다. 어떻게 영향 범위에 들어옵니까?"
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-11-006",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "hard",
+      "concept_tags": [
+        "ml.reproducibility",
+        "ml.lineage"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "snapshot-lineage-versioning",
+      "stem_md": "반년 전과 같은 코드로 재구매 예측을 다시 돌렸더니 상위 고객 명단이 크게 달라졌습니다. 실행 기록에는 `run_id`와 그것이 가리키는 raw snapshot 해시·계약 버전·split 파일·코드 커밋이 남아 있습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "\"두 `run_id`의 raw snapshot 해시, 계약 버전, split 파일, 코드 커밋을 각각 대조해서 무엇이 달라졌는지 표로 보여 줘. 네 가지가 모두 같다면 환경 차이로 좁혀서 라이브러리 버전과 컨테이너 digest도 비교해 줘.\"",
+          "correct": true,
+          "explanation_md": "달라진 축을 하나씩 분리해 원인을 특정합니다. 하나가 다르면 그것이 원인이고, 넷이 모두 같은데 결과가 다르면 그때 환경 문제로 좁힙니다. 이 판정 가능성이 lineage와 run_id를 남긴 이유입니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"명단이 달라졌으니 두 결과를 평균 내서 안정적인 명단을 만들어 줘.\"",
+          "correct": false,
+          "explanation_md": "원인을 모른 채 결과를 섞습니다. 한쪽이 잘못된 데이터로 만들어졌다면 평균은 그 오류를 절반 섞은 명단이 됩니다."
+        },
+        {
+          "id": "c",
+          "body_md": "\"모델이 불안정한 것 같으니 하이퍼파라미터를 다시 튜닝해서 성능을 올려 줘.\"",
+          "correct": false,
+          "explanation_md": "데이터·계약·분할·코드 중 무엇이 달라졌는지 모르는 상태에서 모델만 건드립니다. 원인이 raw 정정이었다면 튜닝으로는 아무것도 설명되지 않습니다."
+        },
+        {
+          "id": "d",
+          "body_md": "\"최신 데이터로 다시 받아서 처음부터 다시 만들어 줘.\"",
+          "correct": false,
+          "explanation_md": "비교 대상 자체를 없앱니다. 반년 전 실행과 지금 실행의 차이를 보려는 것인데, 새로 받으면 그 차이를 확인할 기준이 사라집니다."
+        }
+      ],
+      "explanation_md": "재현의 목표는 같은 숫자가 나오는 것이 아니라 차이의 원인을 판정할 수 있는 상태입니다. `run_id` 하나로 데이터·계약·분할·코드·환경을 각각 대조할 수 있으면, 하나가 다를 때 그것이 원인이라고 말할 수 있습니다.",
+      "status": "draft",
+      "content_version": 1
+    },
+    {
+      "id": "quiz-ml-data-contract-eda-11-007",
+      "usage": [
+        "lesson_quiz"
+      ],
+      "item_type": "next_prompt_choice",
+      "difficulty": "medium",
+      "concept_tags": [
+        "ml.dataset-card",
+        "ml.snapshot-checksum"
+      ],
+      "binds_lesson": "ml.data-contract-eda",
+      "bound_section": "snapshot-lineage-versioning",
+      "stem_md": "AI에게 공식 문서를 첨부해 dataset card 초안을 만들게 했더니, `license: CC BY 4.0 (추정)`과 `sha256: (일반적인 값 예시)`가 채워진 초안이 돌아왔습니다. 다음에 AI에게 요청할 프롬프트로 가장 적절한 것은 무엇입니까?",
+      "answer_format": "single_choice",
+      "options": [
+        {
+          "id": "a",
+          "body_md": "\"근거 URL과 확인 날짜를 댈 수 있는 항목만 verified로 두고, 나머지는 추측하지 말고 unknown으로 되돌려 줘. checksum 칸은 비워 두고 내가 실제 bytes로 계산할 자리로 남겨 줘. 응답 끝에 사용한 모델 버전과 내 프롬프트 원문도 붙여 줘.\"",
+          "correct": true,
+          "explanation_md": "추측으로 채워진 칸을 `unknown`으로 되돌리고, checksum은 실제 바이트를 계산하는 단계에서만 verified가 되도록 자리를 남깁니다. 사용한 모델 버전과 프롬프트 원문을 함께 보존해야 이 초안의 출처가 lineage에 남습니다."
+        },
+        {
+          "id": "b",
+          "body_md": "\"추정된 항목들을 좀 더 자신 있게 단정형으로 다시 써 줘.\"",
+          "correct": false,
+          "explanation_md": "근거 없는 값을 더 확정적으로 만들 뿐입니다. 나중에 어느 칸이 검증된 것인지 구별할 수 없게 되어 카드 전체의 신뢰가 사라집니다."
+        },
+        {
+          "id": "c",
+          "body_md": "\"checksum 예시 값이 형식에 맞는지 검사하고 맞으면 그대로 확정해 줘.\"",
+          "correct": false,
+          "explanation_md": "형식 검사는 그 해시가 우리 파일의 해시인지 답해 주지 않습니다. checksum은 사람이나 AI가 대필할 수 있는 값이 아닙니다."
+        },
+        {
+          "id": "d",
+          "body_md": "\"빈 칸이 많으면 보기 안 좋으니 비슷한 데이터셋의 카드를 참고해 채워 줘.\"",
+          "correct": false,
+          "explanation_md": "다른 데이터셋의 값을 옮겨 적는 것은 가장 위험한 채우기입니다. 근거를 찾지 못한 항목은 빈칸이 아니라 `unknown`으로 남기는 것이 규칙입니다."
+        }
+      ],
+      "explanation_md": "AI가 만든 초안은 문서의 시작점이지 근거가 아닙니다. 필드마다 verified·proposed·unknown 상태와 근거 위치를 붙이고, checksum처럼 실제 계산으로만 확정되는 값은 그 단계까지 비워 둡니다.",
+      "status": "draft",
+      "content_version": 1
+    }
+  ]
+}
