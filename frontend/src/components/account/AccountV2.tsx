@@ -997,9 +997,19 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "activity", label: "일일 활동 기록" },
 ];
 
+/** 딥링크 진입점 — 내비 [내 학습 진도]가 여는 자리(사용자 확정 2026-08-05). */
+export const ACTIVITY_TAB_HREF = "/me?tab=activity";
+
 export default function AccountV2() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("account");
+
+  // ?tab=activity 딥링크 — 내비 [내 학습 진도]가 활동 탭을 바로 연다.
+  // SSR에서는 쿼리를 읽지 않고(정적 렌더 유지) 마운트 후 한 번만 반영한다.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("tab");
+    if (TABS.some((t) => t.id === q)) setTab(q as Tab);
+  }, []);
 
   // ---- 세션 가드 (api 모드) — SSR은 로그아웃으로 렌더, 마운트 후 판정 ----
   const [checked, setChecked] = useState(false);

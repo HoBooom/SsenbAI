@@ -10,6 +10,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { getProgress } from "@/lib/api";
 import { LEARN_FALLBACK_HREF, resumeHrefFrom } from "@/lib/resume";
 import { MVP_PRICING_ENABLED } from "@/lib/mvp-scope";
+import { ACTIVITY_TAB_HREF } from "@/components/account/AccountV2";
 
 type NavItem = { label: string; href: string; match: (p: string) => boolean };
 
@@ -156,7 +157,7 @@ function AccountMenu({
             <Link href="/me" role="menuitem" className={itemCls} onClick={() => closeAnd()}>
               <span className={iconCls}><GearIcon /></span>계정 설정
             </Link>
-            <Link href="/curriculum" role="menuitem" className={itemCls} onClick={() => closeAnd()}>
+            <Link href={ACTIVITY_TAB_HREF} role="menuitem" className={itemCls} onClick={() => closeAnd()}>
               <span className={iconCls}><ProgressIcon /></span>내 학습 진도
             </Link>
             {ADMIN_ROLES.has(user.role) && (
@@ -359,7 +360,7 @@ export function GlobalNav() {
                   <GearIcon />계정 설정
                 </Link>
                 <Link
-                  href="/curriculum"
+                  href={ACTIVITY_TAB_HREF}
                   onClick={close}
                   className="flex items-center gap-2.5 border-b border-border-soft py-3.5 text-[14px] font-medium text-ink"
                 >
