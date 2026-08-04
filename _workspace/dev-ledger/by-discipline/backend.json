@@ -265,7 +265,8 @@
           "✅ [2026-08-04] 4. 퍼널 이벤트 적재",
           "✅ [2026-08-04] 5. 모드 가드(scope/length)·과목별 출제 범위",
           "✅ [2026-08-04] 6. 잠금 리댁션 — 비귀속 세션 응답에 오답 해설·정답·로드맵 부재",
-          "✅ [2026-08-04] 7. 반복 응시·계정 이력 누적"
+          "✅ [2026-08-04] 7. 반복 응시·계정 이력 누적",
+          "✅ [2026-08-05] 8. 유형 층화 출제·블록 배치 문항(리댁션·슬롯 채점)"
         ],
         "evidence": [
           "backend/app/domains/diagnostics/{subjects,service,scoring,schemas,router}.py, backend/app/main.py(me_router)",
@@ -273,7 +274,11 @@
           "드라이런(scratchpad/diag_smoke.py, 시드 DB): 전체/15 과목분포 {ml:3, math:3, llm:3, dl:3, mlops:3} · 세션 리댁션 누출 0건 · 익명 locked=True(가려진 해설 7·로드맵 4) · claim 후 locked=False에서 로드맵 4단계·추천시작점 math.generative-ai-math 복원",
           "가드: scope=dl → DIAG_SCOPE_INVALID, length=20 → DIAG_LENGTH_INVALID",
           "랜덤·층화: math/15 두 세션 겹침 2/15, 11개 장 전부에 분산(분포 [2,2,2,2,1,1,1,1,1,1,1])",
-          "GET /diagnostics/subjects(curl) → math 201·ml 464(detail_enabled) / dl·llm·mlops 13(detail 미제공) / full 704"
+          "GET /diagnostics/subjects(curl) → math 201·ml 464(detail_enabled) / dl·llm·mlops 13(detail 미제공) / full 704",
+          "[2026-08-05 유형 층화] service._sample_stratified 2단(유형→장) 라운드로빈. 실측 ml/15 6회: 7유형 각 2.0~2.3문항 · math/15: 가용 5유형에 3.8/3.5/3.5/3.2/1.0 · 형식 분포 single_choice 55·block_placement 26·true_false 9",
+          "[2026-08-05 블록 배치] service._redact_block_placement(마스킹 코드+토큰+섞은 팔레트) · scoring.grade_block_placement(슬롯 전부 일치) · _apply_lock이 오답 문항의 answer·note·solution 제거",
+          "실측: 마스킹 코드에 정답 문자열 노출 0건 · 슬롯 payload 키 {id,token,note}(answer 없음) · 익명 오답 solution=None / 로그인 오답 solution 있음",
+          "pytest tests/test_diagnostics.py → 21 passed + 신규 3건(test_block_placement_is_served_redacted_and_graded · test_block_placement_requires_every_slot · test_sampling_spreads_across_item_types) 통과"
         ]
       }
     },

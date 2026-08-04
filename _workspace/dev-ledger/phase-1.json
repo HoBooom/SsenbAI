@@ -380,7 +380,8 @@
             "✅ [2026-08-04] 4. 퍼널 이벤트 적재",
             "✅ [2026-08-04] 5. 모드 가드(scope/length)·과목별 출제 범위",
             "✅ [2026-08-04] 6. 잠금 리댁션 — 비귀속 세션 응답에 오답 해설·정답·로드맵 부재",
-            "✅ [2026-08-04] 7. 반복 응시·계정 이력 누적"
+            "✅ [2026-08-04] 7. 반복 응시·계정 이력 누적",
+            "✅ [2026-08-05] 8. 유형 층화 출제·블록 배치 문항(리댁션·슬롯 채점)"
           ],
           "evidence": [
             "backend/app/domains/diagnostics/{subjects,service,scoring,schemas,router}.py, backend/app/main.py(me_router)",
@@ -388,7 +389,11 @@
             "드라이런(scratchpad/diag_smoke.py, 시드 DB): 전체/15 과목분포 {ml:3, math:3, llm:3, dl:3, mlops:3} · 세션 리댁션 누출 0건 · 익명 locked=True(가려진 해설 7·로드맵 4) · claim 후 locked=False에서 로드맵 4단계·추천시작점 math.generative-ai-math 복원",
             "가드: scope=dl → DIAG_SCOPE_INVALID, length=20 → DIAG_LENGTH_INVALID",
             "랜덤·층화: math/15 두 세션 겹침 2/15, 11개 장 전부에 분산(분포 [2,2,2,2,1,1,1,1,1,1,1])",
-            "GET /diagnostics/subjects(curl) → math 201·ml 464(detail_enabled) / dl·llm·mlops 13(detail 미제공) / full 704"
+            "GET /diagnostics/subjects(curl) → math 201·ml 464(detail_enabled) / dl·llm·mlops 13(detail 미제공) / full 704",
+            "[2026-08-05 유형 층화] service._sample_stratified 2단(유형→장) 라운드로빈. 실측 ml/15 6회: 7유형 각 2.0~2.3문항 · math/15: 가용 5유형에 3.8/3.5/3.5/3.2/1.0 · 형식 분포 single_choice 55·block_placement 26·true_false 9",
+            "[2026-08-05 블록 배치] service._redact_block_placement(마스킹 코드+토큰+섞은 팔레트) · scoring.grade_block_placement(슬롯 전부 일치) · _apply_lock이 오답 문항의 answer·note·solution 제거",
+            "실측: 마스킹 코드에 정답 문자열 노출 0건 · 슬롯 payload 키 {id,token,note}(answer 없음) · 익명 오답 solution=None / 로그인 오답 solution 있음",
+            "pytest tests/test_diagnostics.py → 21 passed + 신규 3건(test_block_placement_is_served_redacted_and_graded · test_block_placement_requires_every_slot · test_sampling_spreads_across_item_types) 통과"
           ]
         },
         "frontend": {
@@ -399,7 +404,8 @@
             "✅ [2026-08-04] 2. 결과 페이지 → 추천 챕터 딥링크 진입",
             "✅ [2026-08-04] 3. 오답 해설·로드맵 모자이크 → 로그인 시 열람",
             "✅ [2026-08-04] 4. 계정별 진단 이력 노출",
-            "✅ [2026-08-04] 5. mock/api 동형(같은 풀·같은 규칙)"
+            "✅ [2026-08-04] 5. mock/api 동형(같은 풀·같은 규칙)",
+            "✅ [2026-08-05] 6. 진단 화면 블록 배치 캔버스 배치·제출, 결과에 빈칸별 채점"
           ],
           "evidence": [
             "frontend/src/components/diagnosis/{DiagnosisFlow,DiagnosisResultView}.tsx, src/components/account/AccountV2.tsx, src/lib/{api,types}.ts, src/content/assessments/diag-core-mock.ts",
@@ -407,12 +413,14 @@
             "api 모드 실측(3130): 인트로 전체 진단 + 과목별 카드(수학 201·기계학습 464), 전체/15 응시 → 결과 \"전체 진단 · 15문항\", 과목별 점수 5과목 각 3문항, 오답 13건 전부 \"🔒 로그인하면 열립니다\" + 로드맵 5단계 모자이크",
             "api 모드 로그인(learner@ssenbai.dev) → 자동 claim → locked 해제: 로드맵 5단계(1 배포·운영/2 딥러닝/3 LLM 에이전트는 \"학습 콘텐츠 준비 중\", 4 함수와 미분/5 확률과 통계는 \"학습 시작 →\"), 오답 문항에 \"왜 틀렸나/정답/해설\" 복원",
             "/me 활동 탭 진단 기록 4건(전체 진단 15문항 13%, 기계학습 상세 30문항 50%, 수학 상세 30문항 50%, 전체 15문항 53%) — 모드·문항 수·최약 과목 표기",
-            "mock 모드 실측(3120): 같은 인트로·전체/15 응시 → 과목별 점수 5과목 각 3문항, 잠금 모자이크 10곳 — api와 동형"
+            "mock 모드 실측(3120): 같은 인트로·전체/15 응시 → 과목별 점수 5과목 각 3문항, 잠금 모자이크 10곳 — api와 동형",
+            "[2026-08-05] DiagnosisFlow에 CodeSkeleton+BlockPalette 재사용(마스킹 코드의 token을 expected로 사용) · DiagnosisResultView.BlockReview(내가 놓은 블록 ↔ 정답 블록·정답 코드 접기)",
+            "api 모드 실측(3130): ml/15 Q1 블록 배치 렌더(빈칸 2·팔레트 5·\"오답 블록 포함 (medium)\") → 블록 배치 시 팔레트 5→3·\"1 / 15 응답\" → 제출 후 결과에 \"빈칸별 채점\" 1번 오답(취소선+→정답+슬롯 note)·2번 정답·\"정답 코드 전체 보기\""
           ]
         }
       },
       "notes": "전략 v1.1 핵심 차별점 — MVP Beta(2026.08) 최우선. 문항 콘텐츠 저작은 ssenbai-content 하네스(assessment-authoring.md), 이 기능은 시스템 구현. 명세서 v1.1 §2.5 정본. | [F-DIAG-002 2026-08-04 사용자 확정] 진단 재설계: 고정 8문항 1회 → 과목 풀(921문항) 모드별 랜덤 출제. 무료 1회 제한 폐지(DIAG_LIMIT_REACHED·DIAG_ALREADY_CLAIMED 폐지) — 전환 지렛대를 응시 횟수에서 열람 게이트로 옮겼다. 계약 정본 api-spec §8.7. ml 문항 660개는 claude/machine-learning-curriculum-review-ca8a25 브랜치를 design-v2에 머지해 확보. 잔여: dl·llm·mlops는 레슨 본문 미저작이라 로드맵이 /curriculum 폴백이고 과목별 상세 진단도 미제공 — 레슨이 저작되면 subjects.py의 detail_enabled만 켜면 된다.",
-      "note": " | 2026-07-13 뱅크 8→30문항 확충(6유형×5, easy7/medium15/hard8, 병렬 저작 2인+전량 검수+정답 길이 편중 보정 12/30, 전건 in_review) — 시드 30건 적재"
+      "note": " | 2026-07-13 뱅크 8→30문항 확충(6유형×5, easy7/medium15/hard8, 병렬 저작 2인+전량 검수+정답 길이 편중 보정 12/30, 전건 in_review) — 시드 30건 적재 | [2026-08-05 사용자 지적] 유형 편중 교정. 원인 두 가지 — (1) block_placement를 진단 풀에서 제외해 ml \"코드 읽기\" 189문항 중 188개가 빠져 있었다, (2) 장 단위로만 층화해 풀 구성이 그대로 유형 분포가 됐다. 블록 배치를 진단에도 출제하고(정답은 서버 리댁션·슬롯 채점) 유형→장 2단 층화로 바꿨다. 잔여: 풀에 1문항뿐인 유형(math ai_code_verification)은 매 진단마다 같은 문항이 나온다 — 콘텐츠 확충 소관."
     },
     {
       "id": "F-UX-HOME-001",
