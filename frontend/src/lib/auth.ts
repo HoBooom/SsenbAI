@@ -183,17 +183,20 @@ export async function login(email: string, password: string): Promise<StoredUser
  * POST /auth/register → 가입 즉시 자동 로그인(토큰쌍+user 저장), returns the user.
  * 계약(api-spec.md §1): phone 필수(9~20자 숫자/하이픈), marketing_opt_in 기본 false.
  */
+/**
+ * 이메일 회원가입. 전화번호는 받지 않는다(2026-08-05 — 휴대폰 인증 미도입).
+ * 서버 계약에서도 phone은 선택이라 아예 보내지 않는다.
+ */
 export async function register(
   email: string,
   password: string,
   name: string,
-  phone: string,
   marketingOptIn: boolean
 ): Promise<StoredUser> {
   const res = await fetch(`${API_BASE_URL}/auth/register`, {
     method: "POST",
     headers: JSON_HEADERS,
-    body: JSON.stringify({ email, password, name, phone, marketing_opt_in: marketingOptIn }),
+    body: JSON.stringify({ email, password, name, marketing_opt_in: marketingOptIn }),
   });
   if (!res.ok) throw new Error(await errorMessage(res));
   const data = (await res.json()) as {

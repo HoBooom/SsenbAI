@@ -24,7 +24,9 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8)
     name: str = ""
-    phone: str = Field(pattern=PHONE_PATTERN)  # 일반 가입 필수(OAuth 가입은 별도 경로)
+    # 가입 단계에서는 받지 않는다(2026-08-05 — 휴대폰 인증 미도입). 계정 설정에서
+    # 나중에 채울 수 있으므로 필드는 남기되, 값이 오면 형식만 검사한다.
+    phone: str | None = Field(default=None, pattern=PHONE_PATTERN)
     marketing_opt_in: bool = False
 
 

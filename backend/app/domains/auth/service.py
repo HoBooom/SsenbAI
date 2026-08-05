@@ -57,7 +57,7 @@ async def register(
     email: str,
     password: str,
     name: str,
-    phone: str,
+    phone: str | None = None,
     marketing_opt_in: bool = False,
 ) -> TokenPair:
     """이메일 회원가입 — 즉시 자동 로그인(TokenPair 반환), role=learner."""

@@ -4,8 +4,9 @@
  * 회원가입 (Claude Design 시안 "Signup.dc.html" 충실 구현, Paper & Ink).
  * Login과 동일 카드 스타일. 이름·이메일·비밀번호·비밀번호 확인 + 약관 동의,
  * 검정 CTA(radius 8px), "또는" 구분선 + 소셜 4종, 로그인 링크.
- * submit 로직(register())은 기존 구현 유지 — register 계약상 phone 필수라 전화번호
- * 필드는 시안 스타일로 보존(가입이 실제 동작해야 함). marketing은 기본 false.
+ * 전화번호는 받지 않는다(2026-08-05) — 휴대폰 인증을 도입하지 않기로 해서, 쓰지도
+ * 않을 개인정보를 가입 문턱에 세워 둘 이유가 없다. 필요해지면 계정 설정에서 넣는다.
+ * marketing은 기본 false.
  */
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -26,7 +27,6 @@ export default function SignupV2() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [agreed, setAgreed] = useState(false);
@@ -37,11 +37,6 @@ export default function SignupV2() {
     e.preventDefault();
     if (loading) return;
     setError(null);
-    const phoneVal = phone.trim();
-    if (!/^[\d-]{9,20}$/.test(phoneVal)) {
-      setError("전화번호는 숫자와 하이픈(-)으로 9~20자여야 합니다.");
-      return;
-    }
     if (password.length < 8) {
       setError("비밀번호는 8자 이상이어야 합니다.");
       return;
@@ -56,7 +51,7 @@ export default function SignupV2() {
     }
     setLoading(true);
     try {
-      await register(email.trim(), password, name, phoneVal, false);
+      await register(email.trim(), password, name, false);
       // 진단 claim 훅(F-DIAG-001): 미claim 익명 진단 세션이 있으면 계정에 귀속(실패 무음)
       // 후 signup 퍼널 이벤트. 진단 pending일 때만 목적지를 결과 페이지로 오버라이드.
       const diag = loadDiagSession();
@@ -130,18 +125,6 @@ export default function SignupV2() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className={inputCls}
-            />
-          </label>
-          <label className={labelCls}>
-            전화번호
-            <input
-              type="tel"
-              required
-              autoComplete="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="010-1234-5678"
               className={inputCls}
             />
           </label>
