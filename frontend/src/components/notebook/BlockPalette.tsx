@@ -1,6 +1,7 @@
 "use client";
 
 import { useConceptEdit } from "@/components/lesson/edit/ConceptEditContext";
+import { CodeTokens } from "./PyCode";
 
 export interface PaletteItem {
   id: number;
@@ -50,7 +51,11 @@ export function BlockPalette({
                 editing ? "cursor-default opacity-60" : "hover:border-primary active:scale-95"
               }`}
             >
-              <span className="whitespace-pre-wrap">{it.value}</span>
+              {/* 팔레트에 놓인 것도 코드다 — 본문·빈칸과 같은 구문 색을 입혀야
+                  어느 조각이 어디에 들어갈지 눈으로 짝지을 수 있다(2026-08-06). */}
+              <span className="whitespace-pre-wrap">
+                <CodeTokens code={it.value} />
+              </span>
             </button>
           ))}
         </div>
