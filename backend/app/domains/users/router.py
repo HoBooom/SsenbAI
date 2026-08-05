@@ -1,7 +1,8 @@
 from fastapi import APIRouter
 
 from app.core.deps import CurrentUser, DbSession
-from app.domains.auth.schemas import UserOut
+from app.domains.auth import service as auth_service
+from app.domains.auth.schemas import OnboardingProfile, UserOut
 from app.domains.auth.service import user_out
 from app.domains.users import service
 from app.domains.users.schemas import (
@@ -18,6 +19,15 @@ router = APIRouter(tags=["users"])
 @router.get("/me", response_model=UserOut)
 async def me(user: CurrentUser) -> UserOut:
     return user_out(user)
+
+
+@router.put("/me/onboarding", response_model=UserOut)
+async def complete_onboarding(
+    body: OnboardingProfile, user: CurrentUser, db: DbSession
+) -> UserOut:
+    """소셜 로그인 계정이 학교·직장 정보를 채우는 자리(F-AUTH-003)."""
+    fields = auth_service.validate_onboarding_profile(body)
+    return user_out(await service.complete_onboarding(db, user, fields))
 
 
 @router.patch("/me", response_model=UserOut)

@@ -23,6 +23,21 @@ from app.shared.errors import ApiError
 IDENTITY_PROVIDERS = ("password", "google", "github", "kakao", "naver")
 
 
+async def complete_onboarding(db: AsyncSession, user: User, fields: dict) -> User:
+    """소셜 로그인 계정의 프로필 채우기 — 이미 완료된 계정도 멱등하게 갱신한다.
+
+    이메일 가입은 가입 요청에 프로필이 함께 오지만, OAuth는 provider가 주는
+    정보에 학교·직장 여부가 없다. 그래서 최초 로그인 뒤 별도로 받는다.
+    """
+    for key, value in fields.items():
+        setattr(user, key, value)
+    if user.onboarding_completed_at is None:
+        user.onboarding_completed_at = datetime.now(UTC)
+    await db.commit()
+    await db.refresh(user)
+    return user
+
+
 async def update_profile(db: AsyncSession, user: User, patch: ProfileUpdate) -> User:
     """부분 업데이트 — 전달된 필드만 반영. school/phone은 빈 문자열로 삭제(null)."""
     data = patch.model_dump(exclude_unset=True)

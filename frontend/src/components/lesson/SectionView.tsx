@@ -18,6 +18,7 @@ import type {
 import {
   ApiError,
   getCurriculum,
+  postEvent,
   putConcept,
   putNotebook,
   putSectionProgress,
@@ -347,6 +348,11 @@ export function SectionView({
       section_id: section.id,
       state: "completed",
     });
+    // 마지막 절을 완료하면 그 레슨(챕터)이 끝난 것이다 — 퍼널의 chapter_complete는
+    // 여기서만 발화한다. 중간 절마다 쏘면 "완료"의 의미가 흐려진다.
+    if (!next) {
+      postEvent("chapter_complete", { lesson_id: lessonId, section_id: section.id });
+    }
     router.push(href);
   }
 

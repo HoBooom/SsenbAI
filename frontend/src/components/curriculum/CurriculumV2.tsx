@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CURRICULUM, ALL_SUBJECTS, type CSubject, type CStage } from "@/content/curriculum-data";
 import { MVP_LOCK_BADGE, MVP_LOCK_NOTE, isMvpSubject } from "@/lib/mvp-scope";
+import { postEvent } from "@/lib/api";
 
 const FIELD: Record<string, { bg: string; tx: string }> = {
   "AI필수": { bg: "#EBECED", tx: "#64645F" },
@@ -479,6 +480,12 @@ export function CurriculumV2() {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("subject");
     if (q && isMvpSubject(q) && ALL_SUBJECTS.some((s) => s.id === q)) setSelectedId(q);
+  }, []);
+
+  /* 퍼널 — 로드맵(커리큘럼) 진입. 진단·가입 다음에 사람들이 어디까지 보고
+     이탈하는지 보려면 이 지점이 필요하다. 마운트 1회만 쏜다. */
+  useEffect(() => {
+    postEvent("roadmap_visit");
   }, []);
 
   return (
