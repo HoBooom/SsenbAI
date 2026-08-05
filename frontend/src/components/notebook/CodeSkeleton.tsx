@@ -100,7 +100,7 @@ type Segment =
  * 남기고** 상자는 그 뒤에서 시작한다. 상자 안에 표시할 때도 같은 길이만큼 덜어 낸다
  * (`indent`) — 그러지 않으면 들여쓰기가 두 번 그려진다.
  */
-function buildSegments(full: string, positions: DropPosition[]): Segment[] {
+export function buildSegments(full: string, positions: DropPosition[]): Segment[] {
   const segs: Segment[] = [];
   let cursor = 0;
   positions.forEach((pos, idx) => {
@@ -147,9 +147,13 @@ function SlotBox({
   const correct = judged && result!.correct;
   const incorrect = judged && !result!.correct;
 
+  /* 채점 후에는 **맞은 블록과 틀린 블록의 색이 갈려야** 한다(2026-08-06 사용자 확정).
+     이전에는 둘 다 같은 계열(옅은 블루 / 회색)이라, 여러 빈칸 중 어디를 틀렸는지
+     상자 색만으로는 알 수 없고 문구를 읽어야 했다. 초록·붉은색은 문항 선택지의
+     정오 표시와 같은 짝을 쓴다 — 화면 안에서 색의 뜻이 하나여야 한다. */
   let tone = "border-dashed border-primary text-primary"; // empty
-  if (correct) tone = "border-primary bg-accent-surface text-ink";
-  else if (incorrect) tone = "border-ink bg-surface-muted text-ink";
+  if (correct) tone = "border-success bg-tag-green-bg text-ink";
+  else if (incorrect) tone = "border-err-border bg-err-surface text-ink";
   else if (filled) tone = "border-primary bg-canvas text-ink";
 
   const common =
@@ -164,7 +168,9 @@ function SlotBox({
       >
         <span className="shrink-0 text-[11px] text-faint">{ordinal}.</span>
         {filled ? (
-          <span className="whitespace-pre-wrap">{value}</span>
+          <span className="whitespace-pre-wrap">
+            <CodeTokens code={value!} />
+          </span>
         ) : (
           <span className="text-[12px]">여기에 블록을 배치</span>
         )}
@@ -193,10 +199,73 @@ function SlotBox({
     >
       {filled ? (
         // 여러 줄 블록은 원래 줄바꿈·들여쓰기를 그대로 보여야 코드로 읽힌다.
-        <span className="whitespace-pre text-left">{shown}</span>
+        // 안에 든 것도 코드다 — 바깥 코드와 같은 구문 색을 입힌다.
+        <span className="whitespace-pre text-left">
+          <CodeTokens code={shown!} />
+        </span>
       ) : (
         <span className="text-[11.5px]">⬚ 빈칸</span>
       )}
     </button>
+  );
+}
+
+
+/**
+ * 정답 코드 — 빈칸이던 자리를 **블록 모양 그대로** 보여 준다 (2026-08-06 사용자 확정).
+ *
+ * 예전에는 완성된 코드를 한 줄짜리 문자열로 이어 붙여 보여 줬다. 그러면 방금 자기가
+ * 어느 칸을 채웠는지가 화면에서 사라져, "내가 넣은 것"과 "정답"을 눈으로 다시 맞춰
+ * 봐야 했다. 문제를 푼 직후에 알고 싶은 것은 완성된 코드가 아니라 **내가 틀린 그 칸에
+ * 무엇이 들어갔어야 하는가**다.
+ *
+ * 그래서 배치 화면과 같은 자리·같은 상자로 그리고, 상자 색은 그 칸의 정오를 따른다.
+ * 슬롯 설명(`note`)은 상자 뒤에 주석으로 붙여 왜 그것이 답인지 같이 읽히게 한다.
+ */
+export function SolutionCode({
+  fullSolution,
+  positions,
+  notes,
+  slotResults,
+}: {
+  fullSolution: string;
+  positions: DropPosition[];
+  /** 슬롯별 한 줄 설명 — 없으면 주석을 붙이지 않는다. */
+  notes: (string | undefined)[];
+  /** 학습자의 채점 결과. 없으면 중립 색으로 그린다. */
+  slotResults: SlotResult[] | null;
+}) {
+  const segments = buildSegments(fullSolution, positions);
+
+  return (
+    <pre className="ssb-scroll m-0 min-w-0 overflow-x-auto rounded-slot border border-muted bg-canvas p-3.5 font-mono text-[12.5px] leading-[1.7] text-ink">
+      {segments.map((seg, i) => {
+        if (seg.type === "text") return <CodeTokens key={i} code={seg.text} />;
+
+        const answer = positions[seg.index]?.expected ?? "";
+        const shown = answer.slice(seg.indent);
+        const res = slotResults?.[seg.index];
+        const tone =
+          res === undefined
+            ? "border-muted bg-surface-muted"
+            : res.correct
+              ? "border-success bg-tag-green-bg"
+              : "border-err-border bg-err-surface";
+        const note = notes[seg.index];
+
+        return (
+          <span key={i}>
+            <span
+              className={`mx-0.5 ${shown.includes("\n") ? "my-0.5 inline-flex" : "inline-flex"} rounded-slot border px-2 py-1 align-top ${tone}`}
+            >
+              <span className="whitespace-pre text-left">
+                <CodeTokens code={shown} />
+              </span>
+            </span>
+            {note ? <span className="tok-comment">{`  # ← ${note}`}</span> : null}
+          </span>
+        );
+      })}
+    </pre>
   );
 }

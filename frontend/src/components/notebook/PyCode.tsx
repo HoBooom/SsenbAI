@@ -320,19 +320,28 @@ export function CodeTokens({ code }: { code: string }) {
   let key = 0;
   return (
     <>
-      {toks.map((tok) => {
-        const cls =
-          tok.t === "comment" || tok.t === "string" || tok.t === "keyword" || tok.t === "builtin"
-            ? `tok-${tok.t}`
-            : undefined;
-        return (
-          <span key={key++} className={cls}>
-            {tok.text}
-          </span>
-        );
-      })}
+      {toks.map((tok) => (
+        <span key={key++} className={syntaxClass(tok)}>
+          {tok.text}
+        </span>
+      ))}
     </>
   );
+}
+
+/**
+ * 토큰의 구문 색 클래스.
+ *
+ * 사전에 등록된 키워드·빌트인은 `t: "dict"`로 나오고 구문 색은 `cls`가 들고 있다.
+ * `t`만 보면 2026-08-04에 파이썬 키워드·빌트인이 사전에 들어간 순간부터 `import`·
+ * `for`·`print`가 통째로 무채색이 됐다 — 실제로 점검 문제의 코드가 실습 셀보다
+ * 밋밋하게 보이던 원인이다. 두 자리를 함께 본다.
+ */
+function syntaxClass(tok: Tok): string | undefined {
+  if (tok.t === "dict") return tok.cls ? `tok-${tok.cls}` : undefined;
+  return tok.t === "comment" || tok.t === "string" || tok.t === "keyword" || tok.t === "builtin"
+    ? `tok-${tok.t}`
+    : undefined;
 }
 
 /**
