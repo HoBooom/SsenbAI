@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import { Chrome } from "@/components/site/Chrome";
+import { Analytics } from "@vercel/analytics/next";
 
 const SITE_URL = "https://www.ssenbai.com";
-const TITLE = "SsenbAI — GPU 없이 체화하는 AI 교육";
+const TITLE = "SsenbAI — 체계적으로 체화하는 AI 교육";
 const DESCRIPTION =
-  "개념과 블록 배치형 실습을 한 화면에서. GPU 없이 ML을 손으로 익히는 학습 플랫폼.";
+  "개념과 블록 배치형 실습을 한 화면에서. 체계적으로 ML을 손으로 익히는 학습 플랫폼.";
 
 /**
  * 링크 미리보기(Open Graph) — 카카오톡·슬랙·X 등이 읽는다.
@@ -56,6 +57,10 @@ export default function RootLayout({
       </head>
       <body>
         <Chrome>{children}</Chrome>
+        {/* Vercel Web Analytics — 방문자·페이지뷰. Vercel 배포에서만 수집되고
+            로컬·다른 호스트에서는 아무것도 보내지 않는다(패키지가 알아서 판별).
+            쿠키를 쓰지 않아 동의 배너 없이도 쓸 수 있다. */}
+        <Analytics />
       </body>
     </html>
   );

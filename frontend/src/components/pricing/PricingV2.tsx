@@ -197,7 +197,7 @@ export function PricingV2() {
               className="rounded-[4px]"
             />
             <span className="text-[13px] text-muted">
-              © SsenbAI · GPU 없이 체화하는 AI 교육
+              © SsenbAI · 체계적으로 체화하는 AI 교육
             </span>
           </div>
           <div className="flex gap-4">

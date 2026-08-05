@@ -13,6 +13,11 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { register } from "@/lib/auth";
+import {
+  ProfileFields,
+  toOnboardingProfile,
+  validateProfileFields,
+} from "@/components/auth/ProfileFields";
 import { claimDiagnosis, postEvent } from "@/lib/api";
 import { DATA_SOURCE } from "@/lib/config";
 import { BRAND } from "@/lib/assets";
@@ -30,6 +35,12 @@ export default function SignupV2() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [agreed, setAgreed] = useState(false);
+  // 가입 온보딩 프로필(F-AUTH-003) — 직장인·대학생은 독립 선택이다.
+  const [isWorker, setIsWorker] = useState<boolean | null>(null);
+  const [isUniversityStudent, setIsUniversityStudent] = useState<boolean | null>(null);
+  const [university, setUniversity] = useState("");
+  const [major, setMajor] = useState("");
+  const [academicYear, setAcademicYear] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -49,9 +60,21 @@ export default function SignupV2() {
       setError("이용약관과 개인정보처리방침에 동의해주세요.");
       return;
     }
+    const profileState = {
+      isWorker,
+      isUniversityStudent,
+      university,
+      major,
+      academicYear,
+    };
+    const profileError = validateProfileFields(profileState);
+    if (profileError) {
+      setError(profileError);
+      return;
+    }
     setLoading(true);
     try {
-      await register(email.trim(), password, name, false);
+      await register(email.trim(), password, name, toOnboardingProfile(profileState), false);
       // 진단 claim 훅(F-DIAG-001): 미claim 익명 진단 세션이 있으면 계정에 귀속(실패 무음)
       // 후 signup 퍼널 이벤트. 진단 pending일 때만 목적지를 결과 페이지로 오버라이드.
       const diag = loadDiagSession();
@@ -94,7 +117,7 @@ export default function SignupV2() {
           </span>
         </div>
         <p className="mb-7 text-center text-[14px] text-[#787774]">
-          GPU 없이, 오늘부터 AI 공부를 시작하세요
+          오늘부터 체계적으로 AI 공부를 시작하세요
         </p>
 
         {DATA_SOURCE === "mock" && (
@@ -153,6 +176,21 @@ export default function SignupV2() {
               className={inputCls}
             />
           </label>
+
+          {/* 가입 온보딩 프로필(F-AUTH-003) — 대학생을 고르면 대학·학과·학년이 펼쳐진다. */}
+          <ProfileFields
+            isWorker={isWorker}
+            isUniversityStudent={isUniversityStudent}
+            university={university}
+            major={major}
+            academicYear={academicYear}
+            onWorkerChange={setIsWorker}
+            onUniversityStudentChange={setIsUniversityStudent}
+            onUniversityChange={setUniversity}
+            onMajorChange={setMajor}
+            onAcademicYearChange={setAcademicYear}
+            disabled={loading}
+          />
 
           {/* 약관 동의 */}
           <label className="flex items-start gap-2 text-[13px] leading-[1.5] text-[#787774]">

@@ -32,7 +32,8 @@ const COLS: { head: string; links: { label: string; href: string }[] }[] = [
   {
     head: "더 보기",
     links: [
-      { label: "관리 콘솔", href: "/admin" },
+      // 관리 콘솔은 공개 푸터에서 뺀다(2026-08-05) — 일반 사용자에게 노출할 링크가
+      // 아니고, 권한자는 계정 메뉴로 들어간다(GlobalNav의 ADMIN_ROLES 분기).
       { label: "커리큘럼 로드맵", href: "/curriculum" },
     ],
   },
@@ -54,7 +55,7 @@ export function Footer() {
             </span>
           </div>
           <p className="m-0 text-[13px] leading-[1.5] text-[#787774]">
-            GPU 없이 체화하는
+            체계적으로 체화하는
             <br />
             AI 교육 플랫폼
           </p>

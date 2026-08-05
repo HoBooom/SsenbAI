@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import security
 from app.domains.auth.models import AuthIdentity, AuthSession
 from app.domains.auth.oauth import OAuthError, OAuthUserInfo
-from app.domains.auth.schemas import TokenPair, UserOut
+from app.domains.auth.schemas import OnboardingProfile, TokenPair, UserOut
 from app.domains.ops.models import AuditLog
 from app.domains.users.models import User
 from app.shared.errors import ApiError
@@ -23,6 +23,15 @@ def user_out(user: User) -> UserOut:
         phone=user.phone,
         email_notifications=user.email_notifications,
         marketing_opt_in=user.marketing_opt_in,
+        is_worker=user.is_worker,
+        is_university_student=user.is_university_student,
+        university=user.university,
+        major=user.major,
+        academic_year=user.academic_year,
+        onboarding_completed=user.onboarding_completed_at is not None,
+        onboarding_completed_at=(
+            user.onboarding_completed_at.isoformat() if user.onboarding_completed_at else None
+        ),
     )
 
 
@@ -52,11 +61,47 @@ async def _issue_pair(db: AsyncSession, user: User) -> TokenPair:
     return _token_pair(user, access, expires_in, refresh_plain)
 
 
+def validate_onboarding_profile(profile: OnboardingProfile) -> dict:
+    """학생 조건부 필드를 정규화하고 계약 위반을 PROFILE_INVALID로 통일한다.
+
+    DB에도 같은 규칙의 CHECK 제약이 있다. 여기서 먼저 거르는 이유는 사용자에게
+    무엇이 잘못됐는지 말해 주기 위해서다 — DB 제약은 마지막 그물이다.
+    """
+    university = profile.university.strip() if profile.university is not None else None
+    major = profile.major.strip() if profile.major is not None else None
+
+    if profile.is_university_student:
+        valid = (
+            bool(university)
+            and len(university) <= 160
+            and bool(major)
+            and len(major) <= 160
+            and profile.academic_year in range(1, 7)
+        )
+        if not valid:
+            raise ApiError(
+                422, "PROFILE_INVALID", "대학생은 대학, 학과, 학년(1~6)을 모두 입력해야 합니다"
+            )
+    elif university is not None or major is not None or profile.academic_year is not None:
+        raise ApiError(
+            422, "PROFILE_INVALID", "대학생이 아니면 대학, 학과, 학년을 입력할 수 없습니다"
+        )
+
+    return {
+        "is_worker": profile.is_worker,
+        "is_university_student": profile.is_university_student,
+        "university": university,
+        "major": major,
+        "academic_year": profile.academic_year,
+    }
+
+
 async def register(
     db: AsyncSession,
     email: str,
     password: str,
     name: str,
+    profile: OnboardingProfile,
     phone: str | None = None,
     marketing_opt_in: bool = False,
 ) -> TokenPair:
@@ -65,12 +110,15 @@ async def register(
     if existing is not None:
         raise ApiError(409, "EMAIL_EXISTS", "이미 가입된 이메일입니다")
 
+    fields = validate_onboarding_profile(profile)
     user = User(
         email=email,
         name=name.strip() or email.split("@")[0],
         role="learner",
         phone=phone,
         marketing_opt_in=marketing_opt_in,
+        onboarding_completed_at=datetime.now(UTC),
+        **fields,
     )
     db.add(user)
     await db.flush()
