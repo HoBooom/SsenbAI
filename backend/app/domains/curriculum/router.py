@@ -58,6 +58,10 @@ async def get_concept(lesson_key: str, db: DbSession, user: OptionalUser):
     lesson = await service.get_visible_lesson(db, lesson_key, user)
     if lesson.concept is None:
         raise ApiError(404, "CONCEPT_NOT_FOUND", f"개념 문서가 없습니다: {lesson_key}")
+    # 비로그인은 각 장의 첫 절만 읽는다(2026-08-05). 화면에서만 가리면 URL 직접
+    # 입력으로 뚫리므로 여기서 본문을 지운다.
+    if user is None:
+        return service.redact_concept_for_anonymous(lesson.concept)
     return lesson.concept
 
 
@@ -65,7 +69,11 @@ async def get_concept(lesson_key: str, db: DbSession, user: OptionalUser):
 async def get_notebook(lesson_key: str, db: DbSession, user: OptionalUser):
     lesson = await service.get_visible_lesson(db, lesson_key, user)
     # 편집 권한 사용자에게만 최상위 updated_at(노트북 전용 잠금 토큰) 노출
-    return await service.get_notebook_doc(db, lesson, viewer=user)
+    doc = await service.get_notebook_doc(db, lesson, viewer=user)
+    # 개념만 지우고 실습을 두면 잠긴 절의 코드·정답이 노트북으로 새어 나간다.
+    if user is None:
+        return service.redact_notebook_for_anonymous(doc, lesson.concept)
+    return doc
 
 
 @router.put("/lessons/{lesson_key}/notebook")

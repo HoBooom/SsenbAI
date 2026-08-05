@@ -116,6 +116,7 @@ export function CurriculumToc({
     NonNullable<ProgressDoc["section_states"]>
   >({});
   const [previewer, setPreviewer] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(false);
   const [open, setOpen] = useState(false);
   const [width, setWidth] = useState(DEFAULT_W);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set([lessonId]));
@@ -197,11 +198,13 @@ export function CurriculumToc({
   }, []);
 
   // 검수 역할(api 모드)은 in_review 레슨도 열람 가능 — CurriculumBrowser와 동일
+  // loggedIn은 비로그인 열람 게이트(각 장 1절만 공개)의 자물쇠 표시에 쓴다.
   useEffect(() => {
     if (DATA_SOURCE !== "api") return;
     const sync = () => {
       const u = getStoredUser();
       setPreviewer(!!u && REVIEWER_ROLES.has(u.role));
+      setLoggedIn(u !== null);
     };
     sync();
     window.addEventListener(AUTH_EVENT, sync);
@@ -509,11 +512,17 @@ export function CurriculumToc({
                           {ch.lesson.sub_topics!.map((st, j) => {
                             const isActiveSection = isCurrent && sectionNo === j + 1;
                             const state = subDots?.[j] ?? "idle";
+                            // 비로그인은 각 장 1절만 열린다(2026-08-05) — 서버가 막고
+                            // 여기서는 자물쇠로 미리 알린다.
+                            const sectionLocked = !loggedIn && j > 0;
                             const inner = (
                               <>
                                 <span className="min-w-0 flex-1 truncate">
                                   {j + 1}. {st.title}
                                 </span>
+                                {sectionLocked && (
+                                  <span className="shrink-0 text-[11px] text-faint">🔒</span>
+                                )}
                                 <span className="shrink-0" title={DOT_LABEL[state]}>
                                   <Dot state={state} size={9} />
                                 </span>
@@ -531,6 +540,11 @@ export function CurriculumToc({
                                 {ch.openable ? (
                                   <Link
                                     href={`/lessons/${ch.id}/s/${j + 1}`}
+                                    title={
+                                      !loggedIn && j > 0
+                                        ? "로그인하면 열립니다"
+                                        : undefined
+                                    }
                                     className={cls}
                                     ref={
                                       isActiveSection

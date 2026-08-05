@@ -45,16 +45,45 @@ async def test_lesson_doc_matches_fixture(client, seeded):
 
 
 async def test_concept_matches_fixture(client, seeded):
-    res = await client.get(f"/lessons/{LESSON}/concept")
+    """직렬화 왕복은 로그인 뷰로 본다 — 비로그인은 2절부터 본문이 지워진다(열람 게이트)."""
+    headers = await _auth(client, "instructor@ssenbai.dev")
+    res = await client.get(f"/lessons/{LESSON}/concept", headers=headers)
     assert res.status_code == 200
     assert deep_diff(res.json(), _bundle(seeded)["concept"]) == []
 
 
+async def test_concept_locked_for_anonymous(client, seeded):
+    """비로그인 열람 게이트(2026-08-05) — 각 장 1절만 본문이 내려간다."""
+    res = await client.get(f"/lessons/{LESSON}/concept")
+    assert res.status_code == 200
+    doc = res.json()
+    assert doc["locked"] is True
+    sections = doc["sections"]
+    assert sections[0].get("locked") is not True and sections[0]["body"]
+    for sec in sections[1:]:
+        assert sec["locked"] is True
+        assert sec["body"] == {}
+        assert sec["title"]  # 제목은 남는다 — 무엇을 배우는지 보여야 가입 이유가 생긴다
+    assert len(doc["locked_section_ids"]) == len(sections) - 1
+
+
 async def test_notebook_matches_fixture(client, seeded):
-    res = await client.get(f"/lessons/{LESSON}/notebook")
+    # 편집 권한자는 잠금 토큰(updated_at)을 더 받으므로 일반 학습자로 본다.
+    headers = await _auth(client, "learner@ssenbai.dev")
+    res = await client.get(f"/lessons/{LESSON}/notebook", headers=headers)
     assert res.status_code == 200
     # cell_variants 재조립 — 원본에 없던 optional 키(distractors/hints) 생략 포함 완전 동형
     assert deep_diff(res.json(), _bundle(seeded)["notebook"]) == []
+
+
+async def test_notebook_locked_for_anonymous(client, seeded):
+    """개념만 지우고 실습을 두면 잠긴 절의 코드·정답이 노트북으로 새어 나간다."""
+    full = _bundle(seeded)["notebook"]
+    res = await client.get(f"/lessons/{LESSON}/notebook")
+    assert res.status_code == 200
+    doc = res.json()
+    assert doc["locked"] is True
+    assert 0 < len(doc["cells"]) < len(full["cells"])
 
 
 async def test_applied_matches_fixture(client, seeded):

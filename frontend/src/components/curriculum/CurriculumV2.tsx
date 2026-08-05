@@ -22,6 +22,7 @@ import {
   type SubjectProgress,
 } from "@/lib/curriculum-progress";
 import type { ProgressDoc } from "@/lib/types";
+import { AUTH_EVENT, getStoredUser } from "@/lib/auth";
 
 const FIELD: Record<string, { bg: string; tx: string }> = {
   "AI필수": { bg: "#EBECED", tx: "#64645F" },
@@ -198,6 +199,7 @@ function ChapterRow({
   available,
   trackId,
   progress,
+  loggedIn,
 }: {
   ch: CSubject["chapters"][number];
   no: number;
@@ -207,6 +209,7 @@ function ChapterRow({
   trackId?: string;
   /** 서버 진도에서 계산한 이 챕터의 상태. 이력이 없으면 undefined. */
   progress?: ChapterProgress;
+  loggedIn: boolean;
 }) {
   // 하드코딩된 ch.done·ch.studyingIdx는 쓰지 않는다(2026-08-05) — 모든 사용자에게
   // 같은 가짜 진도가 보였다. 값이 없으면 '기록 없음'으로 그린다.
@@ -282,6 +285,11 @@ function ChapterRow({
                   >
                     {numBadge}
                     <span className="min-w-0 flex-1 text-[14px] leading-[1.5]">{title}</span>
+                    {/* 비로그인은 각 장 1절만 열린다(2026-08-05) — 실제 차단은 서버가
+                        하고 여기서는 자물쇠로 미리 알린다. 눌러도 잠금 안내가 뜬다. */}
+                    {!loggedIn && j > 0 && (
+                      <span className="shrink-0 text-[12px] text-muted" title="로그인하면 열립니다">🔒</span>
+                    )}
                     {isStudying && <span className="shrink-0 text-[12px] font-semibold" style={{ color: "#0B6E99" }}>학습하기 →</span>}
                     <span
                       className="inline-block h-2 w-2 shrink-0 rounded-full"
@@ -346,7 +354,15 @@ function ChapterRow({
 }
 
 /* ---- 우: 과목 상세 ---- */
-function Detail({ subject, prog }: { subject: CSubject; prog: SubjectProgress | null }) {
+function Detail({
+  subject,
+  prog,
+  loggedIn,
+}: {
+  subject: CSubject;
+  prog: SubjectProgress | null;
+  loggedIn: boolean;
+}) {
   const stage = findStageOf(subject.id);
   // MVP 미제공 과목은 "준비 중"(콘텐츠 미저작)보다 강한 상태 — 목차조차 열지 않는다.
   const locked = !isMvpSubject(subject.id);
@@ -528,6 +544,7 @@ function Detail({ subject, prog }: { subject: CSubject; prog: SubjectProgress | 
             available={available}
             trackId={subject.trackId}
             progress={prog?.chapters.get(i)}
+            loggedIn={loggedIn}
           />
         ))}
       </div>
@@ -556,6 +573,14 @@ export function CurriculumV2() {
   /* 실제 진도(2026-08-05) — 서버에서 읽어 과목·챕터·절 진도를 계산한다.
      이력이 있으면 **마지막으로 학습한 과목**을 자동 선택한다. 딥링크(?subject=)가
      있으면 그쪽이 이긴다 — 명시적 의도가 추론보다 우선이다. */
+  const [loggedIn, setLoggedIn] = useState(false);
+  useEffect(() => {
+    const sync = () => setLoggedIn(getStoredUser() !== null);
+    sync();
+    window.addEventListener(AUTH_EVENT, sync);
+    return () => window.removeEventListener(AUTH_EVENT, sync);
+  }, []);
+
   const [progressDoc, setProgressDoc] = useState<ProgressDoc | null>(null);
   useEffect(() => {
     // alive 가드를 두지 않는다 — StrictMode 이중 마운트에서 첫 cleanup이 응답보다
@@ -587,7 +612,7 @@ export function CurriculumV2() {
       <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-10 px-6 pb-24 lg:grid-cols-[400px_1fr]">
         <FlowMap selectedId={selectedId} onPick={setSelectedId} progressDoc={progressDoc} />
         <div className="lg:sticky lg:top-[80px] lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
-          <Detail key={subject.id} subject={subject} prog={prog} />
+          <Detail key={subject.id} subject={subject} prog={prog} loggedIn={loggedIn} />
         </div>
       </div>
     </div>
