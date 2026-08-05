@@ -257,13 +257,27 @@ function ProfileCard({ me, onSaved }: { me: MeOut; onSaved: (m: MeOut) => void }
         onSave={(v) => save({ name: v })}
       />
 
-      <EditableRow
-        label="학교·소속"
-        value={me.school ?? null}
-        maxLength={120}
-        placeholder="학교·소속 (비우면 삭제)"
-        onSave={(v) => save({ school: v })}
-      />
+      {/* 학교·소속은 가입 온보딩 프로필을 보여 준다(2026-08-05).
+          이전에는 자유입력 `school` 필드를 읽어, 팝업·가입에서 저장한 대학 정보가
+          여기 반영되지 않았다 — 같은 것을 두 군데에 따로 담고 있었던 셈이다. */}
+      <StaticRow label="학교·소속">
+        {me.is_university_student
+          ? (
+            <span className="truncate">
+              {me.university}
+              {me.major ? ` · ${me.major}` : ""}
+              {me.academic_year ? ` · ${me.academic_year}학년` : ""}
+            </span>
+          )
+          : me.is_university_student === false
+            ? <span className="text-[#9B9A97]">대학생 아님</span>
+            : <span className="text-[#9B9A97]">등록되지 않음</span>}
+        {me.is_worker != null && (
+          <span className="text-[12px] text-[#9B9A97]">
+            {me.is_worker ? "직장인" : "비직장인"}
+          </span>
+        )}
+      </StaticRow>
 
       <EditableRow
         label="전화번호"

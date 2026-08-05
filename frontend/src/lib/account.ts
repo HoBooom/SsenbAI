@@ -46,6 +46,13 @@ async function throwApiError(res: Response): Promise<never> {
 export type MeOut = StoredUser & {
   created_at?: string;
   school?: string | null;
+  // 가입 온보딩 프로필(F-AUTH-003) — 계정 화면이 학교·소속 자리에 이 값을 쓴다.
+  is_worker?: boolean | null;
+  is_university_student?: boolean | null;
+  university?: string | null;
+  major?: string | null;
+  academic_year?: number | null;
+  onboarding_completed?: boolean;
   phone?: string | null;
   email_notifications?: boolean;
   marketing_opt_in?: boolean;
@@ -69,6 +76,13 @@ function parseMe(data: unknown, status: number): MeOut {
   return {
     ...(d as MeOut),
     school: typeof d.school === "string" && d.school.length > 0 ? d.school : null,
+    is_worker: typeof d.is_worker === "boolean" ? d.is_worker : null,
+    is_university_student:
+      typeof d.is_university_student === "boolean" ? d.is_university_student : null,
+    university: typeof d.university === "string" ? d.university : null,
+    major: typeof d.major === "string" ? d.major : null,
+    academic_year: typeof d.academic_year === "number" ? d.academic_year : null,
+    onboarding_completed: d.onboarding_completed === true,
     phone: typeof d.phone === "string" && d.phone.length > 0 ? d.phone : null,
     email_notifications: d.email_notifications !== false,
     marketing_opt_in: d.marketing_opt_in === true,

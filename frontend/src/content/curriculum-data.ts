@@ -13,11 +13,12 @@ export interface CChapter {
   links?: string;
   concepts?: string[];
   tags?: string[];
-  done?: number;
-  studyingIdx?: number;
   /** 실제 레슨 슬러그 — /lessons/{trackId}.{slug} */
   slug?: string;
 }
+/** 진도(progress·done·studyingIdx)는 더 이상 여기 두지 않는다(2026-08-05).
+ *  파일에 박아 두면 모든 사용자에게 같은 가짜 진도가 보인다 —
+ *  lib/curriculum-progress.ts가 서버 진도에서 계산한다. */
 export interface CSubject {
   no: number;
   id: string;
@@ -26,8 +27,6 @@ export interface CSubject {
   tag?: { label: string; tone: "info" | "hot" };
   chips: string[];
   status: "available" | "preview";
-  progress?: number;
-  progressDetail?: string;
   chapters: CChapter[];
   /** 실제 트랙 id — 저작된 콘텐츠가 있는 과목만(programming·math·ml) */
   trackId?: string;
@@ -144,7 +143,7 @@ export const CURRICULUM: CStage[] = [
         oneLiner: "AI와 함께 데이터를 다루는 법 — 요청하고, 읽고, 검증하는 손을 만듭니다.",
         tag: { label: "학습 가능", tone: "info" },
         chips: ["AI 협업", "파이썬", "환경·git", "numpy·pandas", "SQL", "검증·EDA"], status: "available",
-        trackId: "programming", progress: 0, progressDetail: "0/60 목차",
+        trackId: "programming",
         chapters: [
           c("AI 시대의 코딩 방식", "요청·검토·검증의 기준", ["AI 코딩 에이전트는 무엇을 잘하고, 무엇을 사람이 봐야 하나", "좋은 요청의 구조 — 목표, 현재 상태, 제약, 검증 기준", "코드 생성보다 중요한 것 — 읽기, 검토, 테스트, 되묻기", "AI가 자신 있게 틀리는 순간들 — 한계와 실패 사례 읽기", "권한과 보안 — 붙여넣으면 안 되는 정보", "실무 — '이 데이터 코드를 개선해줘' 요청을 좋은 프롬프트로 바꾸기"], { desc: "AI 코딩 에이전트에게 무엇을 맡기고 무엇을 사람이 확인해야 하는지, 일하는 방식의 기준을 세웁니다.", links: "AI 코딩 도구로 데이터 전처리 코드 작성 · 생성된 코드 리뷰와 승인 · LLM에 코드·로그를 붙여넣을 때의 정보 보호 · 반복 작업의 프롬프트 템플릿화", concepts: ["AI 코딩 에이전트", "요청 설계", "맥락(context)", "검증 기준", "코드 리뷰", "환각(hallucination)", "과신", "비밀값", "프롬프트 재작성"], tags: ["AI필수"] }),
           c("파이썬 브리지", "데이터에 필요한 파이썬만", ["변수와 타입 — 숫자, 문자열, 참거짓", "리스트와 딕셔너리 — 데이터를 담는 기본 구조", "반복문과 조건문 — 행을 하나씩 판단하기", "함수와 반환 — 같은 처리를 재사용하기", "컴프리헨션 — 읽을 수 있을 만큼만 익히기", "AI 연결 — AI가 만든 파이썬 코드의 흐름 설명시키고 검증하기"], { desc: "이후 모든 장의 코드를 읽어 낼 수 있을 만큼의 파이썬 기본기를 데이터 작업 맥락에서 익힙니다.", links: "학습 데이터셋 전처리 스크립트 읽기 · LLM API 응답(JSON) 파싱 · 실험 설정을 딕셔너리로 관리 · AI가 만든 파이썬 코드의 흐름 검증", concepts: ["변수", "타입(int, float, str, bool)", "리스트", "딕셔너리", "for 반복문", "if 조건문", "함수와 return", "리스트 컴프리헨션", "코드 흐름 읽기"], tags: ["AI필수"] }),
@@ -163,10 +162,10 @@ export const CURRICULUM: CStage[] = [
         oneLiner: "체계적으로 체화하는 AI 수학 — 데이터 표현부터 트랜스포머 수학까지.",
         tag: { label: "학습 가능", tone: "info" },
         chips: ["선형대수", "미분", "확률·통계", "최적화"], status: "available",
-        trackId: "math", progress: 9, progressDetail: "6/66 완료",
+        trackId: "math",
         chapters: [
-          c("데이터의 수학적 표현", "벡터·행렬·텐서로 담는 출발점", ["집합과 데이터 — 수학의 언어로 담기", "스칼라·벡터·행렬·텐서", "shape — 데이터 덩어리의 모양 읽기", "norm과 거리 — 크기와 멀고 가까움", "유사도(similarity) — 두 데이터는 얼마나 닮았나", "AI 연결: 모든 것이 벡터가 된다 — 임베딩의 세계"], { desc: "현실 데이터를 벡터, 행렬, 텐서로 바꾸어 모델 입력으로 다루는 출발점입니다.", links: "텍스트 임베딩 · 이미지/음성 데이터 · 추천 후보 표현 · 그래프 노드 특징 · 상태 표현", concepts: ["집합", "스칼라", "벡터", "행렬", "텐서", "norm", "거리", "similarity", "shape"], tags: T6, done: 6 }),
-          c("선형대수 기초와 수치계산", "행렬곱·rank·수치 안정성", ["행렬곱과 전치 — 데이터를 한꺼번에 변환하기", "rank와 역행렬 — 변환을 되돌릴 수 있을까", "broadcasting — 모양이 다른 배열끼리 계산하는 규칙", "부동소수점과 수치 안정성 — 컴퓨터 계산의 함정", "condition number — 계산이 민감해지는 순간", "AI 연결: GPU 위의 텐서 연산 — 딥러닝은 행렬곱 기계"], { desc: "행렬 연산으로 데이터를 변환하고, 실제 계산에서 생기는 수치 문제를 함께 이해합니다.", links: "딥러닝 텐서 연산 · GPU 연산 · 모델 파라미터 계산 · log-sum-exp 안정화", concepts: ["행렬곱", "전치", "rank", "역행렬", "condition number", "broadcasting", "수치 안정성"], tags: T6, studyingIdx: 0 }),
+          c("데이터의 수학적 표현", "벡터·행렬·텐서로 담는 출발점", ["집합과 데이터 — 수학의 언어로 담기", "스칼라·벡터·행렬·텐서", "shape — 데이터 덩어리의 모양 읽기", "norm과 거리 — 크기와 멀고 가까움", "유사도(similarity) — 두 데이터는 얼마나 닮았나", "AI 연결: 모든 것이 벡터가 된다 — 임베딩의 세계"], { desc: "현실 데이터를 벡터, 행렬, 텐서로 바꾸어 모델 입력으로 다루는 출발점입니다.", links: "텍스트 임베딩 · 이미지/음성 데이터 · 추천 후보 표현 · 그래프 노드 특징 · 상태 표현", concepts: ["집합", "스칼라", "벡터", "행렬", "텐서", "norm", "거리", "similarity", "shape"], tags: T6 }),
+          c("선형대수 기초와 수치계산", "행렬곱·rank·수치 안정성", ["행렬곱과 전치 — 데이터를 한꺼번에 변환하기", "rank와 역행렬 — 변환을 되돌릴 수 있을까", "broadcasting — 모양이 다른 배열끼리 계산하는 규칙", "부동소수점과 수치 안정성 — 컴퓨터 계산의 함정", "condition number — 계산이 민감해지는 순간", "AI 연결: GPU 위의 텐서 연산 — 딥러닝은 행렬곱 기계"], { desc: "행렬 연산으로 데이터를 변환하고, 실제 계산에서 생기는 수치 문제를 함께 이해합니다.", links: "딥러닝 텐서 연산 · GPU 연산 · 모델 파라미터 계산 · log-sum-exp 안정화", concepts: ["행렬곱", "전치", "rank", "역행렬", "condition number", "broadcasting", "수치 안정성"], tags: T6 }),
           c("함수와 미분", "연쇄법칙에서 backprop까지", ["모델은 함수다 — 입력에서 출력까지", "미분 — 조금 밀었을 때 얼마나 변할까?", "합성함수와 연쇄법칙 (chain rule)", "편미분과 gradient — 어느 방향으로 움직일까", "Jacobian과 Hessian — 미분을 행렬로 확장하기", "gradient check — 내 미분이 맞는지 검산하기", "AI 연결: backpropagation — 연쇄법칙이 신경망을 가르친다"], { desc: "모델을 함수로 보고, 오차를 줄이기 위한 변화율과 기울기 계산을 배웁니다.", links: "backpropagation · activation · loss · parameter update · gradient check", concepts: ["합성함수", "편미분", "gradient", "Jacobian", "Hessian", "matrix calculus"], tags: T6 }),
           c("최적화", "경사하강법부터 AdamW까지", ["경사하강법 — 기울기를 따라 산 내려가기", "SGD와 mini-batch — 전부 보지 않고도 배우는 법", "Momentum과 Adam/AdamW — 더 빠르고 안정적인 걸음", "learning rate schedule과 gradient clipping", "regularization — 과하게 외우지 않게 브레이크 걸기", "AI 연결: LLM fine-tuning부터 diffusion까지 — 옵티마이저의 실전"], { desc: "손실을 줄이는 방향으로 파라미터를 갱신하며 모델이 학습되는 원리를 다룹니다.", links: "신경망 학습 · LLM fine-tuning · diffusion 학습 · GNN 학습 · policy optimization", concepts: ["SGD", "mini-batch", "Momentum", "Adam/AdamW", "lr schedule", "gradient clipping", "regularization"], tags: T6 }),
           c("확률과 통계", "불확실함을 함수로", ["확률변수와 분포 — 불확실함을 함수로 그리기", "기대값과 분산 — 분포를 요약하는 두 숫자", "조건부확률과 Bayes 정리", "MLE와 MAP — 데이터에 가장 잘 맞는 답 고르기", "sampling — 분포에서 표본 뽑기", "AI 연결: 분류 확률부터 생성 모델까지"], { desc: "불확실한 데이터와 예측 결과를 확률로 표현하고 추론하는 기본 틀을 익힙니다.", links: "분류 · 예측 · 베이지안 추론 · 생성 모델 · 정책의 행동 확률", concepts: ["조건부확률", "Bayes", "확률변수", "분포", "기대값", "분산", "MLE/MAP", "sampling"], tags: T6 }),
@@ -190,7 +189,7 @@ export const CURRICULUM: CStage[] = [
         tag: { label: "학습 가능", tone: "info" },
         chips: ["문제 설계", "데이터 계약", "평가·검증", "선형·트리", "부스팅", "군집·차원축소", "설명가능성"],
         status: "available",
-        trackId: "ml", progress: 0, progressDetail: `0/${ML_SUB_COUNT} 목차`,
+        trackId: "ml",
         chapters: ML_CHAPTERS,
       },
       {

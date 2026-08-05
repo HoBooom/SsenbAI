@@ -1,0 +1,134 @@
+/**
+ * 커리큘럼 화면의 실제 진도 계산 (2026-08-05).
+ *
+ * 이전에는 `curriculum-data.ts`에 `progress: 9`·`progressDetail: "6/66 완료"`·
+ * `studyingIdx: 0` 같은 값이 하드코딩돼 있어 **모든 사용자에게 같은 가짜 진도**가
+ * 보였다. 서버 진도 문서(`section_states`)를 읽어 과목·챕터·절 단위로 다시 센다.
+ *
+ * 절 번호는 curriculum.json의 `sub_topics` 순서를 쓴다 — `lib/resume.ts`와 같은
+ * 규칙이며, `section_id`가 아직 없는 레슨은 완료 수만 세고 위치는 잡지 못한다.
+ */
+import curriculumJson from "@/content/curriculum.json";
+import type { CSubject } from "@/content/curriculum-data";
+import type { ProgressDoc } from "@/lib/types";
+
+type RawSubTopic = { section_id?: string };
+type RawLesson = { slug: string; sub_topics?: RawSubTopic[] };
+type RawCurriculum = { tracks: { id: string; levels: { lessons: RawLesson[] }[] }[] };
+
+/** "{trackId}.{slug}" → section_id[] (인덱스 + 1 = /s/{no}) */
+const SECTION_IDS: ReadonlyMap<string, string[]> = (() => {
+  const map = new Map<string, string[]>();
+  for (const track of (curriculumJson as RawCurriculum).tracks) {
+    for (const level of track.levels) {
+      for (const lesson of level.lessons) {
+        map.set(
+          `${track.id}.${lesson.slug}`,
+          (lesson.sub_topics ?? []).map((s) => s.section_id ?? "")
+        );
+      }
+    }
+  }
+  return map;
+})();
+
+export interface ChapterProgress {
+  /** 완료한 절 수 */
+  done: number;
+  /** 학습 중인 절의 0-based 인덱스. 없으면 null. */
+  studyingIdx: number | null;
+  /** 이 챕터에서 마지막으로 건드린 시각(ISO). 없으면 null. */
+  lastAt: string | null;
+}
+
+export interface SubjectProgress {
+  /** 0~100 반올림 */
+  percent: number;
+  doneSections: number;
+  totalSections: number;
+  /** 챕터 인덱스 → 진도 */
+  chapters: Map<number, ChapterProgress>;
+  /** 가장 최근에 학습한 챕터 인덱스. 없으면 null. */
+  resumeChapterIdx: number | null;
+  /** 그 과목에서 마지막으로 학습한 시각(ISO). 과목 자동 선택에 쓴다. */
+  lastAt: string | null;
+}
+
+/** 진도 문서에서 "{lesson_id}::{section_id}" → 상태·시각 맵을 만든다. */
+function sectionMap(progress: ProgressDoc): Map<string, { done: boolean; at: string }> {
+  const m = new Map<string, { done: boolean; at: string }>();
+  for (const [key, st] of Object.entries(progress.section_states ?? {})) {
+    m.set(key, { done: st.status === "completed", at: st.updated_at });
+  }
+  return m;
+}
+
+/** 한 과목의 진도. trackId나 챕터 slug가 없으면 빈 진도를 돌려준다. */
+export function subjectProgress(subject: CSubject, progress: ProgressDoc): SubjectProgress {
+  const states = sectionMap(progress);
+  const chapters = new Map<number, ChapterProgress>();
+  let doneSections = 0;
+  let totalSections = 0;
+  let resumeChapterIdx: number | null = null;
+  let lastAt: string | null = null;
+
+  subject.chapters.forEach((ch, idx) => {
+    const subs = ch.subs ?? [];
+    totalSections += subs.length;
+    if (!subject.trackId || !ch.slug) return;
+
+    const lessonId = `${subject.trackId}.${ch.slug}`;
+    const ids = SECTION_IDS.get(lessonId) ?? [];
+    let done = 0;
+    let studyingIdx: number | null = null;
+    let chapterLastAt: string | null = null;
+
+    // forEach 대신 인덱스 루프 — 콜백 안의 대입은 TS 제어흐름 분석이 따라오지 못해
+    // chapterLastAt이 never로 좁혀진다.
+    for (let j = 0; j < ids.length; j += 1) {
+      const sectionId = ids[j];
+      if (!sectionId) continue;
+      const st = states.get(`${lessonId}::${sectionId}`);
+      if (!st) continue;
+      if (st.done) done += 1;
+      else if (studyingIdx === null) studyingIdx = j; // 첫 미완료 = 공부 중인 자리
+      if (!chapterLastAt || st.at > chapterLastAt) chapterLastAt = st.at;
+    }
+
+    doneSections += done;
+    if (done > 0 || studyingIdx !== null) {
+      chapters.set(idx, { done, studyingIdx, lastAt: chapterLastAt });
+      // ISO 문자열은 사전순 비교가 시각순과 일치한다.
+      if (chapterLastAt && (!lastAt || chapterLastAt > lastAt)) {
+        lastAt = chapterLastAt;
+        resumeChapterIdx = idx;
+      }
+    }
+  });
+
+  return {
+    percent: totalSections ? Math.round((doneSections / totalSections) * 100) : 0,
+    doneSections,
+    totalSections,
+    chapters,
+    resumeChapterIdx,
+    lastAt,
+  };
+}
+
+/** 여러 과목 중 가장 최근에 학습한 과목 id. 이력이 없으면 null. */
+export function latestSubjectId(
+  subjects: CSubject[],
+  progress: ProgressDoc
+): string | null {
+  let bestId: string | null = null;
+  let bestAt = "";
+  for (const s of subjects) {
+    const p = subjectProgress(s, progress);
+    if (p.lastAt && p.lastAt > bestAt) {
+      bestAt = p.lastAt;
+      bestId = s.id;
+    }
+  }
+  return bestId;
+}
