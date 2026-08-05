@@ -9,7 +9,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CURRICULUM, ALL_SUBJECTS, type CSubject, type CStage } from "@/content/curriculum-data";
 import { MVP_LOCK_BADGE, MVP_LOCK_NOTE, isMvpSubject } from "@/lib/mvp-scope";
-import { postEvent } from "@/lib/api";
+import { getProgress, postEvent } from "@/lib/api";
+import {
+  latestSubjectId,
+  subjectProgress,
+  type ChapterProgress,
+  type SubjectProgress,
+} from "@/lib/curriculum-progress";
+import type { ProgressDoc } from "@/lib/types";
 
 const FIELD: Record<string, { bg: string; tx: string }> = {
   "AI필수": { bg: "#EBECED", tx: "#64645F" },
@@ -33,10 +40,13 @@ function SubjectCard({
   sj,
   active,
   onPick,
+  percent,
 }: {
   sj: CSubject;
   active: boolean;
   onPick: () => void;
+  /** 서버 진도에서 계산한 % — 진도를 아직 못 읽었으면 undefined. */
+  percent?: number;
 }) {
   // MVP 미제공 과목 — 회색 오버레이 + 클릭 불가(사용자 확정 2026-08-05).
   // disabled를 함께 걸어 키보드 포커스·엔터로도 열리지 않게 한다(마우스만 막으면
@@ -102,12 +112,14 @@ function SubjectCard({
           </span>
         ))}
       </div>
-      {typeof sj.progress === "number" && (
+      {/* 하드코딩 sj.progress 대신 서버 진도(2026-08-05). 잠긴 과목과 진도 미수신
+          상태에서는 막대를 그리지 않는다 — 0%도 하나의 주장이라 함부로 쓰지 않는다. */}
+      {!locked && percent !== undefined && (
         <div className="ml-[30px] mt-2.5 flex items-center gap-2">
           <span className="block h-[5px] flex-1 overflow-hidden rounded-[2px]" style={{ background: "#EBECED" }}>
-            <span className="block h-full" style={{ width: `${sj.progress}%`, background: "#219653" }} />
+            <span className="block h-full" style={{ width: `${percent}%`, background: "#219653" }} />
           </span>
-          <span className="shrink-0 text-[11.5px] font-semibold text-secondary">{sj.progress}%</span>
+          <span className="shrink-0 text-[11.5px] font-semibold text-secondary">{percent}%</span>
         </div>
       )}
     </button>
@@ -115,7 +127,15 @@ function SubjectCard({
 }
 
 /* ---- 좌: 흐름 맵 ---- */
-function FlowMap({ selectedId, onPick }: { selectedId: string; onPick: (id: string) => void }) {
+function FlowMap({
+  selectedId,
+  onPick,
+  progressDoc,
+}: {
+  selectedId: string;
+  onPick: (id: string) => void;
+  progressDoc: ProgressDoc | null;
+}) {
   return (
     <div>
       {CURRICULUM.map((st, si) => (
@@ -143,7 +163,15 @@ function FlowMap({ selectedId, onPick }: { selectedId: string; onPick: (id: stri
               style={{ gridTemplateColumns: st.columns === 2 ? "1fr 1fr" : "1fr" }}
             >
               {st.subjects.map((sj) => (
-                <SubjectCard key={sj.id} sj={sj} active={sj.id === selectedId} onPick={() => onPick(sj.id)} />
+                <SubjectCard
+                  key={sj.id}
+                  sj={sj}
+                  active={sj.id === selectedId}
+                  onPick={() => onPick(sj.id)}
+                  percent={
+                    progressDoc ? subjectProgress(sj, progressDoc).percent : undefined
+                  }
+                />
               ))}
             </div>
           </div>
@@ -164,6 +192,7 @@ function ChapterRow({
   onToggle,
   available,
   trackId,
+  progress,
 }: {
   ch: CSubject["chapters"][number];
   no: number;
@@ -171,9 +200,14 @@ function ChapterRow({
   onToggle: () => void;
   available: boolean;
   trackId?: string;
+  /** 서버 진도에서 계산한 이 챕터의 상태. 이력이 없으면 undefined. */
+  progress?: ChapterProgress;
 }) {
-  const doneCount = ch.done || 0;
-  const hasStudying = typeof ch.studyingIdx === "number";
+  // 하드코딩된 ch.done·ch.studyingIdx는 쓰지 않는다(2026-08-05) — 모든 사용자에게
+  // 같은 가짜 진도가 보였다. 값이 없으면 '기록 없음'으로 그린다.
+  const doneCount = progress?.done ?? 0;
+  const studyingIdx = progress?.studyingIdx ?? null;
+  const hasStudying = studyingIdx !== null;
   const done = doneCount > 0 && doneCount >= (ch.subs || []).length;
 
   return (
@@ -220,7 +254,7 @@ function ChapterRow({
           <div className="flex flex-col gap-0.5">
             {(ch.subs || []).map((title, j) => {
               const isDone = j < doneCount;
-              const isStudying = hasStudying && ch.studyingIdx === j;
+              const isStudying = studyingIdx === j;
               const numBadge = (
                 <span
                   className="inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full text-[10.5px] font-semibold"
@@ -307,23 +341,25 @@ function ChapterRow({
 }
 
 /* ---- 우: 과목 상세 ---- */
-function Detail({ subject }: { subject: CSubject }) {
+function Detail({ subject, prog }: { subject: CSubject; prog: SubjectProgress | null }) {
   const stage = findStageOf(subject.id);
   // MVP 미제공 과목은 "준비 중"(콘텐츠 미저작)보다 강한 상태 — 목차조차 열지 않는다.
   const locked = !isMvpSubject(subject.id);
   const available = !locked && subject.status === "available";
-  // 원본: 공부 중인 챕터(studyingIdx 보유)를 기본 펼침 — 없으면 첫 챕터. (math → 챕터 2)
-  const initialOpen = Math.max(
-    0,
-    subject.chapters.findIndex((ch) => typeof ch.studyingIdx === "number"),
-  );
-  const [openSet, setOpenSet] = useState<Set<number>>(() => new Set([initialOpen]));
+
+  /* 진도가 있는 챕터를 기본 펼침 — 없으면 첫 챕터. 진도를 아직 못 읽었으면(null)
+     첫 챕터로 두고, 도착하면 아래 effect가 열어 준다. */
+  const resumeIdx = prog?.resumeChapterIdx ?? -1;
+  const [openSet, setOpenSet] = useState<Set<number>>(() => new Set([0]));
+  useEffect(() => {
+    if (resumeIdx >= 0) setOpenSet(new Set([resumeIdx]));
+  }, [resumeIdx]);
   const allOpen = openSet.size === subject.chapters.length;
 
-  /* 이어서 학습 — 과목별로 파생. 과거에는 수학 전용 링크가 하드코딩돼 있어
-   * 다른 트랙(ml)을 available 로 바꾸면 엉뚱한 레슨으로 보냈다. */
-  const resumeIdx = subject.chapters.findIndex((ch) => typeof ch.studyingIdx === "number");
+  /* 이어서 학습 — 서버 진도에서 파생한다(2026-08-05). 이전에는 파일에 박힌
+   * studyingIdx를 읽어 모든 사용자가 같은 자리로 갔다. */
   const resumeChapter = resumeIdx >= 0 ? subject.chapters[resumeIdx] : null;
+  const resumeSectionIdx = resumeIdx >= 0 ? prog?.chapters.get(resumeIdx)?.studyingIdx ?? 0 : 0;
   const firstChapter = subject.chapters[0];
   const startHref =
     subject.trackId && firstChapter?.slug
@@ -331,7 +367,7 @@ function Detail({ subject }: { subject: CSubject }) {
       : null;
   const resumeHref =
     resumeChapter && subject.trackId && resumeChapter.slug
-      ? `/lessons/${subject.trackId}.${resumeChapter.slug}/s/${(resumeChapter.studyingIdx ?? 0) + 1}`
+      ? `/lessons/${subject.trackId}.${resumeChapter.slug}/s/${resumeSectionIdx + 1}`
       : startHref;
 
   function toggleChapter(i: number) {
@@ -395,11 +431,11 @@ function Detail({ subject }: { subject: CSubject }) {
                 </p>
                 <p className="m-0 text-[14px] font-semibold text-ink">
                   {resumeChapter
-                    ? `챕터 ${resumeIdx + 1} · ${resumeChapter.subs?.[resumeChapter.studyingIdx ?? 0] ?? resumeChapter.title}`
+                    ? `챕터 ${resumeIdx + 1} · ${resumeChapter.subs?.[resumeSectionIdx] ?? resumeChapter.title}`
                     : `챕터 1 · ${firstChapter?.title ?? ""}`}
                   {resumeChapter && (
                     <span className="ml-1 inline-block rounded-[3px] px-1.5 py-0.5 text-[11px] font-medium leading-[1.2]" style={{ background: "#DDEBF1", color: "#0B6E99" }}>
-                      공부 중 {(resumeChapter.studyingIdx ?? 0) + 1}/{resumeChapter.subs?.length ?? 0}
+                      공부 중 {resumeSectionIdx + 1}/{resumeChapter.subs?.length ?? 0}
                     </span>
                   )}
                 </p>
@@ -419,10 +455,12 @@ function Detail({ subject }: { subject: CSubject }) {
             </div>
             <div className="mt-3 flex items-center gap-2.5">
               <span className="block h-[5px] w-[140px] shrink-0 overflow-hidden rounded-[2px]" style={{ background: "#EBECED" }}>
-                <span className="block h-full" style={{ width: `${subject.progress || 0}%`, background: "#219653" }} />
+                <span className="block h-full" style={{ width: `${prog?.percent ?? 0}%`, background: "#219653" }} />
               </span>
-              <span className="text-[13px] font-semibold text-ink">{subject.progress}%</span>
-              <span className="text-[13px] text-muted">{subject.progressDetail} · {subject.chapters.length}개 챕터 · 권장 선행 없음</span>
+              <span className="text-[13px] font-semibold text-ink">{prog?.percent ?? 0}%</span>
+              <span className="text-[13px] text-muted">
+                {prog ? `${prog.doneSections}/${prog.totalSections} 완료` : "진도 불러오는 중"} · {subject.chapters.length}개 챕터 · 권장 선행 없음
+              </span>
               <span className="ml-auto">{toggleAllButton}</span>
             </div>
           </>
@@ -463,6 +501,7 @@ function Detail({ subject }: { subject: CSubject }) {
             onToggle={() => toggleChapter(i)}
             available={available}
             trackId={subject.trackId}
+            progress={prog?.chapters.get(i)}
           />
         ))}
       </div>
@@ -488,6 +527,24 @@ export function CurriculumV2() {
     postEvent("roadmap_visit");
   }, []);
 
+  /* 실제 진도(2026-08-05) — 서버에서 읽어 과목·챕터·절 진도를 계산한다.
+     이력이 있으면 **마지막으로 학습한 과목**을 자동 선택한다. 딥링크(?subject=)가
+     있으면 그쪽이 이긴다 — 명시적 의도가 추론보다 우선이다. */
+  const [progressDoc, setProgressDoc] = useState<ProgressDoc | null>(null);
+  useEffect(() => {
+    // alive 가드를 두지 않는다 — StrictMode 이중 마운트에서 첫 cleanup이 응답보다
+    // 먼저 돌아 결과가 통째로 버려졌다. React 18은 언마운트 후 setState를 무시한다.
+    void getProgress().then((doc) => {
+      setProgressDoc(doc);
+      const deeplinked = new URLSearchParams(window.location.search).get("subject");
+      if (deeplinked) return;
+      const latest = latestSubjectId(ALL_SUBJECTS.filter((s) => isMvpSubject(s.id)), doc);
+      if (latest) setSelectedId(latest);
+    });
+  }, []);
+
+  const prog = progressDoc ? subjectProgress(subject, progressDoc) : null;
+
   return (
     <div className="min-h-screen bg-canvas">
       {/* 페이지 헤더 */}
@@ -502,9 +559,9 @@ export function CurriculumV2() {
 
       {/* 흐름 맵 + 상세 */}
       <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-10 px-6 pb-24 lg:grid-cols-[400px_1fr]">
-        <FlowMap selectedId={selectedId} onPick={setSelectedId} />
+        <FlowMap selectedId={selectedId} onPick={setSelectedId} progressDoc={progressDoc} />
         <div className="lg:sticky lg:top-[80px] lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
-          <Detail key={subject.id} subject={subject} />
+          <Detail key={subject.id} subject={subject} prog={prog} />
         </div>
       </div>
     </div>
