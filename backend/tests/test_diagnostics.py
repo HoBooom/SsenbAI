@@ -116,7 +116,10 @@ def _answers(session_doc):
 async def _register(client, email):
     res = await client.post(
         "/auth/register",
-        json={"email": email, "password": "pw-new-1234", "phone": PHONE},
+        json={"email": email, "password": "pw-new-1234", "phone": PHONE,
+            "is_worker": True,
+            "is_university_student": False,
+        },
     )
     assert res.status_code == 201, res.text
     return {"Authorization": f"Bearer {res.json()['access_token']}"}

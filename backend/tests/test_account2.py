@@ -136,7 +136,10 @@ async def test_delete_password_account_flow(client, db_session):
     # 같은 이메일 재가입 허용
     res = await client.post(
         "/auth/register",
-        json={"email": "p2-del@t.dev", "password": "pw-again-1234", "phone": PHONE},
+        json={"email": "p2-del@t.dev", "password": "pw-again-1234", "phone": PHONE,
+            "is_worker": True,
+            "is_university_student": False,
+        },
     )
     assert res.status_code == 201, res.text
 
