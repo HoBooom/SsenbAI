@@ -738,13 +738,15 @@
             "✅ [2026-08-06] 1. 절별 성적 저장·조회 왕복",
             "✅ [2026-08-06] 2. 재시도가 더 나쁠 때 최고 성적 유지",
             "✅ [2026-08-06] 3. 비로그인은 잠긴 절 문항을 받지 못함",
-            "✅ [2026-08-06] 4. 미발행 레슨·미실존 절 거부"
+            "✅ [2026-08-06] 4. 미발행 레슨·미실존 절 거부",
+            "✅ [2026-08-06] 5. 블록 배치 문항 payload 서빙 회귀 수정"
           ],
           "evidence": [
             "backend/app/domains/progress/{models,schemas,service,router}.py, backend/app/domains/curriculum/{service,router}.py, backend/app/domains/diagnostics/schemas.py",
             "pytest tests/test_progress_sections.py → 13 passed (신규 7건: 저장·일괄·최고점 유지·상향·미실존 절 404·미발행 404·비인증 401)",
             "pytest tests/test_lessons_api.py → 15 passed (신규 test_quiz_locked_for_anonymous: 비로그인 sections == [1절] · locked true)",
-            "실측 왕복: PUT /me/progress/quiz 6절 → 204, GET /me/progress → section_quiz 6건, section_states는 0건(진단이 진도를 만들지 않음)"
+            "실측 왕복: PUT /me/progress/quiz 6절 → 204, GET /me/progress → section_quiz 6건, section_states는 0건(진단이 진도를 만들지 않음)",
+            "회귀 수정: GET /lessons/{id}/quiz가 block_placement를 통째로 빼먹어 발행 문항 861개 중 196개(전 ml 챕터)가 지문만 뜨고 답할 수단이 없었다 — '다음'이 영영 비활성이라 그 절의 점검 문제를 끝낼 수 없었다. QuizItemOut·service.lesson_quiz에 필드 추가 + test_block_placement_items_carry_their_payload 회귀 테스트. pytest lessons/diagnostics/admin → 61 passed"
           ]
         },
         "frontend": {
@@ -755,14 +757,16 @@
             "✅ [2026-08-06] 2. 절별 결과 화면과 성적 반영",
             "✅ [2026-08-06] 3. 도트 3색이 성적과 일치",
             "✅ [2026-08-06] 4. 마지막 절 '장 전체 점검하기'",
-            "✅ [2026-08-06] 5. 로그인 사용자 잠금 오작동 회귀 수정"
+            "✅ [2026-08-06] 5. 로그인 사용자 잠금 오작동 회귀 수정",
+            "✅ [2026-08-06] 6. 절당 3문항 샘플링 · 모달 중앙정렬·배경 블러"
           ],
           "evidence": [
             "frontend/src/components/lesson/{QuizRunner,ChapterQuizModal,ChapterQuizLauncher,quiz-shell,SectionQuizModal,SectionView}.tsx, frontend/src/components/curriculum/{progress-dots,CurriculumV2,CurriculumBrowser}.tsx, frontend/src/components/lesson/CurriculumToc.tsx, frontend/src/lib/{api,types,curriculum-progress}.ts",
             "프로덕션 빌드 :3199 — 커리큘럼 확률과 통계 '진단 문제 풀기' → 1/18 · 절 라벨 표시 → 완주 시 '18문항 중 13문항 정답 · 6개 절 가운데 2개가 탄탄합니다' + 절별 등급 행",
             "도트 툴팁 실측: 2/3·2/3·2/3·3/3·3/3·1/3 → 노랑4·초록2 (API section_quiz와 일치)",
             "/lessons/math.data-representation/s/6 — '장 전체 점검하기' + '문제 풀기' 동시 노출, 장 진단 1/18",
-            "회귀 수정: 서버 컴포넌트 fetch에 토큰이 없어 **로그인 사용자도 2절부터 잠김**. refetchLessonDocsAuthed로 보정 — 로그인 4,436자 본문 / 비로그인 144자 잠금 안내·본문 유출 없음, 콘솔 하이드레이션 오류 0"
+            "회귀 수정: 서버 컴포넌트 fetch에 토큰이 없어 **로그인 사용자도 2절부터 잠김**. refetchLessonDocsAuthed로 보정 — 로그인 4,436자 본문 / 비로그인 144자 잠금 안내·본문 유출 없음, 콘솔 하이드레이션 오류 0",
+            "절당 3문항(ITEMS_PER_SECTION, 난이도 라운드로빈) — ml 실측 14절→42문항·10절→30문항·6절→18문항(이전 42·62·36). 모달은 body 포털 + z-200으로 상단 내비에 가리던 문제 해소, min-h-full+items-center 정중앙, backdrop-blur(6px)로 배경 차단 — 실측 top 32px·z 200·blur(6px)"
           ]
         }
       }

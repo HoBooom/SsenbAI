@@ -81,6 +81,38 @@ async def test_quiz_locked_for_anonymous(client, seeded):
     assert list(anon["sections"]) == [free_id]
 
 
+async def test_block_placement_items_carry_their_payload(client, seeded):
+    """블록 배치 문항은 코드·슬롯·팔레트를 함께 내려야 한다.
+
+    2026-08-06까지 `/lessons/{id}/quiz`가 이 필드를 통째로 빼먹었다. 화면에는 지문만
+    뜨고 답할 수단이 없어 "다음"이 영영 비활성이었다 — 그 절의 점검 문제를 **끝낼 수가
+    없었다**. 발행 문항 861개 중 196개(전 ml 챕터)가 이 형식이다.
+    """
+    headers = await _auth(client, "learner@ssenbai.dev")
+    quiz = (await client.get("/lessons/ml.data-contract-eda/quiz", headers=headers)).json()
+
+    blocks = [
+        item
+        for items in quiz["sections"].values()
+        for item in items
+        if item["answer_format"] == "block_placement"
+    ]
+    assert blocks, "이 레슨에는 블록 배치 문항이 있어야 한다(회귀 기준점)"
+    for item in blocks:
+        bp = item["block_placement"]
+        assert bp, f"{item['item_key']}: block_placement 누락"
+        assert bp["full_solution"] and bp["slots"] and bp["block_split"]["blocks"]
+
+    # 선택지 문항에는 붙지 않는다 — 불필요한 필드를 흘리지 않는다.
+    choices = [
+        item
+        for items in quiz["sections"].values()
+        for item in items
+        if item["answer_format"] != "block_placement"
+    ]
+    assert all(item["block_placement"] is None for item in choices)
+
+
 async def test_notebook_matches_fixture(client, seeded):
     # 편집 권한자는 잠금 토큰(updated_at)을 더 받으므로 일반 학습자로 본다.
     headers = await _auth(client, "learner@ssenbai.dev")
