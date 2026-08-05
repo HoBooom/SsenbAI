@@ -36,3 +36,14 @@ export const MVP_LOCK_NOTE =
  * 결제가 붙으면 이 플래그만 true로 되돌리면 된다.
  */
 export const MVP_PRICING_ENABLED = false;
+
+/**
+ * 커리큘럼 과목 id → 진단 과목 키.
+ *
+ * 두 곳이 서로 다른 이름을 쓴다(커리큘럼 "machine-learning" ↔ 진단 "ml").
+ * 커리큘럼에서 "이 과목 진단"으로 넘어갈 때 이 표를 거친다.
+ */
+export const DIAGNOSIS_SUBJECT_KEY: Readonly<Record<string, string>> = {
+  math: "math",
+  "machine-learning": "ml",
+};

@@ -35,7 +35,7 @@ const SECTION_IDS: ReadonlyMap<string, string[]> = (() => {
 export interface ChapterProgress {
   /** 완료한 절 수 */
   done: number;
-  /** 학습 중인 절의 0-based 인덱스. 없으면 null. */
+  /** 가장 최근에 본 절의 0-based 인덱스. 없으면 null. */
   studyingIdx: number | null;
   /** 이 챕터에서 마지막으로 건드린 시각(ISO). 없으면 null. */
   lastAt: string | null;
@@ -83,16 +83,20 @@ export function subjectProgress(subject: CSubject, progress: ProgressDoc): Subje
     let studyingIdx: number | null = null;
     let chapterLastAt: string | null = null;
 
-    // forEach 대신 인덱스 루프 — 콜백 안의 대입은 TS 제어흐름 분석이 따라오지 못해
-    // chapterLastAt이 never로 좁혀진다.
+    // "공부하던 곳"은 **가장 최근에 본 절**이다. 예전에는 첫 미완료 절을 썼는데,
+    // 앞 절들을 완료한 뒤 뒤로 더 나아가면 화면은 계속 앞자리를 가리켰다
+    // (6절을 보는 중인데 4절이라고 표시됨).
+    // forEach 대신 인덱스 루프 — 콜백 안의 대입은 TS 제어흐름 분석이 따라오지 못한다.
     for (let j = 0; j < ids.length; j += 1) {
       const sectionId = ids[j];
       if (!sectionId) continue;
       const st = states.get(`${lessonId}::${sectionId}`);
       if (!st) continue;
       if (st.done) done += 1;
-      else if (studyingIdx === null) studyingIdx = j; // 첫 미완료 = 공부 중인 자리
-      if (!chapterLastAt || st.at > chapterLastAt) chapterLastAt = st.at;
+      if (!chapterLastAt || st.at > chapterLastAt) {
+        chapterLastAt = st.at;
+        studyingIdx = j;
+      }
     }
 
     doneSections += done;
