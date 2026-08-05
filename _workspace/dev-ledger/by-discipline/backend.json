@@ -507,13 +507,15 @@
           "✅ [2026-08-06] 1. 절별 성적 저장·조회 왕복",
           "✅ [2026-08-06] 2. 재시도가 더 나쁠 때 최고 성적 유지",
           "✅ [2026-08-06] 3. 비로그인은 잠긴 절 문항을 받지 못함",
-          "✅ [2026-08-06] 4. 미발행 레슨·미실존 절 거부"
+          "✅ [2026-08-06] 4. 미발행 레슨·미실존 절 거부",
+          "✅ [2026-08-06] 5. 블록 배치 문항 payload 서빙 회귀 수정"
         ],
         "evidence": [
           "backend/app/domains/progress/{models,schemas,service,router}.py, backend/app/domains/curriculum/{service,router}.py, backend/app/domains/diagnostics/schemas.py",
           "pytest tests/test_progress_sections.py → 13 passed (신규 7건: 저장·일괄·최고점 유지·상향·미실존 절 404·미발행 404·비인증 401)",
           "pytest tests/test_lessons_api.py → 15 passed (신규 test_quiz_locked_for_anonymous: 비로그인 sections == [1절] · locked true)",
-          "실측 왕복: PUT /me/progress/quiz 6절 → 204, GET /me/progress → section_quiz 6건, section_states는 0건(진단이 진도를 만들지 않음)"
+          "실측 왕복: PUT /me/progress/quiz 6절 → 204, GET /me/progress → section_quiz 6건, section_states는 0건(진단이 진도를 만들지 않음)",
+          "회귀 수정: GET /lessons/{id}/quiz가 block_placement를 통째로 빼먹어 발행 문항 861개 중 196개(전 ml 챕터)가 지문만 뜨고 답할 수단이 없었다 — '다음'이 영영 비활성이라 그 절의 점검 문제를 끝낼 수 없었다. QuizItemOut·service.lesson_quiz에 필드 추가 + test_block_placement_items_carry_their_payload 회귀 테스트. pytest lessons/diagnostics/admin → 61 passed"
         ]
       }
     },

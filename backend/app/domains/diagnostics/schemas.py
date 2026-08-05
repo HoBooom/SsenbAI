@@ -412,6 +412,13 @@ class QuizItemOut(BaseModel):
     stem_md: str
     stimulus: dict[str, Any] | None
     options: list[QuizOptionOut]
+    # 블록 배치 문항의 코드·슬롯·팔레트(2026-08-06 누락 수정).
+    #
+    # 진단(diagnosis)에서는 정답을 가려 내보내지만(_redact_block_placement) 절 점검은
+    # **브라우저가 직접 채점**한다 — 고른 즉시 정오와 해설을 띄우는 것이 확정 사양이고,
+    # 선택지 문항도 이미 `correct`를 그대로 실어 보낸다. 여기만 payload를 빼면 문항이
+    # 지문만 뜬 채 답할 수단이 없어 **퀴즈 자체가 진행되지 않는다**(실제로 그랬다).
+    block_placement: dict[str, Any] | None = None
     explanation_md: str | None
     hint_md: str | None
     viz_ref: str | None

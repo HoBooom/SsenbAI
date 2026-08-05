@@ -20,6 +20,43 @@ import { QuizModalShell } from "@/components/lesson/quiz-shell";
 import { putSectionQuiz } from "@/lib/api";
 import type { LessonQuiz, QuizItem, VizBundle } from "@/lib/types";
 
+/**
+ * 절마다 뽑는 문항 수 (사용자 확정 2026-08-06).
+ *
+ * 절의 문항을 전부 넣으면 ml 챕터는 한 판이 36~64문항이 된다. 학습 **전에** 어디가
+ * 약한지 보려고 푸는 것인데 그 길이면 진단을 하다가 지친다. 절당 3문항이면 그 절을
+ * 아는지 모르는지는 충분히 갈린다 — 채점이 아니라 방향 잡기가 목적이다.
+ * (절 하단 점검 문제는 그대로 전 문항이다. 거기는 "다 소화했는가"를 묻는 자리다.)
+ */
+const ITEMS_PER_SECTION = 3;
+
+/**
+ * 한 절에서 3문항 — 쉬운 것만 뽑히면 "아는 절"이 과대평가된다.
+ *
+ * 난이도를 돌아가며 뽑아 easy·medium·hard가 한 문항씩 들어가게 한다. 한 난이도가
+ * 모자라면 다음 난이도가 그 자리를 채운다. 서버가 item_key 순으로 정렬해 주므로
+ * 결과는 매번 같다 — 다시 풀 때 문항이 바뀌면 성적을 견줄 수 없다.
+ */
+function pickForDiagnosis(items: QuizItem[]): QuizItem[] {
+  if (items.length <= ITEMS_PER_SECTION) return items;
+  const tiers: Record<string, QuizItem[]> = { easy: [], medium: [], hard: [] };
+  for (const it of items) (tiers[it.difficulty] ?? tiers.medium)!.push(it);
+
+  const out: QuizItem[] = [];
+  for (let round = 0; out.length < ITEMS_PER_SECTION; round += 1) {
+    let picked = false;
+    for (const tier of ["easy", "medium", "hard"] as const) {
+      const item = tiers[tier]![round];
+      if (!item) continue;
+      out.push(item);
+      picked = true;
+      if (out.length >= ITEMS_PER_SECTION) break;
+    }
+    if (!picked) break; // 모든 난이도가 바닥남
+  }
+  return out;
+}
+
 /** 장 진단이 다루는 절 하나 — `no`는 /s/{no}의 1-based 번호다. */
 export interface ChapterQuizSection {
   id: string;
@@ -70,7 +107,7 @@ export function ChapterQuizModal({
     const flat: QuizItem[] = [];
     const owner: number[] = [];
     sections.forEach((section, si) => {
-      for (const item of quiz.sections[section.id] ?? []) {
+      for (const item of pickForDiagnosis(quiz.sections[section.id] ?? [])) {
         flat.push(item);
         owner.push(si);
       }

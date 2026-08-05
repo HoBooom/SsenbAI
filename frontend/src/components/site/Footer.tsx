@@ -78,8 +78,20 @@ export function Footer() {
         ))}
       </div>
       <div className="mx-auto mt-8 flex max-w-[1200px] flex-col gap-2 border-t border-hairline px-6 pb-6 pt-4 text-[13px] text-[#9B9A97] sm:flex-row sm:justify-between">
-        <span>© SsenbAI · Seoul, Korea</span>
-        <span>이용약관 · 개인정보처리방침</span>
+        <span>© SsenbAI · Incheon, Korea</span>
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span>
+            문의{" "}
+            <a
+              href="mailto:fitpiggy@inha.edu"
+              className="text-[#9B9A97] underline underline-offset-2 transition-colors hover:text-ink"
+            >
+              fitpiggy@inha.edu
+            </a>
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>이용약관 · 개인정보처리방침</span>
+        </span>
       </div>
     </footer>
   );

@@ -950,6 +950,12 @@ async def lesson_quiz(db: AsyncSession, lesson_id: str) -> dict[str, Any]:
                 "stem_md": item.stem_md,
                 "stimulus": item.stimulus,
                 "options": item.options or [],
+                # 절 점검은 브라우저가 채점한다 — 가리면 답할 수단이 사라진다(schemas 주석).
+                "block_placement": (
+                    item.block_placement
+                    if item.answer_format == "block_placement"
+                    else None
+                ),
                 "explanation_md": item.explanation_md,
                 "hint_md": item.hint_md,
                 "viz_ref": item.viz_ref,
