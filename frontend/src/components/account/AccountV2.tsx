@@ -33,7 +33,9 @@ import {
 } from "@/lib/account";
 import { getMyDiagnoses, getProgress } from "@/lib/api";
 import { LEARN_FALLBACK_HREF, resumeHrefFrom } from "@/lib/resume";
-import type { DiagnosisHistoryEntry } from "@/lib/types";
+import type { DiagnosisHistoryEntry, ProgressDoc } from "@/lib/types";
+import { chapterIndex, type ChapterRef } from "@/lib/curriculum-progress";
+import { TIER_STYLE, tierOf } from "@/lib/quiz-tier";
 import { DATA_SOURCE } from "@/lib/config";
 import { GoogleIcon, GitHubIcon, KakaoIcon, NaverIcon } from "@/components/site/BrandIcons";
 
@@ -951,17 +953,20 @@ function DiagnosisHistoryCard() {
           </Link>
         </div>
       )}
+      {/* 행 전체가 그 진단의 결과로 가는 링크다(2026-08-06). 예전에는 점수만 보이고
+          **무엇을 틀렸는지**는 다시 볼 수 없었다 — 기록이 남아 있는데 열 수가 없었다. */}
       {!error &&
         rows?.map((h, i) => (
-          <div
+          <Link
             key={h.session_id}
-            className={`${rowBase} ${rowPad} ${i < rows.length - 1 ? rowBorder : ""}`}
+            href={`/diagnosis/result?session=${encodeURIComponent(h.session_id)}`}
+            className={`${rowBase} ${rowPad} ${i < rows.length - 1 ? rowBorder : ""} no-underline transition-colors hover:bg-[#F7F6F3]`}
           >
-            <span className="w-[52px] shrink-0 text-[20px] font-bold leading-none tracking-[-0.4px]">
+            <span className="w-[52px] shrink-0 text-[20px] font-bold leading-none tracking-[-0.4px] text-[#37352F]">
               {h.readiness_pct}%
             </span>
             <div className="min-w-0 flex-1">
-              <div className="text-[14px] font-medium leading-[1.4]">
+              <div className="text-[14px] font-medium leading-[1.4] text-[#37352F]">
                 {h.scope_label} · {h.item_count}문항
               </div>
               <div className="mt-0.5 text-[12.5px] text-[#9B9A97]">
@@ -971,7 +976,8 @@ function DiagnosisHistoryCard() {
                   : ""}
               </div>
             </div>
-          </div>
+            <span className="shrink-0 text-[13px] font-medium text-[#787774]">결과 보기 →</span>
+          </Link>
         ))}
       {!error && rows !== null && rows.length > 0 && (
         <div className={`${rowBase} ${rowPad} justify-between`}>
@@ -983,6 +989,162 @@ function DiagnosisHistoryCard() {
           </Link>
         </div>
       )}
+    </section>
+  );
+}
+
+
+/* ══════════ 장별 진단 기록 (F-QUIZ-002 — 2026-08-06) ══════════ */
+
+/** 한 챕터에서 푼 절 점검을 모은 것 — 장 진단이 한 번에 남기는 모양 그대로다. */
+interface ChapterRecord {
+  ref: ChapterRef;
+  rows: { no: number; title: string; correct: number; total: number }[];
+  correct: number;
+  total: number;
+  /** 그 챕터에서 마지막으로 문제를 푼 시각(ISO) */
+  at: string;
+}
+
+/**
+ * 진도 문서의 `section_quiz`를 챕터로 묶는다.
+ *
+ * 장 진단과 절 점검이 같은 곳에 성적을 남기므로 여기 모이는 것은 "이 장에서 푼 점검"
+ * 전체다. 굳이 둘을 갈라 놓지 않는다 — 학습자가 알고 싶은 것은 어느 경로로 풀었는지가
+ * 아니라 **이 장의 어느 절이 약한가**이고, 그 답은 둘을 합쳐야 온전해진다.
+ */
+function groupByChapter(progress: ProgressDoc): ChapterRecord[] {
+  const index = chapterIndex();
+  const byLesson = new Map<string, ChapterRecord>();
+
+  for (const [key, score] of Object.entries(progress.section_quiz ?? {})) {
+    const sep = key.indexOf("::");
+    if (sep < 0) continue;
+    const lessonId = key.slice(0, sep);
+    const sectionId = key.slice(sep + 2);
+    const ref = index.get(lessonId);
+    if (!ref) continue; // 커리큘럼에 없는 레슨(비공개·삭제) — 기록에 내지 않는다
+    const section = ref.sections.find((x) => x.id === sectionId);
+    if (!section) continue;
+
+    let rec = byLesson.get(lessonId);
+    if (!rec) {
+      rec = { ref, rows: [], correct: 0, total: 0, at: score.updated_at };
+      byLesson.set(lessonId, rec);
+    }
+    rec.rows.push({
+      no: section.no,
+      title: section.title,
+      correct: score.correct,
+      total: score.total,
+    });
+    rec.correct += score.correct;
+    rec.total += score.total;
+    if (score.updated_at > rec.at) rec.at = score.updated_at; // ISO는 사전순 = 시각순
+  }
+
+  const out = [...byLesson.values()];
+  out.forEach((rec) => rec.rows.sort((a, b) => a.no - b.no));
+  return out.sort((a, b) => (a.at < b.at ? 1 : -1)); // 최근 순
+}
+
+function ChapterQuizHistoryCard() {
+  const [records, setRecords] = useState<ChapterRecord[] | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void getProgress().then((doc) => {
+      if (alive) setRecords(groupByChapter(doc));
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  return (
+    <section className={cardCls}>
+      <h2 className={cardHeadCls}>장별 진단 기록</h2>
+      {records === null && (
+        <p className={`${rowPad} m-0 px-6 text-[14px] text-[#9B9A97]`}>불러오는 중…</p>
+      )}
+      {records !== null && records.length === 0 && (
+        <div className={`${rowBase} ${rowPad} justify-between`}>
+          <p className="m-0 min-w-0 flex-1 text-[13.5px] leading-[1.6] text-[#787774]">
+            아직 장별 진단 기록이 없습니다 — 커리큘럼에서 챕터의 &ldquo;진단 문제 풀기&rdquo;를
+            누르면 절마다 어디가 약한지 여기에 쌓입니다.
+          </p>
+          <Link href="/curriculum" className={`${primaryBtnCls} !px-4 !py-2.5 !text-[14px]`}>
+            커리큘럼 →
+          </Link>
+        </div>
+      )}
+      {records?.map((rec, i) => {
+        const pct = rec.total ? Math.round((rec.correct / rec.total) * 100) : 0;
+        const solid = rec.rows.filter((r) => r.correct >= r.total).length;
+        const open = openId === rec.ref.lessonId;
+        return (
+          <div
+            key={rec.ref.lessonId}
+            className={i < records.length - 1 ? rowBorder : ""}
+          >
+            <button
+              type="button"
+              onClick={() => setOpenId(open ? null : rec.ref.lessonId)}
+              aria-expanded={open}
+              className={`${rowBase} ${rowPad} w-full cursor-pointer border-none bg-transparent text-left transition-colors hover:bg-[#F7F6F3]`}
+            >
+              <span className="w-[52px] shrink-0 text-[20px] font-bold leading-none tracking-[-0.4px] text-[#37352F]">
+                {pct}%
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] font-medium leading-[1.4] text-[#37352F]">
+                  {rec.ref.subjectTitle} · {rec.ref.chapterNo}장 {rec.ref.chapterTitle}
+                </span>
+                <span className="mt-0.5 block text-[12.5px] text-[#9B9A97]">
+                  {fmtDate(rec.at) ?? "—"} · 절 {rec.rows.length}개 중 {solid}개 탄탄 ·{" "}
+                  {rec.total}문항 중 {rec.correct}문항 정답
+                </span>
+              </span>
+              <span className="shrink-0 text-[13px] font-medium text-[#787774]">
+                {open ? "접기 ▲" : "결과 보기 ▼"}
+              </span>
+            </button>
+
+            {open && (
+              <ul className="m-0 list-none px-6 pb-4 pt-0">
+                {rec.rows.map((row) => {
+                  const style = TIER_STYLE[tierOf(row.correct, row.total)];
+                  return (
+                    <li key={row.no}>
+                      <Link
+                        href={`/lessons/${rec.ref.lessonId}/s/${row.no}`}
+                        className="flex items-center gap-3 rounded-[4px] px-3 py-2 no-underline transition-colors hover:bg-[#F7F6F3]"
+                      >
+                        <span className="w-[18px] shrink-0 text-[12px] font-semibold text-[#9B9A97]">
+                          {row.no}
+                        </span>
+                        <span className="min-w-0 flex-1 text-[13.5px] leading-[1.5] text-[#37352F]">
+                          {row.title}
+                        </span>
+                        <span className="shrink-0 text-[13px] font-medium tabular-nums text-[#787774]">
+                          {row.correct}/{row.total}
+                        </span>
+                        <span
+                          className="inline-block w-[62px] shrink-0 rounded-[3px] py-[3px] text-center text-[11.5px] font-medium leading-[1.2]"
+                          style={{ background: style.bg, color: style.fg }}
+                        >
+                          {style.label}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        );
+      })}
     </section>
   );
 }
@@ -1015,6 +1177,7 @@ function ActivityTab() {
       <HeatmapCard daily={activity.daily} />
       <LearningSummaryCard activity={activity} />
       <DiagnosisHistoryCard />
+      <ChapterQuizHistoryCard />
     </div>
   );
 }

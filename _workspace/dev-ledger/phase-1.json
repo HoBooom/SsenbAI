@@ -759,7 +759,8 @@
             "✅ [2026-08-06] 4. 마지막 절 '장 전체 점검하기'",
             "✅ [2026-08-06] 5. 로그인 사용자 잠금 오작동 회귀 수정",
             "✅ [2026-08-06] 6. 절당 3문항 샘플링 · 모달 중앙정렬·배경 블러",
-            "✅ [2026-08-06] 7. 블록 배치 문항 코드 표현 개선"
+            "✅ [2026-08-06] 7. 블록 배치 문항 코드 표현 개선",
+            "✅ [2026-08-06] 8. 계정 진단 기록에서 지난 결과 다시 보기 + 장별 진단 기록"
           ],
           "evidence": [
             "frontend/src/components/lesson/{QuizRunner,ChapterQuizModal,ChapterQuizLauncher,quiz-shell,SectionQuizModal,SectionView}.tsx, frontend/src/components/curriculum/{progress-dots,CurriculumV2,CurriculumBrowser}.tsx, frontend/src/components/lesson/CurriculumToc.tsx, frontend/src/lib/{api,types,curriculum-progress}.ts",
@@ -768,7 +769,8 @@
             "/lessons/math.data-representation/s/6 — '장 전체 점검하기' + '문제 풀기' 동시 노출, 장 진단 1/18",
             "회귀 수정: 서버 컴포넌트 fetch에 토큰이 없어 **로그인 사용자도 2절부터 잠김**. refetchLessonDocsAuthed로 보정 — 로그인 4,436자 본문 / 비로그인 144자 잠금 안내·본문 유출 없음, 콘솔 하이드레이션 오류 0",
             "절당 3문항(ITEMS_PER_SECTION, 난이도 라운드로빈) — ml 실측 14절→42문항·10절→30문항·6절→18문항(이전 42·62·36). 모달은 body 포털 + z-200으로 상단 내비에 가리던 문제 해소, min-h-full+items-center 정중앙, backdrop-blur(6px)로 배경 차단 — 실측 top 32px·z 200·blur(6px)",
-            "블록 배치 표현(사용자 확정): ① 구문 색 회귀 수정 — 2026-08-04 파이썬 키워드·빌트인이 코드 사전에 들어가며 t:\"dict\"로 나오게 됐는데 CodeTokens가 t만 봐서 import·for·print가 무채색이 됐다(cls도 함께 본다). 실측 tok-keyword 0→14·tok-builtin 0→2 ② 채점 후 슬롯 색이 정오로 갈린다(초록 #DDEDEA / 붉은 #FBE4E4 — 실측 확인) ③ 정답 코드가 빈칸이던 자리를 블록 상자로 그리고 슬롯 설명을 주석으로 붙인다(SolutionCode, annotatedSolution 대체) ④ 배치된 블록·팔레트 블록도 같은 구문 색"
+            "블록 배치 표현(사용자 확정): ① 구문 색 회귀 수정 — 2026-08-04 파이썬 키워드·빌트인이 코드 사전에 들어가며 t:\"dict\"로 나오게 됐는데 CodeTokens가 t만 봐서 import·for·print가 무채색이 됐다(cls도 함께 본다). 실측 tok-keyword 0→14·tok-builtin 0→2 ② 채점 후 슬롯 색이 정오로 갈린다(초록 #DDEDEA / 붉은 #FBE4E4 — 실측 확인) ③ 정답 코드가 빈칸이던 자리를 블록 상자로 그리고 슬롯 설명을 주석으로 붙인다(SolutionCode, annotatedSolution 대체) ④ 배치된 블록·팔레트 블록도 같은 구문 색",
+            "진단 기록 열람: /diagnosis/result가 ?session=을 받는다(예전에는 localStorage의 마지막 세션 하나만 열려 기록에 남은 지난 진단은 점수만 보이고 무엇을 틀렸는지는 볼 수 없었다). 계정 행 전체가 그 결과로 가는 링크. 실측 — 링크 클릭 시 준비도 40%·15문항·문항 리뷰까지 복원, 비로그인으로 같은 URL 접근 시 /diagnosis로 되돌아가고 결과 유출 없음. 장별 진단 기록 카드 신설 — /me/progress의 section_quiz를 챕터로 묶어 정답률·탄탄한 절 수를 보이고 펼치면 절별 등급(탄탄/복습 권장/여기부터)과 절 링크. 등급 기준은 lib/quiz-tier로 장 진단 결과 화면과 공유한다. 실측 — 확률과 통계 72% 6절(2/3·2/3·2/3·3/3·3/3·1/3)"
           ]
         }
       }

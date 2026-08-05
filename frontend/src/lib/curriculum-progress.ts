@@ -9,7 +9,7 @@
  * 규칙이며, `section_id`가 아직 없는 레슨은 완료 수만 세고 위치는 잡지 못한다.
  */
 import curriculumJson from "@/content/curriculum.json";
-import type { CSubject } from "@/content/curriculum-data";
+import { ALL_SUBJECTS, type CSubject } from "@/content/curriculum-data";
 import {
   sectionDotState,
   type DotState,
@@ -40,6 +40,48 @@ const SECTION_IDS: ReadonlyMap<string, string[]> = (() => {
 /** "{trackId}.{slug}" → 절 id 배열(인덱스 + 1 = /s/{no}). 없으면 빈 배열. */
 export function sectionIdsOf(lessonId: string): string[] {
   return SECTION_IDS.get(lessonId) ?? [];
+}
+
+/** 계정 화면이 lesson_id만 갖고 챕터를 되짚을 때 쓰는 색인. */
+export interface ChapterRef {
+  lessonId: string;
+  subjectId: string;
+  subjectTitle: string;
+  chapterNo: number;
+  chapterTitle: string;
+  /** 절 — 순서는 sub_topics(= /s/{no}) */
+  sections: { id: string; title: string; no: number }[];
+}
+
+/**
+ * "{trackId}.{slug}" → 챕터 정보.
+ *
+ * 진도 문서는 lesson_id만 들고 있어서, 계정의 기록 화면이 "무슨 과목 몇 장인지"를
+ * 되짚으려면 커리큘럼 쪽 이름이 필요하다. 절 id는 curriculum.json, 절 제목은
+ * curriculum-data가 정본이라 둘을 여기서 한 번만 맞춘다 — 화면마다 짝을 맞추면
+ * 길이가 어긋난 챕터에서 판단이 갈린다.
+ */
+export function chapterIndex(): Map<string, ChapterRef> {
+  const map = new Map<string, ChapterRef>();
+  for (const subject of ALL_SUBJECTS) {
+    if (!subject.trackId) continue;
+    subject.chapters.forEach((ch, idx) => {
+      if (!ch.slug) return;
+      const lessonId = `${subject.trackId}.${ch.slug}`;
+      const subs = ch.subs ?? [];
+      const ids = SECTION_IDS.get(lessonId) ?? [];
+      if (ids.length !== subs.length || !ids.every(Boolean)) return;
+      map.set(lessonId, {
+        lessonId,
+        subjectId: subject.id,
+        subjectTitle: subject.title,
+        chapterNo: idx + 1,
+        chapterTitle: ch.title,
+        sections: ids.map((id, j) => ({ id, title: subs[j] ?? "", no: j + 1 })),
+      });
+    });
+  }
+  return map;
 }
 
 export interface ChapterProgress {

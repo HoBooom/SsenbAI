@@ -18,6 +18,7 @@ import Link from "next/link";
 import { QuizRunner, type QuizAnswer } from "@/components/lesson/QuizRunner";
 import { QuizModalShell } from "@/components/lesson/quiz-shell";
 import { putSectionQuiz } from "@/lib/api";
+import { TIER_STYLE, tierOf } from "@/lib/quiz-tier";
 import type { LessonQuiz, QuizItem, VizBundle } from "@/lib/types";
 
 /**
@@ -63,20 +64,6 @@ export interface ChapterQuizSection {
   title: string;
   no: number;
 }
-
-/** 절별 성적 등급 — 도트(3색)와 달리 결과 화면에서는 "여기부터"를 따로 세운다. */
-type Tier = "solid" | "shaky" | "gap";
-
-function tierOf(correct: number, total: number): Tier {
-  if (correct >= total) return "solid";
-  return correct * 2 >= total ? "shaky" : "gap";
-}
-
-const TIER_STYLE: Record<Tier, { label: string; bg: string; fg: string }> = {
-  solid: { label: "탄탄합니다", bg: "#DDEDEA", fg: "#0F7B6C" },
-  shaky: { label: "복습 권장", bg: "#FBF3DB", fg: "#B08800" },
-  gap: { label: "여기부터", bg: "#FBE4E4", fg: "#E03E3E" },
-};
 
 export function ChapterQuizModal({
   lessonId,

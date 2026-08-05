@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import DiagnosisResultView from "@/components/diagnosis/DiagnosisResultView";
 
@@ -7,5 +8,10 @@ export const metadata: Metadata = {
 };
 
 export default function DiagnosisResultPage() {
-  return <DiagnosisResultView />;
+  // useSearchParams(지난 세션 다시 보기)는 Suspense 경계 안에서만 프리렌더된다.
+  return (
+    <Suspense fallback={null}>
+      <DiagnosisResultView />
+    </Suspense>
+  );
 }
