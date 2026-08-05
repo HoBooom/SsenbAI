@@ -1462,3 +1462,70 @@ async def edit_code_dictionary_entry(
     )
     await db.commit()
     return {"dict_key": key, "doc": doc}
+
+
+# ---------- 비로그인 열람 게이트 (2026-08-05) ----------
+
+#: 로그인 없이 읽을 수 있는 절 수 — 각 장의 첫 절만 열어 둔다.
+FREE_SECTION_COUNT = 1
+
+
+def redact_concept_for_anonymous(concept: dict) -> dict:
+    """비로그인에게는 첫 절만 본문을 주고 나머지는 지운다.
+
+    제목·id는 남긴다 — 목차에서 무엇을 배우는지는 보여야 가입할 이유가 생긴다.
+    본문을 프론트에서만 가리면 URL 직접 입력으로 그대로 읽히므로 서버에서 지운다.
+    잠금 사실은 `locked`·`locked_section_ids`로 알려 화면이 안내를 그릴 수 있게 한다.
+    """
+    sections = concept.get("sections") or []
+    if len(sections) <= FREE_SECTION_COUNT:
+        return concept
+
+    locked_ids: list[str] = []
+    out_sections = []
+    for i, sec in enumerate(sections):
+        if i < FREE_SECTION_COUNT:
+            out_sections.append(sec)
+            continue
+        locked_ids.append(sec.get("id"))
+        # 렌더에 필요한 뼈대만 남기고 본문·실습 바인딩을 들어낸다.
+        out_sections.append(
+            {
+                "id": sec.get("id"),
+                "title": sec.get("title"),
+                "summary": sec.get("summary"),
+                "locked": True,
+                "body": {},
+            }
+        )
+
+    return {
+        **concept,
+        "sections": out_sections,
+        "locked": True,
+        "locked_section_ids": locked_ids,
+    }
+
+
+def free_section_cell_ids(concept: dict | None) -> set[str]:
+    """무료 열람 절이 참조하는 셀 id 집합. 잠금 판정의 기준이 된다."""
+    sections = (concept or {}).get("sections") or []
+    ids: set[str] = set()
+    for sec in sections[:FREE_SECTION_COUNT]:
+        for cell_id in sec.get("binds_cells") or []:
+            ids.add(cell_id)
+    return ids
+
+
+def redact_notebook_for_anonymous(notebook_doc: dict, concept: dict | None) -> dict:
+    """비로그인에게는 무료 절이 쓰는 셀만 남긴다.
+
+    개념 본문만 지우고 실습을 그대로 두면, 잠긴 절의 코드와 정답이 노트북 응답으로
+    새어 나간다 — 절과 셀은 `binds_cells`로 묶여 있으므로 같은 기준으로 자른다.
+    """
+    allowed = free_section_cell_ids(concept)
+    cells = notebook_doc.get("cells") or []
+    kept = [c for c in cells if c.get("id") in allowed]
+    if len(kept) == len(cells):
+        return notebook_doc
+    return {**notebook_doc, "cells": kept, "locked": True}

@@ -301,11 +301,16 @@ export interface ConceptSection {
   summary?: ConceptSummary;
   /** 읽기 전용 예시 코드 셀(NumPy). depth 무관 항상 표시. */
   code_illustration?: ConceptCodeIllustration;
+  /** 비로그인 열람 게이트(2026-08-05) — 서버가 본문을 지운 절. 제목만 남는다. */
+  locked?: boolean;
 }
 
 export interface ConceptDoc {
   schema_version: string;
   sections: ConceptSection[];
+  /** 비로그인에게 일부 절 본문이 지워졌음(2026-08-05). 화면이 안내를 그리는 신호. */
+  locked?: boolean;
+  locked_section_ids?: string[];
 }
 
 /* -------- 콘텐츠 인라인 편집 (F-CONTENT-001 슬라이스1, api-spec §7 / shared-types) -------- */

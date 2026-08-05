@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ButtonLink } from "@/components/ui/Button";
 import { useRouter } from "next/navigation";
 import type {
   ConceptDoc,
@@ -301,6 +302,39 @@ export function SectionView({
   }, [lessonId, section?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!section) return null;
+
+  /* 비로그인 열람 게이트(2026-08-05) — 서버가 본문을 지운 절이면 안내만 그린다.
+     제목과 목차는 그대로 두는 이유: 무엇을 배우는지 보여야 가입할 이유가 생긴다.
+     실제 차단은 서버가 했고 이 화면은 그 사실을 설명할 뿐이다. */
+  if (section.locked) {
+    return (
+      <div className="mx-auto max-w-[680px] px-6 py-20 text-center">
+        <span className="inline-flex items-center gap-1.5 rounded-[3px] bg-[#EBECED] px-2.5 py-1 text-[12.5px] font-medium text-[#64645F]">
+          🔒 로그인하면 열립니다
+        </span>
+        <h1 className="mt-4 text-[26px] font-bold leading-[1.25] text-ink">
+          {section.title}
+        </h1>
+        <p className="mx-auto mt-3 max-w-[520px] text-[15px] leading-[1.65] text-secondary">
+          각 챕터의 첫 절은 로그인 없이 볼 수 있습니다. 이어지는 절부터는 진도가 계정에
+          쌓이기 때문에 로그인이 필요합니다.
+        </p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <ButtonLink href="/login" variant="primary">
+            로그인하고 이어서 읽기
+          </ButtonLink>
+          <ButtonLink href="/signup" variant="secondary">
+            회원가입
+          </ButtonLink>
+        </div>
+        <p className="mt-6 text-[13px] text-muted">
+          <Link href={`/lessons/${lessonId}/s/1`} className="underline">
+            이 챕터 1절로 돌아가기
+          </Link>
+        </p>
+      </div>
+    );
+  }
 
   // 절별 실습 바인딩(B안 계약 §2) — binds_cells에 나열된 셀 중 노트북에 실제로 존재하는
   // 것만 실습으로 인정한다. 없으면(수학 트랙 등) 기존 단일 컬럼 개념 레이아웃 유지.
