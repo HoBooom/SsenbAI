@@ -878,10 +878,21 @@ async def seed_code_dictionary_overrides(db: AsyncSession) -> None:
 
 
 async def _invalidate_papers_cache() -> None:
-    """Paper 발행 시 learner cache key/tag를 모두 무효화한다."""
-    redis = get_redis()
-    await cache.invalidate(redis, "papers")
-    await cache.invalidate(redis, "/papers")
+    """Paper 발행 시 learner cache key/tag를 무효화한다 — 실패해도 시드를 멈추지 않는다.
+
+    캐시는 최적화지 진실원천이 아니다. 그런데 이 호출이 예외를 던지면
+    import_paper_content 안에서 터져 뒤따르는 db.commit()이 실행되지 않고,
+    **발행 자체가 통째로 롤백된다.** 실제로 로컬에서 운영 DB에 시드할 때
+    (Redis가 Render 내부 전용이라 닿지 않음) 논문 31건 발행이 조용히 사라졌다.
+    닿지 않는 캐시 때문에 콘텐츠가 안 올라가는 쪽이 훨씬 나쁘므로, 실패는
+    경고만 남기고 넘어간다 — 조용히 삼키지는 않는다.
+    """
+    try:
+        redis = get_redis()
+        await cache.invalidate(redis, "papers")
+        await cache.invalidate(redis, "/papers")
+    except Exception as e:  # noqa: BLE001 — 캐시 종류를 가리지 않고 모두 비치명
+        print(f"warn: paper 캐시 무효화 실패({type(e).__name__}) — 발행은 계속합니다")
 
 
 async def seed_all(
