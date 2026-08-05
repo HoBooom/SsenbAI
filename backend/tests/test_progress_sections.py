@@ -114,3 +114,107 @@ async def test_cell_update_union_still_works(client, db_session, seeded):
     doc = (await client.get("/me/progress", headers=headers)).json()
     assert f"{NB_LESSON}::{NB_CELL}" in doc["cell_states"]
     assert doc["section_states"] == {}  # 셀 갱신은 섹션 상태를 만들지 않음
+
+
+# ---------------------------------------------------------------- 절 점검 성적(0025)
+
+
+def _quiz(lesson_id, results):
+    return {
+        "lesson_id": lesson_id,
+        "sections": [
+            {"section_id": sid, "total": total, "correct": correct}
+            for sid, total, correct in results
+        ],
+    }
+
+
+async def test_section_quiz_recorded_and_returned(client, db_session, seeded):
+    _, headers = await _user(client, db_session, "quiz-basic@t.dev", role="instructor")
+    section = _math_sections(seeded)[0]
+    res = await client.put(
+        "/me/progress/quiz", json=_quiz(MATH_LESSON, [(section, 3, 2)]), headers=headers
+    )
+    assert res.status_code == 204
+
+    doc = (await client.get("/me/progress", headers=headers)).json()
+    entry = doc["section_quiz"][f"{MATH_LESSON}::{section}"]
+    assert (entry["total"], entry["correct"]) == (3, 2)
+    assert entry["updated_at"]
+    # 문제만 푼 것은 열람이 아니다 — 절 상태를 만들어 진도를 부풀리지 않는다.
+    assert doc["section_states"] == {}
+
+
+async def test_chapter_quiz_records_every_section_at_once(client, db_session, seeded):
+    """장 점검은 절 여럿을 한 번에 채점한다 — 한 요청으로 전부 남아야 한다."""
+    _, headers = await _user(client, db_session, "quiz-chapter@t.dev", role="instructor")
+    sections = _math_sections(seeded)
+    res = await client.put(
+        "/me/progress/quiz",
+        json=_quiz(MATH_LESSON, [(s, 3, i % 4) for i, s in enumerate(sections)]),
+        headers=headers,
+    )
+    assert res.status_code == 204
+
+    doc = (await client.get("/me/progress", headers=headers)).json()
+    assert len(doc["section_quiz"]) == len(sections)
+
+
+async def test_retake_keeps_the_better_score(client, db_session, seeded):
+    """더 못 본 재시도가 이미 초록이 된 절을 노랑으로 되돌리지 않는다."""
+    _, headers = await _user(client, db_session, "quiz-retake@t.dev", role="instructor")
+    section = _math_sections(seeded)[0]
+
+    await client.put(
+        "/me/progress/quiz", json=_quiz(MATH_LESSON, [(section, 3, 3)]), headers=headers
+    )
+    await client.put(
+        "/me/progress/quiz", json=_quiz(MATH_LESSON, [(section, 3, 1)]), headers=headers
+    )
+
+    doc = (await client.get("/me/progress", headers=headers)).json()
+    entry = doc["section_quiz"][f"{MATH_LESSON}::{section}"]
+    assert (entry["total"], entry["correct"]) == (3, 3)
+
+
+async def test_retake_upgrades_when_better(client, db_session, seeded):
+    _, headers = await _user(client, db_session, "quiz-upgrade@t.dev", role="instructor")
+    section = _math_sections(seeded)[0]
+
+    await client.put(
+        "/me/progress/quiz", json=_quiz(MATH_LESSON, [(section, 3, 1)]), headers=headers
+    )
+    await client.put(
+        "/me/progress/quiz", json=_quiz(MATH_LESSON, [(section, 3, 3)]), headers=headers
+    )
+
+    doc = (await client.get("/me/progress", headers=headers)).json()
+    entry = doc["section_quiz"][f"{MATH_LESSON}::{section}"]
+    assert (entry["total"], entry["correct"]) == (3, 3)
+
+
+async def test_unknown_section_rejected(client, db_session, seeded):
+    _, headers = await _user(client, db_session, "quiz-badsect@t.dev", role="instructor")
+    res = await client.put(
+        "/me/progress/quiz", json=_quiz(MATH_LESSON, [("no-such-section", 3, 1)]),
+        headers=headers,
+    )
+    assert res.status_code == 404
+    assert res.json()["error"]["code"] == "SECTION_NOT_FOUND"
+
+
+async def test_quiz_on_unpublished_lesson_hidden_from_learner(client, db_session, seeded):
+    _, headers = await _user(client, db_session, "quiz-unpub@t.dev")
+    sections = _sections_of(seeded, UNPUBLISHED_LESSON)
+    res = await client.put(
+        "/me/progress/quiz",
+        json=_quiz(UNPUBLISHED_LESSON, [(sections[0], 3, 3)]),
+        headers=headers,
+    )
+    assert res.status_code == 404
+    assert res.json()["error"]["code"] == "LESSON_NOT_FOUND"
+
+
+async def test_quiz_requires_auth(client, seeded):
+    res = await client.put("/me/progress/quiz", json=_quiz(MATH_LESSON, [("x", 1, 1)]))
+    assert res.status_code == 401

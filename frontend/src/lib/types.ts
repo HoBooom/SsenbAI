@@ -773,6 +773,19 @@ export interface ProgressDoc {
   >;
   /** key = "{lesson_id}::{section_id}" — 세부 목차(섹션) 진도(개념 전용 레슨) */
   section_states?: Record<string, { status: SectionProgressStatus; updated_at: string }>;
+  /**
+   * key = "{lesson_id}::{section_id}" — 절 점검 문제 **최고** 성적(0025).
+   *
+   * `section_states`가 "열어 봤는가"라면 이쪽은 "소화했는가"다. 진행 도트의
+   * 노랑/초록이 여기서 갈린다.
+   */
+  section_quiz?: Record<string, { total: number; correct: number; updated_at: string }>;
+}
+
+/** PUT /me/progress/quiz — 한 레슨의 절별 채점 결과(절 점검·장 점검 공통). */
+export interface SectionQuizUpdate {
+  lesson_id: string;
+  sections: { section_id: string; total: number; correct: number }[];
 }
 
 /** PUT /me/progress 섹션 갱신 변형 — studying은 completed를 강등하지 않음 */
@@ -1054,6 +1067,8 @@ export interface LessonQuiz {
   schema_version: "lesson-quiz.v1";
   lesson_id: string;
   sections: Record<string, QuizItem[]>;
+  /** 비로그인이라 잠긴 절의 문항이 빠졌다(2026-08-06) — "아직 없는 절"과 구분한다. */
+  locked?: boolean;
 }
 
 export type FunnelEventType =                   // POST /events — 명세 §9 퍼널 지표 8종

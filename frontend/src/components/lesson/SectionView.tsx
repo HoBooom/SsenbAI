@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/Button";
 import { useRouter } from "next/navigation";
@@ -23,6 +23,7 @@ import {
   putConcept,
   putNotebook,
   putSectionProgress,
+  refetchLessonDocsAuthed,
 } from "@/lib/api";
 import { DATA_SOURCE } from "@/lib/config";
 import { getStoredUser } from "@/lib/auth";
@@ -51,6 +52,7 @@ import {
 import type { NotebookEditOps } from "@/components/notebook/NotebookEditContext";
 import { SectionPractice } from "@/components/notebook/SectionPractice";
 import { SectionQuizModal } from "@/components/lesson/SectionQuizModal";
+import { ChapterQuizModal } from "@/components/lesson/ChapterQuizModal";
 import {
   fetchRelatedConcept,
   RelatedConceptsButton,
@@ -82,7 +84,7 @@ export function SectionView({
   concept: initialConcept,
   viz = null,
   notebook = null,
-  quiz = null,
+  quiz: initialQuiz = null,
   sectionNo,
   previewBadge = false,
 }: {
@@ -101,6 +103,14 @@ export function SectionView({
   const router = useRouter();
   const [concept, setConcept] = useState<ConceptDoc>(initialConcept);
 
+  /* ---- 잠긴 응답 보정(2026-08-06) ----
+     이 페이지는 서버 컴포넌트가 콘텐츠를 읽어 넘겨준다. 접근 토큰은 localStorage에
+     있어 서버 렌더가 들고 갈 수 없으므로, 서버가 받은 응답은 언제나 비로그인 응답이다.
+     열람 게이트를 붙인 뒤로 **로그인한 사람에게도 2절부터 잠긴 화면**이 나갔다.
+     로그인 상태라면 자기 토큰으로 한 번 더 받아 교체한다. 차단 자체는 여전히 서버가
+     한다 — 비로그인은 이 경로로도 본문을 받지 못한다. */
+  const [authChecked, setAuthChecked] = useState(false);
+
   // ---- 인라인 편집 상태 ----
   const [canEdit, setCanEdit] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -114,6 +124,8 @@ export function SectionView({
   // ---- 노트북(실습) 인라인 편집 상태 — 슬라이스4 ----
   // 개념과 **독립 토큰·독립 registry·독립 PUT**이다(계약 §2.5 D-A, §6.1, §6.4 D-F).
   const [notebookDoc, setNotebookDoc] = useState<Notebook | null>(notebook);
+  // 문항도 잠금 보정 대상이라 상태로 든다(서버는 비로그인에게 1절 문항만 준다).
+  const [quiz, setQuiz] = useState<LessonQuiz | null>(initialQuiz);
   const [notebookToken, setNotebookToken] = useState<string | undefined>(
     notebook?.updated_at
   );
@@ -157,6 +169,43 @@ export function SectionView({
   // 학습자가 "눌렀는데 아무것도 없다"를 겪는다.
   const quizItems = (section && quiz?.sections[section.id]) || [];
   const [quizOpen, setQuizOpen] = useState(false);
+
+  // ---- 장 진단(2026-08-06) — 장의 마지막 절에서만 연다 ----
+  // 커리큘럼의 "진단 문제 풀기"와 같은 기능이다. 학습 전에는 커리큘럼에서 눌러 어디부터
+  // 볼지 잡고, 학습 후에는 마지막 절에서 눌러 장 전체가 남았는지 확인한다.
+  const [chapterQuizOpen, setChapterQuizOpen] = useState(false);
+  const chapterQuizSections = useMemo(
+    () => sections.map((s, i) => ({ id: s.id, title: s.title, no: i + 1 })),
+    [sections]
+  );
+  const chapterQuizCount = useMemo(
+    () =>
+      chapterQuizSections.reduce(
+        (n, s) => n + (quiz?.sections[s.id]?.length ?? 0),
+        0
+      ),
+    [chapterQuizSections, quiz]
+  );
+
+  useEffect(() => {
+    if (concept.locked !== true) return;
+    if (getStoredUser() === null) {
+      setAuthChecked(true); // 비로그인 — 잠금 안내가 맞다
+      return;
+    }
+    let alive = true;
+    void refetchLessonDocsAuthed(lessonId).then((docs) => {
+      if (!alive) return;
+      if (docs.concept) setConcept(docs.concept);
+      if (docs.notebook) setNotebookDoc(docs.notebook);
+      if (docs.quiz) setQuiz(docs.quiz);
+      // 실패해도 잠금 안내로 떨어진다 — 토큰이 만료됐다면 그 안내가 맞다.
+      setAuthChecked(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [concept.locked, lessonId]);
 
   // ---- 보기 모드(2026-07-27) — 개념+실습 절에서 한쪽만 보기 지원 ----
   // 기본은 같이보기. 선택은 localStorage에 남겨 절·챕터를 넘어가도 유지한다.
@@ -306,6 +355,19 @@ export function SectionView({
   /* 비로그인 열람 게이트(2026-08-05) — 서버가 본문을 지운 절이면 안내만 그린다.
      제목과 목차는 그대로 두는 이유: 무엇을 배우는지 보여야 가입할 이유가 생긴다.
      실제 차단은 서버가 했고 이 화면은 그 사실을 설명할 뿐이다. */
+  /* 로그인 여부를 확인하기 전에는 잠금 안내를 띄우지 않는다.
+     초기 상태를 localStorage로 정하면 서버 렌더(항상 비로그인)와 첫 클라이언트
+     렌더가 갈려 하이드레이션이 어긋난다. 그래서 서버·클라이언트 모두 이 중립 화면에서
+     출발하고, 마운트 직후 토큰을 본 뒤에야 잠금 안내나 본문으로 간다 — 로그인한
+     사람에게 "로그인하세요"가 한 프레임이라도 보이면 정말 막힌 줄 안다. */
+  if (section.locked && !authChecked) {
+    return (
+      <div className="mx-auto max-w-[680px] px-6 py-24 text-center">
+        <p className="text-[14px] text-muted">본문을 불러오는 중입니다…</p>
+      </div>
+    );
+  }
+
   if (section.locked) {
     return (
       <div className="mx-auto max-w-[680px] px-6 py-20 text-center">
@@ -978,22 +1040,48 @@ export function SectionView({
                 {quizItems.length}문항 · 풀면 바로 정답과 해설을 봅니다
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setQuizOpen(true)}
-              className="ml-auto shrink-0 rounded-[3px] bg-primary px-5 py-2.5 text-[14px] font-medium leading-none text-on-dark transition-colors hover:bg-primary-active"
-            >
-              문제 풀기
-            </button>
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              {/* 장 전체 점검 — 마지막 절에서만. 중간 절에 두면 아직 읽지 않은 절의
+                  문항까지 섞여 나와 "이 절을 확인한다"는 흐름이 끊긴다. */}
+              {!next && chapterQuizCount > quizItems.length ? (
+                <button
+                  type="button"
+                  onClick={() => setChapterQuizOpen(true)}
+                  className="rounded-[4px] border border-border-input bg-canvas px-4 py-2.5 text-[14px] font-medium leading-none text-ink transition-colors hover:bg-surface-muted"
+                >
+                  장 전체 점검하기
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setQuizOpen(true)}
+                className="rounded-[3px] bg-primary px-5 py-2.5 text-[14px] font-medium leading-none text-on-dark transition-colors hover:bg-primary-active"
+              >
+                문제 풀기
+              </button>
+            </div>
           </div>
         ) : null}
 
         {quizOpen && section ? (
           <SectionQuizModal
             items={quizItems}
+            lessonId={lessonId}
+            sectionId={section.id}
             sectionTitle={section.title}
             viz={viz}
             onClose={() => setQuizOpen(false)}
+          />
+        ) : null}
+
+        {chapterQuizOpen && quiz ? (
+          <ChapterQuizModal
+            lessonId={lessonId}
+            chapterTitle={m.title}
+            sections={chapterQuizSections}
+            quiz={quiz}
+            viz={viz}
+            onClose={() => setChapterQuizOpen(false)}
           />
         ) : null}
 

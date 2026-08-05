@@ -102,6 +102,34 @@ class UserSectionState(PKMixin, TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(20), server_default=text("'studying'"))
 
 
+class UserSectionQuiz(PKMixin, TimestampMixin, Base):
+    """절별 점검 문제 성적(0025) — 커리큘럼 진행 도트의 노랑/초록을 가른다.
+
+    `UserSectionState`가 "열어 봤는가"라면 이쪽은 "소화했는가"다. 둘을 한 테이블에
+    합치지 않은 이유는 강등 규칙이 반대이기 때문이다 — 열람은 완료를 되돌리지 않지만,
+    성적은 다시 풀어 더 잘하면 갱신돼야 한다.
+    """
+
+    __tablename__ = "user_section_quiz"
+    __table_args__ = (
+        CheckConstraint("total > 0", name="ck_user_section_quiz_total"),
+        CheckConstraint(
+            "correct >= 0 AND correct <= total", name="ck_user_section_quiz_correct"
+        ),
+        UniqueConstraint(
+            "user_id", "lesson_id", "section_id",
+            name="uq_user_section_quiz_user_id_lesson_id_section_id",
+        ),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    lesson_id: Mapped[UUID] = mapped_column(ForeignKey("lessons.id", ondelete="CASCADE"))
+    section_id: Mapped[str] = mapped_column(String(80))
+    total: Mapped[int] = mapped_column(Integer)
+    correct: Mapped[int] = mapped_column(Integer)
+    attempts: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+
+
 class RetentionMetric(PKMixin, TimestampMixin, Base):
     __tablename__ = "retention_metrics"
     __table_args__ = (

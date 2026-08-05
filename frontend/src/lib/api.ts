@@ -18,6 +18,9 @@
  * Function signatures and return types are identical in both modes.
  * Content GETs are server-component-safe (absolute base URL, no auth);
  * verifyCell/getProgress/putProgress are client-only (localStorage token).
+ * 그래서 서버 렌더가 받는 콘텐츠는 **언제나 비로그인 응답**이다. 비로그인 열람
+ * 게이트(2026-08-05) 이후로는 그것만으로 부족해, 클라이언트가 자기 토큰으로 다시
+ * 받는 보정 경로를 둔다 — refetchLessonDocsAuthed / getLessonQuizAuthed.
  * API responses are shape-checked at the boundary (no blind `as T` casting).
  */
 import type {
@@ -56,6 +59,7 @@ import type {
   ProgressUpdate,
   QuizItem,
   SectionProgressUpdate,
+  SectionQuizUpdate,
   VerifyRequest,
   VizBundle,
   VizIndexDoc,
@@ -1305,6 +1309,73 @@ export async function putProgress(update: ProgressUpdate): Promise<void> {
   } catch {
     /* silent — progress sync is best-effort */
   }
+}
+
+/**
+ * 절 점검 문제 성적 기록 — putProgress와 동일한 silent 정책.
+ *
+ * 절 점검은 원소 하나, 장 점검은 절 수만큼 담아 **한 번에** 보낸다. 절마다 따로
+ * 보내면 장 점검 하나에 요청이 열 번 넘게 나가고 그 중 몇 개만 실패하는 상태가 생긴다.
+ */
+export async function putSectionQuiz(update: SectionQuizUpdate): Promise<void> {
+  if (!IS_API || !getAccessToken() || update.sections.length === 0) return;
+  try {
+    await authFetch(`${API_BASE_URL}/me/progress/quiz`, {
+      method: "PUT",
+      headers: JSON_HEADERS,
+      body: JSON.stringify(update),
+    });
+  } catch {
+    /* silent — 성적 동기화 실패가 풀이 흐름을 막지 않는다 */
+  }
+}
+
+/**
+ * 잠긴 레슨 문서를 **로그인 자격으로 다시** 받아 온다 (2026-08-06).
+ *
+ * 레슨 페이지는 서버 컴포넌트에서 콘텐츠를 읽는데, 접근 토큰은 localStorage에 있어
+ * 서버 렌더가 들고 갈 수 없다. 그래서 서버가 받는 응답은 늘 비로그인 응답이고,
+ * 열람 게이트를 붙인 뒤로는 **로그인한 사람에게도 2절부터 잠긴 화면**이 나갔다.
+ *
+ * 게이트 자체는 서버가 유지한다(비로그인은 여기로도 본문을 못 받는다). 이 함수는
+ * 잠긴 응답을 받은 클라이언트가 자기 토큰으로 한 번 더 물어보는 보정 경로다.
+ */
+export async function getLessonQuizAuthed(lessonId: string): Promise<LessonQuiz | null> {
+  const path = `/lessons/${encodeURIComponent(lessonId)}/quiz`;
+  if (IS_API && getAccessToken()) {
+    try {
+      const res = await authFetch(`${API_BASE_URL}${path}`);
+      if (res.ok) return (await res.json()) as LessonQuiz;
+    } catch {
+      /* 아래 공개 경로로 떨어진다 */
+    }
+  }
+  return await getLessonQuiz(lessonId);
+}
+
+export async function refetchLessonDocsAuthed(lessonId: string): Promise<{
+  concept: ConceptDoc | null;
+  notebook: Notebook | null;
+  quiz: LessonQuiz | null;
+}> {
+  const empty = { concept: null, notebook: null, quiz: null };
+  if (!IS_API || !getAccessToken()) return empty;
+  const id = encodeURIComponent(lessonId);
+  const read = async <T,>(path: string): Promise<T | null> => {
+    try {
+      const res = await authFetch(`${API_BASE_URL}${path}`);
+      if (!res.ok) return null;
+      return (await res.json()) as T;
+    } catch {
+      return null;
+    }
+  };
+  const [concept, notebook, quiz] = await Promise.all([
+    read<ConceptDoc>(`/lessons/${id}/concept`),
+    read<Notebook>(`/lessons/${id}/notebook`),
+    read<LessonQuiz>(`/lessons/${id}/quiz`),
+  ]);
+  return { concept, notebook, quiz };
 }
 
 /** 섹션(세부 목차) 진도 기록 — putProgress와 동일한 silent 정책. */

@@ -129,7 +129,11 @@ async def get_lesson_quiz(lesson_key: str, db: DbSession, user: OptionalUser):
     아니라 정상 상태이고, 프론트는 이걸 버튼 미표시로 읽는다(계약 §5).
     """
     lesson = await service.get_visible_lesson(db, lesson_key, user)
-    return await diagnostics_service.lesson_quiz(db, lesson.lesson_id)
+    quiz = await diagnostics_service.lesson_quiz(db, lesson.lesson_id)
+    if user is None:
+        # 본문·노트북과 같은 기준으로 잠근다 — 문항만 열려 있으면 잠금이 뚫린다.
+        quiz = service.redact_quiz_for_anonymous(quiz, lesson.concept)
+    return quiz
 
 
 # --- 코드 미니 사전(2026-07-09) — 전역 사전 오버라이드 ---------------------------

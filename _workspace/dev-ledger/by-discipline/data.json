@@ -7,8 +7,8 @@
     "not_started": 15,
     "in_progress": 0,
     "blocked": 0,
-    "passing": 13,
-    "total": 28
+    "passing": 14,
+    "total": 29
   },
   "tasks": [
     {
@@ -392,6 +392,31 @@
         ],
         "evidence": [
           "backend/scripts/seed.py _assert_related_lessons — 미저작·자기 참조 시 RuntimeError; seed OK roundtrip deep-diff=0"
+        ]
+      }
+    },
+    {
+      "feature_id": "F-QUIZ-002",
+      "title": "장 진단 — 챕터 전 문항 일괄 풀이 + 절별 강약 진단, 진행 도트 3색",
+      "priority": 16,
+      "phase": "P1",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-QUIZ-001",
+        "F-CURR-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "passing",
+        "scope": "user_section_quiz 테이블(user·lesson·section 유니크, total/correct/attempts) — 열람 상태(user_section_states)와 분리한다: 강등 규칙이 반대다(열람은 완료를 되돌리지 않고, 성적은 더 잘하면 갱신된다).",
+        "verification": [
+          "✅ [2026-08-06] 1. 마이그레이션 0025 적용",
+          "✅ [2026-08-06] 2. curriculum.json 절 id 누락 7개 레슨 보정"
+        ],
+        "evidence": [
+          "backend/alembic/versions/0025_user_section_quiz.py",
+          "alembic upgrade head → 'Running upgrade 0024 -> 0025'",
+          "_workspace/content/curriculum.json·frontend/src/content/curriculum.json — math 7개 레슨의 sub_topics[].section_id를 concept.json 순서로 채움(section_id 제외 시 원본과 동일함을 프로그램으로 확인). 없던 동안 그 챕터들은 장 진단 버튼이 빈 진단을 열었다."
         ]
       }
     },

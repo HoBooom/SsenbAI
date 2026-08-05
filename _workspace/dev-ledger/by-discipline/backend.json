@@ -7,8 +7,8 @@
     "not_started": 20,
     "in_progress": 1,
     "blocked": 0,
-    "passing": 15,
-    "total": 36
+    "passing": 16,
+    "total": 37
   },
   "tasks": [
     {
@@ -486,6 +486,34 @@
         ],
         "evidence": [
           "alembic 0014 upgrade OK; seed roundtrip deep-diff=0; pytest -k \"lesson or curriculum\" 33 passed; curl /lessons/cv.image-classifier-cnn → related_lessons 4건"
+        ]
+      }
+    },
+    {
+      "feature_id": "F-QUIZ-002",
+      "title": "장 진단 — 챕터 전 문항 일괄 풀이 + 절별 강약 진단, 진행 도트 3색",
+      "priority": 16,
+      "phase": "P1",
+      "feature_status": "passing",
+      "depends_on": [
+        "F-QUIZ-001",
+        "F-CURR-001"
+      ],
+      "tags": [],
+      "layer": {
+        "status": "passing",
+        "scope": "PUT /me/progress/quiz(레슨 단위 절별 성적 배열 upsert, 재시도는 정답률이 더 좋을 때만 갱신), GET /me/progress에 section_quiz 추가, GET /lessons/{id}/quiz 비로그인 리댁션(잠긴 절 문항 제거).",
+        "verification": [
+          "✅ [2026-08-06] 1. 절별 성적 저장·조회 왕복",
+          "✅ [2026-08-06] 2. 재시도가 더 나쁠 때 최고 성적 유지",
+          "✅ [2026-08-06] 3. 비로그인은 잠긴 절 문항을 받지 못함",
+          "✅ [2026-08-06] 4. 미발행 레슨·미실존 절 거부"
+        ],
+        "evidence": [
+          "backend/app/domains/progress/{models,schemas,service,router}.py, backend/app/domains/curriculum/{service,router}.py, backend/app/domains/diagnostics/schemas.py",
+          "pytest tests/test_progress_sections.py → 13 passed (신규 7건: 저장·일괄·최고점 유지·상향·미실존 절 404·미발행 404·비인증 401)",
+          "pytest tests/test_lessons_api.py → 15 passed (신규 test_quiz_locked_for_anonymous: 비로그인 sections == [1절] · locked true)",
+          "실측 왕복: PUT /me/progress/quiz 6절 → 204, GET /me/progress → section_quiz 6건, section_states는 0건(진단이 진도를 만들지 않음)"
         ]
       }
     },

@@ -421,6 +421,9 @@ class LessonQuizOut(BaseModel):
     schema_version: Literal["lesson-quiz.v1"] = "lesson-quiz.v1"
     lesson_id: str
     sections: dict[str, list[QuizItemOut]]  # section_id → 문항(item_key 오름차순)
+    # 비로그인이라 잠긴 절의 문항이 빠졌음을 알린다(2026-08-06). 이 필드가 없으면
+    # 프론트가 "문항이 아직 없는 절"과 "로그인해야 보이는 절"을 구분하지 못한다.
+    locked: bool = False
 
 
 class AdminStatusUpdateIn(BaseModel):

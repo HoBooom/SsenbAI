@@ -115,6 +115,9 @@ export function CurriculumToc({
   const [sectionStates, setSectionStates] = useState<
     NonNullable<ProgressDoc["section_states"]>
   >({});
+  // 점검 성적(2026-08-06) — **표시용 도트에만** 쓴다. 아래 진도 캡션(done/total)은
+  // 열람 기준을 유지한다: 읽지 않고 문제만 맞힌 절이 완료로 세어지면 진도가 앞선다.
+  const [sectionQuiz, setSectionQuiz] = useState<ProgressDoc["section_quiz"]>(undefined);
   const [previewer, setPreviewer] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const [open, setOpen] = useState(false);
@@ -190,6 +193,7 @@ export function CurriculumToc({
           )
         );
         setSectionStates(p.section_states ?? {});
+        setSectionQuiz(p.section_quiz);
       }
     );
     return () => {
@@ -448,7 +452,8 @@ export function CurriculumToc({
                     ch.lesson,
                     ch.id,
                     ch.done,
-                    sectionStates
+                    sectionStates,
+                    sectionQuiz
                   );
                   // 챕터 행: 세부 목차가 있으면 토글, 없으면(openable 시) 레슨으로 직행
                   const rowInner = (
@@ -464,7 +469,7 @@ export function CurriculumToc({
                       ) : (
                         !isMath && (
                           <span className="shrink-0" title={DOT_LABEL[ch.chapterDot]}>
-                            <Dot state={ch.chapterDot} size={10} />
+                            <Dot state={ch.chapterDot} size={12} />
                           </span>
                         )
                       )}
@@ -524,7 +529,7 @@ export function CurriculumToc({
                                   <span className="shrink-0 text-[11px] text-faint">🔒</span>
                                 )}
                                 <span className="shrink-0" title={DOT_LABEL[state]}>
-                                  <Dot state={state} size={9} />
+                                  <Dot state={state} size={11} />
                                 </span>
                               </>
                             );
