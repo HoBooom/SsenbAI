@@ -145,6 +145,14 @@ function ModeCard({
 
 export default function DiagnosisFlow() {
   const router = useRouter();
+  /* 커리큘럼에서 "이 과목 진단"으로 넘어온 경우(?subject=ml) — 해당 카드로 스크롤해
+     강조한다. 자동 시작은 하지 않는다: 링크 한 번에 15문항이 열리면 사용자가
+     의도하지 않은 세션이 시작된다. */
+  const [focusSubject, setFocusSubject] = useState<string | null>(null);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("subject");
+    if (q) setFocusSubject(q);
+  }, []);
   const [session, setSession] = useState<DiagnosisSession | null>(null);
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -454,8 +462,20 @@ export default function DiagnosisFlow() {
                 </p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {mvpSubjects.map((s) => (
-                    <ModeCard
+                    <div
                       key={s.subject}
+                      ref={(el) => {
+                        if (el && focusSubject === s.subject) {
+                          el.scrollIntoView({ block: "center", behavior: "smooth" });
+                        }
+                      }}
+                      className={
+                        focusSubject === s.subject
+                          ? "rounded-[8px] ring-2 ring-[#0B6E99] ring-offset-2"
+                          : undefined
+                      }
+                    >
+                    <ModeCard
                       title={s.label}
                       subtitle={`문항 풀 ${s.available}개`}
                       scope={s.subject}
@@ -468,6 +488,7 @@ export default function DiagnosisFlow() {
                       starting={starting === s.subject}
                       busy={starting !== null}
                     />
+                    </div>
                   ))}
                 </div>
               </>

@@ -8,7 +8,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CURRICULUM, ALL_SUBJECTS, type CSubject, type CStage } from "@/content/curriculum-data";
-import { MVP_LOCK_BADGE, MVP_LOCK_NOTE, isMvpSubject } from "@/lib/mvp-scope";
+import {
+  DIAGNOSIS_SUBJECT_KEY,
+  MVP_LOCK_BADGE,
+  MVP_LOCK_NOTE,
+  isMvpSubject,
+} from "@/lib/mvp-scope";
 import { getProgress, postEvent } from "@/lib/api";
 import {
   latestSubjectId,
@@ -360,6 +365,7 @@ function Detail({ subject, prog }: { subject: CSubject; prog: SubjectProgress | 
    * studyingIdx를 읽어 모든 사용자가 같은 자리로 갔다. */
   const resumeChapter = resumeIdx >= 0 ? subject.chapters[resumeIdx] : null;
   const resumeSectionIdx = resumeIdx >= 0 ? prog?.chapters.get(resumeIdx)?.studyingIdx ?? 0 : 0;
+  const diagnosisKey = DIAGNOSIS_SUBJECT_KEY[subject.id];
   const firstChapter = subject.chapters[0];
   const startHref =
     subject.trackId && firstChapter?.slug
@@ -424,6 +430,26 @@ function Detail({ subject, prog }: { subject: CSubject; prog: SubjectProgress | 
 
         {available ? (
           <>
+            {/* 과목별 상세 진단 — 이 과목의 전체 장에서 무작위 출제된다.
+                학습 CTA 위에 두는 이유: 어디부터 볼지 모르는 사람이 먼저 만나야 할
+                선택지이기 때문이다(진단 → 로드맵 → 학습 순서). */}
+            {diagnosisKey && (
+              <Link
+                href={`/diagnosis?subject=${diagnosisKey}`}
+                className="mt-[18px] flex items-center justify-between gap-3 rounded-[6px] border border-primary/40 bg-accent-surface px-[18px] py-3 transition-colors hover:bg-accent-surface/70"
+              >
+                <span className="min-w-0">
+                  <span className="block text-[14px] font-semibold text-primary">
+                    {subject.title} 실력 진단하기
+                  </span>
+                  <span className="mt-0.5 block text-[12.5px] leading-[1.45] text-secondary">
+                    이 과목 전체 장에서 무작위 출제 — 장 단위 강·약점과 학습 순서를 받습니다
+                  </span>
+                </span>
+                <span className="shrink-0 text-[14px] font-semibold text-primary">→</span>
+              </Link>
+            )}
+
             <div className="mt-[18px] flex flex-wrap items-center gap-3.5 rounded-[6px] border border-hairline px-[18px] py-3.5" style={{ background: "#F7F6F3" }}>
               <div className="min-w-[240px] flex-1">
                 <p className="mb-0.5 text-[12px] font-semibold text-muted">
