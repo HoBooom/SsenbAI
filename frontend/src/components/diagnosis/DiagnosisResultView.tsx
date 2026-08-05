@@ -16,7 +16,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import type {
   DiagnosisBlockReview,
   DiagnosisResult,
@@ -146,20 +146,30 @@ function formatDate(iso: string): string {
 
 export default function DiagnosisResultView() {
   const router = useRouter();
+  /* 계정의 진단 기록에서 지난 결과를 다시 여는 경로(2026-08-06).
+     예전에는 localStorage의 "마지막 세션" 하나만 볼 수 있어서, 기록에 남은 지난
+     진단은 점수만 보이고 정작 **무엇을 틀렸는지**는 다시 볼 수 없었다.
+     세션 소유자는 서버가 자기 세션을 그대로 내주므로 익명 토큰이 필요 없다. */
+  const askedSession = useSearchParams()?.get("session") ?? null;
   const [result, setResult] = useState<DiagnosisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const ref = loadDiagSession();
-    if (!ref) {
+    const sessionId = askedSession ?? ref?.sessionId ?? null;
+    if (!sessionId) {
       router.replace("/diagnosis");
       return;
     }
+    // 남의 세션 토큰을 실어 보내지 않는다 — 지정 세션은 로그인 자격으로만 연다.
+    const anonToken = askedSession && askedSession !== ref?.sessionId ? null : ref?.anonToken ?? null;
     let cancelled = false;
-    getDiagnosisResult(ref.sessionId, ref.anonToken)
+    getDiagnosisResult(sessionId, anonToken)
       .then((r) => {
         if (cancelled) return;
-        if (r.claimed && ref.status !== "claimed") markDiagClaimed();
+        if (r.claimed && ref && ref.status !== "claimed" && sessionId === ref.sessionId) {
+          markDiagClaimed();
+        }
         setResult(r);
       })
       .catch((err) => {
@@ -176,7 +186,7 @@ export default function DiagnosisResultView() {
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [router, askedSession]);
 
   /** 서버 areas[].label — 리뷰 유형 칩도 이 라벨을 재사용(하드코딩 금지) */
   const areaLabel = useMemo(() => {
