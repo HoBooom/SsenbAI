@@ -3,8 +3,11 @@
 /**
  * 로그인 (Claude Design 시안 "Login.dc.html" 충실 구현, Paper & Ink).
  * 카드 420px·헤어라인·radius 8px, 입력필드(#D3D1CB/radius 4px, focus #37352F),
- * 검정 CTA(radius 8px), "또는" 구분선 + 소셜 4종, 회원가입·계정찾기 링크, 데모 계정.
- * submit 로직(login())·OAuth·데모 계정은 기존 구현 유지 — 디자인만 교체.
+ * 검정 CTA(radius 8px), "또는" 구분선 + 소셜 4종, 회원가입·계정찾기 링크.
+ *
+ * 데모 계정 안내는 뺐다(2026-08-05) — 모드 구분 없이 렌더돼 프로덕션 로그인 화면에
+ * 시드 비밀번호(ssenbai-dev)가 그대로 노출됐다. 운영 DB에는 그 계정이 없지만,
+ * 자격증명을 화면에 적어 두는 것 자체가 없어야 할 습관이다.
  */
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -16,12 +19,6 @@ import { DATA_SOURCE } from "@/lib/config";
 import { BRAND } from "@/lib/assets";
 import { SocialButtons } from "@/components/auth/SocialButtons";
 import { loadDiagSession, markDiagClaimed } from "@/components/diagnosis/session";
-
-const DEMO_ACCOUNTS = [
-  "learner@ssenbai.dev",
-  "instructor@ssenbai.dev",
-  "admin@ssenbai.dev",
-];
 
 const inputCls =
   "w-full rounded-[4px] border border-[#D3D1CB] bg-white px-3 py-[9px] text-[14px] text-[#37352F] outline-none transition-colors placeholder:text-[#C4C3C0] focus:border-[#37352F]";
@@ -164,28 +161,6 @@ export default function LoginV2() {
           </Link>
         </p>
 
-        {/* 데모 계정 (개발 편의) — 클릭 시 이메일 자동 입력 */}
-        <div className="mt-7 border-t border-[#E9E9E7] pt-4 text-center">
-          <p className="m-0 text-[12px] text-[#9B9A97]">
-            데모 계정 · 비밀번호{" "}
-            <code className="rounded-[3px] border border-[#E9E9E7] bg-[#F7F6F3] px-[5px] py-px font-mono text-[11px]">
-              ssenbai-dev
-            </code>
-          </p>
-          <ul className="m-0 mt-1.5 flex list-none flex-wrap justify-center gap-3 p-0">
-            {DEMO_ACCOUNTS.map((addr) => (
-              <li key={addr}>
-                <button
-                  type="button"
-                  onClick={() => setEmail(addr)}
-                  className="cursor-pointer font-mono text-[12px] text-[#9B9A97] transition-colors hover:text-[#37352F]"
-                >
-                  {addr}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
       </div>
     </div>
   );

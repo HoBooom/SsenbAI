@@ -13,6 +13,26 @@ class UserOut(BaseModel):
     phone: str | None = None
     email_notifications: bool = True
     marketing_opt_in: bool = False
+    # 가입 온보딩 프로필(F-AUTH-003) — 미완료 계정은 전부 null이다.
+    is_worker: bool | None = None
+    is_university_student: bool | None = None
+    university: str | None = None
+    major: str | None = None
+    academic_year: int | None = None
+    onboarding_completed: bool = False
+    onboarding_completed_at: str | None = None
+
+
+class OnboardingProfile(BaseModel):
+    """직장인·대학생은 독립 선택이다 — 둘 다 참(재직 중 대학원생)이나 둘 다 거짓
+    (취준생·전업 준비)도 실제로 존재한다. 택일로 좁히면 그 사람들이 사실이 아닌
+    쪽을 고르게 되고, 그렇게 쌓인 값은 나중에 통계로 쓸 수 없다."""
+
+    is_worker: bool
+    is_university_student: bool
+    university: str | None = None
+    major: str | None = None
+    academic_year: int | None = Field(default=None, ge=1, le=6)
 
 
 class LoginRequest(BaseModel):
@@ -20,7 +40,7 @@ class LoginRequest(BaseModel):
     password: str
 
 
-class RegisterRequest(BaseModel):
+class RegisterRequest(OnboardingProfile):
     email: EmailStr
     password: str = Field(min_length=8)
     name: str = ""

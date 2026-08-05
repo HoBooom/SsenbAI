@@ -8,7 +8,13 @@ from fastapi.responses import RedirectResponse
 from app.core.config import get_settings
 from app.core.deps import CurrentUser, DbSession, RedisDep
 from app.domains.auth import oauth, service
-from app.domains.auth.schemas import LoginRequest, RefreshRequest, RegisterRequest, TokenPair
+from app.domains.auth.schemas import (
+    LoginRequest,
+    OnboardingProfile,
+    RefreshRequest,
+    RegisterRequest,
+    TokenPair,
+)
 from app.shared import ratelimit
 from app.shared.errors import ApiError
 
@@ -47,8 +53,21 @@ async def register(
     )
     if not allowed:
         raise ApiError(429, "RATE_LIMITED", "가입 시도가 너무 많습니다. 잠시 후 다시 시도하세요")
+    # RegisterRequest가 OnboardingProfile을 상속하므로 프로필 필드가 body에 함께 온다.
     return await service.register(
-        db, body.email, body.password, body.name, body.phone, body.marketing_opt_in
+        db,
+        body.email,
+        body.password,
+        body.name,
+        OnboardingProfile(
+            is_worker=body.is_worker,
+            is_university_student=body.is_university_student,
+            university=body.university,
+            major=body.major,
+            academic_year=body.academic_year,
+        ),
+        body.phone,
+        body.marketing_opt_in,
     )
 
 

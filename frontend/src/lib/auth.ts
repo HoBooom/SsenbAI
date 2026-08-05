@@ -16,6 +16,20 @@ import { API_BASE_URL } from "./config";
 
 export type Role = "learner" | "instructor" | "org_admin" | "super_admin";
 
+export type AcademicYear = 1 | 2 | 3 | 4 | 5 | 6;
+
+/**
+ * 가입 온보딩 프로필(F-AUTH-003) — 서버 OnboardingProfile과 같은 shape.
+ * 직장인·대학생은 독립 선택이라 둘 다 true이거나 둘 다 false일 수 있다.
+ */
+export interface OnboardingProfile {
+  is_worker: boolean;
+  is_university_student: boolean;
+  university?: string | null;
+  major?: string | null;
+  academic_year?: AcademicYear | null;
+}
+
 export interface StoredUser {
   id: string;
   email: string;
@@ -181,22 +195,28 @@ export async function login(email: string, password: string): Promise<StoredUser
 
 /**
  * POST /auth/register → 가입 즉시 자동 로그인(토큰쌍+user 저장), returns the user.
- * 계약(api-spec.md §1): phone 필수(9~20자 숫자/하이픈), marketing_opt_in 기본 false.
- */
-/**
- * 이메일 회원가입. 전화번호는 받지 않는다(2026-08-05 — 휴대폰 인증 미도입).
- * 서버 계약에서도 phone은 선택이라 아예 보내지 않는다.
+ *
+ * 전화번호는 받지 않는다(2026-08-05 — 휴대폰 인증 미도입). 대신 가입 온보딩
+ * 프로필(직장인·대학생 여부와 대학생의 대학·학과·학년)을 같은 요청에 실어
+ * 보낸다 — 서버가 가입과 한 트랜잭션으로 저장하고 온보딩을 완료 처리한다.
  */
 export async function register(
   email: string,
   password: string,
   name: string,
+  profile: OnboardingProfile,
   marketingOptIn: boolean
 ): Promise<StoredUser> {
   const res = await fetch(`${API_BASE_URL}/auth/register`, {
     method: "POST",
     headers: JSON_HEADERS,
-    body: JSON.stringify({ email, password, name, marketing_opt_in: marketingOptIn }),
+    body: JSON.stringify({
+      email,
+      password,
+      name,
+      ...profile,
+      marketing_opt_in: marketingOptIn,
+    }),
   });
   if (!res.ok) throw new Error(await errorMessage(res));
   const data = (await res.json()) as {

@@ -72,7 +72,7 @@ export const ROADMAP: RoadmapStage[] = [
         no: 2,
         id: "math",
         title: "수학 for 인공지능",
-        oneLiner: "GPU 없이 체화하는 AI 수학 — 데이터 표현부터 트랜스포머 수학까지.",
+        oneLiner: "체계적으로 체화하는 AI 수학 — 데이터 표현부터 트랜스포머 수학까지.",
         tag: { label: "학습 가능", tone: "info" },
         chips: ["선형대수", "미분", "확률·통계", "최적화"],
         trackId: "math",

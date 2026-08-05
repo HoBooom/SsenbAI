@@ -820,7 +820,7 @@ export default function DiagnosisResultView() {
       <div className="border-t border-[#E9E9E7] bg-white">
         <div className="mx-auto flex max-w-[920px] items-center justify-between px-6 py-6">
           <span className="text-[13px] text-[#9B9A97]">
-            © SsenbAI · GPU 없이 체화하는 AI 교육
+            © SsenbAI · 체계적으로 체화하는 AI 교육
           </span>
           <div className="flex gap-4">
             <Link href="/" className="text-[13px] text-[#787774] hover:text-[#EB5757]">
