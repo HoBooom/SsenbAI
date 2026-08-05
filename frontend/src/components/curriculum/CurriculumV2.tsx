@@ -5,7 +5,7 @@
  * 좌 400px 흐름 맵(단계·과목) + 우 선택 과목 상세(이어서 학습·챕터 접기/펼치기·세부목차·개념·분야 태그).
  * Paper & Ink 규범. 수학은 실제 레슨(/lessons/math.{slug}/s/{n})으로 링크.
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { CURRICULUM, ALL_SUBJECTS, type CSubject, type CStage } from "@/content/curriculum-data";
 import {
@@ -17,10 +17,13 @@ import {
 import { getProgress, postEvent } from "@/lib/api";
 import {
   latestSubjectId,
+  sectionIdsOf,
   subjectProgress,
   type ChapterProgress,
   type SubjectProgress,
 } from "@/lib/curriculum-progress";
+import { Dot, DOT_LABEL, dotTitle } from "@/components/curriculum/progress-dots";
+import { ChapterQuizLauncher } from "@/components/lesson/ChapterQuizLauncher";
 import type { ProgressDoc } from "@/lib/types";
 import { AUTH_EVENT, getStoredUser } from "@/lib/auth";
 
@@ -200,6 +203,7 @@ function ChapterRow({
   trackId,
   progress,
   loggedIn,
+  onScored,
 }: {
   ch: CSubject["chapters"][number];
   no: number;
@@ -210,59 +214,100 @@ function ChapterRow({
   /** 서버 진도에서 계산한 이 챕터의 상태. 이력이 없으면 undefined. */
   progress?: ChapterProgress;
   loggedIn: boolean;
+  /** 장 진단 채점 직후 — 진도를 다시 읽어 도트 색을 맞춘다. */
+  onScored?: () => void;
 }) {
   // 하드코딩된 ch.done·ch.studyingIdx는 쓰지 않는다(2026-08-05) — 모든 사용자에게
   // 같은 가짜 진도가 보였다. 값이 없으면 '기록 없음'으로 그린다.
   const doneCount = progress?.done ?? 0;
   const studyingIdx = progress?.studyingIdx ?? null;
   const hasStudying = studyingIdx !== null;
-  const done = doneCount > 0 && doneCount >= (ch.subs || []).length;
+  const subs = ch.subs || [];
+  const done = doneCount > 0 && doneCount >= subs.length;
+  const dots = progress?.dots ?? [];
+  const scores = progress?.quiz ?? [];
+
+  const lessonId = trackId && ch.slug ? `${trackId}.${ch.slug}` : null;
+  /* 장 진단이 다룰 절 목록 — 절 id는 curriculum.json이 정본이고 제목은 ch.subs다.
+     길이가 어긋나거나 id가 빈 챕터는 채점 결과를 절로 되돌릴 열쇠가 없다. 그런
+     챕터에 버튼을 내면 눌러도 빈 진단이 뜨므로(2026-08-06 실제로 그랬다) 아예 감춘다. */
+  const sectionIds = lessonId ? sectionIdsOf(lessonId) : [];
+  const quizSections =
+    sectionIds.length === subs.length && sectionIds.every(Boolean)
+      ? sectionIds.map((id, j) => ({ id, title: subs[j] ?? "", no: j + 1 }))
+      : [];
+  // 비로그인은 각 장 1절만 열려 있어 장 진단이 성립하지 않는다(문항도 서버에서 잘린다).
+  const canDiagnose = available && loggedIn && lessonId !== null && quizSections.length > 0;
 
   return (
     <div className="border-b border-hairline">
-      <button
-        type="button"
-        onClick={onToggle}
-        className="flex w-full cursor-pointer items-baseline gap-3.5 border-none bg-transparent px-1 py-3.5 text-left"
-      >
-        <span className="w-[26px] shrink-0 text-[13px] font-semibold text-faint">
-          {String(no).padStart(2, "0")}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="text-[15px] font-semibold text-ink">{ch.title}</span>
-          {ch.hint && <span className="ml-2 text-[13px] text-muted">{ch.hint}</span>}
-        </span>
-        {done && (
-          <span
-            className="inline-block shrink-0 rounded-[3px] px-[7px] py-0.5 text-[11px] font-medium leading-[1.2]"
-            style={{ background: "#DDEDEA", color: "#0F7B6C" }}
-          >
-            완료
+      {/* 행 전체가 하나의 <button>이었는데, 진단 버튼이 그 안에 들어가면 버튼 중첩이
+          된다. 제목 영역과 셰브론을 각각 토글로 두고 셰브론은 보조 취급한다. */}
+      <div className="flex w-full items-center gap-2 px-1 py-3.5">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          className="flex min-w-0 flex-1 cursor-pointer items-baseline gap-3.5 border-none bg-transparent p-0 text-left"
+        >
+          <span className="w-[26px] shrink-0 text-[13px] font-semibold text-faint">
+            {String(no).padStart(2, "0")}
           </span>
-        )}
-        {hasStudying && (
-          <span
-            className="inline-block shrink-0 rounded-[3px] px-[7px] py-0.5 text-[11px] font-medium leading-[1.2]"
-            style={{ background: "#DDEBF1", color: "#0B6E99" }}
-          >
-            공부 중
+          <span className="min-w-0 flex-1">
+            <span className="text-[15px] font-semibold text-ink">{ch.title}</span>
+            {ch.hint && <span className="ml-2 text-[13px] text-muted">{ch.hint}</span>}
           </span>
-        )}
-        <span
-          className="shrink-0 text-[14px] leading-none text-muted transition-transform"
+          {done && (
+            <span
+              className="inline-block shrink-0 rounded-[3px] px-[7px] py-0.5 text-[11px] font-medium leading-[1.2]"
+              style={{ background: "#DDEDEA", color: "#0F7B6C" }}
+            >
+              완료
+            </span>
+          )}
+          {hasStudying && !done && (
+            <span
+              className="inline-block shrink-0 rounded-[3px] px-[7px] py-0.5 text-[11px] font-medium leading-[1.2]"
+              style={{ background: "#FBF3DB", color: "#B08800" }}
+            >
+              진행 중
+            </span>
+          )}
+        </button>
+
+        {/* 학습 **전에** 눌러 어느 절이 되고 어느 절이 안 되는지부터 잡는 자리다.
+            그래서 목차를 펼치지 않고도 보이도록 행에 둔다(2026-08-06 사용자 확정). */}
+        {canDiagnose && lessonId ? (
+          <ChapterQuizLauncher
+            lessonId={lessonId}
+            chapterTitle={ch.title}
+            sections={quizSections}
+            onScored={onScored}
+          />
+        ) : null}
+
+        <button
+          type="button"
+          onClick={onToggle}
+          tabIndex={-1}
+          aria-hidden="true"
+          className="shrink-0 border-none bg-transparent px-1 text-[14px] leading-none text-muted transition-transform"
           style={{ transform: open ? "rotate(180deg)" : "rotate(0deg)" }}
         >
           ⌄
-        </span>
-      </button>
+        </button>
+      </div>
 
       {open && (
         <div className="pb-[18px] pl-10 pr-1">
           {ch.desc && <p className="mb-3 text-[14px] leading-[1.55] text-secondary">{ch.desc}</p>}
           <div className="flex flex-col gap-0.5">
-            {(ch.subs || []).map((title, j) => {
-              const isDone = j < doneCount;
+            {subs.map((title, j) => {
               const isStudying = studyingIdx === j;
+              // 도트 색은 진도 계산이 정한다(열람 + 점검 성적) — 여기서 다시 판단하면
+              // 커리큘럼과 레슨 목차의 색이 갈린다.
+              const dotState = dots[j] ?? "idle";
+              const dotHint = dotTitle(dotState, scores[j]);
               const numBadge = (
                 <span
                   className="inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full text-[10.5px] font-semibold"
@@ -291,10 +336,9 @@ function ChapterRow({
                       <span className="shrink-0 text-[12px] text-muted" title="로그인하면 열립니다">🔒</span>
                     )}
                     {isStudying && <span className="shrink-0 text-[12px] font-semibold" style={{ color: "#0B6E99" }}>학습하기 →</span>}
-                    <span
-                      className="inline-block h-2 w-2 shrink-0 rounded-full"
-                      style={{ background: isDone ? "#0F7B6C" : isStudying ? "#2EAADC" : "#E9E9E7" }}
-                    />
+                    <span className="flex shrink-0 items-center" title={dotHint}>
+                      <Dot state={dotState} size={14} />
+                    </span>
                   </Link>
                 );
               }
@@ -302,6 +346,9 @@ function ChapterRow({
                 <div key={j} className="flex items-center gap-2.5 px-2.5 py-1.5">
                   {numBadge}
                   <span className="flex-1 text-[14px] leading-[1.5] text-ink">{title}</span>
+                  <span className="flex shrink-0 items-center" title={DOT_LABEL[dotState]}>
+                    <Dot state={dotState} size={14} />
+                  </span>
                 </div>
               );
             })}
@@ -358,10 +405,13 @@ function Detail({
   subject,
   prog,
   loggedIn,
+  onScored,
 }: {
   subject: CSubject;
   prog: SubjectProgress | null;
   loggedIn: boolean;
+  /** 장 진단 채점 직후 진도를 다시 읽는다. */
+  onScored?: () => void;
 }) {
   const stage = findStageOf(subject.id);
   // MVP 미제공 과목은 "준비 중"(콘텐츠 미저작)보다 강한 상태 — 목차조차 열지 않는다.
@@ -545,6 +595,7 @@ function Detail({
             trackId={subject.trackId}
             progress={prog?.chapters.get(i)}
             loggedIn={loggedIn}
+            onScored={onScored}
           />
         ))}
       </div>
@@ -594,6 +645,12 @@ export function CurriculumV2() {
     });
   }, []);
 
+  /* 장 진단 채점 직후 다시 읽는다 — 과목 자동 선택은 하지 않는다. 진단 도중 화면이
+     다른 과목으로 옮겨 가면 방금 본 결과와 목차가 어긋난다. */
+  const reloadProgress = useCallback(() => {
+    void getProgress().then(setProgressDoc);
+  }, []);
+
   const prog = progressDoc ? subjectProgress(subject, progressDoc) : null;
 
   return (
@@ -612,7 +669,13 @@ export function CurriculumV2() {
       <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-start gap-10 px-6 pb-24 lg:grid-cols-[400px_1fr]">
         <FlowMap selectedId={selectedId} onPick={setSelectedId} progressDoc={progressDoc} />
         <div className="lg:sticky lg:top-[80px] lg:max-h-[calc(100vh-96px)] lg:overflow-y-auto">
-          <Detail key={subject.id} subject={subject} prog={prog} loggedIn={loggedIn} />
+          <Detail
+            key={subject.id}
+            subject={subject}
+            prog={prog}
+            loggedIn={loggedIn}
+            onScored={reloadProgress}
+          />
         </div>
       </div>
     </div>

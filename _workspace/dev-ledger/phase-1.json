@@ -704,6 +704,69 @@
         }
       },
       "notes": "사용자 확정 2026-08-05: 수학·머신러닝 발행, cv 데모 레슨 폐기. cv는 status=draft로 내려 학습자 노출을 끊었고 UI 진입점 4곳을 정리했다 — 픽스처 파일과 seed.py의 LESSON_DIR(cv 번들 로더), mock 모드 정적 import는 남아 있다(왕복 검증의 기준 번들이라 같은 변경에서 걷어내면 품질 게이트가 흔들린다). 소스 완전 삭제는 후속 정리 대상. 프로그래밍·데이터 10개는 MVP 범위 밖이라 in_review로 남겼다(F-MVP-SCOPE-001과 정합). 발행 상태 전환이 백엔드 테스트 9→21건을 깨뜨렸다(기준 레슨이 cv=published·math=in_review를 하드코딩). 기준을 옮겨 고쳤다 — 발행+노트북=ml.linear-regression, 미발행=programming.ai-era-coding, 편집 잠금=math.data-representation. _exported_path는 slug 인자를 없애고 lesson_id에서 파생하도록 바꿔 다음 전환에서 또 깨지지 않게 했다."
+    },
+    {
+      "id": "F-QUIZ-002",
+      "priority": 16,
+      "phase": "P1",
+      "area": "learner-notebook",
+      "title": "장 진단 — 챕터 전 문항 일괄 풀이 + 절별 강약 진단, 진행 도트 3색",
+      "user_visible_behavior": "커리큘럼 챕터 행의 '진단 문제 풀기'를 누르면 그 장의 모든 절 문항을 이어서 풀고, 끝나면 절별로 몇 문항을 맞혔는지와 탄탄합니다/복습 권장/여기부터 등급을 본다. 결과에서 절을 누르면 그 절로 바로 간다. 장의 마지막 절 하단에는 '장 전체 점검하기'가 같은 기능으로 붙는다. 성적은 계정에 남아 커리큘럼 절 도트가 회색(미시작)·노랑(진행 중=다 맞히지 못함)·초록(클리어)으로 갈린다.",
+      "status": "passing",
+      "depends_on": [
+        "F-QUIZ-001",
+        "F-CURR-001"
+      ],
+      "layers": {
+        "data": {
+          "status": "passing",
+          "scope": "user_section_quiz 테이블(user·lesson·section 유니크, total/correct/attempts) — 열람 상태(user_section_states)와 분리한다: 강등 규칙이 반대다(열람은 완료를 되돌리지 않고, 성적은 더 잘하면 갱신된다).",
+          "verification": [
+            "✅ [2026-08-06] 1. 마이그레이션 0025 적용",
+            "✅ [2026-08-06] 2. curriculum.json 절 id 누락 7개 레슨 보정"
+          ],
+          "evidence": [
+            "backend/alembic/versions/0025_user_section_quiz.py",
+            "alembic upgrade head → 'Running upgrade 0024 -> 0025'",
+            "_workspace/content/curriculum.json·frontend/src/content/curriculum.json — math 7개 레슨의 sub_topics[].section_id를 concept.json 순서로 채움(section_id 제외 시 원본과 동일함을 프로그램으로 확인). 없던 동안 그 챕터들은 장 진단 버튼이 빈 진단을 열었다."
+          ]
+        },
+        "backend": {
+          "status": "passing",
+          "scope": "PUT /me/progress/quiz(레슨 단위 절별 성적 배열 upsert, 재시도는 정답률이 더 좋을 때만 갱신), GET /me/progress에 section_quiz 추가, GET /lessons/{id}/quiz 비로그인 리댁션(잠긴 절 문항 제거).",
+          "verification": [
+            "✅ [2026-08-06] 1. 절별 성적 저장·조회 왕복",
+            "✅ [2026-08-06] 2. 재시도가 더 나쁠 때 최고 성적 유지",
+            "✅ [2026-08-06] 3. 비로그인은 잠긴 절 문항을 받지 못함",
+            "✅ [2026-08-06] 4. 미발행 레슨·미실존 절 거부"
+          ],
+          "evidence": [
+            "backend/app/domains/progress/{models,schemas,service,router}.py, backend/app/domains/curriculum/{service,router}.py, backend/app/domains/diagnostics/schemas.py",
+            "pytest tests/test_progress_sections.py → 13 passed (신규 7건: 저장·일괄·최고점 유지·상향·미실존 절 404·미발행 404·비인증 401)",
+            "pytest tests/test_lessons_api.py → 15 passed (신규 test_quiz_locked_for_anonymous: 비로그인 sections == [1절] · locked true)",
+            "실측 왕복: PUT /me/progress/quiz 6절 → 204, GET /me/progress → section_quiz 6건, section_states는 0건(진단이 진도를 만들지 않음)"
+          ]
+        },
+        "frontend": {
+          "status": "passing",
+          "scope": "QuizRunner(절 점검·장 진단 공용 풀이부 추출), ChapterQuizModal(절별 결과+등급+절 링크), ChapterQuizLauncher(클릭 시점 문항 로드), quiz-shell(공용 모달 껍데기), 커리큘럼 챕터 행 버튼, 마지막 절 '장 전체 점검하기', progress-dots 3색·14px·sectionDotState 단일 규칙, SectionView 잠금 응답 보정.",
+          "verification": [
+            "✅ [2026-08-06] 1. 커리큘럼 챕터 행에서 장 진단 e2e",
+            "✅ [2026-08-06] 2. 절별 결과 화면과 성적 반영",
+            "✅ [2026-08-06] 3. 도트 3색이 성적과 일치",
+            "✅ [2026-08-06] 4. 마지막 절 '장 전체 점검하기'",
+            "✅ [2026-08-06] 5. 로그인 사용자 잠금 오작동 회귀 수정"
+          ],
+          "evidence": [
+            "frontend/src/components/lesson/{QuizRunner,ChapterQuizModal,ChapterQuizLauncher,quiz-shell,SectionQuizModal,SectionView}.tsx, frontend/src/components/curriculum/{progress-dots,CurriculumV2,CurriculumBrowser}.tsx, frontend/src/components/lesson/CurriculumToc.tsx, frontend/src/lib/{api,types,curriculum-progress}.ts",
+            "프로덕션 빌드 :3199 — 커리큘럼 확률과 통계 '진단 문제 풀기' → 1/18 · 절 라벨 표시 → 완주 시 '18문항 중 13문항 정답 · 6개 절 가운데 2개가 탄탄합니다' + 절별 등급 행",
+            "도트 툴팁 실측: 2/3·2/3·2/3·3/3·3/3·1/3 → 노랑4·초록2 (API section_quiz와 일치)",
+            "/lessons/math.data-representation/s/6 — '장 전체 점검하기' + '문제 풀기' 동시 노출, 장 진단 1/18",
+            "회귀 수정: 서버 컴포넌트 fetch에 토큰이 없어 **로그인 사용자도 2절부터 잠김**. refetchLessonDocsAuthed로 보정 — 로그인 4,436자 본문 / 비로그인 144자 잠금 안내·본문 유출 없음, 콘솔 하이드레이션 오류 0"
+          ]
+        }
+      }
     }
-  ]
+  ],
+  "last_updated": "2026-08-06"
 }

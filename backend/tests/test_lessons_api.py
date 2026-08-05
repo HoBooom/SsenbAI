@@ -67,6 +67,20 @@ async def test_concept_locked_for_anonymous(client, seeded):
     assert len(doc["locked_section_ids"]) == len(sections) - 1
 
 
+async def test_quiz_locked_for_anonymous(client, seeded):
+    """문항도 같은 기준으로 잠긴다 — 본문만 막으면 정답 코드가 문항으로 새어 나간다."""
+    anon = (await client.get(f"/lessons/{LESSON}/quiz")).json()
+    headers = await _auth(client, "learner@ssenbai.dev")
+    full = (await client.get(f"/lessons/{LESSON}/quiz", headers=headers)).json()
+
+    assert len(full["sections"]) > 1, "잠금 검증에는 절이 둘 이상인 레슨이 필요하다"
+    assert anon["locked"] is True
+    assert full.get("locked") is not True
+    concept = (await client.get(f"/lessons/{LESSON}/concept", headers=headers)).json()
+    free_id = concept["sections"][0]["id"]
+    assert list(anon["sections"]) == [free_id]
+
+
 async def test_notebook_matches_fixture(client, seeded):
     # 편집 권한자는 잠금 토큰(updated_at)을 더 받으므로 일반 학습자로 본다.
     headers = await _auth(client, "learner@ssenbai.dev")

@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import distinct, select
+from sqlalchemy import case, distinct, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,9 +21,14 @@ from app.domains.progress.models import (
     Progress,
     RetentionMetric,
     UserCellState,
+    UserSectionQuiz,
     UserSectionState,
 )
-from app.domains.progress.schemas import ProgressUpdate, SectionProgressUpdate
+from app.domains.progress.schemas import (
+    ProgressUpdate,
+    SectionProgressUpdate,
+    SectionQuizUpdate,
+)
 from app.domains.users.models import User
 from app.shared.errors import ApiError
 
@@ -72,10 +77,27 @@ async def get_progress_doc(db: AsyncSession, user: User) -> dict[str, Any]:
         }
         for lesson_key, state in section_rows  # studying·completed 모두 노출
     }
+    quiz_rows = (
+        await db.execute(
+            select(Lesson.lesson_id, UserSectionQuiz)
+            .join(Lesson, UserSectionQuiz.lesson_id == Lesson.id)
+            .where(UserSectionQuiz.user_id == user.id)
+            .order_by(UserSectionQuiz.updated_at)
+        )
+    ).all()
+    section_quiz = {
+        f"{lesson_key}::{row.section_id}": {
+            "total": row.total,
+            "correct": row.correct,
+            "updated_at": row.updated_at.isoformat(),
+        }
+        for lesson_key, row in quiz_rows
+    }
     return {
         "completed_lessons": list(completed),
         "cell_states": cell_states,
         "section_states": section_states,
+        "section_quiz": section_quiz,
     }
 
 
@@ -250,4 +272,51 @@ async def record_section_progress(
         prog.status = status
         prog.last_run_at = now
 
+    await db.commit()
+
+
+async def record_section_quiz(db: AsyncSession, user: User, upd: SectionQuizUpdate) -> None:
+    """절별 점검 문제 성적 기록(0025) — 절 점검·장 점검 공통 경로.
+
+    같은 절을 다시 풀면 **더 잘한 쪽**을 남긴다. 도트는 "지금 얼마나 하느냐"가 아니라
+    "이 절을 소화했음을 보인 적이 있느냐"를 말하기 때문이다 — 복습 삼아 대충 다시
+    푼 한 판이 이미 초록이 된 절을 노랑으로 되돌리면 도트를 믿을 수 없게 된다.
+    시도 횟수와 갱신 시각은 성적과 무관하게 매번 올린다(분석용).
+    """
+    lesson = await get_visible_lesson(db, upd.lesson_id, user)  # learner 미발행 → 404
+
+    known = {s.get("id") for s in ((lesson.concept or {}).get("sections") or [])}
+    unknown = [r.section_id for r in upd.sections if r.section_id not in known]
+    if unknown:
+        raise ApiError(404, "SECTION_NOT_FOUND", f"섹션을 찾을 수 없습니다: {unknown[0]}")
+
+    now = datetime.now(timezone.utc)
+    table = UserSectionQuiz.__table__
+
+    for result in upd.sections:
+        stmt = pg_insert(UserSectionQuiz).values(
+            user_id=user.id,
+            lesson_id=lesson.id,
+            section_id=result.section_id,
+            total=result.total,
+            correct=result.correct,
+            attempts=1,
+        )
+        # 정답률 비교는 나눗셈 대신 교차곱으로 — 정수 나눗셈의 절삭과 0 나눗셈을 피한다.
+        better = (
+            stmt.excluded.correct * table.c.total >= table.c.correct * stmt.excluded.total
+        )
+        stmt = stmt.on_conflict_do_update(
+            index_elements=["user_id", "lesson_id", "section_id"],
+            set_={
+                "total": case((better, stmt.excluded.total), else_=table.c.total),
+                "correct": case((better, stmt.excluded.correct), else_=table.c.correct),
+                "attempts": table.c.attempts + 1,
+                "updated_at": now,
+            },
+        )
+        await db.execute(stmt)
+
+    # 문제를 푼 날도 방문일이다 — 열람만 한 날과 같은 규칙으로 기록한다(depth 갱신 없음).
+    await _upsert_retention_visit(db, user, now)
     await db.commit()

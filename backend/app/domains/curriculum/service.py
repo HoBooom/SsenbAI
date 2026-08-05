@@ -1507,6 +1507,27 @@ def redact_concept_for_anonymous(concept: dict) -> dict:
     }
 
 
+def free_section_ids(concept: dict | None) -> list[str]:
+    """비로그인이 읽을 수 있는 절 id — 잠금 판정의 기준이 되는 단 하나의 목록."""
+    sections = (concept or {}).get("sections") or []
+    return [s.get("id") for s in sections[:FREE_SECTION_COUNT] if s.get("id")]
+
+
+def redact_quiz_for_anonymous(quiz: dict, concept: dict | None) -> dict:
+    """비로그인에게는 잠긴 절의 **문항도** 주지 않는다.
+
+    본문과 노트북만 막고 문항을 열어 두면 잠금이 뚫린다 — 점검 문항은 절의 핵심
+    판단을 그대로 담고 있고, 블록 배치 문항에는 정답 코드(`full_solution`)까지 들어
+    있다. 절 잠금과 같은 기준(free_section_ids)을 쓴다.
+    """
+    allowed = set(free_section_ids(concept))
+    sections = quiz.get("sections") or {}
+    kept = {sid: items for sid, items in sections.items() if sid in allowed}
+    if len(kept) == len(sections):
+        return quiz
+    return {**quiz, "sections": kept, "locked": True}
+
+
 def free_section_cell_ids(concept: dict | None) -> set[str]:
     """무료 열람 절이 참조하는 셀 id 집합. 잠금 판정의 기준이 된다."""
     sections = (concept or {}).get("sections") or []

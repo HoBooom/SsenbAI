@@ -10,6 +10,11 @@
  */
 import curriculumJson from "@/content/curriculum.json";
 import type { CSubject } from "@/content/curriculum-data";
+import {
+  sectionDotState,
+  type DotState,
+  type SectionQuizScore,
+} from "@/components/curriculum/progress-dots";
 import type { ProgressDoc } from "@/lib/types";
 
 type RawSubTopic = { section_id?: string };
@@ -32,13 +37,22 @@ const SECTION_IDS: ReadonlyMap<string, string[]> = (() => {
   return map;
 })();
 
+/** "{trackId}.{slug}" → 절 id 배열(인덱스 + 1 = /s/{no}). 없으면 빈 배열. */
+export function sectionIdsOf(lessonId: string): string[] {
+  return SECTION_IDS.get(lessonId) ?? [];
+}
+
 export interface ChapterProgress {
-  /** 완료한 절 수 */
+  /** 완료한 절 수 — **열람 기준**이다(점검 정답이 진도를 대신하지 않는다). */
   done: number;
   /** 가장 최근에 본 절의 0-based 인덱스. 없으면 null. */
   studyingIdx: number | null;
   /** 이 챕터에서 마지막으로 건드린 시각(ISO). 없으면 null. */
   lastAt: string | null;
+  /** 절별 도트 상태 — 순서는 sub_topics(= /s/{인덱스+1}). */
+  dots: DotState[];
+  /** 절별 점검 성적 — 도트 툴팁과 장 진단 요약이 함께 쓴다. */
+  quiz: (SectionQuizScore | undefined)[];
 }
 
 export interface SubjectProgress {
@@ -82,6 +96,9 @@ export function subjectProgress(subject: CSubject, progress: ProgressDoc): Subje
     let done = 0;
     let studyingIdx: number | null = null;
     let chapterLastAt: string | null = null;
+    let touched = false;
+    const dots: DotState[] = new Array(subs.length).fill("idle");
+    const quiz: (SectionQuizScore | undefined)[] = new Array(subs.length).fill(undefined);
 
     // "공부하던 곳"은 **가장 최근에 본 절**이다. 예전에는 첫 미완료 절을 썼는데,
     // 앞 절들을 완료한 뒤 뒤로 더 나아가면 화면은 계속 앞자리를 가리켰다
@@ -90,8 +107,17 @@ export function subjectProgress(subject: CSubject, progress: ProgressDoc): Subje
     for (let j = 0; j < ids.length; j += 1) {
       const sectionId = ids[j];
       if (!sectionId) continue;
-      const st = states.get(`${lessonId}::${sectionId}`);
+      const key = `${lessonId}::${sectionId}`;
+      const st = states.get(key);
+      const score = progress.section_quiz?.[key];
+      quiz[j] = score;
+      dots[j] = sectionDotState(
+        st ? (st.done ? "completed" : "studying") : undefined,
+        score
+      );
+      if (score) touched = true;
       if (!st) continue;
+      touched = true;
       if (st.done) done += 1;
       if (!chapterLastAt || st.at > chapterLastAt) {
         chapterLastAt = st.at;
@@ -100,8 +126,10 @@ export function subjectProgress(subject: CSubject, progress: ProgressDoc): Subje
     }
 
     doneSections += done;
-    if (done > 0 || studyingIdx !== null) {
-      chapters.set(idx, { done, studyingIdx, lastAt: chapterLastAt });
+    // 점검만 풀고 아직 읽지 않은 챕터도 기록이 있는 챕터다 — 여기서 빠지면
+    // 장 진단 결과로 칠해진 도트가 다음 렌더에 통째로 사라진다.
+    if (touched) {
+      chapters.set(idx, { done, studyingIdx, lastAt: chapterLastAt, dots, quiz });
       // ISO 문자열은 사전순 비교가 시각순과 일치한다.
       if (chapterLastAt && (!lastAt || chapterLastAt > lastAt)) {
         lastAt = chapterLastAt;

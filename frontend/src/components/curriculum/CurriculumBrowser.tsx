@@ -364,6 +364,8 @@ export function CurriculumBrowser({
   const [completed, setCompleted] = useState<Set<string>>(() => new Set(completedIds));
   const [studying, setStudying] = useState<Set<string>>(() => new Set(studyingIds));
   const [sectionStates, setSectionStates] = useState(initialSectionStates);
+  // 점검 성적(2026-08-06) — 도트의 노랑/초록을 가른다. 진도 %는 여전히 열람 기준이다.
+  const [sectionQuiz, setSectionQuiz] = useState<ProgressDoc["section_quiz"]>(undefined);
   useEffect(() => {
     if (DATA_SOURCE !== "api") return;
     let alive = true;
@@ -378,6 +380,7 @@ export function CurriculumBrowser({
         )
       );
       setSectionStates(p.section_states ?? {});
+      setSectionQuiz(p.section_quiz);
     });
     return () => {
       alive = false;
@@ -550,7 +553,9 @@ export function CurriculumBrowser({
               const clickable = ch.openable;
               // 세부 목차가 있는 레슨은 섹션 페이지로 분할 — 챕터 단위 학습하기 버튼 없음
               const sectionSplit = !!ch.lesson.sub_topics?.length;
-              const subTopicDots = subTopicDotStates(ch.lesson, ch.id, ch.done, sectionStates);
+              const subTopicDots = subTopicDotStates(
+                ch.lesson, ch.id, ch.done, sectionStates, sectionQuiz
+              );
               const badges = (
                 <span className="flex shrink-0 flex-wrap items-center gap-2">
                   {isMath && !ch.openable ? (
