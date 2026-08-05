@@ -3,10 +3,38 @@ import "katex/dist/katex.min.css";
 import "./globals.css";
 import { Chrome } from "@/components/site/Chrome";
 
+const SITE_URL = "https://www.ssenbai.com";
+const TITLE = "SsenbAI — GPU 없이 체화하는 AI 교육";
+const DESCRIPTION =
+  "개념과 블록 배치형 실습을 한 화면에서. GPU 없이 ML을 손으로 익히는 학습 플랫폼.";
+
+/**
+ * 링크 미리보기(Open Graph) — 카카오톡·슬랙·X 등이 읽는다.
+ *
+ * og:image가 없으면 각 앱이 페이지에서 아무 이미지나 주워 쓴다. 예전에는 정사각
+ * 아이콘이 잡혀 1.91:1 미리보기 틀에서 뭉개졌다. 전용 1200×630 이미지를 지정한다.
+ *
+ * metadataBase가 있어야 상대 경로가 절대 URL로 바뀐다 — OG는 절대 URL만 받는다.
+ */
 export const metadata: Metadata = {
-  title: "SsenbAI — GPU 없이 체화하는 AI 교육",
-  description:
-    "개념과 블록 배치형 실습을 한 화면에서. GPU 없이 ML을 손으로 익히는 학습 플랫폼.",
+  metadataBase: new URL(SITE_URL),
+  title: TITLE,
+  description: DESCRIPTION,
+  openGraph: {
+    type: "website",
+    locale: "ko_KR",
+    url: SITE_URL,
+    siteName: "SsenbAI",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: TITLE }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: ["/og-image.png"],
+  },
 };
 
 export default function RootLayout({

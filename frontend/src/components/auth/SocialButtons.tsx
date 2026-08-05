@@ -148,8 +148,9 @@ export function SocialButtons() {
 
   function handleSocialClick(provider: ProviderId) {
     if (social.status !== "ready") return;
+    // 목록에 없는 provider는 애초에 렌더되지 않지만, 응답이 늦게 바뀐 경우를 대비한다.
     if (!social.enabled[provider]) {
-      setNotice("관리자 설정(SSENBAI_OAUTH_*)이 필요합니다");
+      setNotice("지금은 이 방법으로 로그인할 수 없습니다.");
       return;
     }
     const redirectUri = `${window.location.origin}/oauth/callback`;
@@ -174,10 +175,13 @@ export function SocialButtons() {
       </div>
 
       {/* 소셜 4종 (브랜드 로고 + 이름, 2×2 그리드) */}
+      {/* 서버가 enabled로 응답한 provider만 그린다(2026-08-05).
+          예전에는 미설정 provider를 흐리게 남겨 뒀는데, 눌러도 아무 일이 없는 죽은
+          버튼이라 미완성처럼 보였다. 자격증명을 Render에 넣으면 이 목록은 서버 응답만
+          보고 자동으로 늘어난다 — 코드를 고칠 필요가 없다. */}
       <div className="grid grid-cols-2 gap-2.5">
-        {SOCIAL_PROVIDERS.map((p) => {
-          const providerEnabled = enabledMap?.[p.id] === true;
-          const dimmed = !providerEnabled;
+        {SOCIAL_PROVIDERS.filter((p) => enabledMap?.[p.id] === true).map((p) => {
+          const dimmed = false;
           return (
             <button
               key={p.id}
