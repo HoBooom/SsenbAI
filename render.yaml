@@ -1,0 +1,93 @@
+# Render Blueprint — SsenbAI backend / engine / Key Value
+#
+# 사용법: Render 대시보드 → New → Blueprint → 이 리포 선택 → 브랜치 지정 → Apply.
+# 세 리소스가 한 번에 만들어지고, sync:false 로 표시된 값만 대시보드에서 채우면 된다.
+#
+# 리전: Render에는 서울이 없다(oregon/ohio/virginia/frankfurt/singapore).
+#       한국 사용자 기준으로 singapore가 가장 가깝다. **Supabase도 같은 싱가포르
+#       (ap-southeast-1)로 만들어야 한다** — DB를 서울에 두면 쿼리마다 대륙을
+#       왕복해 ORM처럼 질의가 잦은 경로에서 체감 지연이 커진다.
+#
+# DB는 Supabase를 쓰므로 이 파일에 databases: 를 두지 않는다(SSENBAI_DATABASE_URL로 주입).
+# 자세한 배포 절차는 docs/배포-체크리스트.md.
+
+services:
+  # ---- 블록 배치 검증 엔진 ----
+  # 백엔드만 호출하는 내부 서비스지만, private service는 유료 플랜에서만 가능하므로
+  # MVP에서는 web으로 둔다. 공개 URL이 생기는 점은 감수한다 — 결정론 슬롯 매칭만
+  # 수행하고 DB·인증에 접근하지 않는다.
+  - type: web
+    name: ssenbai-engine
+    runtime: python
+    region: singapore
+    plan: free
+    rootDir: engine
+    buildCommand: pip install -e .
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12"
+
+  # ---- Core API ----
+  - type: web
+    name: ssenbai-backend
+    runtime: python
+    region: singapore
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -e .
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12"
+
+      # 운영 안전 가드를 켜는 스위치. 이 값이 production일 때만 부팅 시
+      # secret_key·DB·CORS 점검이 돌고, 하나라도 걸리면 기동을 거부한다.
+      - key: SSENBAI_ENV
+        value: production
+
+      # JWT 서명 키 — Render가 생성해 준다. 절대 리포에 넣지 않는다.
+      - key: SSENBAI_SECRET_KEY
+        generateValue: true
+
+      # Redis(Key Value) 연결 문자열은 아래 인스턴스에서 자동 주입된다.
+      - key: SSENBAI_REDIS_URL
+        fromService:
+          name: ssenbai-keyvalue
+          type: keyvalue
+          property: connectionString
+
+      # ---- 대시보드에서 채우는 값 ----
+      # Supabase Session pooler(5432). Transaction pooler(6543)는 prepared statement를
+      # 지원하지 않아 SQLAlchemy/psycopg가 깨진다.
+      #   postgresql+psycopg://postgres.<ref>:<pw>@...pooler.supabase.com:5432/postgres?sslmode=require
+      - key: SSENBAI_DATABASE_URL
+        sync: false
+
+      # 엔진이 먼저 배포된 뒤 그 URL을 넣는다(https://ssenbai-engine.onrender.com).
+      # fromService는 host만 주고 스킴을 붙일 수 없어 수동으로 채운다.
+      - key: SSENBAI_ENGINE_URL
+        sync: false
+
+      # JSON 배열. localhost가 들어가면 부팅 가드가 막는다.
+      #   ["https://www.ssenbai.com"]
+      - key: SSENBAI_CORS_ORIGINS
+        sync: false
+
+      # OAuth 콜백 베이스 — 각 provider 콘솔에 등록한 값과 일치해야 한다.
+      #   https://api.ssenbai.com
+      - key: SSENBAI_OAUTH_REDIRECT_BASE
+        sync: false
+
+  # ---- Key Value (Redis) ----
+  # 레이트리밋·캐시용. 무료 플랜은 용량이 작고 재시작 시 데이터가 사라지지만
+  # 캐시·레이트리밋 용도라 무방하다.
+  # ipAllowList를 빈 배열로 두면 외부 접속을 막고 Render 내부에서만 붙는다.
+  - type: keyvalue
+    name: ssenbai-keyvalue
+    region: singapore
+    plan: free
+    ipAllowList: []
+    maxmemoryPolicy: allkeys-lru
