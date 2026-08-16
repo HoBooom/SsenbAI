@@ -3,11 +3,17 @@ import "katex/dist/katex.min.css";
 import "./globals.css";
 import { Chrome } from "@/components/site/Chrome";
 import { Analytics } from "@vercel/analytics/next";
+import { SITE_CLOSED } from "@/lib/site-status";
 
 const SITE_URL = "https://www.ssenbai.com";
-const TITLE = "SsenbAI — 체계적으로 체화하는 AI 교육";
-const DESCRIPTION =
-  "개념과 블록 배치형 실습을 한 화면에서. 체계적으로 ML을 손으로 익히는 학습 플랫폼.";
+/* 종료 모드에서는 카카오톡·슬랙 미리보기 문구도 바꾼다 — 예전 카피를 보고 들어와
+   안내만 만나는 어긋남을 없앤다. */
+const TITLE = SITE_CLOSED
+  ? "SsenbAI — MVP 운영을 마쳤습니다"
+  : "SsenbAI — 체계적으로 체화하는 AI 교육";
+const DESCRIPTION = SITE_CLOSED
+  ? "MVP 운영을 마쳤습니다. 부족한 부분들을 더 개선해서 더 나은 학습 경험을 만들어나가겠습니다."
+  : "개념과 블록 배치형 실습을 한 화면에서. 체계적으로 ML을 손으로 익히는 학습 플랫폼.";
 
 /**
  * 링크 미리보기(Open Graph) — 카카오톡·슬랙·X 등이 읽는다.
@@ -56,7 +62,10 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <Chrome>{children}</Chrome>
+        {/* 종료 모드에서는 전역 크롬(내비·푸터·온보딩 모달)을 붙이지 않는다.
+            이들은 인증·진도를 읽는 클라이언트 컴포넌트라, 백엔드를 내린 뒤에는
+            죽은 링크와 실패하는 요청만 남는다. */}
+        {SITE_CLOSED ? children : <Chrome>{children}</Chrome>}
         {/* Vercel Web Analytics — 방문자·페이지뷰. Vercel 배포에서만 수집되고
             로컬·다른 호스트에서는 아무것도 보내지 않는다(패키지가 알아서 판별).
             쿠키를 쓰지 않아 동의 배너 없이도 쓸 수 있다. */}
